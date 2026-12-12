@@ -1,7 +1,6 @@
 package stars
 
 import (
-	"log/slog"
 	"net/url"
 	"time"
 
@@ -10,7 +9,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -31,12 +29,10 @@ func StarCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 		builder.WithCommandName(commandName),
 		builder.WithDescription(commandDescription),
 		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerGithubStars(),
-			))
+			h.Group(func(r handler.Router) {
+				r.Use(builder.Interaction(app))
+				r.Command("/"+commandName, cmd.HandleCommand)
+			})
 			return nil
 		}),
 		builder.WithSlashCommand(discord.SlashCommandCreate{
@@ -46,9 +42,13 @@ func StarCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 	)
 }
 
-func (cmd *starCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
-	if currentPlayer.GithubStar.HasStarred {
+func (cmd *starCommand) HandleCommand(event *handler.CommandEvent) error {
+	player, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithGithubStars)
+	if err != nil {
+		return err
+	}
+
+	if player.GithubStar.HasStarred {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
 			discord.NewMessageCreate().
@@ -58,21 +58,21 @@ func (cmd *starCommand) HandleCommand(logger *slog.Logger, event *handler.Comman
 	}
 
 	state := &models.AuthState{
-		PlayerID:  &currentPlayer.ID,
+		PlayerID:  &player.ID,
 		ExpiresAt: time.Now().Add(24 * time.Hour),
 		Type:      models.GithubCheckStar,
 	}
 
-	err := cmd.app.Db().AuthStates.Insert(event.Ctx, state)
+	err = cmd.app.Db().AuthStates.Insert(event.Ctx, state)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	cfg := cmd.app.Config()
 
 	url, err := url.JoinPath(cfg.Github.App.BaseURI, "/")
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.Respond(
