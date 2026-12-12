@@ -1,21 +1,18 @@
 package trades
 
 import (
-	"log/slog"
 	"net/url"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *tradesCommand) Start(logger *slog.Logger, event *handler.CommandEvent) error {
-	// currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+func (cmd *tradesCommand) Start(event *handler.CommandEvent) error {
 	target := event.SlashCommandInteractionData().User("with")
 
 	uri, err := url.Parse(cmd.app.Config().App.BaseURI)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 	uri.Path, _ = url.JoinPath(uri.Path, "/trade/")
 	query := uri.Query()

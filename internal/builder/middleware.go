@@ -15,6 +15,10 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
+type ContextKey string
+
+var ContextIdKey ContextKey = "context_id"
+
 func Interaction(app interfaces.App) handler.Middleware {
 	return func(next handler.Handler) handler.Handler {
 		return func(e *handler.InteractionEvent) error {
@@ -28,17 +32,38 @@ func Interaction(app interfaces.App) handler.Middleware {
 			)
 
 			start := time.Now()
-			err := next(e)
+
+			err := func() (err error) {
+				defer func() {
+					if r := recover(); r != nil {
+						logger.Error("interaction panicked",
+							slog.Any("err", r),
+							slog.String("stack", string(debug.Stack())),
+						)
+						if respErr := e.Respond(discord.InteractionResponseTypeCreateMessage,
+							discord.NewMessageCreate().
+								WithEphemeral(true).
+								WithContentf("Uh-oh! An error occurred, if this persists, please contact support with the following code: %s", ctxID)); respErr != nil {
+							logger.Error("failed to respond", slog.Any("err", respErr))
+						}
+					}
+				}()
+
+				return next(e)
+			}()
+
 			logger.Info("interaction handled", slog.Duration("duration", time.Since(start)))
 
 			if err == nil {
 				return nil
 			}
 			if errors.Is(err, models.ErrNoPlayer) {
-				e.Respond(discord.InteractionResponseTypeCreateMessage,
+				if respErr := e.Respond(discord.InteractionResponseTypeCreateMessage,
 					discord.NewMessageCreate().
 						WithContentf("You cannot use this command yet... Try using %s first !", app.CommandMention("begin")).
-						WithEphemeral(true))
+						WithEphemeral(true)); respErr != nil {
+					logger.Error("failed to respond", slog.Any("err", respErr))
+				}
 				return nil
 			}
 
@@ -63,6 +88,10 @@ func interactionPath(e *handler.InteractionEvent) string {
 		return "/" + i.Data.CommandName()
 	case discord.ComponentInteraction:
 		return i.Data.CustomID()
+	case discord.ModalSubmitInteraction:
+		return i.Data.CustomID
+	case discord.AutocompleteInteraction:
+		return i.Data.CommandPath()
 	}
 	return ""
 }

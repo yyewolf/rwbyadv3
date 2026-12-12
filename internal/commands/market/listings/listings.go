@@ -22,40 +22,14 @@ type listingsCommand struct {
 	app interfaces.App
 }
 
-func ListingsCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func ListingsCommand(app interfaces.App) builder.Command {
 	var cmd listingsCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/listings/add", builder.WithContext(
-				app,
-				cmd.AddListing,
-				builder.WithPlayer(),
-			))
-			h.Command("/listings/remove", builder.WithContext(
-				app,
-				cmd.RemoveListing,
-				builder.WithPlayer(),
-			))
-
-			h.Command("/listings/list", builder.WithContext(
-				app,
-				cmd.GetListings,
-				builder.WithPlayer(),
-			))
-			h.ButtonComponent("/"+componentId, builder.WithContextD(
-				app,
-				cmd.HandleGetListingsInteraction,
-				builder.WithPlayer(),
-			))
-
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Market",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
@@ -94,6 +68,12 @@ func ListingsCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comm
 					},
 				},
 			},
-		}),
-	)
+		},
+		Register: func(r handler.Router) {
+			r.Command("/listings/add", cmd.AddListing)
+			r.Command("/listings/remove", cmd.RemoveListing)
+			r.Command("/listings/list", cmd.GetListings)
+			r.ButtonComponent("/"+componentId, cmd.HandleGetListingsInteraction)
+		},
+	}
 }

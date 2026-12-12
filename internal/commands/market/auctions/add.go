@@ -2,20 +2,21 @@ package auctions
 
 import (
 	"fmt"
-	"log/slog"
 	"strconv"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *auctionsCommand) AddAuction(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *auctionsCommand) AddAuction(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -33,7 +34,7 @@ func (cmd *auctionsCommand) AddAuction(logger *slog.Logger, event *handler.Comma
 				WithEphemeral(true),
 			)
 		}
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	duration := int64(event.SlashCommandInteractionData().Int("duration"))
@@ -48,8 +49,11 @@ func (cmd *auctionsCommand) AddAuction(logger *slog.Logger, event *handler.Comma
 	)
 }
 
-func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	if err != nil {
+		return err
+	}
 
 	want, _ := strconv.Atoi(event.Vars["want"])
 	if want < 1 {
@@ -67,7 +71,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *slog.Logger, data 
 				WithEphemeral(true),
 			)
 		}
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	duration, _ := strconv.ParseInt(event.Vars["duration"], 10, 64)
@@ -113,7 +117,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *slog.Logger, data 
 		return nil
 	})
 	if err != nil {
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	utils.App.DispatchNewAuction(cmd.app, auction.ID)

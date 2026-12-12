@@ -1,15 +1,15 @@
 package inventory
 
 import (
-	"log/slog"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/info"
+	selectc "github.com/yyewolf/rwbyadv3/internal/commands/inventory/select"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -26,39 +26,38 @@ type inventoryCommand struct {
 	app interfaces.App
 }
 
-func InventoryCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+// Commands returns the inventory commands.
+func Commands(app interfaces.App) []builder.Command {
+	return []builder.Command{
+		InventoryCommand(app),
+		selectc.SelectCommand(app),
+		info.InfoCommand(app),
+	}
+}
+
+func InventoryCommand(app interfaces.App) builder.Command {
 	var cmd inventoryCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerCards(),
-			))
-
-			h.ButtonComponent("/"+componentId, builder.WithContextD(
-				app,
-				cmd.HandleInteraction,
-				builder.WithPlayer(),
-				builder.WithPlayerCards(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Inventory",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+		Register: func(r handler.Router) {
+			r.ButtonComponent("/"+componentId, cmd.HandleInteraction)
+		},
+	}
 }
 
-func (cmd *inventoryCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *inventoryCommand) HandleCommand(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	if err != nil {
+		return err
+	}
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -67,7 +66,7 @@ func (cmd *inventoryCommand) HandleCommand(logger *slog.Logger, event *handler.C
 
 	embed, components, err := cmd.generator(username, currentPlayer, 0)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.Respond(
@@ -78,7 +77,7 @@ func (cmd *inventoryCommand) HandleCommand(logger *slog.Logger, event *handler.C
 	)
 }
 
-func (cmd *inventoryCommand) HandleInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *inventoryCommand) HandleInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]
@@ -97,7 +96,10 @@ func (cmd *inventoryCommand) HandleInteraction(logger *slog.Logger, data discord
 	default:
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	if err != nil {
+		return err
+	}
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -106,7 +108,7 @@ func (cmd *inventoryCommand) HandleInteraction(logger *slog.Logger, data discord
 
 	embed, components, err := cmd.generator(username, currentPlayer, page)
 	if err != nil {
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	_, err = event.UpdateInteractionResponse(

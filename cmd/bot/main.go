@@ -28,7 +28,6 @@ func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel()})))
 
 	slog.Info("environment loaded", "mode", cfg.Mode)
-	slog.Debug("environment", "config", cfg)
 
 	appConfig := env.Get()
 

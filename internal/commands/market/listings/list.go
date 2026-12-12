@@ -3,7 +3,6 @@ package listings
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"math"
 	"strconv"
 
@@ -11,9 +10,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 var (
@@ -86,8 +83,11 @@ func (cmd *listingsCommand) generator(username string, currentPlayer *models.Pla
 	), nil
 }
 
-func (cmd *listingsCommand) GetListings(logger *slog.Logger, event *handler.CommandEvent) error {
-	p := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *listingsCommand) GetListings(event *handler.CommandEvent) error {
+	p, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -96,7 +96,7 @@ func (cmd *listingsCommand) GetListings(logger *slog.Logger, event *handler.Comm
 
 	embed, components, err := cmd.generator(username, p, 0)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.Respond(
@@ -107,7 +107,7 @@ func (cmd *listingsCommand) GetListings(logger *slog.Logger, event *handler.Comm
 	)
 }
 
-func (cmd *listingsCommand) HandleGetListingsInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *listingsCommand) HandleGetListingsInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]
@@ -126,7 +126,10 @@ func (cmd *listingsCommand) HandleGetListingsInteraction(logger *slog.Logger, da
 	default:
 	}
 
-	p := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	p, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -135,7 +138,7 @@ func (cmd *listingsCommand) HandleGetListingsInteraction(logger *slog.Logger, da
 
 	embed, components, err := cmd.generator(username, p, page)
 	if err != nil {
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	_, err = event.UpdateInteractionResponse(

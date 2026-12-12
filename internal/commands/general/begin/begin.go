@@ -1,7 +1,6 @@
 package begin
 
 import (
-	"log/slog"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
@@ -9,7 +8,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -25,38 +23,28 @@ type beginCommand struct {
 	app interfaces.App
 }
 
-func BeginCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func BeginCommand(app interfaces.App) builder.Command {
 	var cmd beginCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				cmd.app,
-				cmd.HandleCommand,
-			))
-
-			h.ButtonComponent("/"+componentId, builder.WithContextD(
-				app,
-				cmd.HandleInteraction,
-				builder.WithPlayer(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "General",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+		Register: func(r handler.Router) {
+			r.ButtonComponent("/"+componentId, cmd.HandleInteraction)
+		},
+	}
 }
 
-func (cmd *beginCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
+func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 	_, err := cmd.app.Db().Players.Find(event.Ctx, event.User().ID.String())
 	if err != nil && !models.IsNotFound(err) {
-		return utils.CommandError(logger, event, err)
+		return err
 	} else if err == nil {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
@@ -83,7 +71,7 @@ func (cmd *beginCommand) HandleCommand(logger *slog.Logger, event *handler.Comma
 		return tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: 3})
 	})
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	embed, components := cmd.generator(player, 0)
@@ -96,7 +84,7 @@ func (cmd *beginCommand) HandleCommand(logger *slog.Logger, event *handler.Comma
 	)
 }
 
-func (cmd *beginCommand) HandleInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *beginCommand) HandleInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]
@@ -115,11 +103,14 @@ func (cmd *beginCommand) HandleInteraction(logger *slog.Logger, data discord.But
 	default:
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	embed, components := cmd.generator(currentPlayer, page)
 
-	_, err := event.UpdateInteractionResponse(
+	_, err = event.UpdateInteractionResponse(
 		discord.NewMessageUpdate().
 			AddEmbeds(embed).
 			AddComponents(components),

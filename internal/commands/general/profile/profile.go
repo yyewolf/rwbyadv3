@@ -1,8 +1,6 @@
 package profile
 
 import (
-	"log/slog"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
@@ -19,36 +17,32 @@ type profileCommand struct {
 	app interfaces.App
 }
 
-func ProfileCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func ProfileCommand(app interfaces.App) builder.Command {
 	var cmd profileCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerCards(),
-				builder.WithPlayerGithubStars(),
-				builder.WithPlayerSelectedCard(),
-				builder.WithPlayerLootBoxes(),
-				builder.WithPlayerLimits(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "General",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+	}
 }
 
-func (cmd *profileCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *profileCommand) HandleCommand(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID,
+		models.WithCards,
+		models.WithGithubStars,
+		models.WithSelectedCard,
+		models.WithLootBoxes,
+		models.WithLimits,
+	)
+	if err != nil {
+		return err
+	}
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

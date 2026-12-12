@@ -37,8 +37,6 @@ type App struct {
 	handler *handler.Mux
 	client  *bot.Client
 
-	ms *builder.MenuStore
-
 	// github stuff
 	github *repo.GithubClient
 
@@ -72,6 +70,7 @@ func New(options ...Option) interfaces.App {
 	app.events = bus.New()
 
 	app.handler = handler.New()
+	app.handler.Use(builder.Interaction(app))
 
 	discordClient, err := disgo.New(app.config.Discord.Token,
 		bot.WithLogger(slog.Default()),
@@ -113,7 +112,7 @@ func New(options ...Option) interfaces.App {
 func (app *App) OnReady(_ *events.Ready) {
 	slog.Info("Bot is ready, registering commands...")
 
-	app.ms = commands.RegisterCommands(app)
+	commands.RegisterCommands(app)
 
 	app.loadCommandMentions()
 

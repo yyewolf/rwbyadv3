@@ -2,7 +2,8 @@ package commands
 
 import (
 	"log/slog"
-	"os"
+
+	"github.com/disgoorg/disgo/discord"
 
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/boxes"
@@ -19,36 +20,74 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
-func RegisterCommands(app interfaces.App) *builder.MenuStore {
-	ms := builder.NewMenuStore(app)
+var menus = []builder.Menu{
+	{Name: "General", Emoji: discord.Emoji{Name: "💻"}},
+	{Name: "Inventory", Emoji: discord.Emoji{Name: "💼"}},
+	{Name: "Market", Emoji: discord.Emoji{Name: "🛒"}},
+	{Name: "Trades", Emoji: discord.Emoji{Name: "🔁"}},
+	{Name: "Boxes", Emoji: discord.Emoji{Name: "📦"}},
+	{Name: "Dungeons", Emoji: discord.Emoji{Name: "🏰"}},
+	{Name: "Rewards", Emoji: discord.Emoji{Name: "🎁"}},
+	{Name: "System", Emoji: discord.Emoji{Name: "🔧"}},
+	{Name: "Bugs", Emoji: discord.Emoji{Name: "🐞"}},
+	{Name: "Preprod", Emoji: discord.Emoji{Name: "👨‍🔧"}},
+}
 
-	general.NewMenu(ms, app)
-	inventory.NewMenu(ms, app)
-	market.NewMenu(ms, app)
-	trades.NewMenu(ms, app)
-	boxes.NewMenu(ms, app)
-	dungeons.NewMenu(ms, app)
-	rewards.NewMenu(ms, app)
-	system.NewMenu(ms, app)
-	bugs.NewMenu(ms, app)
+// Menus returns the menus registry, for /help.
+func Menus() []builder.Menu {
+	return menus
+}
+
+// Commands assembles every command. help cannot import this package (cycle),
+// so it receives closures over the assembled list and the menus registry.
+func Commands(app interfaces.App) []builder.Command {
+	var cmds []builder.Command
+
+	cmds = append(cmds, general.Commands(
+		app,
+		func() []builder.Command { return cmds },
+		func() []builder.Menu { return menus },
+	)...)
+	cmds = append(cmds, inventory.Commands(app)...)
+	cmds = append(cmds, market.Commands(app)...)
+	cmds = append(cmds, trades.Commands(app)...)
+	cmds = append(cmds, boxes.Commands(app)...)
+	cmds = append(cmds, dungeons.Commands(app)...)
+	cmds = append(cmds, rewards.Commands(app)...)
+	cmds = append(cmds, system.Commands(app)...)
+	cmds = append(cmds, bugs.Commands(app)...)
 
 	if app.Config().Mode != values.Prod {
-		preprod.NewMenu(ms, app)
+		cmds = append(cmds, preprod.Commands(app)...)
 	}
 
-	createCommands, err := ms.RegisterCommands()
-	if err != nil {
-		slog.Error("Couldn't load commands", "err", err)
-		os.Exit(1)
+	return cmds
+}
+
+func RegisterCommands(app interfaces.App) []builder.Command {
+	cmds := Commands(app)
+
+	r := app.Handler()
+	for _, cmd := range cmds {
+		if cmd.Handler != nil {
+			r.Command("/"+cmd.Create.Name, cmd.Handler)
+		}
+		if cmd.Register != nil {
+			cmd.Register(r)
+		}
 	}
 
-	_, err = app.Client().Rest.SetGlobalCommands(
+	creates := make([]discord.ApplicationCommandCreate, 0, len(cmds))
+	for _, cmd := range cmds {
+		creates = append(creates, cmd.Create)
+	}
+
+	if _, err := app.Client().Rest.SetGlobalCommands(
 		app.Client().ApplicationID,
-		createCommands,
-	)
-	if err != nil {
+		creates,
+	); err != nil {
 		slog.Error("couldn't register commands", "err", err)
 	}
 
-	return ms
+	return cmds
 }

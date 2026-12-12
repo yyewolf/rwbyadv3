@@ -11,7 +11,7 @@ func (cmd *helpCommand) generateEmbed() {
 	commands, _ := cmd.app.Client().Rest.GetGlobalCommands(cmd.config.Discord.AppID, false)
 
 	cmd.embeds = make(map[string]*discord.Embed)
-	menus := cmd.menus.Menus
+	menus := cmd.menus()
 
 	for _, menu := range menus {
 		embed := &discord.Embed{
@@ -20,14 +20,18 @@ func (cmd *helpCommand) generateEmbed() {
 			Footer: cmd.app.Footer(),
 		}
 
-		for _, command := range menu.Commands {
-			discordCmd := utils.FindCommandByName(commands, command.Name)
+		for _, command := range cmd.commands() {
+			if command.Menu != menu.Name {
+				continue
+			}
+
+			discordCmd := utils.FindCommandByName(commands, command.Create.Name)
 
 			subcommands := command.GetSubCommands()
 
 			// This is not clickable if there are subcommands below
 			if len(subcommands) == 0 {
-				embed.Description += fmt.Sprintf("</%s:%s> - `%s`\n", discordCmd.Name(), discordCmd.ID(), command.Description)
+				embed.Description += fmt.Sprintf("</%s:%s> - `%s`\n", discordCmd.Name(), discordCmd.ID(), command.Create.Description)
 			}
 
 			for _, subcommand := range subcommands {

@@ -1,7 +1,6 @@
 package dungeons
 
 import (
-	"log/slog"
 	"math/rand"
 	"net/url"
 	"time"
@@ -13,7 +12,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
@@ -26,24 +24,14 @@ type beginCommand struct {
 	app interfaces.App
 }
 
-func Command(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func Command(app interfaces.App) builder.Command {
 	var cmd beginCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/dungeons/enter", builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerLimits(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Dungeons",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
@@ -52,26 +40,39 @@ func Command(menus *builder.MenuStore, app interfaces.App) *builder.Command {
 					Description: "Enter the dungeon!",
 				},
 			},
-		}),
-	)
+		},
+		Register: func(r handler.Router) {
+			r.Command("/dungeons/enter", cmd.HandleCommand)
+		},
+	}
 }
 
-func (cmd *beginCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+// Commands returns the dungeons commands.
+func Commands(app interfaces.App) []builder.Command {
+	return []builder.Command{
+		Command(app),
+	}
+}
+
+func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLimits)
+	if err != nil {
+		return err
+	}
 
 	dungeon, err := cmd.app.Db().Dungeons.
 		Where(ant.Eq(&models.Dungeons.PlayerID, currentPlayer.ID)).
 		OrderBy(&models.Dungeons.CreatedAt).
 		First(event.Ctx)
 	if err != nil && !models.IsNotFound(err) {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	// Check if player has an active dungeon
 	if err == nil {
 		dungeonUri, err := url.JoinPath(cmd.app.Config().App.BaseURI, "/dungeons/", dungeon.ID.String())
 		if err != nil {
-			return utils.CommandError(logger, event, err)
+			return err
 		}
 
 		return event.Respond(
@@ -119,12 +120,12 @@ func (cmd *beginCommand) HandleCommand(logger *slog.Logger, event *handler.Comma
 		return tx.Dungeons.Insert(event.Ctx, dungeon)
 	})
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	dungeonUri, err := url.JoinPath(cmd.app.Config().App.BaseURI, "/dungeons/", dungeon.ID.String())
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.Respond(

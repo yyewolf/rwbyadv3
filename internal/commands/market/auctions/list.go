@@ -3,16 +3,13 @@ package auctions
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"math"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 var (
@@ -86,8 +83,11 @@ func (cmd *auctionsCommand) generator(username string, p *models.Player, page in
 	), nil
 }
 
-func (cmd *auctionsCommand) GetAuctions(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *auctionsCommand) GetAuctions(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -96,7 +96,7 @@ func (cmd *auctionsCommand) GetAuctions(logger *slog.Logger, event *handler.Comm
 
 	embed, components, err := cmd.generator(username, currentPlayer, 0)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.Respond(
@@ -107,7 +107,7 @@ func (cmd *auctionsCommand) GetAuctions(logger *slog.Logger, event *handler.Comm
 	)
 }
 
-func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *auctionsCommand) HandleGetAuctionsInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]
@@ -126,7 +126,10 @@ func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *slog.Logger, da
 	default:
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	if err != nil {
+		return err
+	}
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -135,7 +138,7 @@ func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *slog.Logger, da
 
 	embed, components, err := cmd.generator(username, currentPlayer, page)
 	if err != nil {
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	_, err = event.UpdateInteractionResponse(

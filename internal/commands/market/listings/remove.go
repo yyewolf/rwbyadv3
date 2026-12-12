@@ -1,18 +1,18 @@
 package listings
 
 import (
-	"log/slog"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *listingsCommand) RemoveListing(logger *slog.Logger, event *handler.CommandEvent) error {
-	p := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *listingsCommand) RemoveListing(event *handler.CommandEvent) error {
+	p, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -35,7 +35,7 @@ func (cmd *listingsCommand) RemoveListing(logger *slog.Logger, event *handler.Co
 				WithEphemeral(true),
 			)
 		}
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
@@ -52,7 +52,7 @@ func (cmd *listingsCommand) RemoveListing(logger *slog.Logger, event *handler.Co
 		return tx.Listings.DeleteByID(event.Ctx, listing.ID)
 	})
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	utils.App.DispatchRemoveListing(cmd.app, listing.ID)

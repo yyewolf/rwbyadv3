@@ -1,8 +1,6 @@
 package selectc
 
 import (
-	"log/slog"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
@@ -21,23 +19,14 @@ type selectCommand struct {
 	app interfaces.App
 }
 
-func SelectCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func SelectCommand(app interfaces.App) builder.Command {
 	var cmd selectCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Inventory",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
@@ -48,12 +37,16 @@ func SelectCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comman
 					Required:    true,
 				},
 			},
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+	}
 }
 
-func (cmd *selectCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -74,12 +67,12 @@ func (cmd *selectCommand) HandleCommand(logger *slog.Logger, event *handler.Comm
 				WithEphemeral(true),
 			)
 		}
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &card.ID))
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.CreateMessage(discord.NewMessageCreate().

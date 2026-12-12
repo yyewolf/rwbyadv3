@@ -20,26 +20,19 @@ type starCommand struct {
 	app interfaces.App
 }
 
-func StarCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func StarCommand(app interfaces.App) builder.Command {
 	var cmd starCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Group(func(r handler.Router) {
-				r.Use(builder.Interaction(app))
-				r.Command("/"+commandName, cmd.HandleCommand)
-			})
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Rewards",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+	}
 }
 
 func (cmd *starCommand) HandleCommand(event *handler.CommandEvent) error {

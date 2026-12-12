@@ -30,47 +30,17 @@ type auctionsCommand struct {
 	addConfirmation *confirmation.Handler
 }
 
-func AuctionsCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func AuctionsCommand(app interfaces.App) builder.Command {
 	var cmd auctionsCommand
 
 	cmd.app = app
 	river.AddWorker(app.Workers(), &auctionEndWorker{cmd: &cmd})
 
-	cmd.addConfirmation = confirmation.NewHandler(app, addConfirmationId, builder.WithContextD(
-		app,
-		cmd.AddAuctionAfterValidation,
-		builder.WithPlayer(),
-		builder.WithPlayerCards(),
-	))
+	cmd.addConfirmation = confirmation.NewHandler(app, addConfirmationId, cmd.AddAuctionAfterValidation)
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/auctions/add", builder.WithContext(
-				app,
-				cmd.AddAuction,
-				builder.WithPlayer(),
-			))
-
-			h.Command("/auctions/list", builder.WithContext(
-				app,
-				cmd.GetAuctions,
-				builder.WithPlayer(),
-			))
-
-			h.ButtonComponent("/"+componentId, builder.WithContextD(
-				app,
-				cmd.HandleGetAuctionsInteraction,
-				builder.WithPlayer(),
-				builder.WithPlayerCards(),
-			))
-
-			cmd.addConfirmation.SetupMux(h)
-
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Market",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
@@ -122,6 +92,12 @@ func AuctionsCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comm
 					Description: "List all the listings in the market",
 				},
 			},
-		}),
-	)
+		},
+		Register: func(r handler.Router) {
+			r.Command("/auctions/add", cmd.AddAuction)
+			r.Command("/auctions/list", cmd.GetAuctions)
+			r.ButtonComponent("/"+componentId, cmd.HandleGetAuctionsInteraction)
+			cmd.addConfirmation.SetupMux(r)
+		},
+	}
 }

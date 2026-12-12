@@ -3,38 +3,20 @@ package builder
 import (
 	"fmt"
 
-	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 )
 
-type RegisterFunc func(h *handler.Mux) error
+type Menu struct {
+	Name  string
+	Emoji discord.Emoji
+}
 
 type Command struct {
-	Name        string
-	Description string
-	menu        *Menu
-
-	createCommand discord.SlashCommandCreate
-
-	register RegisterFunc
-
-	*bot.Client
-	*handler.Mux
-}
-
-func NewCommand(opts ...CommandOption) *Command {
-	var cmd = &Command{}
-
-	for _, opt := range opts {
-		opt(cmd)
-	}
-
-	return cmd
-}
-
-func (cmd *Command) Register() error {
-	return cmd.register(cmd.Mux)
+	Create   discord.SlashCommandCreate
+	Menu     string
+	Handler  handler.CommandHandler // slash handler; nil when only Register routes
+	Register func(r handler.Router) // optional extras: components, modals, sub-handlers
 }
 
 type SubCommandOptionWithPrefix struct {
@@ -57,8 +39,8 @@ func getSubCommandsRecursive(prefix string, opt discord.ApplicationCommandOption
 }
 
 func (cmd *Command) GetSubCommands() (out []SubCommandOptionWithPrefix) {
-	for _, opt := range cmd.createCommand.Options {
-		getSubCommandsRecursive(cmd.Name, opt, &out)
+	for _, opt := range cmd.Create.Options {
+		getSubCommandsRecursive(cmd.Create.Name, opt, &out)
 	}
 
 	return out

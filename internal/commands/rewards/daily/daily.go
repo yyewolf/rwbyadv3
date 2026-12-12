@@ -1,7 +1,6 @@
 package daily
 
 import (
-	"log/slog"
 	"math/rand"
 
 	"github.com/disgoorg/disgo/discord"
@@ -25,33 +24,28 @@ type dailyCommand struct {
 	app interfaces.App
 }
 
-func DailyCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func DailyCommand(app interfaces.App) builder.Command {
 	var cmd dailyCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerDaily(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Rewards",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+	}
 }
 
-func (cmd *dailyCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
-	daily := currentPlayer.Daily
+func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
+	player, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithDaily)
+	if err != nil {
+		return err
+	}
+
+	daily := player.Daily
 	if !daily.HasVoted {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
@@ -84,11 +78,11 @@ func (cmd *dailyCommand) HandleCommand(logger *slog.Logger, event *handler.Comma
 
 	texts := make([]string, 0)
 
-	err := cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
 		// Give loots and create text
 		for _, loot := range list {
 			if loot, ok := loot.(loots.Loot); ok {
-				if err := loot.PickedUp(event.Ctx, tx, currentPlayer); err != nil {
+				if err := loot.PickedUp(event.Ctx, tx, player); err != nil {
 					return err
 				}
 				texts = append(texts, loot.RewardText(list))
@@ -100,7 +94,7 @@ func (cmd *dailyCommand) HandleCommand(logger *slog.Logger, event *handler.Comma
 		return err
 	})
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.Respond(

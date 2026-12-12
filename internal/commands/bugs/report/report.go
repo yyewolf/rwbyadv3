@@ -23,22 +23,14 @@ type reportCommand struct {
 	app interfaces.App
 }
 
-func ReportCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func ReportCommand(app interfaces.App) builder.Command {
 	var cmd reportCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/report/bug", cmd.HandleCommand("bug"))
-			h.Command("/report/issue", cmd.HandleCommand("issue"))
-			h.Modal("/"+modalBugId, cmd.HandleResponse("bug"))
-			h.Modal("/"+modalIssueId, cmd.HandleResponse("issue"))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Bugs",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			// subcommands for bugs and issues
@@ -52,8 +44,14 @@ func ReportCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comman
 					Description: "Report an issue",
 				},
 			},
-		}),
-	)
+		},
+		Register: func(r handler.Router) {
+			r.Command("/report/bug", cmd.HandleCommand("bug"))
+			r.Command("/report/issue", cmd.HandleCommand("issue"))
+			r.Modal("/"+modalBugId, cmd.HandleResponse("bug"))
+			r.Modal("/"+modalIssueId, cmd.HandleResponse("issue"))
+		},
+	}
 }
 
 func (cmd *reportCommand) HandleCommand(reportType string) handler.CommandHandler {

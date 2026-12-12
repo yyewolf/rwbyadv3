@@ -20,30 +20,14 @@ type tradesCommand struct {
 	app interfaces.App
 }
 
-func TradesCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func TradesCommand(app interfaces.App) builder.Command {
 	var cmd tradesCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/trades/start", builder.WithContext(
-				app,
-				cmd.Start,
-				builder.WithPlayer(),
-			))
-
-			// h.ButtonComponent("/"+componentId, builder.WithContextD(
-			// 	app,
-			// 	cmd.HandleGetListingsInteraction,
-			// 	builder.WithPlayer(),
-			// ))
-
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Trades",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
@@ -59,6 +43,18 @@ func TradesCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comman
 					},
 				},
 			},
-		}),
-	)
+		},
+		Register: func(r handler.Router) {
+			r.Command("/trades/start", cmd.Start)
+
+			// r.ButtonComponent("/"+componentId, cmd.HandleInteraction)
+		},
+	}
+}
+
+// Commands returns the trades commands.
+func Commands(app interfaces.App) []builder.Command {
+	return []builder.Command{
+		TradesCommand(app),
+	}
 }

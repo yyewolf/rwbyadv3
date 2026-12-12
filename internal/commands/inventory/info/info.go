@@ -1,8 +1,6 @@
 package info
 
 import (
-	"log/slog"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
@@ -21,24 +19,14 @@ type infoCommand struct {
 	app interfaces.App
 }
 
-func InfoCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func InfoCommand(app interfaces.App) builder.Command {
 	var cmd infoCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerSelectedCard(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Inventory",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
@@ -48,14 +36,19 @@ func InfoCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 					MinValue:    utils.Optional(0),
 				},
 			},
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+	}
 }
 
-func (cmd *infoCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
+func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 	var err error
 	var infoCard *models.Card
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
+	if err != nil {
+		return err
+	}
 
 	want := event.SlashCommandInteractionData().Int("card")
 
@@ -71,7 +64,7 @@ func (cmd *infoCommand) HandleCommand(logger *slog.Logger, event *handler.Comman
 					WithEphemeral(true),
 				)
 			}
-			return utils.CommandError(logger, event, err)
+			return err
 		}
 	} else {
 		if currentPlayer.SelectedCard == nil {

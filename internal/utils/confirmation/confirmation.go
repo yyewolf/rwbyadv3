@@ -26,10 +26,10 @@ func NewHandler(app interfaces.App, prefix string, callback handler.ButtonCompon
 	}
 }
 
-func (c *Handler) SetupMux(h *handler.Mux) {
-	h.ButtonComponent(path.Join("/", c.prefix, "/ok"), c.HandleOk)
+func (c *Handler) SetupMux(r handler.Router) {
+	r.ButtonComponent(path.Join("/", c.prefix, "/ok"), c.HandleOk)
 
-	h.ButtonComponent(path.Join("/", c.prefix, "/not_ok/{i}"), c.HandleNotOk)
+	r.ButtonComponent(path.Join("/", c.prefix, "/not_ok/{i}"), c.HandleNotOk)
 }
 
 var emojis = []*discord.Emoji{

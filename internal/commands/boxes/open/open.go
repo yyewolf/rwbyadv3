@@ -26,40 +26,29 @@ type openCommand struct {
 	app interfaces.App
 }
 
-func OpenCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func OpenCommand(app interfaces.App) builder.Command {
 	var cmd openCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/"+commandName, builder.WithContext(
-				app,
-				cmd.HandleCommand,
-				builder.WithPlayer(),
-				builder.WithPlayerLootBoxes(),
-			))
-
-			h.ButtonComponent(componentId, builder.WithContextD(
-				app,
-				cmd.HandleInteraction,
-				builder.WithPlayer(),
-				builder.WithPlayerLootBoxes(),
-				builder.WithPlayerSelectedCard(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Boxes",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-		}),
-	)
+		},
+		Handler: cmd.HandleCommand,
+		Register: func(r handler.Router) {
+			r.ButtonComponent(componentId, cmd.HandleInteraction)
+		},
+	}
 }
 
-func (cmd *openCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *openCommand) HandleCommand(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
+	if err != nil {
+		return err
+	}
 
 	components := cmd.generator(currentPlayer)
 
@@ -68,7 +57,7 @@ func (cmd *openCommand) HandleCommand(logger *slog.Logger, event *handler.Comman
 	)
 }
 
-func (cmd *openCommand) HandleInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	boxType := models.LootBoxType(event.Vars["box_type"])
@@ -77,7 +66,10 @@ func (cmd *openCommand) HandleInteraction(logger *slog.Logger, data discord.Butt
 		return nil
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes, models.WithSelectedCard)
+	if err != nil {
+		return err
+	}
 
 	currentLootbox, err := cmd.app.Db().LootBoxes.
 		Where(
@@ -93,7 +85,7 @@ func (cmd *openCommand) HandleInteraction(logger *slog.Logger, data discord.Butt
 				WithEphemeral(true),
 			)
 		}
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	// Check for available slots
@@ -157,7 +149,7 @@ func (cmd *openCommand) HandleInteraction(logger *slog.Logger, data discord.Butt
 		return nil
 	})
 	if err != nil {
-		return utils.ComponentError(logger, event, err)
+		return err
 	}
 
 	slog.Info("new card created from lootbox", "card_string", newCard.FullString())

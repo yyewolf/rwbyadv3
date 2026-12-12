@@ -1,8 +1,6 @@
 package preprod
 
 import (
-	"log/slog"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
@@ -21,48 +19,14 @@ type preprodCommand struct {
 	app interfaces.App
 }
 
-func PreprodCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command {
+func PreprodCommand(app interfaces.App) builder.Command {
 	var cmd preprodCommand
 
 	cmd.app = app
 
-	return builder.NewCommand(
-		builder.WithCommandName(commandName),
-		builder.WithDescription(commandDescription),
-		builder.WithRegisterFunc(func(h *handler.Mux) error {
-			h.Command("/preprod/lootbox", builder.WithContext(
-				app,
-				cmd.DoLootBox,
-				builder.WithPlayer(),
-				builder.WithPlayerLootBoxes(),
-			))
-
-			h.Command("/preprod/player_xp", builder.WithContext(
-				app,
-				cmd.GivePlayerXP,
-				builder.WithPlayer(),
-			))
-
-			h.Command("/preprod/player_level", builder.WithContext(
-				app,
-				cmd.SetPlayerLevel,
-				builder.WithPlayer(),
-			))
-
-			h.Command("/preprod/liens", builder.WithContext(
-				app,
-				cmd.SetLiens,
-				builder.WithPlayer(),
-			))
-
-			h.Command("/preprod/backpacks", builder.WithContext(
-				app,
-				cmd.SetLiens,
-				builder.WithPlayer(),
-			))
-			return nil
-		}),
-		builder.WithSlashCommand(discord.SlashCommandCreate{
+	return builder.Command{
+		Menu: "Preprod",
+		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
 			// subcommands for bugs and issues
@@ -120,23 +84,40 @@ func PreprodCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comma
 					},
 				},
 			},
-		}),
-	)
+		},
+		Register: func(r handler.Router) {
+			r.Command("/preprod/lootbox", cmd.DoLootBox)
+			r.Command("/preprod/player_xp", cmd.GivePlayerXP)
+			r.Command("/preprod/player_level", cmd.SetPlayerLevel)
+			r.Command("/preprod/liens", cmd.SetLiens)
+			r.Command("/preprod/backpacks", cmd.SetLiens)
+		},
+	}
 }
 
-func (cmd *preprodCommand) DoLootBox(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+// Commands returns the preprod commands.
+func Commands(app interfaces.App) []builder.Command {
+	return []builder.Command{
+		PreprodCommand(app),
+	}
+}
+
+func (cmd *preprodCommand) DoLootBox(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
+	if err != nil {
+		return err
+	}
 
 	for _, t := range models.LootBoxTypes() {
 		err := cmd.app.Db().LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: currentPlayer.ID, Type: t})
 		if err != nil {
-			return utils.CommandError(logger, event, err)
+			return err
 		}
 	}
 
 	count, err := cmd.app.Db().LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID)).Count(event.Ctx)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.CreateMessage(
@@ -145,18 +126,22 @@ func (cmd *preprodCommand) DoLootBox(logger *slog.Logger, event *handler.Command
 	)
 }
 
-func (cmd *preprodCommand) GivePlayerXP(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *preprodCommand) GivePlayerXP(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
+
 	amount := event.SlashCommandInteractionData().Int("amount")
 	levelUp := currentPlayer.GiveXP(int64(amount))
 
-	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
 		ant.Set(&models.Players.ExperiencePoints, currentPlayer.ExperiencePoints),
 		ant.Set(&models.Players.ExperiencePointsThreshold, currentPlayer.ExperiencePointsThreshold),
 		ant.Set(&models.Players.Level, currentPlayer.Level),
 	)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.CreateMessage(
@@ -165,20 +150,24 @@ func (cmd *preprodCommand) GivePlayerXP(logger *slog.Logger, event *handler.Comm
 	)
 }
 
-func (cmd *preprodCommand) SetPlayerLevel(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *preprodCommand) SetPlayerLevel(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
+
 	level := event.SlashCommandInteractionData().Int("level")
 	currentPlayer.Level = int64(level)
 	currentPlayer.ExperiencePoints = 0
 	currentPlayer.ExperiencePointsThreshold = currentPlayer.GetNextLevelXP()
 
-	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
 		ant.Set(&models.Players.ExperiencePoints, currentPlayer.ExperiencePoints),
 		ant.Set(&models.Players.ExperiencePointsThreshold, currentPlayer.ExperiencePointsThreshold),
 		ant.Set(&models.Players.Level, currentPlayer.Level),
 	)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.CreateMessage(
@@ -187,14 +176,17 @@ func (cmd *preprodCommand) SetPlayerLevel(logger *slog.Logger, event *handler.Co
 	)
 }
 
-func (cmd *preprodCommand) SetLiens(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+func (cmd *preprodCommand) SetLiens(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
 
-	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
 		ant.Set(&models.Players.Liens, int64(event.SlashCommandInteractionData().Int("liens"))),
 	)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
 	}
 
 	return event.CreateMessage(
@@ -203,12 +195,16 @@ func (cmd *preprodCommand) SetLiens(logger *slog.Logger, event *handler.CommandE
 	)
 }
 
-func (cmd *preprodCommand) SetBackpack(logger *slog.Logger, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
-	backpacks := event.SlashCommandInteractionData().Int("backpacks")
-	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.BackpackLevel, int64(backpacks)))
+func (cmd *preprodCommand) SetBackpack(event *handler.CommandEvent) error {
+	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
-		return utils.CommandError(logger, event, err)
+		return err
+	}
+
+	backpacks := event.SlashCommandInteractionData().Int("backpacks")
+	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.BackpackLevel, int64(backpacks)))
+	if err != nil {
+		return err
 	}
 
 	return event.CreateMessage(
