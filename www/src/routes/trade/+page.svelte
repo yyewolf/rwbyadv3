@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { Card } from '$lib/card';
-	import { getMyCards, getPlayerCards, createTrade } from '$lib/trades';
+	import type { Card } from '#lib/card.js';
+	import { getMyCards, getPlayerCards, createTrade } from '#lib/trades.js';
 	import { onMount } from 'svelte';
-	import { notifySuccess, notifyError } from '$lib/stores/notificationStore';
+	import { notifySuccess, notifyError } from '#lib/stores/notificationStore.js';
 	import TradeGrid from '../../components/trade/TradeGrid.svelte';
 	import { fly } from 'svelte/transition';
 

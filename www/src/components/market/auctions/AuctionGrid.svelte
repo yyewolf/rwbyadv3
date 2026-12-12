@@ -2,7 +2,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import type { Auction } from '$lib/types';
+	import type { Auction } from '#lib/types.js';
 	import AuctionCard from './AuctionCard.svelte';
 
 	// Register GSAP plugins

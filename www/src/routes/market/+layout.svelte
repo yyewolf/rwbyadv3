@@ -3,7 +3,7 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import NotificationToast from '../../components/NotificationToast.svelte';
-	import { marketSSE } from '$lib/sseClient';
+	import { marketSSE } from '#lib/sseClient.js';
 
 	// Register GSAP plugins
 	gsap.registerPlugin(ScrollTrigger);

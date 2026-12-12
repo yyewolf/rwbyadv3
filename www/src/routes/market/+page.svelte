@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { getLatestListings, getLatestAuctions, marketSSE } from '$lib/market';
-	import type { Listing, Auction } from '$lib/types';
+	import { getLatestListings, getLatestAuctions, marketSSE } from '#lib/market.js';
+	import type { Listing, Auction } from '#lib/types.js';
 	import ListingModal from '../../components/market/listings/ListingModal.svelte';
 	import AuctionModal from '../../components/market/auctions/AuctionModal.svelte';
 	import FeaturedListings from '../../components/market/listings/FeaturedListings.svelte';

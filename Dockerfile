@@ -1,24 +1,24 @@
 ### Build the www web assets
 ###
-FROM node:22.5-alpine AS web-builder-www
+FROM node:24-alpine AS web-builder-www
 # Install make 
 RUN apk add --no-cache make
 WORKDIR /app/www
 # Install NodeJS dependencies
 COPY ./www/package.json ./www/package-lock.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund
 COPY ./www .
 RUN npm run build
 
 ### Build the dungeons assets
 ###
-FROM node:22.5-alpine AS web-builder-dungeons
+FROM node:24-alpine AS web-builder-dungeons
 # Install make 
 RUN apk add --no-cache make
 WORKDIR /app/dungeons
 # Install NodeJS dependencies
 COPY ./dungeons/package.json ./dungeons/package-lock.json ./
-RUN npm install
+RUN npm ci --no-audit --no-fund
 COPY ./dungeons .
 RUN npm run build
 

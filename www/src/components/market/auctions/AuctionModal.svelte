@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '$lib/card';
-	import type { Auction, AuctionBid } from '$lib/types';
+	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
+	import type { Auction, AuctionBid } from '#lib/types.js';
 	import {
 		type TimeRemaining,
 		calculateMinimumBid,
 		calculateTimeRemaining,
 		getCurrentPrice
-	} from '$lib/auctions';
-	import { bidOnAuction, subscribeToAuctionBids, marketSSE } from '$lib/market';
+	} from '#lib/auctions.js';
+	import { bidOnAuction, subscribeToAuctionBids, marketSSE } from '#lib/market.js';
 
 	let { auction, show }: { auction: Auction; show: boolean } = $props();
 

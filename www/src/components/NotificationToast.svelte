@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fade, fly } from 'svelte/transition';
-	import { notificationStore, type Notification } from '$lib/stores/notificationStore';
+	import { notificationStore, type Notification } from '#lib/stores/notificationStore.js';
 
 	// Animation durations
 	const enterDuration = 300;

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
-	import type { Listing } from '$lib/types';
+	import type { Listing } from '#lib/types.js';
 	import ListingCard from './ListingCard.svelte';
 
 	export let listings: Listing[] = [];

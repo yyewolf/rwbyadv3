@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '$lib/card';
-	import type { Card } from '$lib/card';
+	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
+	import type { Card } from '#lib/card.js';
 
 	export let card: Card | null = null;
 	export let select: (cardId: string) => void = () => {};

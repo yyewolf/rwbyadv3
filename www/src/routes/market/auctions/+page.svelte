@@ -6,8 +6,8 @@
 
 	import { onMount, onDestroy } from 'svelte';
 	import { debounce } from '../../../utils/debounce';
-	import { getAuctions, bidOnAuction } from '$lib/market';
-	import type { Auction } from '$lib/types';
+	import { getAuctions, bidOnAuction } from '#lib/market.js';
+	import type { Auction } from '#lib/types.js';
 
 	// State variables
 	let auctions: Auction[] = [];

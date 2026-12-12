@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import gsap from 'gsap';
 
 	// Define error types
@@ -82,7 +82,7 @@
 
 	// Function to get error details from URL param
 	function getErrorDetails() {
-		const errorParam = $page.url.searchParams.get('error');
+		const errorParam = page.url.searchParams.get('error');
 		return errorTypes[errorParam ?? 'default'];
 	}
 

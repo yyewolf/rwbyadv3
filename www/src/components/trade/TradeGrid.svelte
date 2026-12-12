@@ -1,6 +1,6 @@
 <script lang="ts">
 	import TradeCard from './TradeCard.svelte';
-	import type { Card } from '$lib/card';
+	import type { Card } from '#lib/card.js';
 
 	let {
 		cards,

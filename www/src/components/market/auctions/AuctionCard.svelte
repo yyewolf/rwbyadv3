@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '$lib/card';
+	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
 	import { gsap } from 'gsap';
-	import type { Auction, AuctionBid } from '$lib/types';
-	import { getCurrentPrice, isAuctionEndingSoon, calculateTimeRemaining } from '$lib/auctions';
-	import { subscribeToAuctionBids, marketSSE } from '$lib/market';
+	import type { Auction, AuctionBid } from '#lib/types.js';
+	import { getCurrentPrice, isAuctionEndingSoon, calculateTimeRemaining } from '#lib/auctions.js';
+	import { subscribeToAuctionBids, marketSSE } from '#lib/market.js';
 
 	export let auction: Auction | null = null;
 

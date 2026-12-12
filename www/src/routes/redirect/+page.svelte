@@ -1,14 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
 	// Define allowed redirect destinations
 	const allowedRedirects: Record<string, { route: string; params: string[] }> = {
 		market: { route: '/market', params: [] },
 		home: { route: '/', params: [] },
-		collection: { route: '/collection', params: [] },
-		deck: { route: '/deck', params: [] },
 		trades: { route: '/trade', params: ['playerId'] }
 	};
 
@@ -22,7 +20,7 @@
 	onMount(() => {
 		try {
 			// Get the 'to' parameter from the URL
-			const to = $page.url.searchParams.get('to');
+			const to = page.url.searchParams.get('to');
 
 			// Check if parameter exists and is in our allowed list
 			if (to && allowedRedirects[to]) {
@@ -37,8 +35,8 @@
 						// Redirect to route passing the GET parameters along
 						const params = new URLSearchParams();
 						allowedRedirects[to].params.forEach((param) => {
-							if ($page.url.searchParams.has(param)) {
-								params.set(param, $page.url.searchParams.get(param) || '');
+							if (page.url.searchParams.has(param)) {
+								params.set(param, page.url.searchParams.get(param) || '');
 							}
 						});
 						goto(allowedRedirects[to].route + '?' + params.toString());

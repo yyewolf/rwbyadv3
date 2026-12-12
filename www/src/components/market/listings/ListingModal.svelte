@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount, onDestroy, createEventDispatcher } from 'svelte';
 	import { gsap } from 'gsap';
-	import type { Listing } from '$lib/types';
-	import { rarityToColor } from '$lib/card';
-	import { notifySuccess } from '$lib/stores/notificationStore';
-	import { purchaseListing } from '$lib/market';
-	import { marketSSE } from '$lib/sseClient';
+	import type { Listing } from '#lib/types.js';
+	import { rarityToColor } from '#lib/card.js';
+	import { notifySuccess } from '#lib/stores/notificationStore.js';
+	import { purchaseListing } from '#lib/market.js';
+	import { marketSSE } from '#lib/sseClient.js';
 
 	export let listing: Listing;
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import type { Listing } from '$lib/types';
+	import type { Listing } from '#lib/types.js';
 	import ListingCard from './ListingCard.svelte';
 
 	// Register GSAP plugins

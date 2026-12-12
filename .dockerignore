@@ -26,3 +26,10 @@ db_data
 
 # Env
 .env
+
+# Frontend dependencies and build output are produced inside the image
+**/node_modules
+www/.svelte-kit
+www/build
+www/build-dev
+dungeons/dist

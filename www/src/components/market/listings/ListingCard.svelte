@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '$lib/card';
+	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
 	import { gsap } from 'gsap';
-	import type { Listing } from '$lib/types';
-	import { marketSSE } from '$lib/market';
+	import type { Listing } from '#lib/types.js';
+	import { marketSSE } from '#lib/market.js';
 
 	export let listing: Listing | null = null;
 

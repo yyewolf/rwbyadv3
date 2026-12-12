@@ -5,8 +5,8 @@
 
 	import { onMount } from 'svelte';
 	import { debounce } from '../../../utils/debounce';
-	import { getListings } from '$lib/market';
-	import type { Listing } from '$lib/types';
+	import { getListings } from '#lib/market.js';
+	import type { Listing } from '#lib/types.js';
 
 	// State variables
 	let listings: Listing[] = [];

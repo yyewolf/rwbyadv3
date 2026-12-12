@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
-	import type { Auction } from '$lib/types';
+	import type { Auction } from '#lib/types.js';
 	import AuctionCard from './AuctionCard.svelte';
 
 	export let auctions: Auction[] = [];
