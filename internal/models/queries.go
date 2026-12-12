@@ -2,8 +2,8 @@ package models
 
 import (
 	"context"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
 )
 
@@ -30,6 +30,23 @@ func (db *DB) UpdatePlayer(ctx context.Context, id string, set ...ant.Assignment
 func (db *DB) UpdateCard(ctx context.Context, id uuid.UUID, set ...ant.Assignment) error {
 	_, err := db.Cards.Where(ant.Eq(&Cards.ID, id)).Update(ctx, set...)
 	return err
+}
+
+// GetOrCreateDaily is a player's daily reward state, created when missing:
+// players begun before /begin made one still vote and claim.
+func (db *DB) GetOrCreateDaily(ctx context.Context, playerID string) (*Daily, error) {
+	daily, err := db.Dailies.Where(ant.Eq(&Dailies.PlayerID, playerID)).Single(ctx)
+	if !IsNotFound(err) {
+		return daily, err
+	}
+
+	// A concurrent creator may have made the row: keep theirs.
+	_, err = db.Dailies.Upsert(ctx, &Daily{PlayerID: playerID}, ant.OnConflict(&Dailies.PlayerID).DoNothing())
+	if err != nil {
+		return nil, err
+	}
+
+	return db.Dailies.Where(ant.Eq(&Dailies.PlayerID, playerID)).Single(ctx)
 }
 
 // AvailableCard is a player's n-th card (from 1) among those in their

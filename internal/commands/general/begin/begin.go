@@ -68,6 +68,10 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 			return err
 		}
 
+		if err := tx.Dailies.Insert(event.Ctx, &models.Daily{PlayerID: playerID}); err != nil {
+			return err
+		}
+
 		return tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: 3})
 	})
 	if err != nil {

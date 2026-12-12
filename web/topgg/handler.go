@@ -53,22 +53,28 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 
 		ctx := context.Background()
 
-		player, err := deps.DB.LoadPlayer(ctx, userID, models.WithDaily)
+		player, err := deps.DB.LoadPlayer(ctx, userID)
 		if err != nil {
 			slog.Error("Can't get user from ctx.", "from", "topgg", "req", req, "err", err)
 			return ok, nil
 		}
 
-		// Check if we increment or reset streak
-		if time.Since(player.Daily.LastVoteAt) > 24*time.Hour {
-			player.Daily.Streak = 0
+		daily, err := deps.DB.GetOrCreateDaily(ctx, player.ID)
+		if err != nil {
+			slog.Error("Can't get the player's daily reward state.", "from", "topgg", "req", req, "err", err)
+			return nil, huma.Error500InternalServerError("Internal Server Error")
 		}
-		player.Daily.Streak++
 
-		_, err = deps.DB.Dailies.Where(ant.Eq(&models.Dailies.ID, player.Daily.ID)).Update(ctx,
+		// Check if we increment or reset streak
+		if time.Since(daily.LastVoteAt) > 24*time.Hour {
+			daily.Streak = 0
+		}
+		daily.Streak++
+
+		_, err = deps.DB.Dailies.Where(ant.Eq(&models.Dailies.ID, daily.ID)).Update(ctx,
 			ant.Set(&models.Dailies.HasVoted, true),
 			ant.Set(&models.Dailies.LastVoteAt, time.Now()),
-			ant.Set(&models.Dailies.Streak, player.Daily.Streak),
+			ant.Set(&models.Dailies.Streak, daily.Streak),
 		)
 
 		if err != nil {

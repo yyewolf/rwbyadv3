@@ -3,9 +3,9 @@
 	import ListingModal from '../../../components/market/listings/ListingModal.svelte';
 	import MarketBrowseLayout from '../../../components/MarketBrowseLayout.svelte';
 
-	import { onMount } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { debounce } from '../../../utils/debounce';
-	import { getListings } from '#lib/market.js';
+	import { getListings, marketSSE } from '#lib/market.js';
 	import type { Listing } from '#lib/types.js';
 
 	// State variables
@@ -34,6 +34,9 @@
 	}, 500);
 
 	onMount(() => {
+		// Live updates mark sold listings and close the purchase modal
+		marketSSE.connect();
+
 		// Initial listings load
 		loading = true;
 		getListings(searchQuery, 1)
@@ -101,6 +104,10 @@
 		return () => {
 			document.removeEventListener('openModal', (e) => openListingModal(e as CustomEvent));
 		};
+	});
+
+	onDestroy(() => {
+		marketSSE.disconnect();
 	});
 </script>
 

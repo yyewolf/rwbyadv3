@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -29,8 +30,13 @@ type WebApp struct {
 	deps   *deps.Deps
 	config *env.Config
 	server *http.Server
-	// stop ends the requests in flight, such as event streams.
+	// stop ends whatever survived the shutdown grace period.
 	stop context.CancelFunc
+
+	// streams is the context of the event streams. Stop cancels it to end
+	// them: they never go idle, so a graceful Shutdown could not.
+	streams     context.Context
+	stopStreams context.CancelFunc
 
 	// Mux routes every request: the API operations, and the pages and files
 	// beside them.
@@ -56,14 +62,32 @@ func NewWebApp(opts ...Option) *WebApp {
 
 	ctx, stop := context.WithCancel(context.Background())
 	app.stop = stop
+
+	streams, stopStreams := context.WithCancel(context.Background())
+	app.streams, app.stopStreams = streams, stopStreams
+
 	app.server = &http.Server{
 		Addr:              ":" + app.config.Web.Port,
-		Handler:           app.Mux,
+		Handler:           app.withStreams(app.Mux),
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
 
 	return app
+}
+
+// withStreams serves requests, giving the event streams a context Stop
+// cancels: they never go idle, so a graceful Shutdown alone would never end
+// them. Every other request keeps the server's base context.
+func (w *WebApp) withStreams(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/sse") {
+			ctx, cancel := context.WithCancel(w.streams)
+			defer cancel()
+			r = r.WithContext(ctx)
+		}
+		next.ServeHTTP(rw, r)
+	})
 }
 
 // apiConfig documents the API at /apis/docs. Responses keep the shape the
@@ -118,15 +142,21 @@ func (w *WebApp) Start() error {
 	return err
 }
 
-// Stop ends the event streams, lets other requests in flight finish, for up
-// to 10 seconds, and stops the web app.
+// Stop ends the event streams and lets the other requests in flight finish,
+// for up to 10 seconds, then stops the web app.
 func (w *WebApp) Stop() error {
-	w.stop()
+	// The streams never go idle: end them first, or Shutdown would wait the
+	// whole grace period for them.
+	w.stopStreams()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	return w.server.Shutdown(ctx)
+	err := w.server.Shutdown(ctx)
+
+	// Whatever survived the grace period is done too.
+	w.stop()
+	return err
 }
 
 func RedirectTo(path string) http.HandlerFunc {

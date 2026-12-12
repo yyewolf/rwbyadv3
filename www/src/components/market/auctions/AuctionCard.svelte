@@ -107,7 +107,7 @@
 	function handleAuctionRemoval(removalData: any) {
 		if (!auction) return;
 
-		isRemoved = removalData;
+		isRemoved = removalData?.id ?? '';
 
 		// Animate the card to indicate removal
 		if (cardElement?.id === `auction-card-${auction.id}`) {

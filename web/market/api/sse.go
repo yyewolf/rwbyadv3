@@ -4,19 +4,18 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"sync"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/sse"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
-func prepareEvent[T, V any](mu *sync.Mutex, items []T, render func([]T) []V, event string, errMsg string) *sse.Event {
-	mu.Lock()
+// prepareEvent renders items and wraps them in an event. The caller reads
+// items under the guard of their mutex.
+func prepareEvent[T, V any](items []T, render func([]T) []V, event string, errMsg string) *sse.Event {
 	rendered := render(items)
-	mu.Unlock()
 
 	if len(rendered) == 0 {
 		return &sse.Event{
@@ -40,13 +39,21 @@ func prepareEvent[T, V any](mu *sync.Mutex, items []T, render func([]T) []V, eve
 }
 
 func (h *MarketApiHandler) PrepareLatestListings() *sse.Event {
-	return prepareEvent(&h.mu, h.latestListings, func(items []*models.Listing) []*views.Listing {
+	h.mu.Lock()
+	items := h.latestListings
+	h.mu.Unlock()
+
+	return prepareEvent(items, func(items []*models.Listing) []*views.Listing {
 		return views.ListingsAs(items, views.Public)
 	}, "latest_listings", "error preparing latest listings")
 }
 
 func (h *MarketApiHandler) PrepareLatestAuctions() *sse.Event {
-	return prepareEvent(&h.mu, h.latestAuctions, func(items []*models.Auction) []*views.Auction {
+	h.mu.Lock()
+	items := h.latestAuctions
+	h.mu.Unlock()
+
+	return prepareEvent(items, func(items []*models.Auction) []*views.Auction {
 		return views.AuctionsAs(items, views.Public)
 	}, "latest_auctions", "error preparing latest auctions")
 }
@@ -75,7 +82,7 @@ func (h *MarketApiHandler) SSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Transfer-Encoding", "chunked")
 
-	listenerID := uuid.NewString()
+	listenerID := uuid.New().String()
 	h.listeners.AddNewListener(listenerID, w)
 
 	// ping from time to time to keep the connection alive

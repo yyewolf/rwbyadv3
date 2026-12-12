@@ -2,13 +2,14 @@ package auctions
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/events"
@@ -23,6 +24,10 @@ type AuctionEndArgs struct {
 }
 
 func (AuctionEndArgs) Kind() string { return "auction_end" }
+
+// errAuctionExtended says a late bid pushed the end back while the worker
+// was closing the auction: the job waits for the new end time.
+var errAuctionExtended = errors.New("auction end moved back")
 
 type auctionEndWorker struct {
 	river.WorkerDefaults[AuctionEndArgs]
@@ -44,12 +49,10 @@ func (cmd *auctionsCommand) scheduleAuctionEnd(ctx context.Context, id uuid.UUID
 }
 
 func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
+	// Advisory read, only to wait for the right time without opening a
+	// transaction. The transaction below re-reads everything it settles.
 	auction, err := cmd.deps.DB.Auctions.
 		Where(ant.Eq(&models.Auctions.ID, job.Args.AuctionID)).
-		IncludeOne(&models.Auctions.Card).
-		Include(&models.Auctions.Bids, func(q *ant.Query[models.AuctionBid]) *ant.Query[models.AuctionBid] {
-			return q.OrderByDesc(&models.AuctionBids.Price)
-		}).
 		Single(ctx)
 	if err != nil {
 		if models.IsNotFound(err) {
@@ -70,18 +73,65 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 
 	var message string
 
-	if latestBid, ok := auction.GetLatestBid(); ok {
-		// Give the card to the highest bidder, and their money to the seller
-		logger.Info("bids found, giving to the highest bidder")
-		err = cmd.auctionEndBidder(ctx, auction, latestBid)
-		message = fmt.Sprintf("Your auction ended and someone got it for : **%d**Ⱡ", latestBid.Price)
-	} else {
+	err = cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		// Lock the auction so no bid can slip in while it closes: a bid
+		// placed before the lock either wins below or is refunded when the
+		// bidder is outbid, and one placed after waits on this lock.
+		locked, err := tx.Auctions.
+			Where(ant.Eq(&models.Auctions.ID, auction.ID)).
+			ForUpdate().
+			Single(ctx)
+		if err != nil {
+			return err
+		}
+
+		// A late bid pushed the end back: wait for the new end time
+		if locked.EndsAt.After(time.Now()) {
+			return errAuctionExtended
+		}
+
+		bids, err := tx.AuctionBids.
+			Where(ant.Eq(&models.AuctionBids.AuctionID, auction.ID)).
+			OrderByDesc(&models.AuctionBids.Price).
+			All(ctx)
+		if err != nil {
+			return err
+		}
+
+		card, err := tx.Cards.
+			Where(ant.Eq(&models.Cards.ID, locked.CardID)).
+			Single(ctx)
+		if err != nil {
+			return err
+		}
+
+		if len(bids) > 0 {
+			// Give the card to the highest bidder, and their money to the seller
+			latestBid := bids[0]
+			logger.Info("bids found, giving to the highest bidder")
+			message = fmt.Sprintf("Your auction ended and someone got it for : **%d**Ⱡ", latestBid.Price)
+			return cmd.auctionEndBidder(ctx, tx, locked, card, latestBid)
+		}
+
 		// If no bids, give back to seller
 		logger.Info("no bids, giving back to seller")
-		err = cmd.auctionEndNoBid(ctx, auction)
 		message = "Your auction ended and no one bid on it..."
-	}
-	if err != nil {
+		return cmd.auctionEndNoBid(ctx, tx, locked, card)
+	})
+	switch {
+	case errors.Is(err, errAuctionExtended):
+		// Re-read the new end time: the transaction rolled back.
+		ended, err := cmd.deps.DB.Auctions.
+			Where(ant.Eq(&models.Auctions.ID, auction.ID)).
+			Single(ctx)
+		if err != nil {
+			return err
+		}
+		return river.JobSnooze(time.Until(ended.EndsAt))
+	case models.IsNotFound(err):
+		// The auction vanished while it was closing; nothing left to settle.
+		return nil
+	case err != nil:
 		logger.Error("failed to end auction", "err", err)
 		return err
 	}
@@ -101,53 +151,49 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 	return nil
 }
 
-func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, auction *models.Auction) error {
-	return cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
-		// Card back to the seller
-		auction.Card.Metadata.Location = "inventory"
+func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card) error {
+	// Card back to the seller
+	card.Metadata.Location = "inventory"
 
-		err := tx.UpdateCard(ctx, auction.CardID,
-			ant.Set(&models.Cards.PlayerID, auction.PlayerID),
-			ant.Set(&models.Cards.Available, true),
-			ant.Set(&models.Cards.Metadata, auction.Card.Metadata),
-		)
-		if err != nil {
-			return err
-		}
+	err := tx.UpdateCard(ctx, auction.CardID,
+		ant.Set(&models.Cards.PlayerID, auction.PlayerID),
+		ant.Set(&models.Cards.Available, true),
+		ant.Set(&models.Cards.Metadata, card.Metadata),
+	)
+	if err != nil {
+		return err
+	}
 
-		return tx.Auctions.DeleteByID(ctx, auction.ID)
-	})
+	return tx.Auctions.DeleteByID(ctx, auction.ID)
 }
 
-func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, auction *models.Auction, latestBid *models.AuctionBid) error {
-	return cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
-		// Money transfer
-		err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
-			ant.Dec(&models.Players.LiensInAuction, latestBid.Price),
-			ant.Dec(&models.Players.BackpackReservedSlots, 1),
-		)
-		if err != nil {
-			return err
-		}
+func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) error {
+	// Money transfer
+	err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
+		ant.Dec(&models.Players.LiensInAuction, latestBid.Price),
+		ant.Dec(&models.Players.BackpackReservedSlots, 1),
+	)
+	if err != nil {
+		return err
+	}
 
-		err = tx.UpdatePlayer(ctx, auction.PlayerID, ant.Inc(&models.Players.Liens, latestBid.Price))
-		if err != nil {
-			return err
-		}
+	err = tx.UpdatePlayer(ctx, auction.PlayerID, ant.Inc(&models.Players.Liens, latestBid.Price))
+	if err != nil {
+		return err
+	}
 
-		// Card transfer
-		auction.Card.Metadata.Location = "inventory"
+	// Card transfer
+	card.Metadata.Location = "inventory"
 
-		err = tx.UpdateCard(ctx, auction.CardID,
-			ant.Set(&models.Cards.PlayerID, latestBid.PlayerID),
-			ant.Set(&models.Cards.Available, true),
-			ant.Set(&models.Cards.Metadata, auction.Card.Metadata),
-		)
-		if err != nil {
-			return err
-		}
+	err = tx.UpdateCard(ctx, auction.CardID,
+		ant.Set(&models.Cards.PlayerID, latestBid.PlayerID),
+		ant.Set(&models.Cards.Available, true),
+		ant.Set(&models.Cards.Metadata, card.Metadata),
+	)
+	if err != nil {
+		return err
+	}
 
-		// Bids go with the auction (ON DELETE CASCADE)
-		return tx.Auctions.DeleteByID(ctx, auction.ID)
-	})
+	// Bids go with the auction (ON DELETE CASCADE)
+	return tx.Auctions.DeleteByID(ctx, auction.ID)
 }

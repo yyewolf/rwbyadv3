@@ -1,6 +1,9 @@
 package auctions
 
 import (
+	"context"
+	"log/slog"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/riverqueue/river"
@@ -13,8 +16,8 @@ const (
 	commandName        = "auctions"
 	commandDescription = "Auctions"
 
-	addConfirmationId     = "auctions/add/{want}/{duration}/confirmation"
-	addConfirmationFormat = "auctions/add/%d/%d/confirmation"
+	addConfirmationId     = "auctions/add/{card_id}/{duration}/confirmation"
+	addConfirmationFormat = "auctions/add/%s/%d/confirmation"
 
 	componentId            = "auctions/list/{player_id}/{page}/{action}"
 	componentFormat        = "auctions/list/%s/%d/%s"
@@ -29,11 +32,31 @@ type auctionsCommand struct {
 	addConfirmation *confirmation.Handler
 }
 
+// scheduleOpenEnds queues an end job for every open auction.
+func (cmd *auctionsCommand) scheduleOpenEnds(ctx context.Context) {
+	auctions, err := cmd.deps.DB.Auctions.All(ctx)
+	if err != nil {
+		slog.Error("could not list the open auctions to schedule their ends", "err", err)
+		return
+	}
+
+	for _, auction := range auctions {
+		if err := cmd.scheduleAuctionEnd(ctx, auction.ID, auction.EndsAt); err != nil {
+			slog.Error("could not schedule the end of an auction", "err", err, "auction_id", auction.ID)
+		}
+	}
+}
+
 func AuctionsCommand(deps *deps.Deps) builder.Command {
 	var cmd auctionsCommand
 
 	cmd.deps = deps
 	river.AddWorker(deps.Workers, &auctionEndWorker{cmd: &cmd})
+
+	// A database kept from before the bot ran its own job queue still has
+	// open auctions, and none of them has an end job: queue them again;
+	// unique inserts skip the ones that already have one.
+	cmd.scheduleOpenEnds(context.Background())
 
 	cmd.addConfirmation = confirmation.NewHandler(deps, addConfirmationId, cmd.AddAuctionAfterValidation)
 

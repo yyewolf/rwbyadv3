@@ -5,9 +5,9 @@ import (
 	"errors"
 	"math"
 	"time"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -21,6 +21,7 @@ var (
 	auctionsPerPage = 5
 
 	errAuctionOutbid = errors.New("auction was outbid meanwhile")
+	errBidTooLow     = errors.New("bid was below the current price")
 )
 
 func (h *MarketApiHandler) fetchAuctionByID(ctx context.Context, auctionID uuid.UUID) (*models.Auction, error) {
@@ -141,6 +142,33 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 			return errAuctionOutbid
 		}
 
+		// Lock the bidder's row: two bids cannot spend the same liens, and
+		// the checks below see the balance and slots as they are now.
+		bidder, err := tx.Players.Where(ant.Eq(&models.Players.ID, bidder.ID)).ForUpdate().Single(ctx)
+		if err != nil {
+			return err
+		}
+		if bidder.AvailableBalance() < bidAmount {
+			return errNotEnoughLiens
+		}
+
+		// The highest bid in the transaction sets the floor.
+		floor := int64(50)
+		if highest != nil {
+			floor = highest.Price + 49
+		}
+		if bidAmount < floor {
+			return errBidTooLow
+		}
+
+		cards, err := tx.Cards.Where(ant.Eq(&models.Cards.PlayerID, bidder.ID)).Count(ctx)
+		if err != nil {
+			return err
+		}
+		if bidder.MaxSlots(h.deps.Config.App.BackpackSize)-cards-bidder.BackpackReservedSlots <= 0 {
+			return errNotEnoughSlots
+		}
+
 		// Give the previous bidder their liens and slot back.
 		if latestBid != nil {
 			err = tx.UpdatePlayer(ctx, latestBid.PlayerID,
@@ -181,8 +209,15 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 
 		return nil
 	})
-	if errors.Is(err, errAuctionOutbid) {
+	switch {
+	case errors.Is(err, errAuctionOutbid):
 		return nil, api.Conflict("Someone else bid on this auction meanwhile, please try again.")
+	case errors.Is(err, errBidTooLow):
+		return nil, api.ValidationError("You need to bid a bit more.", nil)
+	case errors.Is(err, errNotEnoughLiens):
+		return nil, api.ValidationError("You do not have enough liens to bid this amount.", nil)
+	case errors.Is(err, errNotEnoughSlots):
+		return nil, api.ValidationError("You do not have enough slots in your backpack to purchase this card.", nil)
 	}
 	if err != nil {
 		return nil, HandleErrorJson(err, "An error occurred while bidding.")

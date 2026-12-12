@@ -33,7 +33,7 @@
 	function handleListingRemoval(removalData: any) {
 		if (!listing) return;
 
-		isRemoved = removalData;
+		isRemoved = removalData?.id ?? '';
 
 		// Animate the card to indicate removal
 		if (cardElement?.id === `listing-card-${listing.id}`) {

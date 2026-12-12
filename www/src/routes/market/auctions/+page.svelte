@@ -6,7 +6,7 @@
 
 	import { onMount, onDestroy } from 'svelte';
 	import { debounce } from '../../../utils/debounce';
-	import { getAuctions, bidOnAuction } from '#lib/market.js';
+	import { getAuctions, bidOnAuction, marketSSE } from '#lib/market.js';
 	import type { Auction } from '#lib/types.js';
 
 	// State variables
@@ -75,6 +75,9 @@
 	}
 
 	onMount(() => {
+		// Live updates mark ended auctions and close the bid modal
+		marketSSE.connect();
+
 		// Initial auctions load
 		fetchAuctions(searchQuery, 1);
 
@@ -90,6 +93,10 @@
 			// @ts-ignore
 			document.removeEventListener('search', searchHandler);
 		};
+	});
+
+	onDestroy(() => {
+		marketSSE.disconnect();
 	});
 
 	// Load more auctions for infinite scroll

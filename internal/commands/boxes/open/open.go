@@ -1,6 +1,7 @@
 package open
 
 import (
+	"errors"
 	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
@@ -11,6 +12,11 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+var (
+	errBoxGone = errors.New("loot box was opened meanwhile")
+	errNoSlots = errors.New("no available slots in the backpack")
 )
 
 const (
@@ -87,22 +93,37 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 		return err
 	}
 
-	// Check for available slots
-	if currentPlayer.AvailableSlots(cmd.deps.Config.App.BackpackSize) == 0 {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("You don't have any available slots in your backpack :(").
-			WithEphemeral(true),
-		)
-	}
-
 	event.DeferUpdateMessage()
 
 	var newCard *models.Card
 
 	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		err = tx.LootBoxes.DeleteByID(event.Ctx, currentLootbox.ID)
+		// Claim the box first: a second click finds it gone.
+		n, err := tx.LootBoxes.Where(ant.Eq(&models.LootBoxes.ID, currentLootbox.ID)).Delete(event.Ctx)
 		if err != nil {
 			return err
+		}
+		if n == 0 {
+			return errBoxGone
+		}
+
+		// Hold the player's row so slots cannot fill under this open.
+		currentPlayer, err = tx.Players.
+			Where(ant.Eq(&models.Players.ID, currentPlayer.ID)).
+			IncludeOne(&models.Players.SelectedCard).
+			ForUpdate().
+			Single(event.Ctx)
+		if err != nil {
+			return err
+		}
+
+		count, err := tx.PlayerCards(currentPlayer.ID).Count(event.Ctx)
+		if err != nil {
+			return err
+		}
+
+		if currentPlayer.MaxSlots(cmd.deps.Config.App.BackpackSize)-count-currentPlayer.BackpackReservedSlots <= 0 {
+			return errNoSlots
 		}
 
 		switch currentLootbox.Type {
@@ -117,11 +138,6 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 		}
 
 		newCard.PlayerID = event.User().ID.String()
-
-		count, err := tx.PlayerCards(currentPlayer.ID).Count(event.Ctx)
-		if err != nil {
-			return err
-		}
 
 		newCard.Position = float64(count)
 
@@ -147,6 +163,20 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 
 		return nil
 	})
+	switch {
+	case errors.Is(err, errBoxGone):
+		_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
+			WithContent("You don't have any more of these loot boxes :(").
+			WithEphemeral(true),
+		)
+		return err
+	case errors.Is(err, errNoSlots):
+		_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
+			WithContent("You don't have any available slots in your backpack :(").
+			WithEphemeral(true),
+		)
+		return err
+	}
 	if err != nil {
 		return err
 	}

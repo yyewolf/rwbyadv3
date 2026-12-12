@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -19,7 +19,9 @@ import (
 var (
 	listingsPerPage = 5
 
-	errListingGone = errors.New("listing was sold or removed meanwhile")
+	errListingGone    = errors.New("listing was sold or removed meanwhile")
+	errNotEnoughLiens = errors.New("not enough liens")
+	errNotEnoughSlots = errors.New("not enough slots in the backpack")
 )
 
 // SearchInput is a page of a market search.
@@ -95,6 +97,23 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 			return errListingGone
 		}
 
+		// Lock the buyer's row: two purchases cannot spend the same liens.
+		buyer, err := tx.Players.Where(ant.Eq(&models.Players.ID, buyer.ID)).ForUpdate().Single(ctx)
+		if err != nil {
+			return err
+		}
+		if buyer.AvailableBalance() < listing.Price {
+			return errNotEnoughLiens
+		}
+
+		cards, err := tx.Cards.Where(ant.Eq(&models.Cards.PlayerID, buyer.ID)).Count(ctx)
+		if err != nil {
+			return err
+		}
+		if buyer.MaxSlots(h.deps.Config.App.BackpackSize)-cards-buyer.BackpackReservedSlots <= 0 {
+			return errNotEnoughSlots
+		}
+
 		if err := tx.UpdatePlayer(ctx, seller.ID, ant.Inc(&models.Players.Liens, sellerEarnings)); err != nil {
 			return err
 		}
@@ -111,8 +130,13 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 			ant.Set(&models.Cards.Metadata, listing.Card.Metadata),
 		)
 	})
-	if errors.Is(err, errListingGone) {
+	switch {
+	case errors.Is(err, errListingGone):
 		return nil, api.NotFound("This listing is no longer available.")
+	case errors.Is(err, errNotEnoughLiens):
+		return nil, api.ValidationError("You do not have enough liens to purchase this card.", nil)
+	case errors.Is(err, errNotEnoughSlots):
+		return nil, api.ValidationError("You do not have enough available slots to purchase this card.", nil)
 	}
 	if err != nil {
 		return nil, HandleErrorJson(err, "An error occurred while purchasing the listing.")

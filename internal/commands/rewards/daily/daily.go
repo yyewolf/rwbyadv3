@@ -40,12 +40,16 @@ func DailyCommand(deps *deps.Deps) builder.Command {
 }
 
 func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
-	player, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithDaily)
+	player, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
 
-	daily := player.Daily
+	daily, err := cmd.deps.DB.GetOrCreateDaily(event.Ctx, player.ID)
+	if err != nil {
+		return err
+	}
+
 	if !daily.HasVoted {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,

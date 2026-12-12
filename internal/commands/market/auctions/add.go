@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
@@ -40,13 +41,15 @@ func (cmd *auctionsCommand) AddAuction(event *handler.CommandEvent) error {
 
 	duration := int64(event.SlashCommandInteractionData().Int("duration"))
 
+	// The confirmation carries the card itself: the n-th card in the
+	// inventory may have changed by the time the player confirms.
 	return cmd.addConfirmation.AskForConfirmation(
 		event,
 		utils.Joinln(
 			fmt.Sprintf("Card: `%s`", card.FullString()),
 			"Are you sure that you want to put this card into auction ? This is **irreversible**.",
 		),
-		fmt.Sprintf(addConfirmationFormat, want, duration),
+		fmt.Sprintf(addConfirmationFormat, card.ID, duration),
 	)
 }
 
@@ -56,19 +59,25 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		return err
 	}
 
-	want, _ := strconv.Atoi(event.Vars["want"])
-	if want < 1 {
+	cardID, err := uuid.Parse(event.Vars["card_id"])
+	if err != nil {
 		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("Please select a card number greater than 0...").
+			WithContent("Sorry, this confirmation is no longer valid...").
 			WithEphemeral(true),
 		)
 	}
 
-	card, err := cmd.deps.DB.AvailableCard(event.Ctx, currentPlayer.ID, want)
+	card, err := cmd.deps.DB.Cards.
+		Where(
+			ant.Eq(&models.Cards.ID, cardID),
+			ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
+			ant.Eq(&models.Cards.Available, true),
+		).
+		Single(event.Ctx)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a card with this number...").
+				WithContent("Sorry, you do not have this card available anymore...").
 				WithEphemeral(true),
 			)
 		}

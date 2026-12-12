@@ -58,8 +58,11 @@ func (p *Player) GiveXP(XP int64) (levelUp bool) {
 	return levelUp
 }
 
+// AvailableBalance is what the player can spend. Bidding moves liens out of
+// the wallet and into LiensInAuction, so the wallet already excludes the
+// liens a bid holds.
 func (p *Player) AvailableBalance() int64 {
-	return p.Liens - p.LiensInAuction
+	return p.Liens
 }
 
 func (p *Player) MaxSlots(backpackSize int) int64 {
