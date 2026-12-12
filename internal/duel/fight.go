@@ -1,0 +1,441 @@
+package duel
+
+import (
+	"errors"
+	"fmt"
+	"math/rand/v2"
+
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+)
+
+// Fighter is a card definition plus its computed stats.
+type Fighter struct {
+	Card  *cards.Card
+	Stats cards.Stats
+}
+
+// NewFighter builds a fighter without a script. Task 5 adds Library.Fighter
+// for cards with scripts.
+func NewFighter(card *cards.Card, stats cards.Stats) Fighter {
+	return Fighter{Card: card, Stats: stats}
+}
+
+// Choice is what a player picks for one turn: an attack by id, or the semblance.
+type Choice struct {
+	Attack    string
+	Semblance bool
+}
+
+// EndReason says why a fight stopped.
+type EndReason int
+
+const (
+	EndNone EndReason = iota
+	EndKnockout
+	EndTurnCap
+	EndScriptError
+)
+
+// Result is the outcome of a finished fight. Winner is 0, 1, or -1 for a draw.
+type Result struct {
+	Winner int
+	Reason EndReason
+	Turns  int
+}
+
+// StatusView is a read-only look at one active status. Statuses themselves are
+// Task 4; Snapshot already exposes the view.
+type StatusView struct {
+	Name     string
+	Strength int
+	Turns    int
+	Stat     string
+}
+
+// FighterView is a read-only look at one fighter's state.
+type FighterView struct {
+	Health    int
+	MaxHealth int
+	Aura      int
+	MaxAura   int
+	Stats     cards.Stats
+	Statuses  []StatusView
+}
+
+type fighterState struct {
+	fighter   Fighter
+	maxHealth int
+	maxAura   int
+	health    int
+	aura      int
+
+	cooldownUntil map[string]int // attack id -> last turn it is unusable
+	stunned       bool           // the fighter's next action is replaced by a stunned event
+	stunProtected bool           // the fighter's last action was lost to a stun
+	stunLostTurn  int            // the turn that action was lost
+}
+
+// Fight runs one 1v1 duel. Same seed and same choices give identical events.
+type Fight struct {
+	rules    Rules
+	fighters [2]fighterState
+	turn     int
+	rng      *rand.Rand
+
+	ended  bool
+	winner int
+	reason EndReason
+
+	pending []Event
+}
+
+// New starts a fight between two fighters. Cards are expected to be validated
+// at load time (cards.Validate), which also guarantees every card has a free
+// attack so Choices is never empty; New re-checks the invariants it relies on.
+func New(a, b Fighter, seed uint64, rules Rules) (*Fight, error) {
+	for i, f := range [2]Fighter{a, b} {
+		if f.Card == nil {
+			return nil, fmt.Errorf("fighter %d has no card", i)
+		}
+		if f.Stats.Health <= 0 {
+			return nil, fmt.Errorf("fighter %d (%s): health must be greater than 0", i, f.Card.ID)
+		}
+		if len(f.Card.Attacks) == 0 {
+			return nil, fmt.Errorf("fighter %d (%s): card has no attacks", i, f.Card.ID)
+		}
+		hasFree := false
+		for _, atk := range f.Card.Attacks {
+			if atk.AuraCost == 0 && atk.Cooldown == 0 {
+				hasFree = true
+				break
+			}
+		}
+		if !hasFree {
+			return nil, fmt.Errorf("fighter %d (%s): needs at least one free attack", i, f.Card.ID)
+		}
+	}
+
+	f := &Fight{
+		rules: rules,
+		rng:   rand.New(rand.NewPCG(seed, seed)),
+	}
+	for i, fighter := range [2]Fighter{a, b} {
+		f.fighters[i] = fighterState{
+			fighter:       fighter,
+			maxHealth:     fighter.Stats.Health,
+			maxAura:       fighter.Stats.Aura,
+			health:        fighter.Stats.Health,
+			aura:          fighter.Stats.Aura,
+			cooldownUntil: make(map[string]int),
+		}
+	}
+	return f, nil
+}
+
+// stats returns a fighter's effective stats. Task 4 layers buff and debuff
+// statuses on top of the base stats.
+func (f *Fight) stats(s Side) cards.Stats {
+	return f.fighters[s].fighter.Stats
+}
+
+func (f *Fight) emit(ev Event) {
+	ev.Turn = f.turn
+	f.pending = append(f.pending, ev)
+}
+
+// Choices lists the legal choices for a side for the upcoming turn: attacks
+// off cooldown and affordable, then the semblance if it has one and is
+// affordable. Stun is not a choice concern; Resolve replaces the action.
+func (f *Fight) Choices(s Side) []Choice {
+	return f.legalChoices(s, f.turn+1)
+}
+
+func (f *Fight) legalChoices(s Side, turn int) []Choice {
+	st := &f.fighters[s]
+	var out []Choice
+	for _, atk := range st.fighter.Card.Attacks {
+		if f.attackUsable(s, atk, turn) {
+			out = append(out, Choice{Attack: atk.ID})
+		}
+	}
+	if sb := st.fighter.Card.Semblance; sb != nil && sb.AuraCost <= st.aura {
+		out = append(out, Choice{Semblance: true})
+	}
+	return out
+}
+
+func (f *Fight) attackUsable(s Side, atk cards.Attack, turn int) bool {
+	st := &f.fighters[s]
+	if atk.AuraCost > st.aura {
+		return false
+	}
+	if until, ok := st.cooldownUntil[atk.ID]; ok && turn <= until {
+		return false
+	}
+	return true
+}
+
+func findAttack(card *cards.Card, id string) (cards.Attack, bool) {
+	for _, atk := range card.Attacks {
+		if atk.ID == id {
+			return atk, true
+		}
+	}
+	return cards.Attack{}, false
+}
+
+func (f *Fight) validateChoice(s Side, c Choice, turn int) error {
+	st := &f.fighters[s]
+	if c.Semblance {
+		sb := st.fighter.Card.Semblance
+		if sb == nil {
+			return fmt.Errorf("card %s has no semblance", st.fighter.Card.ID)
+		}
+		if sb.AuraCost > st.aura {
+			return fmt.Errorf("not enough aura for the semblance: need %d, have %d", sb.AuraCost, st.aura)
+		}
+		return nil
+	}
+	atk, ok := findAttack(st.fighter.Card, c.Attack)
+	if !ok {
+		return fmt.Errorf("unknown attack %q", c.Attack)
+	}
+	if until, ok := st.cooldownUntil[atk.ID]; ok && turn <= until {
+		return fmt.Errorf("attack %q is on cooldown", atk.ID)
+	}
+	if atk.AuraCost > st.aura {
+		return fmt.Errorf("not enough aura for %q: need %d, have %d", atk.ID, atk.AuraCost, st.aura)
+	}
+	return nil
+}
+
+// Resolve plays one turn from both choices and returns the ordered events.
+// It validates both choices before touching any state, so a rejected Resolve
+// leaves the fight unchanged.
+func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
+	if f.ended {
+		return nil, errors.New("duel: the fight is over")
+	}
+	choices := [2]Choice{a, b}
+	for s := Side(0); s <= 1; s++ {
+		if err := f.validateChoice(s, choices[s], f.turn+1); err != nil {
+			return nil, fmt.Errorf("side %d: %w", s, err)
+		}
+	}
+
+	f.turn++
+	f.emit(Event{Kind: EventTurn})
+
+	// Turn start: each fighter regains part of their max aura.
+	for s := Side(0); s <= 1; s++ {
+		if gain := f.fighters[s].maxAura * f.rules.AuraRegenPct / 100; gain > 0 {
+			f.changeAura(s, gain, "regen", "")
+		}
+	}
+
+	// Order: attack (or semblance) speed plus fighter speed, highest first;
+	// ties broken by the seeded generator.
+	order := [2]Side{0, 1}
+	pa, pb := f.priority(0, a), f.priority(1, b)
+	switch {
+	case pb > pa:
+		order = [2]Side{1, 0}
+	case pa == pb:
+		if f.rng.IntN(2) == 1 {
+			order = [2]Side{1, 0}
+		}
+	}
+
+	for _, s := range order {
+		if f.ended {
+			break
+		}
+		st := &f.fighters[s]
+		if st.health <= 0 {
+			continue // knocked out before this action resolves
+		}
+		if st.stunned {
+			st.stunned = false
+			st.stunProtected = true
+			st.stunLostTurn = f.turn
+			f.emit(Event{Kind: EventStunned, Actor: s})
+			continue
+		}
+		f.performAction(s, choices[s])
+		if dead := f.knockedOut(); dead >= 0 {
+			f.finishKnockout(dead)
+		}
+	}
+
+	if !f.ended && f.turn >= f.rules.TurnCap {
+		share := func(s Side) int { return f.fighters[s].health * 1000 / f.fighters[s].maxHealth }
+		winner := -1
+		switch sa, sb := share(0), share(1); {
+		case sa > sb:
+			winner = 0
+		case sb > sa:
+			winner = 1
+		}
+		f.end(EndTurnCap, winner)
+	}
+
+	events := f.pending
+	f.pending = nil
+	return events, nil
+}
+
+func (f *Fight) priority(s Side, c Choice) int {
+	st := &f.fighters[s]
+	speed := f.stats(s).Speed
+	if c.Semblance {
+		return st.fighter.Card.Semblance.Speed + speed
+	}
+	if atk, ok := findAttack(st.fighter.Card, c.Attack); ok {
+		return atk.Speed + speed
+	}
+	return speed
+}
+
+// performAction plays one side's action. The choice was validated at Resolve
+// entry, but the other fighter's action may have drained this fighter's aura
+// since; in that case the first legal choice is used instead (the validated
+// free attack always exists and is always affordable).
+func (f *Fight) performAction(s Side, c Choice) {
+	st := &f.fighters[s]
+
+	if c.Semblance {
+		sb := st.fighter.Card.Semblance
+		f.emit(Event{Kind: EventAction, Actor: s, Attack: "semblance", Source: "semblance"})
+		f.changeAura(s, -sb.AuraCost, "cost", "semblance")
+		// Scripted semblance effects are Task 5.
+		return
+	}
+
+	atk, ok := findAttack(st.fighter.Card, c.Attack)
+	if !ok || !f.attackUsable(s, atk, f.turn) {
+		choice, ok := f.firstLegal(s)
+		if !ok {
+			return // cannot happen: validation guarantees a free attack
+		}
+		atk, _ = findAttack(st.fighter.Card, choice.Attack)
+	}
+
+	f.emit(Event{Kind: EventAction, Actor: s, Attack: atk.ID, Source: "attack"})
+	if atk.AuraCost > 0 {
+		f.changeAura(s, -atk.AuraCost, "cost", atk.ID)
+	}
+
+	def := other(s)
+	dodged := false
+	if atk.Power > 0 {
+		chance := f.rules.DodgeBase + f.rules.DodgePerSpeed*(f.stats(def).Speed-f.stats(s).Speed)
+		chance = min(max(chance, 0), f.rules.DodgeCap)
+		if chance > 0 && f.rng.IntN(100) < chance {
+			dodged = true
+			f.emit(Event{Kind: EventDodge, Actor: def, Target: s, Attack: atk.ID, Source: "attack"})
+		}
+	}
+
+	if !dodged {
+		if atk.Power > 0 {
+			raw := atk.Power * f.stats(s).Damage / 100
+			f.applyDamage(s, def, raw, damageOpts{Source: "attack", Attack: atk.ID}, 0)
+		}
+		if atk.Stun > 0 && f.canStun(def) && f.rng.IntN(100) < atk.Stun {
+			f.fighters[def].stunned = true
+		}
+		if heal := atk.Heal * f.stats(s).Healing / 100; heal > 0 {
+			f.heal(s, heal, atk.ID)
+		}
+		if atk.AuraGain > 0 {
+			f.changeAura(s, atk.AuraGain, "gain", atk.ID)
+		}
+		// YAML effects apply here; Task 4.
+	}
+
+	if atk.Cooldown > 0 {
+		st.cooldownUntil[atk.ID] = f.turn + atk.Cooldown
+	}
+}
+
+func (f *Fight) firstLegal(s Side) (Choice, bool) {
+	choices := f.legalChoices(s, f.turn)
+	if len(choices) == 0 {
+		return Choice{}, false
+	}
+	return choices[0], true
+}
+
+// canStun reports whether a stun roll may be made against s: a fighter whose
+// last action was lost to a stun cannot be stunned again that turn or the next.
+func (f *Fight) canStun(s Side) bool {
+	st := &f.fighters[s]
+	if !st.stunProtected {
+		return true
+	}
+	return f.turn > st.stunLostTurn+1
+}
+
+// changeAura moves a fighter's aura by delta, capped at 0 and max, and emits an
+// aura event with the applied delta.
+func (f *Fight) changeAura(s Side, delta int, source, attack string) {
+	st := &f.fighters[s]
+	before := st.aura
+	st.aura = min(max(st.aura+delta, 0), st.maxAura)
+	if applied := st.aura - before; applied != 0 {
+		f.emit(Event{Kind: EventAura, Target: s, Actor: s, Attack: attack, Source: source, Amount: applied})
+	}
+}
+
+// heal raises a fighter's health, capped at max, and emits a heal event.
+func (f *Fight) heal(s Side, amount int, attack string) {
+	st := &f.fighters[s]
+	before := st.health
+	st.health = min(st.health+amount, st.maxHealth)
+	if gained := st.health - before; gained > 0 {
+		f.emit(Event{Kind: EventHeal, Actor: s, Target: s, Attack: attack, Source: "attack", Amount: gained})
+	}
+}
+
+// knockedOut returns the first side at 0 health, or -1.
+func (f *Fight) knockedOut() Side {
+	for s := Side(0); s <= 1; s++ {
+		if f.fighters[s].health <= 0 {
+			return s
+		}
+	}
+	return -1
+}
+
+func (f *Fight) finishKnockout(fallen Side) {
+	f.emit(Event{Kind: EventKnockout, Actor: other(fallen), Target: fallen})
+	f.end(EndKnockout, int(other(fallen)))
+}
+
+func (f *Fight) end(reason EndReason, winner int) {
+	f.ended = true
+	f.reason = reason
+	f.winner = winner
+	f.emit(Event{Kind: EventEnd})
+}
+
+// Result returns the fight outcome once it is over.
+func (f *Fight) Result() (Result, bool) {
+	if !f.ended {
+		return Result{}, false
+	}
+	return Result{Winner: f.winner, Reason: f.reason, Turns: f.turn}, true
+}
+
+// Snapshot returns a read-only view of one fighter's state.
+func (f *Fight) Snapshot(s Side) FighterView {
+	st := &f.fighters[s]
+	return FighterView{
+		Health:    st.health,
+		MaxHealth: st.maxHealth,
+		Aura:      st.aura,
+		MaxAura:   st.maxAura,
+		Stats:     f.stats(s),
+		Statuses:  nil, // Task 4 fills this
+	}
+}
