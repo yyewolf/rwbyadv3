@@ -24,7 +24,23 @@ Provenance note: the aesthetic direction wasn't invented — the owner selected 
 
 - Branch `feat/design-system` (main holds only docs). 31 commits, all reviewed: per-task gates, a whole-branch review, one 6-fix wave, and a scoped re-review — all clean.
 - Verified green on HEAD: `npm run build`, `npm run check` (0 errors, both workspaces), `npm run test` (151 tests).
-- **Never done: a visual pass in a real browser.** The host had no browser. Structure was verified in prerendered HTML only. First thing worth doing: `npm run dev -w apps/docs`, walk every route, judge the *feel* — that was the whole point of the project.
+- Visual pass done in the second session (see below). Playwright's Chromium is available on the host for screenshots.
+
+## Visual pass and redesign (2026-12-12, second session)
+
+The browser pass was done (Playwright Chromium, headless). Findings and changes:
+
+- **Root bug: components rendered unstyled.** Their Tailwind classes were never generated because Tailwind's auto-detection skips `node_modules` and gitignored folders. `tokens.css` now carries `@source "../src/lib";` so importing it is enough. `tests/tailwind.test.ts` proves it by compiling from a temp folder outside the package (fails without the line).
+- **Portrait-first GameCard.** The card *is* the character art (square window, `object-cover`), as in the bot. Tier gradient frame is 2px. IV is tinted with the tier's bright color. Emoji fallback sits on the tier's dim color. Holo moved to `.ra-holo` in `primitives.css`: an iridescent foil built from the rarity palette, swept every 6s, faster on hover, and still under `prefers-reduced-motion`.
+- **Panel rarity = Discord embed bar.** A 4px tier-colored left edge, other edges tinted toward the tier, glow kept. The header is no longer uppercase.
+- **All-caps only for micro-labels** (StatBlock, Input label, RarityBadge, Button). Headings, tabs and toast titles are title case.
+- **TileGrid follows v1's board.** Parchment tiles (art multiplied in, so v1's white-backed icons sit flush) on the canvas-4 dungeon purple, fog cells dark. New `current` prop marks the player's cell (torch ring, `aria-current="location"`).
+- **New `CardReveal`.** A face-down card that flips on `--ra-ease-spring` and flares in its tier color. Docs pattern: "Pack opening".
+- **`.ra-backdrop` primitive.** A torch-lit canvas page background.
+- **Docs.** Real v1 art in `apps/docs/static/art/` (portraits, Grimm, dungeon tiles), demo data in `apps/docs/src/lib/demo.ts` (relative imports; SvelteKit 3 has no `$lib`), a rebuilt home page, and title-case headings.
+- **Smaller fixes.** The Color page "core" swatch referenced a non-existent `-core` var. Button disabled now has a visual state, and `onclick` receives the `MouseEvent`. The patterns purchase can no longer go negative.
+
+**Open, needs the owner:** npm cannot install a git dependency from a repo subfolder (`packages/core`), and `www/` uses npm, so README §10's install step cannot work as written. Options: a standalone repo for core, a registry, or vendoring.
 
 ## What this is (design intent — do not drift from it)
 
