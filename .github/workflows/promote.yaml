@@ -1,0 +1,105 @@
+---
+# Promotes a release candidate to a stable release (1.2.0-rc.3 -> 1.2.0).
+# The images are not rebuilt: the exact rc images that ran on beta are
+# retagged. Only the chart is repackaged, since its version is inside it.
+# Runs in the "prod" environment, so required reviewers can gate it.
+name: Promote
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+    inputs:
+      rc:
+        description: Release candidate to promote (e.g. 1.2.0-rc.3). Empty for the latest one.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/${{ github.repository }}
+  CHART_REPO: oci://ghcr.io/${{ github.repository_owner }}/charts
+
+jobs:
+  promote:
+    name: Promote to stable
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+    permissions:
+      contents: write
+      packages: write
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Resolve versions
+      id: resolve
+      env:
+        INPUT_RC: ${{ inputs.rc }}
+      run: |
+        rc="${INPUT_RC:-$(scripts/version.sh latest-rc)}"
+        if [[ ! "$rc" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
+          echo "::error::'$rc' is not a release candidate tag"
+          exit 1
+        fi
+        stable="${rc%-rc.*}"
+        if git rev-parse -q --verify "refs/tags/$stable" > /dev/null; then
+          echo "::error::$stable is already released"
+          exit 1
+        fi
+        {
+          echo "rc=$rc"
+          echo "stable=$stable"
+          echo "sha=$(git rev-parse "$rc^{commit}")"
+          echo "previous=$(scripts/version.sh last-stable)"
+        } >> "$GITHUB_OUTPUT"
+        echo "Promoting $rc to $stable" >> "$GITHUB_STEP_SUMMARY"
+
+    - uses: docker/setup-buildx-action@v3
+
+    - uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Retag images
+      env:
+        RC: ${{ steps.resolve.outputs.rc }}
+        STABLE: ${{ steps.resolve.outputs.stable }}
+      run: |
+        for image in "$IMAGE" "$IMAGE-migrations"; do
+          docker buildx imagetools create --tag "$image:$STABLE" --tag "$image:latest" "$image:$RC"
+        done
+
+    - uses: azure/setup-helm@v4
+
+    - name: Package and push chart
+      env:
+        SHA: ${{ steps.resolve.outputs.sha }}
+        STABLE: ${{ steps.resolve.outputs.stable }}
+      run: |
+        git checkout "$SHA"
+        helm package charts/rwbyadv3 --version "$STABLE" --app-version "$STABLE" --destination dist
+        echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
+        helm push "dist/rwbyadv3-$STABLE.tgz" "$CHART_REPO"
+
+    - name: Create release
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SHA: ${{ steps.resolve.outputs.sha }}
+        STABLE: ${{ steps.resolve.outputs.stable }}
+        PREVIOUS: ${{ steps.resolve.outputs.previous }}
+      run: |
+        args=(--target "$SHA" --generate-notes --title "$STABLE" --latest)
+        if git rev-parse -q --verify "refs/tags/$PREVIOUS" > /dev/null; then
+          args+=(--notes-start-tag "$PREVIOUS")
+        fi
+        gh release create "$STABLE" "${args[@]}"
