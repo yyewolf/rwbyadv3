@@ -3,6 +3,7 @@ package builder
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"reflect"
 	"runtime"
 	"strings"
@@ -13,7 +14,6 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -92,7 +92,7 @@ func FillPlayerContext(builder *ContextBuilder, userID snowflake.ID, ctx context
 
 	np, err := query.Single(ctx)
 	if err != nil {
-		logrus.WithError(err).Error("error when fetching player")
+		slog.Error("error when fetching player", "err", err)
 		return ctx, errors.New("auth error")
 	}
 
@@ -135,7 +135,7 @@ func getFuncClear(i interface{}) string {
 	return prefix + "/" + suffix
 }
 
-func WithContext[K Event](app interfaces.App, handler func(logger *logrus.Entry, event *K) error, opts ...ContextOption) func(event *K) error {
+func WithContext[K Event](app interfaces.App, handler func(logger *slog.Logger, event *K) error, opts ...ContextOption) func(event *K) error {
 	// Context builder
 	var cb ContextBuilder
 	cb.app = app
@@ -154,15 +154,11 @@ func WithContext[K Event](app interfaces.App, handler func(logger *logrus.Entry,
 			return errors.New("invalid handler passed")
 		}
 
-		logger := logrus.
-			WithField("func", funcName).
-			WithField("user_id", (*event).User().ID)
+		logger := slog.Default().With(slog.String("func", funcName), slog.String("user_id", (*event).User().ID.String()))
 
 		startTime := time.Now()
 		defer func() {
-			logger.
-				WithField("duration", time.Since(startTime)).
-				Info("user ran command")
+			logger.Info("user ran command", slog.Duration("duration", time.Since(startTime)))
 		}()
 
 		switch v := ctxVal.Interface().(type) {
@@ -171,9 +167,7 @@ func WithContext[K Event](app interfaces.App, handler func(logger *logrus.Entry,
 		case context.Context:
 			v, err := FillContextReply(&cb, *event, v)
 			if err != nil {
-				logger.
-					WithError(err).
-					Error("got error when filling context")
+				logger.Error("got error when filling context", "err", err)
 				return nil
 			}
 
@@ -184,7 +178,7 @@ func WithContext[K Event](app interfaces.App, handler func(logger *logrus.Entry,
 	}
 }
 
-func WithContextD[D any, K Event](app interfaces.App, handler func(logger *logrus.Entry, data D, event *K) error, opts ...ContextOption) func(data D, event *K) error {
+func WithContextD[D any, K Event](app interfaces.App, handler func(logger *slog.Logger, data D, event *K) error, opts ...ContextOption) func(data D, event *K) error {
 	// Context builder
 	var cb ContextBuilder
 	cb.app = app
@@ -203,15 +197,11 @@ func WithContextD[D any, K Event](app interfaces.App, handler func(logger *logru
 			return errors.New("invalid handler passed")
 		}
 
-		logger := logrus.
-			WithField("func", funcName).
-			WithField("user_id", (*event).User().ID)
+		logger := slog.Default().With(slog.String("func", funcName), slog.String("user_id", (*event).User().ID.String()))
 
 		startTime := time.Now()
 		defer func() {
-			logger.
-				WithField("duration", time.Since(startTime)).
-				Info("command")
+			logger.Info("command", slog.Duration("duration", time.Since(startTime)))
 		}()
 
 		switch v := ctxVal.Interface().(type) {
@@ -220,9 +210,7 @@ func WithContextD[D any, K Event](app interfaces.App, handler func(logger *logru
 		case context.Context:
 			v, err := FillContextReply(&cb, *event, v)
 			if err != nil {
-				logger.
-					WithError(err).
-					Error("got error when filling context")
+				logger.Error("got error when filling context", "err", err)
 				return nil
 			}
 

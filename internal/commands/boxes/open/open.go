@@ -1,9 +1,10 @@
 package open
 
 import (
+	"log/slog"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
@@ -57,7 +58,7 @@ func OpenCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 	)
 }
 
-func (cmd *openCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *openCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	components := cmd.generator(currentPlayer)
@@ -67,7 +68,7 @@ func (cmd *openCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 	)
 }
 
-func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *openCommand) HandleInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	boxType := models.LootBoxType(event.Vars["box_type"])
@@ -159,7 +160,7 @@ func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.But
 		return utils.ComponentError(logger, event, err)
 	}
 
-	logrus.WithField("card_string", newCard.FullString()).Info("new card created from lootbox")
+	slog.Info("new card created from lootbox", "card_string", newCard.FullString())
 
 	embedFile, embed, _ := newCard.Message()
 	embed.Footer = cmd.app.Footer()
@@ -169,7 +170,7 @@ func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.But
 		WithEmbeds(embed),
 	)
 	if err != nil {
-		logrus.WithError(err).Error("error sending followup message")
+		slog.Error("error sending followup message", "err", err)
 	}
 
 	currentPlayer, err = cmd.app.Db().Players.

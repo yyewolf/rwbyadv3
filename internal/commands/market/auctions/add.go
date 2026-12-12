@@ -2,19 +2,19 @@ package auctions
 
 import (
 	"fmt"
+	"log/slog"
 	"strconv"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *auctionsCommand) AddAuction(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want := event.SlashCommandInteractionData().Int("card")
@@ -48,7 +48,7 @@ func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.Comm
 	)
 }
 
-func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want, _ := strconv.Atoi(event.Vars["want"])

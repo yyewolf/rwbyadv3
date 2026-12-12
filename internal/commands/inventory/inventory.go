@@ -1,11 +1,11 @@
 package inventory
 
 import (
+	"log/slog"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -57,7 +57,7 @@ func InventoryCommand(menus *builder.MenuStore, app interfaces.App) *builder.Com
 	)
 }
 
-func (cmd *inventoryCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *inventoryCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
@@ -78,7 +78,7 @@ func (cmd *inventoryCommand) HandleCommand(logger *logrus.Entry, event *handler.
 	)
 }
 
-func (cmd *inventoryCommand) HandleInteraction(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *inventoryCommand) HandleInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]

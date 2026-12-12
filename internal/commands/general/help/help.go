@@ -2,10 +2,10 @@ package help
 
 import (
 	"fmt"
+	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -65,7 +65,7 @@ func (cmd *helpCommand) GetSelect(selectedMenu string) []discord.LayoutComponent
 	}
 }
 
-func (cmd *helpCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *helpCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
 	if cmd.embeds == nil {
 		cmd.generateEmbed()
 	}
@@ -80,7 +80,7 @@ func (cmd *helpCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 	)
 }
 
-func (cmd *helpCommand) HandleInteraction(logger *logrus.Entry, data discord.SelectMenuInteractionData, event *handler.ComponentEvent) error {
+func (cmd *helpCommand) HandleInteraction(logger *slog.Logger, data discord.SelectMenuInteractionData, event *handler.ComponentEvent) error {
 	if cmd.embeds == nil {
 		cmd.generateEmbed()
 	}
@@ -89,7 +89,7 @@ func (cmd *helpCommand) HandleInteraction(logger *logrus.Entry, data discord.Sel
 
 	err := event.DeferUpdateMessage()
 	if err != nil {
-		logger.WithError(err).WithField("menu", "help").Error("Failed to update message")
+		logger.Error("Failed to update message", "menu", "help", "err", err)
 	}
 
 	// Update the embed of the original message
@@ -99,7 +99,7 @@ func (cmd *helpCommand) HandleInteraction(logger *logrus.Entry, data discord.Sel
 			AddComponents(cmd.GetSelect(menuName)...),
 	)
 	if err != nil {
-		logger.WithError(err).WithField("menu", "help").Error("Failed to update message")
+		logger.Error("Failed to update message", "menu", "help", "err", err)
 	}
 
 	return nil

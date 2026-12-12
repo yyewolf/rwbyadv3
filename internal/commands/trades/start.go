@@ -1,15 +1,15 @@
 package trades
 
 import (
+	"log/slog"
 	"net/url"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *tradesCommand) Start(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *tradesCommand) Start(logger *slog.Logger, event *handler.CommandEvent) error {
 	// currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
 	target := event.SlashCommandInteractionData().User("with")
 

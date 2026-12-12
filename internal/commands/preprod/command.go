@@ -1,9 +1,10 @@
 package preprod
 
 import (
+	"log/slog"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -123,7 +124,7 @@ func PreprodCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comma
 	)
 }
 
-func (cmd *preprodCommand) DoLootBox(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *preprodCommand) DoLootBox(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	for _, t := range models.LootBoxTypes() {
@@ -144,7 +145,7 @@ func (cmd *preprodCommand) DoLootBox(logger *logrus.Entry, event *handler.Comman
 	)
 }
 
-func (cmd *preprodCommand) GivePlayerXP(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *preprodCommand) GivePlayerXP(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 	amount := event.SlashCommandInteractionData().Int("amount")
 	levelUp := currentPlayer.GiveXP(int64(amount))
@@ -164,7 +165,7 @@ func (cmd *preprodCommand) GivePlayerXP(logger *logrus.Entry, event *handler.Com
 	)
 }
 
-func (cmd *preprodCommand) SetPlayerLevel(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *preprodCommand) SetPlayerLevel(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 	level := event.SlashCommandInteractionData().Int("level")
 	currentPlayer.Level = int64(level)
@@ -186,7 +187,7 @@ func (cmd *preprodCommand) SetPlayerLevel(logger *logrus.Entry, event *handler.C
 	)
 }
 
-func (cmd *preprodCommand) SetLiens(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *preprodCommand) SetLiens(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
@@ -202,7 +203,7 @@ func (cmd *preprodCommand) SetLiens(logger *logrus.Entry, event *handler.Command
 	)
 }
 
-func (cmd *preprodCommand) SetBackpack(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *preprodCommand) SetBackpack(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 	backpacks := event.SlashCommandInteractionData().Int("backpacks")
 	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.BackpackLevel, int64(backpacks)))

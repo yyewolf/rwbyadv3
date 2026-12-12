@@ -1,11 +1,11 @@
 package begin
 
 import (
+	"log/slog"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -53,7 +53,7 @@ func BeginCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command
 	)
 }
 
-func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *beginCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
 	_, err := cmd.app.Db().Players.Find(event.Ctx, event.User().ID.String())
 	if err != nil && !models.IsNotFound(err) {
 		return utils.CommandError(logger, event, err)
@@ -96,7 +96,7 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 	)
 }
 
-func (cmd *beginCommand) HandleInteraction(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *beginCommand) HandleInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]

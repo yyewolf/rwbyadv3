@@ -3,6 +3,7 @@ package listings
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"math"
 	"strconv"
 
@@ -10,7 +11,6 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -86,7 +86,7 @@ func (cmd *listingsCommand) generator(username string, currentPlayer *models.Pla
 	), nil
 }
 
-func (cmd *listingsCommand) GetListings(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *listingsCommand) GetListings(logger *slog.Logger, event *handler.CommandEvent) error {
 	p := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
@@ -107,7 +107,7 @@ func (cmd *listingsCommand) GetListings(logger *logrus.Entry, event *handler.Com
 	)
 }
 
-func (cmd *listingsCommand) HandleGetListingsInteraction(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *listingsCommand) HandleGetListingsInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]

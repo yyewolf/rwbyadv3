@@ -3,12 +3,12 @@ package auctions
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"math"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -86,7 +86,7 @@ func (cmd *auctionsCommand) generator(username string, p *models.Player, page in
 	), nil
 }
 
-func (cmd *auctionsCommand) GetAuctions(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *auctionsCommand) GetAuctions(logger *slog.Logger, event *handler.CommandEvent) error {
 	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
@@ -107,7 +107,7 @@ func (cmd *auctionsCommand) GetAuctions(logger *logrus.Entry, event *handler.Com
 	)
 }
 
-func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *slog.Logger, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Get route parameters
 	playerID := event.Vars["player_id"]
 	action := event.Vars["action"]

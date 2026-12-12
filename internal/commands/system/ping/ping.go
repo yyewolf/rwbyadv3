@@ -2,13 +2,13 @@ package ping
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -46,7 +46,7 @@ func PingCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 	)
 }
 
-func (cmd *pingCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
+func (cmd *pingCommand) HandleCommand(logger *slog.Logger, event *handler.CommandEvent) error {
 	// Create delayed pong in 5 seconds
 	_, err := cmd.app.Jobs().Insert(context.Background(), DelayedPongArgs{UserID: event.User().ID.String()}, &river.InsertOpts{
 		ScheduledAt: time.Now().Add(5 * time.Second),
