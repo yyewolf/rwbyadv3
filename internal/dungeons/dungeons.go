@@ -1,9 +1,10 @@
 package dungeons
 
 import (
+	"fmt"
+	"log/slog"
 	"math/rand"
 
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/maze"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables"
@@ -87,7 +88,7 @@ func (d *Dungeon) GenerateLoots() {
 			var location = possiblePoints[d.r.Intn(len(possiblePoints))]
 			d.Loots = append(d.Loots, loot.Place(location))
 		} else {
-			logrus.Errorf("Invalid loot type for dungeons: %T", l)
+			slog.Error(fmt.Sprintf("Invalid loot type for dungeons: %T", l))
 		}
 	}
 }

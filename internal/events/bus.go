@@ -4,10 +4,10 @@
 package events
 
 import (
+	"log/slog"
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/sirupsen/logrus"
 )
 
 type Key string
@@ -53,12 +53,12 @@ func (b *Bus) Send(key Key, id uuid.UUID) {
 		go func() {
 			defer func() {
 				if r := recover(); r != nil {
-					logrus.WithField("event", key).WithField("panic", r).Error("event handler panicked")
+					slog.Error("event handler panicked", "event", key, "panic", r)
 				}
 			}()
 
 			if err := h(id); err != nil {
-				logrus.WithField("event", key).WithField("id", id).WithError(err).Error("event handler failed")
+				slog.Error("event handler failed", "event", key, "id", id, "err", err)
 			}
 		}()
 	}

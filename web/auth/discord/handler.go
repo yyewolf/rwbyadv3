@@ -4,14 +4,15 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -32,7 +33,8 @@ func NewDiscordAuthHandler(app interfaces.App, g *echo.Group) *DiscordAuthHandle
 
 	redirectUri, err := url.JoinPath(cfg.Discord.App.BaseURI, "/callback")
 	if err != nil {
-		logrus.WithError(err).Fatal("error when building redirect uri")
+		slog.Error("error when building redirect uri", "err", err)
+		os.Exit(1)
 	}
 
 	h := &DiscordAuthHandler{
@@ -100,7 +102,7 @@ func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
 
 			err := h.app.Db().AuthStates.Insert(c.Request().Context(), state)
 			if err != nil {
-				logrus.WithError(err).Error("error inserting state")
+				slog.Error("error inserting state", "err", err)
 				return ErrorPage(c, http.StatusInternalServerError)
 			}
 
@@ -108,13 +110,13 @@ func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
 		} else {
 			stateId, err := uuid.Parse(s)
 			if err != nil {
-				logrus.WithError(err).Debug("error parsing state")
+				slog.Debug("error parsing state", "err", err)
 				return ErrorPage(c, http.StatusForbidden)
 			}
 
 			_, err = h.app.Db().AuthStates.Find(c.Request().Context(), stateId)
 			if err != nil {
-				logrus.WithField("state", s).Debug("state not found in DB")
+				slog.Debug("state not found in DB", "state", s)
 				return ErrorPage(c, http.StatusForbidden)
 			}
 		}
@@ -155,7 +157,7 @@ func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
 
 		state, err := h.app.Db().AuthStates.Find(c.Request().Context(), uuid.MustParse(s))
 		if err != nil {
-			logrus.WithField("state", s).Debug("state not found in DB")
+			slog.Debug("state not found in DB", "state", s)
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
@@ -163,7 +165,7 @@ func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
 
 		token, err := h.c.Exchange(context.Background(), c.FormValue("code"))
 		if err != nil {
-			logrus.WithError(err).Debug("error invalid code")
+			slog.Debug("error invalid code", "err", err)
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
@@ -180,7 +182,7 @@ func (h *DiscordAuthHandler) CallbackLogin(state *models.AuthState, token *oauth
 		// Get the user
 		user, err := h.app.Client().Rest.GetCurrentUser(token.AccessToken)
 		if err != nil {
-			logrus.WithField("state", state.ID).WithError(err).Error("error getting user")
+			slog.Error("error getting user", "state", state.ID, "err", err)
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 
@@ -192,7 +194,7 @@ func (h *DiscordAuthHandler) CallbackLogin(state *models.AuthState, token *oauth
 			ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
 		})
 		if err != nil {
-			logrus.WithField("state", state.ID).WithError(err).Error("error inserting session")
+			slog.Error("error inserting session", "state", state.ID, "err", err)
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 

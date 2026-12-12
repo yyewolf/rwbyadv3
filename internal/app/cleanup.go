@@ -2,11 +2,12 @@ package app
 
 import (
 	"context"
+	"log/slog"
+	"os"
 	"time"
 
 	"github.com/riverqueue/river"
 	"github.com/robfig/cron/v3"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -22,7 +23,7 @@ type cleanupWorker struct {
 }
 
 func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) error {
-	logrus.WithField("at", time.Now()).Debug("Starting cleanup job")
+	slog.Debug("Starting cleanup job", "at", time.Now())
 
 	if _, err := w.app.db.Cookies.
 		Where(ant.Lt(&models.Cookies.ExpiresAt, time.Now())).
@@ -49,7 +50,7 @@ type restoreLimitsWorker struct {
 }
 
 func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimitsArgs]) error {
-	logrus.WithField("at", time.Now()).Debug("Restore limits")
+	slog.Debug("Restore limits", "at", time.Now())
 
 	_, err := w.app.db.PlayerLimits.
 		Where(ant.Lt(&models.PlayerLimits.DungeonsResetAt, time.Now())).
@@ -67,7 +68,8 @@ func (a *App) registerPeriodicJobs() {
 
 	midnight, err := cron.ParseStandard("0 0 * * *")
 	if err != nil {
-		logrus.WithError(err).Fatal("invalid cleanup schedule")
+		slog.Error("invalid cleanup schedule", "err", err)
+		os.Exit(1)
 	}
 
 	a.jobs.PeriodicJobs().AddMany([]*river.PeriodicJob{

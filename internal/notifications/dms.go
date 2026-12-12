@@ -2,11 +2,11 @@ package notifications
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -50,7 +50,7 @@ func dispatchDm(ctx context.Context, app interfaces.App, playerID string, m disc
 		Components: components,
 	}, nil)
 	if err != nil {
-		logrus.WithError(err).WithField("player_id", playerID).Error("could not queue DM")
+		slog.Error("could not queue DM", "err", err, "player_id", playerID)
 	}
 }
 
@@ -75,7 +75,7 @@ func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) err
 
 	_, err = c.Rest.CreateMessage(ch.ID(), msg)
 	if err != nil {
-		logrus.WithError(err).WithField("channel_id", ch.ID()).Error("Failed to send DM message")
+		slog.Error("Failed to send DM message", "err", err, "channel_id", ch.ID())
 		return err
 	}
 

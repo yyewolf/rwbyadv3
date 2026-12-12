@@ -1,10 +1,10 @@
 package cards
 
 import (
+	"log/slog"
 	"os"
 	"reflect"
 
-	"github.com/sirupsen/logrus"
 	"gopkg.in/yaml.v3"
 )
 
@@ -64,12 +64,14 @@ func parseCard(location string) []*Card {
 
 	data, err := os.ReadFile(location)
 	if err != nil {
-		logrus.WithError(err).Fatal("Failed to read card file")
+		slog.Error("Failed to read card file", "err", err)
+		os.Exit(1)
 	}
 
 	err = yaml.Unmarshal(data, &card)
 	if err != nil {
-		logrus.WithError(err).Fatal("Failed to unmarshal card file")
+		slog.Error("Failed to unmarshal card file", "err", err)
+		os.Exit(1)
 	}
 
 	return card.doVariants()
@@ -81,12 +83,14 @@ func ParseCards(location string) {
 	// Location points to a folder that only contains .yml files
 	folder, err := os.Open(location)
 	if err != nil {
-		logrus.WithError(err).Fatal("Failed to open cards folder")
+		slog.Error("Failed to open cards folder", "err", err)
+		os.Exit(1)
 	}
 
 	files, err := folder.ReadDir(-1)
 	if err != nil {
-		logrus.WithError(err).Fatal("Failed to read cards folder")
+		slog.Error("Failed to read cards folder", "err", err)
+		os.Exit(1)
 	}
 
 	cards := make([]*Card, 0, len(files))
@@ -105,7 +109,8 @@ func ParseCards(location string) {
 
 	for _, card := range cards {
 		if _, ok := cardMap[card.ID]; ok {
-			logrus.WithField("id", card.ID).Fatal("Duplicate card ID")
+			slog.Error("Duplicate card ID", "id", card.ID)
+			os.Exit(1)
 		}
 
 		cardMap[card.ID] = card

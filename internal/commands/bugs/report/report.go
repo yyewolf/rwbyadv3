@@ -2,10 +2,10 @@ package report
 
 import (
 	"fmt"
+	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
@@ -78,7 +78,7 @@ func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler
 			Description: reportDescription,
 		})
 		if err != nil {
-			logrus.WithField("user_id", event.User().ID).WithError(err).Error("Failed to create issue")
+			slog.Error("Failed to create issue", "user_id", event.User().ID, "err", err)
 			return event.CreateMessage(
 				discord.NewMessageCreate().
 					WithContent("Failed to create the bug report.").

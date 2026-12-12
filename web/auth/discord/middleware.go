@@ -2,6 +2,7 @@ package discord
 
 import (
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
@@ -9,7 +10,6 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/labstack/echo/v5"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 )
@@ -61,7 +61,7 @@ func (h *DiscordAuthHandler) RequireAuth(opts ...OptionsFunc) func(next echo.Han
 					return api.SendRedirect(c, doRedirect(c, options))
 				}
 
-				logrus.WithError(err).Error("error getting session cookie")
+				slog.Error("error getting session cookie", "err", err)
 				return ErrorPage(c, http.StatusUnauthorized)
 			}
 
@@ -77,7 +77,7 @@ func (h *DiscordAuthHandler) RequireAuth(opts ...OptionsFunc) func(next echo.Han
 				IncludeOne(&models.Cookies.Player).
 				Single(c.Request().Context())
 			if err != nil {
-				logrus.WithError(err).Error("error finding session")
+				slog.Error("error finding session", "err", err)
 
 				if options.DoRedirect {
 					return api.SendRedirect(c, doRedirect(c, options))

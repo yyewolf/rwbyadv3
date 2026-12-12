@@ -2,13 +2,13 @@ package dungeons
 
 import (
 	"fmt"
+	"log/slog"
 	"math/rand"
 	"slices"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
@@ -24,25 +24,25 @@ func GetDungeon(app interfaces.App) echo.HandlerFunc {
 
 		dungeonId, err := uuid.Parse(c.Param("dungeonId"))
 		if err != nil {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeonId).Error(err)
+			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
 			return c.JSON(500, err)
 		}
 
 		dungeon, err := app.Db().Dungeons.Find(c.Request().Context(), dungeonId)
 		if err != nil {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeonId).Error(err)
+			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
 			return c.JSON(500, err)
 		}
 
 		if dungeon.PlayerID != player.ID {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).Error("Dungeon is not owned by player")
+			slog.Error("Dungeon is not owned by player", "user_id", player.ID, "dungeon_id", dungeon.ID)
 			return c.JSON(500, err)
 		}
 
 		r := rand.New(rand.NewSource(dungeon.Seed))
 		d := dungeons.NewDungeon(r)
 
-		logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).Info("Get Dungeon")
+		slog.Info("Get Dungeon", "user_id", player.ID, "dungeon_id", dungeon.ID)
 
 		return c.JSON(200, d)
 	}
@@ -66,18 +66,18 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 
 		dungeonId, err := uuid.Parse(c.Param("dungeonId"))
 		if err != nil {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeonId).Error(err)
+			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
 			return c.JSON(500, err)
 		}
 
 		dungeon, err := app.Db().Dungeons.Find(c.Request().Context(), dungeonId)
 		if err != nil {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeonId).Error(err)
+			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
 			return c.JSON(500, err)
 		}
 
 		if dungeon.PlayerID != player.ID {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).Error("Dungeon is not owned by player")
+			slog.Error("Dungeon is not owned by player", "user_id", player.ID, "dungeon_id", dungeon.ID)
 			return c.JSON(500, err)
 		}
 
@@ -105,7 +105,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 			return tx.Dungeons.DeleteByID(c.Request().Context(), dungeon.ID)
 		})
 		if err != nil {
-			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).Error(err)
+			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeon.ID)
 			return c.JSON(500, err)
 		}
 
@@ -135,7 +135,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 			),
 		)
 
-		logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).WithField("loot", pickedUpLoots).Info("End Dungeon Correctly")
+		slog.Info("End Dungeon Correctly", "user_id", player.ID, "dungeon_id", dungeon.ID, "loot", pickedUpLoots)
 
 		return c.JSON(200, d)
 	}

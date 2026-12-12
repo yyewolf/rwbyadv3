@@ -2,12 +2,12 @@ package notifications
 
 import (
 	"context"
+	"log/slog"
 	"math"
 	"math/rand"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -34,7 +34,7 @@ func DispatchPlayerLevelUp(app interfaces.App, p *models.Player, levelBefore int
 		Level:       p.Level,
 	}, jobs.Unique())
 	if err != nil {
-		logrus.WithError(err).WithField("player_id", p.ID).Error("could not queue player level up")
+		slog.Error("could not queue player level up", "err", err, "player_id", p.ID)
 	}
 }
 

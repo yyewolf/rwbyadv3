@@ -2,10 +2,10 @@ package events
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/disgoorg/disgo/events"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -66,7 +66,7 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 				ant.F(&models.Cards.Level),
 			)
 			if err != nil {
-				logrus.WithError(err).WithField("card_id", card.ID).Error("could not save card xp")
+				slog.Error("could not save card xp", "err", err, "card_id", card.ID)
 				return
 			}
 
@@ -83,7 +83,7 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 				ant.F(&models.Players.Level),
 			)
 			if err != nil {
-				logrus.WithError(err).WithField("user_id", currentPlayer.ID).Error("could not save player xp")
+				slog.Error("could not save player xp", "err", err, "user_id", currentPlayer.ID)
 				return
 			}
 
@@ -92,14 +92,14 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 			}
 
 			// add debug log
-			logrus.WithFields(logrus.Fields{
-				"user_id":   event.Message.Author.ID,
-				"xp":        experience,
-				"level":     currentPlayer.Level,
-				"card":      currentPlayer.SelectedCard.ID,
-				"cardxp":    currentPlayer.SelectedCard.ExperiencePoints,
-				"cardlevel": currentPlayer.SelectedCard.Level,
-			}).Debug("semi-passive xp gain")
+			slog.Debug("semi-passive xp gain",
+				"user_id", event.Message.Author.ID,
+				"xp", experience,
+				"level", currentPlayer.Level,
+				"card", currentPlayer.SelectedCard.ID,
+				"cardxp", currentPlayer.SelectedCard.ExperiencePoints,
+				"cardlevel", currentPlayer.SelectedCard.Level,
+			)
 		})
 	}
 }

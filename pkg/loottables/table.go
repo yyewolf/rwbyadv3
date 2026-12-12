@@ -1,9 +1,9 @@
 package loottables
 
 import (
+	"log/slog"
 	"math/rand"
 
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
 )
 
@@ -51,7 +51,7 @@ func (lt LootTable) Copy() LootTable {
 		if entry, ok := entry.Copy().(LootTableEntry); ok {
 			out = append(out, entry)
 		} else {
-			logrus.WithField("entry", entry).Error("Failed to copy loot table entry")
+			slog.Error("Failed to copy loot table entry", "entry", entry)
 		}
 	}
 	return out

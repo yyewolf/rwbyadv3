@@ -2,12 +2,12 @@ package models
 
 import (
 	"fmt"
+	"log/slog"
 	"math"
 	"math/rand"
 	"strings"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
@@ -65,7 +65,8 @@ func (c *Card) RarityToColor() int {
 func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent) {
 	img, err := cards.GetEmbeddableImage(c.CardType, "battle", "png")
 	if err != nil {
-		logrus.Panic("no image found, safeguard failed :o")
+		slog.Error("no image found, safeguard failed :o")
+		panic("no image found, safeguard failed :o")
 	}
 
 	f := discord.NewFile("ch.png", "", img)

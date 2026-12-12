@@ -2,9 +2,9 @@ package app
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
@@ -17,7 +17,7 @@ func (a *App) Start() {
 
 		select {
 		case a.errorChannel <- err:
-			logrus.WithField("error", err).Error("An error stopped execution")
+			slog.Error("An error stopped execution", "error", err)
 		default:
 		}
 	}()
@@ -32,10 +32,10 @@ func (a *App) Start() {
 		}
 
 		if err := a.jobs.Stop(context.TODO()); err != nil {
-			logrus.WithError(err).Error("could not stop job queue")
+			slog.Error("could not stop job queue", "err", err)
 		}
 	case err := <-a.errorChannel:
-		logrus.WithField("error", err).Error("An error stopped execution")
+		slog.Error("An error stopped execution", "error", err)
 	}
 
 	time.Sleep(2 * time.Second)
@@ -59,7 +59,7 @@ func (a *App) StartLater() {
 
 			select {
 			case a.errorChannel <- err:
-				logrus.WithField("error", err).Error("An error stopped execution")
+				slog.Error("An error stopped execution", "error", err)
 			default:
 			}
 		}()

@@ -5,10 +5,11 @@ import (
 	_ "embed"
 	"fmt"
 	"io"
+	"log/slog"
+	"os"
 	"path"
 	"strings"
 
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3"
 )
 
@@ -60,7 +61,8 @@ func GetImageURI(cardType string, imageType string, format string) (string, erro
 func MustGetImageURI(cardType string, imageType string, format string) string {
 	uri, err := GetImageURI(cardType, imageType, format)
 	if err != nil {
-		logrus.Fatalf("Could not find image (%s, %s, %s)", cardType, imageType, format)
+		slog.Error(fmt.Sprintf("Could not find image (%s, %s, %s)", cardType, imageType, format))
+		os.Exit(1)
 	}
 
 	return uri

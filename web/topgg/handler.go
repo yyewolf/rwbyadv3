@@ -3,12 +3,12 @@ package topgg
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/labstack/echo/v5"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -28,9 +28,7 @@ type botVote struct {
 func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 	return func(c *echo.Context) error {
 		if c.Request().Header.Get("Authorization") != app.Config().TopGg.Token {
-			logrus.
-				WithField("from", "topgg").
-				Error("Wrong token received for vote.")
+			slog.Error("Wrong token received for vote.", "from", "topgg")
 			return echo.ErrForbidden
 		}
 
@@ -38,20 +36,13 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 
 		err := c.Bind(&req)
 		if err != nil {
-			logrus.
-				WithField("from", "topgg").
-				WithError(err).
-				Error("Can't bind request body.")
+			slog.Error("Can't bind request body.", "from", "topgg", "err", err)
 			return echo.ErrForbidden
 		}
 
 		userID, err := snowflake.Parse(req.User)
 		if err != nil {
-			logrus.
-				WithField("from", "topgg").
-				WithField("req", req).
-				WithError(err).
-				Error("Can't parse user id.")
+			slog.Error("Can't parse user id.", "from", "topgg", "req", req, "err", err)
 			return echo.ErrForbidden
 		}
 
@@ -63,11 +54,7 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 			builder.WithPlayerDaily(),
 		)
 		if err != nil {
-			logrus.
-				WithField("from", "topgg").
-				WithField("req", req).
-				WithError(err).
-				Error("Can't get user from ctx.")
+			slog.Error("Can't get user from ctx.", "from", "topgg", "req", req, "err", err)
 			return c.JSON(200, "ok")
 		}
 
@@ -86,18 +73,11 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 		)
 
 		if err != nil {
-			logrus.
-				WithField("from", "topgg").
-				WithField("req", req).
-				WithError(err).
-				Error("Can't store vote into database.")
+			slog.Error("Can't store vote into database.", "from", "topgg", "req", req, "err", err)
 			return echo.ErrInternalServerError
 		}
 
-		logrus.
-			WithField("from", "topgg").
-			WithField("player", req.User).
-			Info("Got vote from player.")
+		slog.Info("Got vote from player.", "from", "topgg", "player", req.User)
 
 		notifications.DispatchDm(app, player, discord.NewMessageCreate().
 			WithEmbeds(

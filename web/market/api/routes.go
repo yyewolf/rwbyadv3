@@ -2,12 +2,12 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
 
 	"github.com/labstack/echo/v5"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -31,7 +31,7 @@ type MarketApiHandler struct {
 }
 
 func HandleErrorJson(c *echo.Context, err error, userMessage string) error {
-	logrus.WithError(err).Error(userMessage)
+	slog.Error(userMessage, "err", err)
 	return api.NewErrorResponse[any](api.ErrorInternalServerError, userMessage).JSON(c, http.StatusInternalServerError)
 }
 
@@ -111,7 +111,7 @@ func (h *MarketApiHandler) availableSlots(ctx context.Context, p *models.Player)
 func (h *MarketApiHandler) ReloadListings() {
 	listings, err := h.listingsQuery().Limit(10).All(context.Background())
 	if err != nil {
-		logrus.WithError(err).Error("could not load the latest listings")
+		slog.Error("could not load the latest listings", "err", err)
 		return
 	}
 
@@ -123,7 +123,7 @@ func (h *MarketApiHandler) ReloadListings() {
 func (h *MarketApiHandler) ReloadAuctions() {
 	auctions, err := h.auctionsQuery().Limit(10).All(context.Background())
 	if err != nil {
-		logrus.WithError(err).Error("could not load the latest auctions")
+		slog.Error("could not load the latest auctions", "err", err)
 		return
 	}
 

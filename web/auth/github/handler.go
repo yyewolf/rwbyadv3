@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -16,7 +18,6 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -37,7 +38,8 @@ func NewGithubAuthHandler(app interfaces.App, g *echo.Group) {
 
 	redirectUri, err := url.JoinPath(cfg.Github.App.BaseURI, "/callback")
 	if err != nil {
-		logrus.WithError(err).Fatal("error when building redirect uri")
+		slog.Error("error when building redirect uri", "err", err)
+		os.Exit(1)
 	}
 
 	h := &GithubAuthHandler{
@@ -75,13 +77,13 @@ func (h *GithubAuthHandler) BeginAuth() echo.HandlerFunc {
 
 		stateId, err := uuid.Parse(s)
 		if err != nil {
-			logrus.WithError(err).Debug("error parsing state")
+			slog.Debug("error parsing state", "err", err)
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
 		_, err = h.app.Db().AuthStates.Find(c.Request().Context(), stateId)
 		if err != nil {
-			logrus.WithField("state", s).Debug("state not found in DB")
+			slog.Debug("state not found in DB", "state", s)
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
@@ -109,7 +111,7 @@ func (h *GithubAuthHandler) Callback() echo.HandlerFunc {
 
 		state, err := h.app.Db().AuthStates.Find(c.Request().Context(), uuid.MustParse(s))
 		if err != nil {
-			logrus.WithField("state", s).Debug("state not found in DB")
+			slog.Debug("state not found in DB", "state", s)
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
@@ -117,7 +119,7 @@ func (h *GithubAuthHandler) Callback() echo.HandlerFunc {
 
 		token, err := h.c.Exchange(context.Background(), c.FormValue("code"))
 		if err != nil {
-			logrus.WithError(err).Debug("error invalid code")
+			slog.Debug("error invalid code", "err", err)
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
@@ -134,20 +136,20 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *models.AuthState, token *o
 		// Get the user
 		githubUser, err := h.app.Github().GetTokenUser(token.AccessToken)
 		if err != nil {
-			logrus.WithField("state", state.ID).WithError(err).Error("error getting user")
+			slog.Error("error getting user", "state", state.ID, "err", err)
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 
 		starred, err := h.app.Github().CheckTokenUserStar(token.AccessToken, h.cfg.Github.Username, h.cfg.Github.Repository)
 		if err != nil {
-			logrus.WithField("state", state.ID).WithError(err).Error("error checking star")
+			slog.Error("error checking star", "state", state.ID, "err", err)
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 
 		// Send a DM
 		channel, err := h.app.Client().Rest.CreateDMChannel(snowflake.MustParse(*state.PlayerID))
 		if err != nil {
-			logrus.WithField("state", state.ID).WithError(err).Error("can't create DM channel")
+			slog.Error("can't create DM channel", "state", state.ID, "err", err)
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 
@@ -157,7 +159,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *models.AuthState, token *o
 					WithContentf("You have not starred the repository, you can try again by using the same command."),
 			)
 
-			logrus.WithField("state", state.ID).Debug("user has not starred")
+			slog.Debug("user has not starred", "state", state.ID)
 			return ErrorPage(c, 0) // This will use the GitHub star error type
 		}
 
@@ -169,7 +171,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *models.AuthState, token *o
 				ant.Set(&models.GithubStars.HasStarred, true),
 			)
 		if err != nil {
-			logrus.WithField("state", state.ID).WithError(err).Error("can't get github star")
+			slog.Error("can't get github star", "state", state.ID, "err", err)
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 

@@ -3,13 +3,13 @@ package auctions
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -63,10 +63,10 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 		return river.JobSnooze(time.Until(auction.EndsAt))
 	}
 
-	logger := logrus.
-		WithField("job", "auction_end").
-		WithField("user_id", auction.PlayerID).
-		WithField("auction_id", auction.ID)
+	logger := slog.Default().
+		With("job", "auction_end").
+		With("user_id", auction.PlayerID).
+		With("auction_id", auction.ID)
 
 	var message string
 
@@ -82,7 +82,7 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 		message = "Your auction ended and no one bid on it..."
 	}
 	if err != nil {
-		logger.WithError(err).Error("failed to end auction")
+		logger.Error("failed to end auction", "err", err)
 		return err
 	}
 
@@ -95,7 +95,7 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 		_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContent(message))
 	}
 	if err != nil {
-		logger.WithError(err).Warn("could not tell the seller their auction ended")
+		logger.Warn("could not tell the seller their auction ended", "err", err)
 	}
 
 	return nil

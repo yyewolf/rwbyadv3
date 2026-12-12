@@ -2,11 +2,11 @@ package notifications
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -29,7 +29,7 @@ func DispatchCardLevelUp(app interfaces.App, p *models.Player, c *models.Card) {
 		Level:    c.Level,
 	}, jobs.Unique())
 	if err != nil {
-		logrus.WithError(err).WithField("card_id", c.ID).Error("could not queue card level up notification")
+		slog.Error("could not queue card level up notification", "err", err, "card_id", c.ID)
 	}
 }
 

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log/slog"
+	"os"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -12,7 +13,6 @@ import (
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/riverqueue/river"
-	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
@@ -25,8 +25,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web"
-
-	sloglogrus "github.com/samber/slog-logrus/v2"
 )
 
 type App struct {
@@ -76,7 +74,7 @@ func New(options ...Option) interfaces.App {
 	app.handler = handler.New()
 
 	discordClient, err := disgo.New(app.config.Discord.Token,
-		bot.WithLogger(slog.New(sloglogrus.Option{Level: slog.Level(logrus.GetLevel()), Logger: logrus.StandardLogger()}.NewLogrusHandler())),
+		bot.WithLogger(slog.Default()),
 		bot.WithGatewayConfigOpts(
 			gateway.WithIntents(gateway.IntentsNonPrivileged),
 		),
@@ -86,7 +84,8 @@ func New(options ...Option) interfaces.App {
 		bot.WithEventListeners(app.handler),
 	)
 	if err != nil {
-		logrus.WithField("error", err).Fatal("could not start discord client")
+		slog.Error("could not start discord client", "error", err)
+		os.Exit(1)
 	}
 
 	app.client = discordClient
@@ -96,7 +95,8 @@ func New(options ...Option) interfaces.App {
 
 	app.github, err = repo.NewGithubClient(app.config)
 	if err != nil {
-		logrus.WithField("error", err).Fatal("could not create github client")
+		slog.Error("could not create github client", "error", err)
+		os.Exit(1)
 	}
 
 	if app.enableWeb {
@@ -111,7 +111,7 @@ func New(options ...Option) interfaces.App {
 }
 
 func (app *App) OnReady(_ *events.Ready) {
-	logrus.Info("Bot is ready, registering commands...")
+	slog.Info("Bot is ready, registering commands...")
 
 	app.ms = commands.RegisterCommands(app)
 
