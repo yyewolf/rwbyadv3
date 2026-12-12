@@ -38,7 +38,7 @@
 </script>
 
 {#snippet head(title: string, note: string)}
-	<h2 class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]">
+	<h2 class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]">
 		{title}
 	</h2>
 	<p class="mt-1 text-xs text-[var(--ra-ink-faint)]">{note}</p>
@@ -49,7 +49,7 @@
 	<meta name="description" content="Motion tokens and the holo-shimmer, glow-pulse and tile-step keyframes of the RWBY Adventures kit." />
 </svelte:head>
 
-<h1 class="font-display text-2xl font-bold uppercase tracking-wide text-[var(--ra-ink-hi)]">
+<h1 class="font-display text-4xl font-bold tracking-tight text-[var(--ra-ink-hi)]">
 	Motion
 </h1>
 <p class="mt-2 max-w-2xl text-sm text-[var(--ra-ink-lo)]">

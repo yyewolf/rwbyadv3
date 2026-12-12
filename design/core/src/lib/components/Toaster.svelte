@@ -22,7 +22,7 @@
       role="status"
     >
       <p
-        class="ra-toast-title font-display text-sm font-semibold uppercase tracking-wider"
+        class="ra-toast-title font-display text-sm font-semibold tracking-wide"
       >
         {toast.title}
       </p>

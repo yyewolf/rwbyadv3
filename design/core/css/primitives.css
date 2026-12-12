@@ -69,3 +69,171 @@
     transform: translateY(0);
   }
 }
+
+/* Page backdrop: the dungeon canvas lit by a torch from above. Put it on the
+   page root (body or a layout wrapper). */
+
+.ra-backdrop {
+  background-color: var(--ra-canvas-0);
+  background-image:
+    radial-gradient(60rem 28rem at 50% -8rem, color-mix(in oklab, var(--ra-torch) 9%, transparent), transparent 70%),
+    radial-gradient(80rem 50rem at 50% 0%, color-mix(in oklab, var(--ra-canvas-4) 55%, transparent), transparent 75%);
+  background-attachment: fixed;
+  color: var(--ra-ink);
+}
+
+/* GameCard: the art window, its holo foil and the hover lift. */
+
+.ra-card {
+  transition:
+    translate var(--ra-duration-base) var(--ra-ease-out),
+    filter var(--ra-duration-base) var(--ra-ease-out);
+}
+
+.ra-card:hover {
+  translate: 0 -3px;
+  filter: brightness(1.06);
+}
+
+.ra-card-art img {
+  transition: scale var(--ra-duration-slow) var(--ra-ease-out);
+}
+
+.ra-card:hover .ra-card-art img {
+  scale: 1.04;
+}
+
+/* The foil is built from the rarity palette itself, so a holo card shimmers
+   in the game's own colors. The sweep crosses once, then rests; hovering
+   the card sweeps it faster. */
+.ra-holo {
+  background-image:
+    linear-gradient(
+      115deg,
+      transparent 25%,
+      color-mix(in oklab, var(--ra-ink-hi) 55%, transparent) 45%,
+      color-mix(in oklab, var(--ra-ink-hi) 75%, transparent) 50%,
+      color-mix(in oklab, var(--ra-ink-hi) 55%, transparent) 55%,
+      transparent 75%
+    ),
+    linear-gradient(
+      135deg,
+      var(--ra-rarity-rare),
+      var(--ra-rarity-very-rare),
+      var(--ra-rarity-collector-bright),
+      var(--ra-rarity-legendary),
+      var(--ra-rarity-uncommon-bright),
+      var(--ra-rarity-rare)
+    );
+  background-size: 250% 100%, 300% 300%;
+  background-position: 150% 0, 0% 0%;
+  mix-blend-mode: overlay;
+  opacity: 0.38;
+  animation: holo-sweep 6s var(--ra-ease-out) infinite;
+}
+
+.ra-card:hover .ra-holo {
+  opacity: 0.55;
+  animation-duration: 1.6s;
+}
+
+@keyframes holo-sweep {
+  0% {
+    background-position: 150% 0, 0% 0%;
+  }
+  35%,
+  100% {
+    background-position: -50% 0, 100% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ra-holo {
+    animation: none;
+  }
+
+  .ra-card,
+  .ra-card-art img {
+    transition: none;
+  }
+
+  .ra-card:hover {
+    translate: none;
+  }
+}
+
+/* CardReveal: a face-down card that flips open on the spring ease and flares
+   in its tier color as it lands. The spring is reserved for moments like
+   this one (spec §7). */
+
+.ra-reveal {
+  perspective: 1000px;
+}
+
+.ra-reveal-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 750ms var(--ra-ease-spring);
+}
+
+.ra-reveal-open .ra-reveal-inner {
+  transform: rotateY(180deg);
+}
+
+.ra-reveal-back,
+.ra-reveal-front {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.ra-reveal-front {
+  transform: rotateY(180deg);
+}
+
+.ra-reveal-back {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ra-torch-dim);
+  background:
+    radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--ra-torch) 22%, transparent), transparent 55%),
+    repeating-linear-gradient(45deg, var(--ra-canvas-3) 0 10px, var(--ra-canvas-2) 10px 20px);
+  box-shadow: inset 0 0 0 6px var(--ra-canvas-1), inset 0 0 0 7px var(--ra-torch-dim);
+  transition: translate var(--ra-duration-fast) var(--ra-ease-out);
+}
+
+.ra-reveal:not(.ra-reveal-open):hover .ra-reveal-back,
+.ra-reveal:has(.ra-reveal-trigger:focus-visible) .ra-reveal-back {
+  translate: 0 -4px;
+}
+
+.ra-reveal-emblem {
+  font-size: 2.75rem;
+  color: var(--ra-torch);
+  text-shadow: 0 0 18px var(--ra-torch);
+}
+
+.ra-reveal-open .ra-reveal-front {
+  animation: reveal-flare 1100ms var(--ra-ease-out) 300ms both;
+}
+
+@keyframes reveal-flare {
+  0% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  30% {
+    filter: drop-shadow(0 0 28px var(--ra-reveal-color)) brightness(1.25);
+  }
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ra-reveal-inner {
+    transition: none;
+  }
+
+  .ra-reveal-open .ra-reveal-front {
+    animation: none;
+  }
+}

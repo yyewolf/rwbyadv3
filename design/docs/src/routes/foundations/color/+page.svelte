@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { GameCard, tierName } from '@rwby/design-core';
+	import { ART, GRIMM_TIER_ART, TIER_ART } from '../../../lib/demo';
 
 	const canvasTokens = [
 		{ token: '--ra-canvas-0', hex: '#120A1C', role: 'page background (deepest)' },
@@ -77,7 +78,7 @@
 {/snippet}
 
 {#snippet head(title: string, note: string)}
-	<h2 class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]">
+	<h2 class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]">
 		{title}
 	</h2>
 	<p class="mt-1 text-xs text-[var(--ra-ink-faint)]">{note}</p>
@@ -86,14 +87,14 @@
 {#snippet tierCard(prefix: string, name: string, colors: { dim: string; core: string; bright: string })}
 	<div class="flex flex-col gap-3 rounded-[var(--ra-radius-lg)] border border-[var(--ra-line)] bg-[var(--ra-canvas-1)] p-3">
 		<div class="flex items-baseline justify-between gap-2">
-			<h3 class="font-display text-sm font-semibold uppercase tracking-wider" style="color: var({prefix}-bright);">
+			<h3 class="font-display text-base font-semibold" style="color: var({prefix}-bright);">
 				{name}
 			</h3>
 			<code class="font-mono text-[10px] text-[var(--ra-ink-faint)]">{prefix}</code>
 		</div>
 		<div class="grid grid-cols-3 gap-2">
 			{#each [['dim', colors.dim], ['core', colors.core], ['bright', colors.bright]] as [suffix, hex] (suffix)}
-				{@render swatch(`${prefix}-${suffix}`, hex, undefined, 'h-12')}
+				{@render swatch(suffix === 'core' ? prefix : `${prefix}-${suffix}`, hex, undefined, 'h-12')}
 			{/each}
 		</div>
 	</div>
@@ -104,7 +105,7 @@
 	<meta name="description" content="Live token swatches for every RWBY Adventures color family, rarity treatments, and the holo demo." />
 </svelte:head>
 
-<h1 class="font-display text-2xl font-bold uppercase tracking-wide text-[var(--ra-ink-hi)]">
+<h1 class="font-display text-4xl font-bold tracking-tight text-[var(--ra-ink-hi)]">
 	Color
 </h1>
 <p class="mt-2 max-w-2xl text-sm text-[var(--ra-ink-lo)]">
@@ -190,7 +191,7 @@
 	<div class="mt-4 flex flex-wrap items-start gap-5">
 		{#each charTiers as t, i (t.tier)}
 			<div class="flex flex-col gap-2">
-				<GameCard icon="/favicon.svg" name={tierName(i)} rarity={i} size="sm" />
+				<GameCard icon={TIER_ART[i]} name={tierName(i)} rarity={i} size="sm" />
 				<code class="font-mono text-[10px] text-[var(--ra-ink-faint)]">
 					var(--ra-rarity-{t.tier}-frame / -glow)
 				</code>
@@ -204,7 +205,7 @@
 	<div class="mt-4 flex flex-wrap items-start gap-5">
 		{#each grimmTiers as t, i (t.tier)}
 			<div class="flex flex-col gap-2">
-				<GameCard icon="/favicon.svg" name={tierName(i, true)} rarity={i} grimm size="sm" />
+				<GameCard icon={GRIMM_TIER_ART[i]} name={tierName(i, true)} rarity={i} grimm size="sm" />
 				<code class="font-mono text-[10px] text-[var(--ra-ink-faint)]">
 					var(--ra-grimm-{t.tier}-frame / -glow)
 				</code>
@@ -216,11 +217,12 @@
 <section class="mt-12">
 	{@render head('Holo demo', 'The holo shimmer overlay is reserved for legendary and collector tiers, and any card flagged holo — this rare card is flagged.')}
 	<div class="mt-4 flex flex-wrap items-center gap-6">
-		<GameCard icon="/favicon.svg" name="Holo Rare" rarity={2} holo iv={97} level={42} />
+		<GameCard icon={ART.blake} name="Blake Belladonna" rarity={2} holo iv={97} level={42} />
 		<p class="max-w-sm text-sm text-[var(--ra-ink-lo)]">
-			Hover-paused shimmer sweeps <code class="font-mono text-xs">holo-shimmer</code> across the
-			card face via a sheen built from <code class="font-mono text-xs">color-mix</code> over
-			<code class="font-mono text-xs">--ra-ink-hi</code> — no extra color token needed.
+			The <code class="font-mono text-xs">.ra-holo</code> foil sits over the art only: a white sheen
+			plus an iridescent layer built from the rarity palette itself, blended in overlay mode. It
+			sweeps once every six seconds, faster while hovered, and stays still under
+			<code class="font-mono text-xs">prefers-reduced-motion</code>.
 		</p>
 	</div>
 </section>

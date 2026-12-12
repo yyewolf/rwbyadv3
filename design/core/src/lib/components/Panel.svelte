@@ -29,7 +29,9 @@
   let rarityStyle = $derived(
     rarity == null
       ? ''
-      : `border-color: var(${tierToken(rarity)}); box-shadow: var(${tierToken(rarity)}-glow);`,
+      : // The bot's embed: a solid tier-colored bar on the left edge, with the
+        // other edges tinted toward the tier and the tier's glow behind it.
+        `border-color: color-mix(in oklab, var(${tierToken(rarity)}) 40%, var(--ra-line)); border-left: 4px solid var(${tierToken(rarity)}); box-shadow: var(${tierToken(rarity)}-glow);`,
   );
 
   let panelStyle = $derived(VARIANT_STYLES[variant] + rarityStyle);
@@ -46,7 +48,7 @@
 <section class={panelClass} style={panelStyle}>
   {#if header}
     <header
-      class="ra-panel-header mb-3 font-display text-sm font-semibold uppercase tracking-wider"
+      class="ra-panel-header mb-4 font-display text-lg font-semibold leading-tight"
     >
       {@render header()}
     </header>

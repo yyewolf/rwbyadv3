@@ -144,11 +144,11 @@ describe('Panel', () => {
     );
   });
 
-  it('lights a 1px rarity border with glow when rarity is set', () => {
+  it('draws an embed-style rarity bar with glow when rarity is set', () => {
     const { container } = render(Panel, { props: { rarity: 2, children } });
 
     const style = container.querySelector('.ra-panel')!.getAttribute('style') ?? '';
-    expect(style).toContain('border-color: var(--ra-rarity-rare)');
+    expect(style).toContain('border-left: 4px solid var(--ra-rarity-rare)');
     expect(style).toContain('box-shadow: var(--ra-rarity-rare-glow)');
   });
 

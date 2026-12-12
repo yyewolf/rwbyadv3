@@ -14,5 +14,6 @@ export { default as Tabs } from './components/Tabs.svelte';
 export { default as Input } from './components/Input.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
 export { default as TileGrid } from './components/TileGrid.svelte';
+export { default as CardReveal } from './components/CardReveal.svelte';
 export { toasts } from './stores/toasts.js';
 export type { Toast, ToastFlavor, ToastInput } from './stores/toasts.js';

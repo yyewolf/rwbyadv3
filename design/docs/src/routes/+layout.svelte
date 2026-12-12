@@ -16,13 +16,14 @@
 </script>
 
 <nav
-	class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--ra-line)] bg-[var(--ra-canvas-1)] px-4 py-3"
+	class="sticky top-0 z-20 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[var(--ra-line)] bg-[color-mix(in_oklab,var(--ra-surface)_85%,transparent)] px-6 py-3 backdrop-blur"
 >
 	<a
 		href="/"
-		class="font-display text-sm font-semibold uppercase tracking-widest text-[var(--ra-torch)]"
+		class="flex items-baseline gap-2 font-display text-base font-bold tracking-tight text-[var(--ra-ink-hi)]"
 	>
-		RWBY Design System
+		<span class="text-[var(--ra-torch)]">RWBY Adventures</span>
+		<span class="text-xs font-semibold uppercase tracking-widest text-[var(--ra-ink-faint)]">Design system</span>
 	</a>
 	<ul class="flex flex-wrap items-center gap-1">
 		{#each links as link (link.href)}
@@ -43,6 +44,6 @@
 	</ul>
 </nav>
 
-<main class="mx-auto max-w-5xl px-4 py-8">
+<main class="mx-auto max-w-5xl px-6 py-12">
 	{@render children()}
 </main>

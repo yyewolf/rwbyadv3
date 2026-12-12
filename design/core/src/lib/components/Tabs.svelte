@@ -39,7 +39,7 @@
       role="tab"
       aria-selected={value === item.id}
       tabindex={value === item.id ? 0 : -1}
-      class="ra-tab font-display text-sm font-semibold uppercase tracking-wider border-b-2 px-3 pb-2 pt-1.5 cursor-pointer transition-colors duration-150 ease-[var(--ra-ease-out)]"
+      class="ra-tab font-display text-sm font-semibold tracking-wide border-b-2 px-3 pb-2 pt-1.5 cursor-pointer transition-colors duration-150 ease-[var(--ra-ease-out)]"
       style={
         value === item.id
           ? 'border-bottom-color: var(--ra-torch); color: var(--ra-torch-bright);'

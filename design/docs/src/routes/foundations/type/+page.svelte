@@ -39,7 +39,7 @@
 	<meta name="description" content="The RWBY Adventures type scale rendered live in Chakra Petch, Sora, and JetBrains Mono." />
 </svelte:head>
 
-<h1 class="font-display text-2xl font-bold uppercase tracking-wide text-[var(--ra-ink-hi)]">
+<h1 class="font-display text-4xl font-bold tracking-tight text-[var(--ra-ink-hi)]">
 	Type
 </h1>
 <p class="mt-2 max-w-2xl text-sm text-[var(--ra-ink-lo)]">

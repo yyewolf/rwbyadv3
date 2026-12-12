@@ -17,6 +17,7 @@
 		toasts,
 		tierName
 	} from '@rwby/design-core';
+	import { GRIMM_TIER_ART, TIER_ART, FOREVER_FALL } from '../../lib/demo';
 
 	const LABEL_CLASS =
 		'font-display text-[10px] font-semibold uppercase tracking-wider text-[var(--ra-ink-lo)]';
@@ -90,7 +91,7 @@
 	let gridFilled = $state(true);
 	let gridTiles = $derived(
 		gridFilled
-			? Array.from({ length: gridCols * gridRows }, () => '/favicon.svg')
+			? Array.from({ length: gridCols * gridRows }, (_, i) => FOREVER_FALL.tiles[i % FOREVER_FALL.tiles.length])
 			: undefined
 	);
 </script>
@@ -104,7 +105,7 @@
 </svelte:head>
 
 <h1
-	class="font-display text-2xl font-bold uppercase tracking-wide text-[var(--ra-ink-hi)]"
+	class="font-display text-4xl font-bold tracking-tight text-[var(--ra-ink-hi)]"
 >
 	Components
 </h1>
@@ -118,7 +119,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Button
 			</h2>
@@ -174,7 +175,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				RarityBadge
 			</h2>
@@ -207,7 +208,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Panel
 			</h2>
@@ -251,7 +252,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				GameCard
 			</h2>
@@ -296,7 +297,7 @@
 		</div>
 		<div class="flex flex-wrap items-start gap-5">
 			<GameCard
-				icon="/favicon.svg"
+				icon={(cardGrimm ? GRIMM_TIER_ART : TIER_ART)[cardRarity] ?? TIER_ART[0]}
 				name={tierName(cardRarity, cardGrimm)}
 				rarity={cardRarity}
 				grimm={cardGrimm}
@@ -313,7 +314,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				StatBlock
 			</h2>
@@ -342,7 +343,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				ProgressBar
 			</h2>
@@ -374,7 +375,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				LienAmount
 			</h2>
@@ -414,7 +415,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Toaster
 			</h2>
@@ -473,7 +474,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Modal
 			</h2>
@@ -512,7 +513,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Tabs
 			</h2>
@@ -533,7 +534,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Input
 			</h2>
@@ -566,7 +567,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Skeleton
 			</h2>
@@ -594,7 +595,7 @@
 	<Panel>
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				TileGrid
 			</h2>
@@ -625,7 +626,7 @@
 			</label>
 		</div>
 		<div class="w-full max-w-sm">
-			<TileGrid cols={gridCols} rows={gridRows} tiles={gridTiles} />
+			<TileGrid cols={gridCols} rows={gridRows} tiles={gridTiles} current={gridFilled ? 0 : undefined} />
 		</div>
 	</Panel>
 </section>

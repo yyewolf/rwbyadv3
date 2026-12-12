@@ -274,6 +274,31 @@ describe('TileGrid', () => {
     );
   });
 
+  it('lays explored tiles as parchment on the dungeon purple', () => {
+    const { container } = render(TileGrid, {
+      props: { cols: 3, rows: 2, tiles: TILES },
+    });
+
+    const cells = [...container.querySelectorAll('.ra-tilegrid-cell')];
+    expect(cells[0].getAttribute('style')).toContain(
+      'background-color: var(--ra-parchment)',
+    );
+    expect(container.querySelector('.ra-tilegrid')!.getAttribute('style')).toContain(
+      'background-color: var(--ra-canvas-4)',
+    );
+  });
+
+  it('marks the current cell with the torch ring and aria-current', () => {
+    const { container } = render(TileGrid, {
+      props: { cols: 3, rows: 2, tiles: TILES, current: 1 },
+    });
+
+    const cells = [...container.querySelectorAll('.ra-tilegrid-cell')];
+    expect(cells[1].getAttribute('aria-current')).toBe('location');
+    expect(cells[1].getAttribute('style')).toContain('outline: 2px solid var(--ra-torch)');
+    expect(cells[0].hasAttribute('aria-current')).toBe(false);
+  });
+
   it('treats every cell as void when tiles are omitted', () => {
     const { container } = render(TileGrid, { props: { cols: 2, rows: 2 } });
 

@@ -15,6 +15,7 @@
 		Toaster,
 		toasts
 	} from '@rwby/design-core';
+	import { ART, EMERALD_FOREST } from '../../lib/demo';
 
 	const LABEL_CLASS =
 		'font-display text-[10px] font-semibold uppercase tracking-wider text-[var(--ra-ink-lo)]';
@@ -25,10 +26,6 @@
 		{ id: 'market', label: 'Market' }
 	];
 
-	// A fixed dungeon motif: mostly revealed cells with unexplored gaps.
-	const DUNGEON_TILES: (string | null)[] = Array.from({ length: 28 }, (_, i) =>
-		i % 7 === 3 || i % 11 === 5 ? null : '/favicon.svg'
-	);
 
 	let activeTab = $state('loadout');
 
@@ -56,7 +53,7 @@
 
 {#snippet head(title: string, note: string)}
 	<h2
-		class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+		class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 	>
 		{title}
 	</h2>
@@ -64,7 +61,7 @@
 {/snippet}
 
 <h1
-	class="font-display text-2xl font-bold uppercase tracking-wide text-[var(--ra-ink-hi)]"
+	class="font-display text-4xl font-bold tracking-tight text-[var(--ra-ink-hi)]"
 >
 	Kitchen Sink
 </h1>
@@ -79,7 +76,7 @@
 		{#snippet header()}
 			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				<h2
-					class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+					class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 				>
 					Ruby Rose
 				</h2>
@@ -106,10 +103,10 @@
 <section class="mt-12">
 	{@render head('Party', 'Four GameCards — legendary auto-holo, a forced-holo rare, a Grimm rare, and an uncommon.')}
 	<div class="mt-4 flex flex-wrap items-start gap-5">
-		<GameCard icon="/favicon.svg" name="Rose Petal" rarity={4} level={42} iv={98} size="sm" />
-		<GameCard icon="/favicon.svg" name="Schnee Glyph" rarity={2} holo level={35} iv={97} size="sm" />
-		<GameCard icon="/favicon.svg" name="Beowolf Alpha" rarity={3} grimm level={50} iv={88} size="sm" />
-		<GameCard icon="/favicon.svg" name="Ember Celica" rarity={1} level={28} iv={81} size="sm" />
+		<GameCard icon={ART.ruby} name="Ruby Rose" rarity={4} level={42} iv={98} size="sm" />
+		<GameCard icon={ART.weiss} name="Weiss Schnee" rarity={2} holo level={35} iv={97} size="sm" />
+		<GameCard icon={ART.beowolf} name="Beowolf Alpha" rarity={3} grimm level={50} iv={88} size="sm" />
+		<GameCard icon={ART.yang} name="Yang Xiao Long" rarity={1} level={28} iv={81} size="sm" />
 	</div>
 </section>
 
@@ -133,7 +130,7 @@
 	<Panel variant="void">
 		{#snippet header()}
 			<h2
-				class="font-display text-lg font-bold uppercase tracking-widest text-[var(--ra-ink-hi)]"
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
 			>
 				Transfer desk
 			</h2>
@@ -154,9 +151,9 @@
 </section>
 
 <section class="mt-12">
-	{@render head('Dungeon — Emerald Forest', 'TileGrid at 7×4; darker cells are unexplored.')}
+	{@render head('Dungeon — Emerald Forest', 'v1 tiles on the dungeon canvas: fog hides the unexplored rooms, the torch ring marks the player.')}
 	<div class="mt-4 w-full max-w-md">
-		<TileGrid cols={7} rows={4} tiles={DUNGEON_TILES} />
+		<TileGrid {...EMERALD_FOREST} />
 	</div>
 </section>
 
