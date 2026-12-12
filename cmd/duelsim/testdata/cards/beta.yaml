@@ -1,0 +1,32 @@
+id: beta
+name: Beta
+type: character
+team: Test
+base_stats:
+  health: 170
+  aura: 85
+  armor: 25
+  damage: 48
+  healing: 30
+  speed: 6
+attacks:
+  - id: b_hit
+    name: Hit
+    power: 80
+    speed: 10
+  - id: b_mend
+    name: Mend
+    power: 0
+    speed: 20
+    heal: 50
+  - id: b_guard
+    name: Guard Up
+    power: 0
+    speed: 30
+    effects:
+      - { status: guard, target: self, strength: 40, turns: 1 }
+  - id: b_heavy
+    name: Heavy
+    power: 100
+    speed: 5
+    aura_cost: 25

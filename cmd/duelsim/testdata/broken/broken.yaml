@@ -1,0 +1,31 @@
+id: broken
+name: Broken
+type: character
+team: Test
+base_stats:
+  health: 100
+  aura: 50
+  armor: 10
+  damage: 40
+  healing: 0
+  speed: 5
+attacks:
+  - id: x_one
+    name: One
+    power: 50
+    speed: 10
+  - id: x_two
+    name: Two
+    power: 40
+    speed: 20
+  - id: x_breather
+    name: Breather
+    power: 0
+    speed: 30
+    aura_gain: 10
+  - id: x_heavy
+    name: Heavy
+    power: 60
+    speed: 5
+    aura_cost: 10
+script: broken.star

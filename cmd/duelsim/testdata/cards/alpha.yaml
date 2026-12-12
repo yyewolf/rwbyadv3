@@ -1,0 +1,31 @@
+id: alpha
+name: Alpha
+type: character
+team: Test
+base_stats:
+  health: 180
+  aura: 80
+  armor: 20
+  damage: 50
+  healing: 0
+  speed: 5
+attacks:
+  - id: a_slash
+    name: Slash
+    power: 85
+    speed: 10
+  - id: a_jab
+    name: Jab
+    power: 40
+    speed: 25
+    stun: 25
+  - id: a_breather
+    name: Breather
+    power: 0
+    speed: 30
+    aura_gain: 15
+  - id: a_finisher
+    name: Finisher
+    power: 95
+    speed: 5
+    aura_cost: 20
