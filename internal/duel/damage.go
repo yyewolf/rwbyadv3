@@ -9,10 +9,11 @@ type damageOpts struct {
 }
 
 // applyDamage is the single damage path. Every damage in a fight — attacks,
-// statuses and script effects — flows through here, so later tasks (guard,
-// on_damaged hooks) hook in at one place. It applies the armor step unless
-// IgnoreArmor, splits the rest between Aura and Health, and records a damage
-// event. amount is expected post-power but pre-armor for attacks.
+// statuses and script effects — flows through here, so guard and later tasks
+// (on_damaged hooks) hook in at one place. It applies the armor step unless
+// IgnoreArmor, then the guard reduction on attack and script damage, splits
+// the rest between Aura and Health, and records a damage event. amount is
+// expected post-power but pre-armor for attacks.
 //
 // Events are appended to the fight's event stream; the returned slice is the
 // same events, for callers that want them directly. Do not append them again.
@@ -26,6 +27,14 @@ func (f *Fight) applyDamage(src, dst Side, amount int, opts damageOpts, depth in
 	if !opts.IgnoreArmor {
 		armor := f.stats(dst).Armor
 		amount = amount * 100 / (100 + armor)
+	}
+
+	// Guard reduces incoming attack and script damage, after the armor step.
+	switch opts.Source {
+	case "attack", "script":
+		if g := min(f.guardStrength(dst), 100); g > 0 {
+			amount = amount * (100 - g) / 100
+		}
 	}
 
 	st := &f.fighters[dst]

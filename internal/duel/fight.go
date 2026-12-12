@@ -43,8 +43,8 @@ type Result struct {
 	Turns  int
 }
 
-// StatusView is a read-only look at one active status. Statuses themselves are
-// Task 4; Snapshot already exposes the view.
+// StatusView is a read-only look at one active status. Stun is not listed:
+// it is applied straight to the fighter's state, like an attack stun.
 type StatusView struct {
 	Name     string
 	Strength int
@@ -70,6 +70,7 @@ type fighterState struct {
 	aura      int
 
 	cooldownUntil map[string]int // attack id -> last turn it is unusable
+	statuses      []activeStatus // active statuses; stun is not stored here
 	stunned       bool           // the fighter's next action is replaced by a stunned event
 	stunProtected bool           // the fighter's last action was lost to a stun
 	stunLostTurn  int            // the turn that action was lost
@@ -132,10 +133,15 @@ func New(a, b Fighter, seed uint64, rules Rules) (*Fight, error) {
 	return f, nil
 }
 
-// stats returns a fighter's effective stats. Task 4 layers buff and debuff
-// statuses on top of the base stats.
+// stats returns a fighter's effective stats: the base stats with buff and
+// debuff statuses applied per stat.
 func (f *Fight) stats(s Side) cards.Stats {
-	return f.fighters[s].fighter.Stats
+	out := f.fighters[s].fighter.Stats
+	out.Damage = applyStatPct(out.Damage, f.statusStatMod(s, "damage"))
+	out.Armor = applyStatPct(out.Armor, f.statusStatMod(s, "armor"))
+	out.Speed = applyStatPct(out.Speed, f.statusStatMod(s, "speed"))
+	out.Healing = applyStatPct(out.Healing, f.statusStatMod(s, "healing"))
+	return out
 }
 
 func (f *Fight) emit(ev Event) {
@@ -233,6 +239,13 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 		}
 	}
 
+	// Turn start: burn ticks on every fighter. Both burning out in the same
+	// tick is a draw, so the knockout check runs after every tick.
+	for s := Side(0); s <= 1; s++ {
+		f.tickBurn(s)
+	}
+	f.checkKnockout()
+
 	// Order: attack (or semblance) speed plus fighter speed, highest first;
 	// ties broken by the seeded generator.
 	order := [2]Side{0, 1}
@@ -254,6 +267,11 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 		if st.health <= 0 {
 			continue // knocked out before this action resolves
 		}
+		f.tickBleed(s) // bleed ticks whenever this fighter would act, stunned or not
+		f.checkKnockout()
+		if f.ended {
+			break // the bleed knocked its owner out
+		}
 		if st.stunned {
 			st.stunned = false
 			st.stunProtected = true
@@ -263,6 +281,11 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 		}
 		f.performAction(s, choices[s])
 		f.checkKnockout()
+	}
+
+	// Turn end: every active status counts down; the ones at 0 expire.
+	if !f.ended {
+		f.tickStatuses()
 	}
 
 	if !f.ended && f.turn >= f.rules.TurnCap {
@@ -359,7 +382,19 @@ func (f *Fight) performAction(s Side, c Choice) {
 		if atk.AuraGain > 0 {
 			f.changeAura(s, atk.AuraGain, "gain", atk.ID)
 		}
-		// YAML effects apply here; Task 4.
+	}
+
+	// YAML effects apply after the hit. A dodge skips the effects aimed at
+	// the defender; the attacker's own effects still land.
+	for _, e := range atk.Effects {
+		target := s
+		if e.Target == "foe" {
+			if dodged {
+				continue
+			}
+			target = def
+		}
+		f.applyStatusFull(target, e.Status, e.Stat, e.Strength, e.Turns)
 	}
 
 	if atk.Cooldown > 0 {
@@ -476,12 +511,19 @@ func (f *Fight) Result() (Result, bool) {
 // Snapshot returns a read-only view of one fighter's state.
 func (f *Fight) Snapshot(s Side) FighterView {
 	st := &f.fighters[s]
+	var statuses []StatusView
+	if len(st.statuses) > 0 {
+		statuses = make([]StatusView, len(st.statuses))
+		for i, status := range st.statuses {
+			statuses[i] = StatusView{Name: status.Name, Strength: status.Strength, Turns: status.Turns, Stat: status.Stat}
+		}
+	}
 	return FighterView{
 		Health:    st.health,
 		MaxHealth: st.maxHealth,
 		Aura:      st.aura,
 		MaxAura:   st.maxAura,
 		Stats:     f.stats(s),
-		Statuses:  nil, // Task 4 fills this
+		Statuses:  statuses,
 	}
 }
