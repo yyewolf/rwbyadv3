@@ -4,6 +4,45 @@ import { describe, expect, it } from 'vitest';
 import { LienAmount, ProgressBar, StatBlock } from '../src/lib';
 
 describe('ProgressBar', () => {
+  it('omits the aria-value* attributes when max is zero', () => {
+    const { container } = render(ProgressBar, {
+      props: { value: 0, max: 0 },
+    });
+
+    const track = container.querySelector('[role="progressbar"]')!;
+    expect(track).not.toBeNull();
+    expect(track.hasAttribute('aria-valuemin')).toBe(false);
+    expect(track.hasAttribute('aria-valuemax')).toBe(false);
+    expect(track.hasAttribute('aria-valuenow')).toBe(false);
+  });
+
+  it('omits the aria-value* attributes when max is negative', () => {
+    const { container } = render(ProgressBar, {
+      props: { value: 5, max: -1 },
+    });
+
+    const track = container.querySelector('[role="progressbar"]')!;
+    expect(track.hasAttribute('aria-valuemax')).toBe(false);
+  });
+
+  it('applies the optional ariaLabel as aria-label', () => {
+    const { container } = render(ProgressBar, {
+      props: { value: 50, max: 100, ariaLabel: 'Health' },
+    });
+
+    const track = container.querySelector('[role="progressbar"]')!;
+    expect(track.getAttribute('aria-label')).toBe('Health');
+  });
+
+  it('omits aria-label when none is provided', () => {
+    const { container } = render(ProgressBar, {
+      props: { value: 50, max: 100 },
+    });
+
+    const track = container.querySelector('[role="progressbar"]')!;
+    expect(track.hasAttribute('aria-label')).toBe(false);
+  });
+
   it('clamps values above max to 100% width', () => {
     const { container } = render(ProgressBar, {
       props: { value: 120, max: 100 },
