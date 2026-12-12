@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
@@ -109,6 +110,91 @@ describe('GameCard', () => {
     const card = container.querySelector('.ra-card')!;
     expect(card.className).toContain('ra-card-lg');
     expect(card.className).toContain('text-lg');
+  });
+
+  describe('holo pointer tracking', () => {
+    const stubRect = (card: Element) => {
+      card.getBoundingClientRect = () =>
+        ({
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 100,
+        }) as DOMRect;
+    };
+
+    const firePointer = (
+      card: Element,
+      type: string,
+      x: number,
+      y: number,
+      pointerType = 'mouse',
+    ) => {
+      card.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, pointerType, bubbles: true }),
+      );
+    };
+
+    it('tilts the holo card and moves the sheen with the pointer', async () => {
+      const { container } = render(GameCard, {
+        props: { icon: '🌹', name: 'Ruby Rose', rarity: 4 },
+      });
+
+      const card = container.querySelector('.ra-card')!;
+      stubRect(card);
+      firePointer(card, 'pointermove', 75, 25);
+      await tick();
+
+      const style = card.getAttribute('style') ?? '';
+      expect(style).toContain('--holo-x: 75%');
+      expect(style).toContain('--holo-y: 25%');
+      expect(style).toContain('--tilt-rot-x: 3deg');
+      expect(style).toContain('--tilt-rot-y: 3deg');
+    });
+
+    it('resets tilt and sheen when the pointer leaves', async () => {
+      const { container } = render(GameCard, {
+        props: { icon: '🌹', name: 'Ruby Rose', rarity: 4 },
+      });
+
+      const card = container.querySelector('.ra-card')!;
+      stubRect(card);
+      firePointer(card, 'pointermove', 75, 25);
+      await tick();
+      firePointer(card, 'pointerleave', 0, 0);
+      await tick();
+
+      const style = card.getAttribute('style') ?? '';
+      expect(style).not.toContain('--holo-x');
+      expect(style).not.toContain('--tilt-rot');
+    });
+
+    it('ignores touch pointers', async () => {
+      const { container } = render(GameCard, {
+        props: { icon: '🌹', name: 'Ruby Rose', rarity: 4 },
+      });
+
+      const card = container.querySelector('.ra-card')!;
+      stubRect(card);
+      firePointer(card, 'pointermove', 75, 25, 'touch');
+      await tick();
+
+      expect(card.getAttribute('style') ?? '').not.toContain('--holo-x');
+    });
+
+    it('never tracks pointers on non-holo cards', async () => {
+      const { container } = render(GameCard, {
+        props: { icon: '🌱', name: 'Beacon Recruit', rarity: 0, holo: false },
+      });
+
+      const card = container.querySelector('.ra-card')!;
+      stubRect(card);
+      firePointer(card, 'pointermove', 75, 25);
+      await tick();
+
+      expect(card.getAttribute('style') ?? '').not.toContain('--holo-x');
+      expect(card.getAttribute('style') ?? '').not.toContain('--tilt-rot');
+    });
   });
 });
 

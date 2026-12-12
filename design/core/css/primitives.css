@@ -85,9 +85,13 @@
 /* GameCard: the art window, its holo foil and the hover lift. */
 
 .ra-card {
+  transform: perspective(600px) rotateX(var(--tilt-rot-x, 0deg))
+    rotateY(var(--tilt-rot-y, 0deg));
   transition:
     translate var(--ra-duration-base) var(--ra-ease-out),
-    filter var(--ra-duration-base) var(--ra-ease-out);
+    filter var(--ra-duration-base) var(--ra-ease-out),
+    transform var(--ra-duration-fast) var(--ra-ease-out);
+  will-change: transform;
 }
 
 .ra-card:hover {
@@ -104,8 +108,9 @@
 }
 
 /* The foil is built from the rarity palette itself, so a holo card shimmers
-   in the game's own colors. The sweep crosses once, then rests; hovering
-   the card sweeps it faster. */
+   in the game's own colors. The white sheen rides the pointer across the
+   card while the iridescent layer parallaxes the other way; at rest the
+   card keeps a quiet static foil. */
 .ra-holo {
   background-image:
     linear-gradient(
@@ -126,33 +131,29 @@
       var(--ra-rarity-rare)
     );
   background-size: 250% 100%, 300% 300%;
-  background-position: 150% 0, 0% 0%;
+  background-position:
+    calc(83.33% - var(--holo-x, 50%) * 0.6667) 50%,
+    calc(50% - (var(--holo-x, 50%) - 50%) * 0.4)
+      calc(50% - (var(--holo-y, 50%) - 50%) * 0.4);
   mix-blend-mode: overlay;
-  opacity: 0.38;
-  animation: holo-sweep 6s var(--ra-ease-out) infinite;
+  opacity: 0.3;
+  transition: opacity var(--ra-duration-fast) var(--ra-ease-out);
 }
 
 .ra-card:hover .ra-holo {
   opacity: 0.55;
-  animation-duration: 1.6s;
-}
-
-@keyframes holo-sweep {
-  0% {
-    background-position: 150% 0, 0% 0%;
-  }
-  35%,
-  100% {
-    background-position: -50% 0, 100% 100%;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ra-holo {
-    animation: none;
+    transition: none;
   }
 
-  .ra-card,
+  .ra-card {
+    transform: none;
+    transition: none;
+  }
+
   .ra-card-art img {
     transition: none;
   }

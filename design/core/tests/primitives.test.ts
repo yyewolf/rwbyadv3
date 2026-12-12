@@ -86,4 +86,26 @@ describe('css/primitives.css', () => {
     expect(tile).toMatch(/translateY\(0\)/);
     expect(tile).toMatch(/translateY\(-\d+px\)/);
   });
+
+  it('drives the holo foil from pointer vars with no idle animation', () => {
+    const holo = block('.ra-holo');
+    expect(holo).not.toBeNull();
+    expect(holo).not.toMatch(/animation\s*:/);
+    expect(holo).toContain('var(--holo-x');
+    expect(holo).toContain('var(--holo-y');
+    expect(css).not.toContain('holo-sweep');
+  });
+
+  it('tilts holo cards from pointer vars', () => {
+    const card = block('.ra-card');
+    expect(card).not.toBeNull();
+    expect(card).toContain('rotateX(var(--tilt-rot-x');
+    expect(card).toContain('rotateY(var(--tilt-rot-y');
+  });
+
+  it('disables the tilt under reduced motion while keeping the pointer sheen', () => {
+    const reduce = block('@media (prefers-reduced-motion: reduce)');
+    expect(reduce).not.toBeNull();
+    expect(reduce).toMatch(/\.ra-card\s*\{[^}]*transform:\s*none/);
+  });
 });

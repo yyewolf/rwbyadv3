@@ -42,6 +42,33 @@
   let token = $derived(tierToken(rarity, grimm));
   let showHolo = $derived(holo === true || rarity >= 4);
 
+  const MAX_TILT_DEG = 6;
+
+  const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
+  const fmt = (value: number) => String(Math.round(value * 100) / 100);
+
+  let tilt = $state<{ x: number; y: number } | null>(null);
+
+  let holoVarsStyle = $derived(
+    tilt
+      ? `--holo-x: ${fmt(tilt.x)}%; --holo-y: ${fmt(tilt.y)}%; --tilt-rot-x: ${fmt(((50 - tilt.y) / 50) * MAX_TILT_DEG)}deg; --tilt-rot-y: ${fmt(((tilt.x - 50) / 50) * MAX_TILT_DEG)}deg;`
+      : '',
+  );
+
+  function onCardPointerMove(event: PointerEvent) {
+    if (event.pointerType === 'touch') return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    tilt = {
+      x: clampPercent(((event.clientX - rect.left) / rect.width) * 100),
+      y: clampPercent(((event.clientY - rect.top) / rect.height) * 100),
+    };
+  }
+
+  function onCardPointerLeave() {
+    tilt = null;
+  }
+
   // Paths and URLs are real artwork; anything else is decorative text (emoji).
   let iconIsImage = $derived(icon.startsWith('/') || icon.startsWith('http'));
 
@@ -66,7 +93,12 @@
   );
 </script>
 
-<article class={cardClass} style={cardStyle}>
+<article
+  class={cardClass}
+  style={`${cardStyle} ${holoVarsStyle}`}
+  onpointermove={showHolo ? onCardPointerMove : undefined}
+  onpointerleave={showHolo ? onCardPointerLeave : undefined}
+>
   <div
     class="ra-card-art ra-card-icon relative flex aspect-square items-center justify-center overflow-hidden rounded-[var(--ra-radius-md)] {GLYPH_CLASSES[
       size
