@@ -4,8 +4,8 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
@@ -66,7 +66,7 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 		return err
 	}
 
-	utils.App.DispatchNewListing(cmd.deps, listing.ID)
+	cmd.deps.Events.Send(events.NewListing, listing.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

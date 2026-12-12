@@ -10,8 +10,8 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
 type Options struct {
@@ -47,7 +47,7 @@ func doRedirect(ctx huma.Context, options Options) string {
 
 // RequireAuth is a middleware for operations of humaAPI that only logged in
 // players may use: it puts their session in the request context, for
-// utils.GetSessionFromContext.
+// websession.GetSessionFromContext.
 func (h *DiscordAuthHandler) RequireAuth(humaAPI huma.API, opts ...OptionsFunc) func(ctx huma.Context, next func(huma.Context)) {
 	var options Options
 
@@ -95,7 +95,7 @@ func (h *DiscordAuthHandler) RequireAuth(humaAPI huma.API, opts ...OptionsFunc) 
 			return
 		}
 
-		next(huma.WithContext(ctx, utils.WithSession(ctx.Context(), session)))
+		next(huma.WithContext(ctx, websession.WithSession(ctx.Context(), session)))
 	}
 }
 

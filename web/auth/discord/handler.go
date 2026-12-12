@@ -15,7 +15,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
+	websession "github.com/yyewolf/rwbyadv3/web/session"
 	"golang.org/x/oauth2"
 )
 
@@ -126,7 +126,7 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 	if err == nil {
 		session, err := h.deps.DB.Cookies.Find(r.Context(), sessionID.Value)
 		if err == nil && session.ExpiresAt.After(time.Now()) {
-			redirectUri, err := utils.GetRedirectForW(w)
+			redirectUri, err := websession.GetRedirectForW(w)
 			if err != nil {
 				redirectUri = "/"
 			}
@@ -188,7 +188,7 @@ func (h *DiscordAuthHandler) CallbackLogin(rw http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	sessionID := utils.GenerateNewCookieId()
+	sessionID := websession.GenerateNewCookieId()
 
 	err = h.deps.DB.Cookies.Insert(r.Context(), &models.Cookie{
 		ID:        sessionID,

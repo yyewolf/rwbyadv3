@@ -8,6 +8,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -120,7 +121,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		return err
 	}
 
-	utils.App.DispatchNewAuction(cmd.deps, auction.ID)
+	cmd.deps.Events.Send(events.NewAuction, auction.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

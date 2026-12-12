@@ -5,7 +5,6 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -40,13 +39,13 @@ func ListingsCommand(deps *deps.Deps) builder.Command {
 						discord.ApplicationCommandOptionInt{
 							Name:        "card",
 							Description: "Which card do you want to sell ?",
-							MinValue:    utils.Optional(0),
+							MinValue:    new(0),
 							Required:    true,
 						},
 						discord.ApplicationCommandOptionInt{
 							Name:        "price",
 							Description: "At what price do you wish to sell it ?",
-							MinValue:    utils.Optional(1),
+							MinValue:    new(1),
 							Required:    true,
 						},
 					},
@@ -62,7 +61,7 @@ func ListingsCommand(deps *deps.Deps) builder.Command {
 						discord.ApplicationCommandOptionInt{
 							Name:        "card",
 							Description: "Which card do you want to remove from the market ?",
-							MinValue:    utils.Optional(0),
+							MinValue:    new(0),
 							Required:    true,
 						},
 					},

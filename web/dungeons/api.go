@@ -16,6 +16,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/session"
 )
 
 type DungeonInput struct {
@@ -28,7 +29,7 @@ type DungeonOutput struct {
 
 func GetDungeon(deps *deps.Deps) func(context.Context, *DungeonInput) (*DungeonOutput, error) {
 	return func(ctx context.Context, in *DungeonInput) (*DungeonOutput, error) {
-		session := utils.GetSessionFromContext(ctx)
+		session := session.GetSessionFromContext(ctx)
 		player := session.Player
 
 		dungeonId, err := uuid.Parse(in.DungeonID)
@@ -70,7 +71,7 @@ func EndDungeon(deps *deps.Deps) func(context.Context, *EndDungeonInput) (*Dunge
 	return func(ctx context.Context, in *EndDungeonInput) (*DungeonOutput, error) {
 		req := in.Body
 
-		session := utils.GetSessionFromContext(ctx)
+		session := session.GetSessionFromContext(ctx)
 		player := session.Player
 
 		dungeonId, err := uuid.Parse(in.DungeonID)

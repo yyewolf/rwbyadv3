@@ -7,7 +7,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -42,7 +41,7 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 						discord.ApplicationCommandOptionInt{
 							Name:        "amount",
 							Description: "How much XP do you need ?",
-							MinValue:    utils.Optional(0),
+							MinValue:    new(0),
 							Required:    true,
 						},
 					},
@@ -54,7 +53,7 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 						discord.ApplicationCommandOptionInt{
 							Name:        "level",
 							Description: "What level do you want",
-							MinValue:    utils.Optional(0),
+							MinValue:    new(0),
 							Required:    true,
 						},
 					},
@@ -66,7 +65,7 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 						discord.ApplicationCommandOptionInt{
 							Name:        "liens",
 							Description: "What amount of liens do you want",
-							MinValue:    utils.Optional(0),
+							MinValue:    new(0),
 							Required:    true,
 						},
 					},
@@ -78,7 +77,7 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 						discord.ApplicationCommandOptionInt{
 							Name:        "backpacks",
 							Description: "What amount of backpacks do you want",
-							MinValue:    utils.Optional(1),
+							MinValue:    new(1),
 							Required:    true,
 						},
 					},

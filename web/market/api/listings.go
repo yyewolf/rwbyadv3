@@ -8,10 +8,11 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/session"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
@@ -52,7 +53,7 @@ type PurchaseListingInput struct {
 }
 
 func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseListingInput) (*api.Output[bool], error) {
-	session := utils.GetSessionFromContext(ctx)
+	session := session.GetSessionFromContext(ctx)
 	buyer := session.Player
 
 	listingID, err := uuid.Parse(in.ListingID)
@@ -117,7 +118,7 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 		return nil, HandleErrorJson(err, "An error occurred while purchasing the listing.")
 	}
 
-	utils.App.DispatchRemoveListing(h.deps, listing.ID)
+	h.deps.Events.Send(events.RemoveListing, listing.ID)
 
 	cardDescription := listing.Card.FullString()
 

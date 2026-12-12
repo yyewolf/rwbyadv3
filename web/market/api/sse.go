@@ -7,17 +7,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
+	"github.com/yyewolf/rwbyadv3/web/sse"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
-func (h *MarketApiHandler) PrepareLatestListings() *utils.Event {
+func (h *MarketApiHandler) PrepareLatestListings() *sse.Event {
 	h.mu.Lock()
 	listings := views.ListingsAs(h.latestListings, views.Public)
 	h.mu.Unlock()
 
 	if len(listings) == 0 {
-		return &utils.Event{
+		return &sse.Event{
 			Data:  []byte("[]"),
 			Event: []byte("latest_listings"),
 		}
@@ -25,25 +25,25 @@ func (h *MarketApiHandler) PrepareLatestListings() *utils.Event {
 
 	data, err := json.Marshal(listings)
 	if err != nil {
-		return &utils.Event{
+		return &sse.Event{
 			Data:  []byte("error preparing latest listings"),
 			Event: []byte("error"),
 		}
 	}
 
-	return &utils.Event{
+	return &sse.Event{
 		Data:  data,
 		Event: []byte("latest_listings"),
 	}
 }
 
-func (h *MarketApiHandler) PrepareLatestAuctions() *utils.Event {
+func (h *MarketApiHandler) PrepareLatestAuctions() *sse.Event {
 	h.mu.Lock()
 	auctions := views.AuctionsAs(h.latestAuctions, views.Public)
 	h.mu.Unlock()
 
 	if len(auctions) == 0 {
-		return &utils.Event{
+		return &sse.Event{
 			Data:  []byte("[]"),
 			Event: []byte("latest_auctions"),
 		}
@@ -51,13 +51,13 @@ func (h *MarketApiHandler) PrepareLatestAuctions() *utils.Event {
 
 	data, err := json.Marshal(auctions)
 	if err != nil {
-		return &utils.Event{
+		return &sse.Event{
 			Data:  []byte("error preparing latest auctions"),
 			Event: []byte("error"),
 		}
 	}
 
-	return &utils.Event{
+	return &sse.Event{
 		Data:  data,
 		Event: []byte("latest_auctions"),
 	}
@@ -95,7 +95,7 @@ func (h *MarketApiHandler) SSE(w http.ResponseWriter, r *http.Request) {
 	// ping from time to time to keep the connection alive
 	go func() {
 		ping := func() {
-			evt := &utils.Event{
+			evt := &sse.Event{
 				Data:  []byte("ping"),
 				Event: []byte("ping"),
 			}

@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // AuctionEndArgs closes an auction. The job is scheduled for the end time;
@@ -86,7 +86,7 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 		return err
 	}
 
-	utils.App.DispatchRemoveAuction(cmd.deps, auction.ID)
+	cmd.deps.Events.Send(events.RemoveAuction, auction.ID)
 
 	// The auction is closed: a failed DM must not fail the job
 	c := cmd.deps.Client

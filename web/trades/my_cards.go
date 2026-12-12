@@ -5,13 +5,13 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/session"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 func (h *TradeApiHandler) MyCards(ctx context.Context, _ *struct{}) (*api.Output[[]*views.Card], error) {
-	session := utils.GetSessionFromContext(ctx)
+	session := session.GetSessionFromContext(ctx)
 	player := session.Player
 
 	playerCards, err := h.deps.DB.PlayerCards(player.ID).

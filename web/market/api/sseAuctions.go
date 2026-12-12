@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
+	"github.com/yyewolf/rwbyadv3/web/sse"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
@@ -17,7 +17,7 @@ func (h *MarketApiHandler) OnAddAuction(uuid.UUID) error {
 }
 
 func (h *MarketApiHandler) OnRemoveAuction(id uuid.UUID) error {
-	h.listeners.Broadcast(&utils.Event{
+	h.listeners.Broadcast(&sse.Event{
 		Event: []byte("auction_remove"),
 		Data:  []byte(id.String()),
 	})
@@ -39,7 +39,7 @@ func (h *MarketApiHandler) OnNewBid(id uuid.UUID) error {
 		return err
 	}
 
-	h.listeners.Broadcast(&utils.Event{
+	h.listeners.Broadcast(&sse.Event{
 		Event: []byte("auction_bid"),
 		Data:  eventData,
 	})

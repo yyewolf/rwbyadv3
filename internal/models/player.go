@@ -61,3 +61,15 @@ func (p *Player) GiveXP(XP int64) (levelUp bool) {
 func (p *Player) AvailableBalance() int64 {
 	return p.Liens - p.LiensInAuction
 }
+
+func (p *Player) MaxSlots(backpackSize int) int64 {
+	return p.BackpackLevel * int64(backpackSize)
+}
+
+func (p *Player) UsedSlots() int64 {
+	return int64(len(p.Cards)) + p.BackpackReservedSlots
+}
+
+func (p *Player) AvailableSlots(backpackSize int) int64 {
+	return p.MaxSlots(backpackSize) - p.UsedSlots()
+}

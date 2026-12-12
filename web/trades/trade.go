@@ -9,8 +9,8 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/session"
 )
 
 type CreateTradeRequest struct {
@@ -91,7 +91,7 @@ func discordTradeMessage(offer []*models.Card, receive []*models.Card, recipient
 
 func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput) (*api.Output[any], error) {
 	deps := h.deps
-	session := utils.GetSessionFromContext(ctx)
+	session := session.GetSessionFromContext(ctx)
 	initiator := session.Player
 
 	recipient, err := deps.DB.Players.Find(ctx, in.PlayerID)

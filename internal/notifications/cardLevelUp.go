@@ -7,6 +7,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -64,7 +65,7 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 					card.Level,
 					card.ExperiencePoints, card.ExperiencePointsThreshold,
 				).
-				WithThumbnail(utils.Cards.IconURI(card)).
+				WithThumbnail(cards.IconURI(w.n.deps.Config.App.BaseURI, card.CardType)).
 				WithColor(w.n.deps.Config.App.BotColor),
 		),
 	)

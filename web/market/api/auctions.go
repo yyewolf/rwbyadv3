@@ -9,10 +9,11 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/session"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
@@ -83,7 +84,7 @@ func extensionWindow(extensions int) time.Duration {
 }
 
 func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInput) (*api.Output[bool], error) {
-	session := utils.GetSessionFromContext(ctx)
+	session := session.GetSessionFromContext(ctx)
 	bidder := session.Player
 	req := in.Body
 
@@ -187,9 +188,9 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 		return nil, HandleErrorJson(err, "An error occurred while bidding.")
 	}
 
-	utils.App.DispatchNewBid(h.deps, bid.ID)
+	h.deps.Events.Send(events.BidAuction, bid.ID)
 	if extended {
-		utils.App.DispatchUpdateAuction(h.deps, auction.ID)
+		h.deps.Events.Send(events.UpdateAuction, auction.ID)
 	}
 
 	cardDescription := auction.Card.FullString()

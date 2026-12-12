@@ -7,7 +7,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -33,7 +32,7 @@ func SelectCommand(deps *deps.Deps) builder.Command {
 				discord.ApplicationCommandOptionInt{
 					Name:        "card",
 					Description: "Which card do you want to select ?",
-					MinValue:    utils.Optional(0),
+					MinValue:    new(0),
 					Required:    true,
 				},
 			},

@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 func (cmd *helpCommand) generateEmbed() {
@@ -25,7 +24,7 @@ func (cmd *helpCommand) generateEmbed() {
 				continue
 			}
 
-			discordCmd := utils.FindCommandByName(commands, command.Create.Name)
+			discordCmd := FindCommandByName(commands, command.Create.Name)
 
 			subcommands := command.GetSubCommands()
 
@@ -49,4 +48,15 @@ func (cmd *helpCommand) getEmbed(menu string) discord.Embed {
 		return discord.Embed{}
 	}
 	return *e
+}
+
+// HELPER FUNCTIONS
+func FindCommandByName(commands []discord.ApplicationCommand, name string) discord.ApplicationCommand {
+	for _, command := range commands {
+		if command.Name() == name {
+			return command
+		}
+	}
+
+	return nil
 }

@@ -2,7 +2,7 @@ package api
 
 import (
 	"github.com/google/uuid"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
+	"github.com/yyewolf/rwbyadv3/web/sse"
 )
 
 func (h *MarketApiHandler) OnAddListing(uuid.UUID) error {
@@ -11,7 +11,7 @@ func (h *MarketApiHandler) OnAddListing(uuid.UUID) error {
 }
 
 func (h *MarketApiHandler) OnRemoveListing(id uuid.UUID) error {
-	h.listeners.Broadcast(&utils.Event{
+	h.listeners.Broadcast(&sse.Event{
 		Event: []byte("listing_remove"),
 		Data:  []byte(id.String()),
 	})

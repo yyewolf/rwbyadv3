@@ -12,16 +12,16 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
+	"github.com/yyewolf/rwbyadv3/web/sse"
 )
 
 type MarketApiHandler struct {
 	deps *deps.Deps
 
-	listeners utils.Listeners
+	listeners sse.Listeners
 
 	// mu guards the latest listings and auctions: market events arrive on
 	// their own goroutines.
@@ -121,7 +121,7 @@ func (h *MarketApiHandler) availableSlots(ctx context.Context, p *models.Player)
 	if err != nil {
 		return 0, err
 	}
-	return utils.Players.MaxSlots(p) - cards - p.BackpackReservedSlots, nil
+	return p.MaxSlots(h.deps.Config.App.BackpackSize) - cards - p.BackpackReservedSlots, nil
 }
 
 func (h *MarketApiHandler) ReloadListings() {

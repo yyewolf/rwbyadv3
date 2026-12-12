@@ -11,7 +11,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -89,7 +88,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 	}
 
 	// Check for available slots
-	if utils.Players.AvailableSlots(currentPlayer) == 0 {
+	if currentPlayer.AvailableSlots(cmd.deps.Config.App.BackpackSize) == 0 {
 		return event.CreateMessage(discord.NewMessageCreate().
 			WithContent("You don't have any available slots in your backpack :(").
 			WithEphemeral(true),
