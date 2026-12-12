@@ -249,4 +249,45 @@ describe('Modal', () => {
 
     expect(onclose).not.toHaveBeenCalled();
   });
+
+  it('moves focus to the modal panel while open and restores it on close', async () => {
+    document.body.focus();
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Open';
+    document.body.appendChild(trigger);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    const { rerender, unmount } = render(Modal, {
+      props: { open: true, title: 'Confirm', children },
+    });
+    await tick();
+
+    const dialog = document.querySelector<HTMLElement>('.ra-modal')!;
+    expect(dialog.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(dialog);
+
+    rerender({ open: false, title: 'Confirm', children });
+    await tick();
+
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+    unmount();
+  });
+
+  it('does not move focus while closed', async () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Open';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const { unmount } = render(Modal, {
+      props: { open: false, title: 'Confirm', children },
+    });
+    await tick();
+
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+    unmount();
+  });
 });

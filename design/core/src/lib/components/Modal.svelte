@@ -13,6 +13,23 @@
 
   let { open, title, rarity, onclose, children }: Props = $props();
 
+  let dialog = $state<HTMLDivElement>();
+  let previousFocus: Element | null = null;
+
+  // Minimal focus management: focus the dialog when it opens and hand focus
+  // back to the previously-focused element when it closes. A full focus trap
+  // remains a documented follow-up. Effects never run during SSR/prerender,
+  // and this one only touches the document while `open` is true.
+  $effect(() => {
+    if (!open) return;
+    previousFocus = document.activeElement;
+    dialog?.focus();
+    return () => {
+      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+      previousFocus = null;
+    };
+  });
+
   function handleKeydown(event: KeyboardEvent): void {
     if (open && event.key === 'Escape') onclose?.();
   }
@@ -39,6 +56,8 @@
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      tabindex="-1"
+      bind:this={dialog}
     >
       <Panel variant="void" {rarity}>
         {#snippet header()}
