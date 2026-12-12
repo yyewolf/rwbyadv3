@@ -27,6 +27,80 @@ describe('Tabs', () => {
     expect(tabs()[0].getAttribute('aria-selected')).toBe('false');
   });
 
+  it('uses a roving tabindex on the selected tab', () => {
+    const { container } = render(Tabs, {
+      props: { items: TAB_ITEMS, value: 'market' },
+    });
+
+    const tabs = [...container.querySelectorAll('.ra-tab')];
+    expect(tabs[1].getAttribute('tabindex')).toBe('0');
+    expect(tabs[0].getAttribute('tabindex')).toBe('-1');
+    expect(tabs[2].getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('moves selection to the next tab on ArrowRight and follows focus', async () => {
+    const props = bindableProps({ items: TAB_ITEMS, value: 'quest' });
+    const { container } = render(Tabs, { props });
+
+    const tabs = [...container.querySelectorAll('.ra-tab')];
+    tabs[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await tick();
+
+    expect(props.value).toBe('market');
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[1]);
+  });
+
+  it('selects the first tab on Home and follows focus', async () => {
+    const props = bindableProps({ items: TAB_ITEMS, value: 'dungeon' });
+    const { container } = render(Tabs, { props });
+
+    const tabs = [...container.querySelectorAll('.ra-tab')];
+    tabs[2].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+    );
+    await tick();
+
+    expect(props.value).toBe('quest');
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it('clamps ArrowLeft on the first tab and ArrowRight on the last tab', async () => {
+    const props = bindableProps({ items: TAB_ITEMS, value: 'quest' });
+    const { container } = render(Tabs, { props });
+
+    const tabs = [...container.querySelectorAll('.ra-tab')];
+    tabs[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+    );
+    await tick();
+    expect(props.value).toBe('quest');
+
+    tabs[2].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await tick();
+    expect(props.value).toBe('dungeon');
+  });
+
+  it('selects the last tab on End', async () => {
+    const props = bindableProps({ items: TAB_ITEMS, value: 'quest' });
+    const { container } = render(Tabs, { props });
+
+    const tabs = [...container.querySelectorAll('.ra-tab')];
+    tabs[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
+    );
+    await tick();
+
+    expect(props.value).toBe('dungeon');
+    expect(tabs[2].getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabs[2]);
+  });
+
   it('renders every item label', () => {
     const { getByText } = render(Tabs, {
       props: { items: TAB_ITEMS, value: 'quest' },
