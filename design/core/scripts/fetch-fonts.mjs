@@ -1,5 +1,7 @@
-// Fetches the five vendored OFL woff2 fonts from Google Fonts and emits
-// css/fonts.css. Idempotent: re-running overwrites the same outputs.
+// Fetches the vendored OFL woff2 fonts from Google Fonts — the latin subset
+// for every face, plus the latin-ext subset for JetBrains Mono 500 (it alone
+// must cover Ⱡ, U+2C60) — and emits css/fonts.css. Idempotent: re-running
+// overwrites the same outputs.
 // Exits non-zero if any download fails or the css2 response shape changes.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -67,12 +69,14 @@ function parseLatinBlocks(css) {
     blocks.push({ body, subset });
   }
   if (blocks.length === 0) fail('no @font-face blocks found');
-  const latin = blocks.filter((b) => b.subset === 'latin');
+  const latin = blocks.filter(
+    (b) => b.subset === 'latin' || b.subset === 'latin-ext',
+  );
   if (latin.length === 0) fail('no /* latin */ subset blocks found');
   return latin;
 }
 
-function extractFace(body) {
+function extractFace(body, subset) {
   const family = body.match(/font-family:\s*['"]([^'"]+)['"]/)?.[1];
   const weight = body.match(/font-weight:\s*(\d{3})/)?.[1];
   const url = body.match(/src:\s*url\(([^)]+)\)/)?.[1]?.trim();
@@ -90,14 +94,23 @@ function extractFace(body) {
   if (!body.includes('unicode-range:')) {
     fail(`block for ${family} ${weight} missing unicode-range`);
   }
-  const name = `${slugify(family)}-${weight}-latin.woff2`;
-  return { family, weight, url, name, body };
+  const name = `${slugify(family)}-${weight}-${subset}.woff2`;
+  return { family, weight, subset, url, name, body };
 }
 
 async function main() {
   const css = await fetchText(CSS2_URL);
-  const latinBlocks = parseLatinBlocks(css);
-  const faces = latinBlocks.map((b) => extractFace(b.body));
+  const subsetBlocks = parseLatinBlocks(css);
+  // Latin for every face; latin-ext only for JetBrains Mono 500 (Ⱡ, U+2C60).
+  const faces = subsetBlocks
+    .map((b) => extractFace(b.body, b.subset))
+    .filter(
+      (f) =>
+        f.subset === 'latin' ||
+        (f.subset === 'latin-ext' &&
+          f.family === 'JetBrains Mono' &&
+          f.weight === '500'),
+    );
 
   const expected = [
     'chakra-petch-600-latin.woff2',
@@ -105,6 +118,7 @@ async function main() {
     'sora-400-latin.woff2',
     'sora-600-latin.woff2',
     'jetbrains-mono-500-latin.woff2',
+    'jetbrains-mono-500-latin-ext.woff2',
   ];
   const got = faces.map((f) => f.name).sort();
   const want = [...expected].sort();

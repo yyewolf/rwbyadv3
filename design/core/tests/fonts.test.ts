@@ -14,10 +14,11 @@ const CANONICAL = [
   'sora-400-latin.woff2',
   'sora-600-latin.woff2',
   'jetbrains-mono-500-latin.woff2',
+  'jetbrains-mono-500-latin-ext.woff2',
 ] as const;
 
 describe('vendored fonts', () => {
-  it('contains exactly the 5 canonical woff2 files plus the OFL license', () => {
+  it('contains exactly the 6 canonical woff2 files plus the OFL license', () => {
     const files = readdirSync(fontsDir).filter((f) =>
       statSync(join(fontsDir, f)).isFile()
     );
@@ -34,10 +35,10 @@ describe('vendored fonts', () => {
     }
   });
 
-  it('css/fonts.css declares 5 @font-face blocks with resolvable src paths', () => {
+  it('css/fonts.css declares 6 @font-face blocks with resolvable src paths', () => {
     const css = readFileSync(cssPath, 'utf8');
     const blocks = css.match(/@font-face\s*\{[\s\S]*?\}/g) ?? [];
-    expect(blocks).toHaveLength(5);
+    expect(blocks).toHaveLength(6);
 
     for (const block of blocks) {
       expect(block).toContain('font-display: swap');
@@ -65,6 +66,21 @@ describe('vendored fonts', () => {
     const weights = blocks
       .map((b) => b.match(/font-weight:\s*(\d{3})/)?.[1])
       .sort();
-    expect(weights).toEqual(['400', '500', '600', '600', '700']);
+    expect(weights).toEqual(['400', '500', '500', '600', '600', '700']);
+  });
+
+  it('declares a latin-ext JetBrains Mono face whose unicode-range covers U+2C60', () => {
+    const css = readFileSync(cssPath, 'utf8');
+    const blocks = css.match(/@font-face\s*\{[\s\S]*?\}/g) ?? [];
+    const latinExt = blocks.filter((b) =>
+      b.includes('jetbrains-mono-500-latin-ext.woff2')
+    );
+    expect(latinExt, 'latin-ext face declared once').toHaveLength(1);
+
+    const block = latinExt[0]!;
+    expect(block).toContain("font-family: 'JetBrains Mono'");
+    expect(block).toContain('font-weight: 500');
+    const range = block.match(/unicode-range:\s*([^;]+);/)?.[1] ?? '';
+    expect(range).toContain('U+2C60');
   });
 });
