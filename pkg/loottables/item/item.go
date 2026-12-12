@@ -2,11 +2,16 @@ package item
 
 import (
 	"math/rand"
-
-	"golang.org/x/exp/constraints"
 )
 
-type Amountable[I constraints.Integer] interface {
+// Integer is the set of integer types usable as loot amounts.
+// (Deliberately not cmp.Ordered, which would also admit floats and strings.)
+type Integer interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 |
+		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64
+}
+
+type Amountable[I Integer] interface {
 	SetAmount(I)
 	GetAmount() I
 
@@ -14,7 +19,7 @@ type Amountable[I constraints.Integer] interface {
 }
 
 // Item represents a specific item with a weight for the drop chance. And an amount, it can be used to represent money for example.
-type Item[I constraints.Integer, T Amountable[I]] struct {
+type Item[I Integer, T Amountable[I]] struct {
 	Item T
 
 	Weight float64
@@ -105,7 +110,7 @@ func (ie Item[I, T]) Copy() interface{} {
 }
 
 // New creates a new ItemWithAmount with the specified item and weight and step.
-func New[I constraints.Integer, T Amountable[I]](item T, weight float64) *Item[I, T] {
+func New[I Integer, T Amountable[I]](item T, weight float64) *Item[I, T] {
 	out := Item[I, T]{Item: item, Weight: weight, Enabled: true}
 
 	return &out

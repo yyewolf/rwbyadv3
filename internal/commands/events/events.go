@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/disgoorg/disgo/events"
@@ -10,20 +11,57 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	"github.com/yyewolf/rwbyadv3/internal/rates"
 	"golang.org/x/time/rate"
 )
 
+const (
+	rateCacheTTL        = 5 * time.Minute
+	rateCacheSweepEvery = 10 * time.Minute
+)
+
+type rateCacheEntry struct {
+	v   *rate.Sometimes
+	exp time.Time
+}
+
+var (
+	rateCache      sync.Map // string -> rateCacheEntry
+	rateCacheMu    sync.Mutex
+	rateCacheSweep time.Time
+)
+
 func getRate(userId string) *rate.Sometimes {
-	val, found := rates.XpRateCache.Get(userId)
-	if !found {
-		r := &rate.Sometimes{
-			Interval: 1 * time.Second,
+	now := time.Now()
+	if v, ok := rateCache.Load(userId); ok {
+		entry := v.(rateCacheEntry)
+		if now.Before(entry.exp) {
+			return entry.v
 		}
-		rates.XpRateCache.Set(userId, r, 0)
-		return r
+		rateCache.Delete(userId) // expired
 	}
-	return val.(*rate.Sometimes)
+	r := &rate.Sometimes{
+		Interval: 1 * time.Second,
+	}
+	rateCache.Store(userId, rateCacheEntry{v: r, exp: now.Add(rateCacheTTL)})
+	sweepRateCache(now)
+	return r
+}
+
+// sweepRateCache lazily drops expired entries at most once per
+// rateCacheSweepEvery, mirroring go-cache's former janitor cadence.
+func sweepRateCache(now time.Time) {
+	rateCacheMu.Lock()
+	defer rateCacheMu.Unlock()
+	if now.Sub(rateCacheSweep) < rateCacheSweepEvery {
+		return
+	}
+	rateCacheSweep = now
+	rateCache.Range(func(key, value any) bool {
+		if now.After(value.(rateCacheEntry).exp) {
+			rateCache.Delete(key)
+		}
+		return true
+	})
 }
 
 func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
