@@ -7,7 +7,6 @@ import (
 
 	"github.com/disgoorg/disgo/events"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -36,18 +35,12 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 		rateLimiter := getRate(event.Message.Author.ID.String())
 
 		rateLimiter.Do(func() {
-			ctx, err := builder.GetContext(
-				context.Background(),
-				app,
-				event.Message.Author.ID,
-				builder.WithPlayer(),
-				builder.WithPlayerSelectedCard(),
-			)
+			ctx := context.Background()
+
+			currentPlayer, err := app.Db().LoadPlayer(ctx, event.Message.Author.ID, models.WithSelectedCard)
 			if err != nil {
 				return
 			}
-
-			currentPlayer := ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 			if currentPlayer.SelectedCard == nil {
 				// Don't do XP cause no cards are selected

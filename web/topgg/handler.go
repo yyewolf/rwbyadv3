@@ -10,7 +10,6 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -52,19 +51,13 @@ func HandleTopGg(app interfaces.App) func(context.Context, *voteInput) (*voteOut
 			return nil, huma.Error403Forbidden("Forbidden")
 		}
 
-		ctx, err := builder.GetContext(
-			context.Background(),
-			app,
-			userID,
-			builder.WithPlayer(),
-			builder.WithPlayerDaily(),
-		)
+		ctx := context.Background()
+
+		player, err := app.Db().LoadPlayer(ctx, userID, models.WithDaily)
 		if err != nil {
 			slog.Error("Can't get user from ctx.", "from", "topgg", "req", req, "err", err)
 			return ok, nil
 		}
-
-		player := ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 		// Check if we increment or reset streak
 		if time.Since(player.Daily.LastVoteAt) > 24*time.Hour {
