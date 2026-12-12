@@ -6,6 +6,7 @@ import {
   EASE_SPRING,
   GRIMM_TIERS,
   formatLien,
+  tierLabelToken,
   tierName,
   tierToken,
 } from '../src/lib';
@@ -103,6 +104,43 @@ describe('tierToken', () => {
   it('clamps out-of-range Grimm rarities to index 0', () => {
     expect(tierToken(9, true)).toBe('--ra-grimm-normal');
     expect(tierToken(-1, true)).toBe('--ra-grimm-normal');
+  });
+});
+
+describe('tierLabelToken', () => {
+  const charLabelCases: ReadonlyArray<[number, string]> = [
+    [0, '--ra-rarity-common-bright'],
+    [1, '--ra-rarity-uncommon-bright'],
+    [2, '--ra-rarity-rare-bright'],
+    [3, '--ra-rarity-very-rare-bright'],
+    [4, '--ra-rarity-legendary-bright'],
+    [5, '--ra-rarity-collector-bright'],
+  ];
+
+  const grimmLabelCases: ReadonlyArray<[number, string]> = [
+    [0, '--ra-grimm-normal-bright'],
+    [1, '--ra-grimm-abnormal-bright'],
+    [2, '--ra-grimm-sparse-bright'],
+    [3, '--ra-grimm-freaky-bright'],
+    [4, '--ra-grimm-mysterious-bright'],
+    [5, '--ra-ink-hi'],
+  ];
+
+  it.each(charLabelCases)('lights character tier %i label with %s', (rarity, expected) => {
+    expect(tierLabelToken(rarity)).toBe(expected);
+  });
+
+  it.each(grimmLabelCases)('lights Grimm tier %i label with %s', (rarity, expected) => {
+    expect(tierLabelToken(rarity, true)).toBe(expected);
+  });
+
+  it('falls back to high ink when the tier ramp cannot carry text', () => {
+    expect(tierLabelToken(5, true)).toBe('--ra-ink-hi');
+  });
+
+  it('clamps out-of-range values', () => {
+    expect(tierLabelToken(9)).toBe('--ra-rarity-common-bright');
+    expect(tierLabelToken(-1, true)).toBe('--ra-grimm-normal-bright');
   });
 });
 

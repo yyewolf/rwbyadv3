@@ -56,3 +56,10 @@ export function tierToken(rarity: number, grimm = false): string {
     ? `--ra-grimm-${GRIMM_TIERS[index]}`
     : `--ra-rarity-${CHAR_TIERS[index]}`;
 }
+
+export function tierLabelToken(rarity: number, grimm = false): string {
+  if (grimm && tierIndex(rarity) === GRIMM_TIERS.indexOf('bloody')) {
+    return '--ra-ink-hi';
+  }
+  return `${tierToken(rarity, grimm)}-bright`;
+}

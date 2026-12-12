@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tierToken } from '../rarity.js';
+  import { tierLabelToken, tierToken } from '../rarity.js';
 
   interface Props {
     icon: string;
@@ -95,7 +95,7 @@
         class="ra-card-stats flex items-baseline justify-between gap-2 font-mono text-xs tabular-nums text-ink-lo"
       >
         {#if level != null}<span>LV {level}</span>{/if}
-        {#if iv != null}<span style="color: var({token}-bright);">IV {iv}%</span>{/if}
+        {#if iv != null}<span style="color: var({tierLabelToken(rarity, grimm)});">IV {iv}%</span>{/if}
       </div>
     {/if}
   </div>

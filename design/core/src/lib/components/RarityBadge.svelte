@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tierName, tierToken } from '../rarity.js';
+  import { tierLabelToken, tierName, tierToken } from '../rarity.js';
 
   interface Props {
     rarity: number;
@@ -12,7 +12,7 @@
   let label = $derived(tierName(rarity, grimm));
 
   let badgeStyle = $derived(
-    `color: var(${token}-bright); background-color: color-mix(in oklab, var(${token}-dim) 60%, transparent); border-color: var(${token}); box-shadow: var(${token}-glow);`,
+    `color: var(${tierLabelToken(rarity, grimm)}); background-color: color-mix(in oklab, var(${token}-dim) 60%, transparent); border-color: var(${token}); box-shadow: var(${token}-glow);`,
   );
 
   let badgeClass = $derived(

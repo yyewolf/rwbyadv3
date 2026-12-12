@@ -128,4 +128,16 @@ describe('RarityBadge', () => {
     expect(style).toContain('--ra-grimm-normal-bright');
     expect(style).toContain('--ra-grimm-normal-dim');
   });
+
+  it('labels Bloody with legible ink instead of the near-black ramp', () => {
+    const { getByText } = render(RarityBadge, {
+      props: { rarity: 5, grimm: true },
+    });
+
+    const badge = getByText('Bloody');
+
+    const style = badge.getAttribute('style') ?? '';
+    expect(style).toContain('--ra-ink-hi');
+    expect(style).not.toContain('--ra-grimm-bloody-bright');
+  });
 });
