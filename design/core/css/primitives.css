@@ -1,0 +1,71 @@
+@import './fonts.css';
+
+/* Focus */
+
+:focus-visible {
+  outline: 2px solid var(--ra-torch);
+  outline-offset: 2px;
+}
+
+/* Panel texture */
+
+.ra-panel-stone {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgb(255 255 255 / 5%), transparent 65%),
+    linear-gradient(180deg, var(--ra-canvas-2), var(--ra-canvas-1));
+  border: 1px solid var(--ra-line);
+}
+
+/* Scrollbars */
+
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ra-canvas-5) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--ra-canvas-5);
+  border-radius: var(--ra-radius-sm);
+}
+
+/* Keyframes */
+
+@keyframes holo-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 10px 1px rgb(93 59 146 / 40%);
+  }
+  50% {
+    box-shadow: 0 0 22px 4px rgb(93 59 146 / 65%);
+  }
+}
+
+@keyframes tile-step {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
