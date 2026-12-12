@@ -1,7 +1,7 @@
 package env
 
 import (
-	"github.com/diamondburned/arikawa/v3/discord"
+	logrusloki "github.com/schoentoon/logrus-loki"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 
 	"github.com/caarlos0/env/v10"
@@ -31,11 +31,13 @@ func Load() {
 		logrus.Fatalf("MODE is not set, be sure to have a .env file or set the environment variables")
 	}
 
-	// Parsing IDs
-	if val, err := discord.ParseSnowflake(cfg.Discord.AppID); err == nil {
-		cfg.Discord.AppIDSnowflake = discord.AppID(val)
-	} else {
-		logrus.Fatalf("failed to parse APP_ID: %v", err)
+	if cfg.Loki.Enabled {
+		hook, err := logrusloki.NewLokiDefaults(cfg.Loki.URI)
+		if err != nil {
+			logrus.Fatalf("failed to create loki hook: %v", err)
+		}
+
+		logrus.AddHook(hook)
 	}
 
 	logrus.Infof("Environment loaded: %s", cfg.Mode)
