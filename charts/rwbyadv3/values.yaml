@@ -37,23 +37,6 @@ database:
 # GITHUB_USERNAME, GITHUB_REPOSITORY, APP_BOT_COLOR, ...).
 config: {}
 
-migrations:
-  # Runs `atlas migrate apply` as a pre-install/pre-upgrade hook.
-  enabled: true
-  image:
-    repository: ghcr.io/yyewolf/rwbyadv3-migrations
-    # Defaults to the chart's appVersion.
-    tag: ""
-    pullPolicy: IfNotPresent
-  backoffLimit: 3
-  activeDeadlineSeconds: 600
-  resources:
-    requests:
-      cpu: 10m
-      memory: 64Mi
-    limits:
-      memory: 256Mi
-
 # One instance only: the bot holds the Discord gateway connection and would
 # handle every event twice with more replicas. Market live updates also go
 # through an in-process event bus, which only reaches its own replica.

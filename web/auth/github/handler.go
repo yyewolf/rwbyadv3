@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/skudra-go/ant"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/githubstar"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 )
@@ -79,7 +79,7 @@ func (h *GithubAuthHandler) BeginAuth() echo.HandlerFunc {
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
-		_, err = h.app.Db().AuthState.Get(c.Request().Context(), stateId)
+		_, err = h.app.Db().AuthStates.Find(c.Request().Context(), stateId)
 		if err != nil {
 			logrus.WithField("state", s).Debug("state not found in DB")
 			return ErrorPage(c, http.StatusForbidden)
@@ -107,13 +107,13 @@ func (h *GithubAuthHandler) Callback() echo.HandlerFunc {
 
 		s := ReverseState(oauthState.Value)
 
-		state, err := h.app.Db().AuthState.Get(c.Request().Context(), uuid.MustParse(s))
+		state, err := h.app.Db().AuthStates.Find(c.Request().Context(), uuid.MustParse(s))
 		if err != nil {
 			logrus.WithField("state", s).Debug("state not found in DB")
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
-		h.app.Db().AuthState.DeleteOne(state).Exec(c.Request().Context())
+		h.app.Db().AuthStates.DeleteByID(c.Request().Context(), state.ID)
 
 		token, err := h.c.Exchange(context.Background(), c.FormValue("code"))
 		if err != nil {
@@ -122,14 +122,14 @@ func (h *GithubAuthHandler) Callback() echo.HandlerFunc {
 		}
 
 		switch state.Type {
-		case enums.GithubCheckStar:
+		case models.GithubCheckStar:
 			return h.CallbackCheckStars(state, token)(c)
 		}
 		return c.Redirect(http.StatusTemporaryRedirect, "/")
 	}
 }
 
-func (h *GithubAuthHandler) CallbackCheckStars(state *ent.AuthState, token *oauth2.Token) echo.HandlerFunc {
+func (h *GithubAuthHandler) CallbackCheckStars(state *models.AuthState, token *oauth2.Token) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		// Get the user
 		githubUser, err := h.app.Github().GetTokenUser(token.AccessToken)
@@ -145,7 +145,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *ent.AuthState, token *oaut
 		}
 
 		// Send a DM
-		channel, err := h.app.Client().Rest.CreateDMChannel(snowflake.MustParse(state.PlayerID))
+		channel, err := h.app.Client().Rest.CreateDMChannel(snowflake.MustParse(*state.PlayerID))
 		if err != nil {
 			logrus.WithField("state", state.ID).WithError(err).Error("can't create DM channel")
 			return ErrorPage(c, http.StatusInternalServerError)
@@ -162,11 +162,12 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *ent.AuthState, token *oaut
 		}
 
 		// ok, we save the user and has_starred
-		err = h.app.Db().GithubStar.Update().
-			Where(githubstar.PlayerID(state.PlayerID)).
-			SetGithubUserID(fmt.Sprintf("%d", githubUser.GetID())).
-			SetHasStarred(true).
-			Exec(c.Request().Context())
+		_, err = h.app.Db().GithubStars.
+			Where(ant.Eq(&models.GithubStars.PlayerID, *state.PlayerID)).
+			Update(c.Request().Context(),
+				ant.Set(&models.GithubStars.GithubUserID, fmt.Sprintf("%d", githubUser.GetID())),
+				ant.Set(&models.GithubStars.HasStarred, true),
+			)
 		if err != nil {
 			logrus.WithField("state", state.ID).WithError(err).Error("can't get github star")
 			return ErrorPage(c, http.StatusInternalServerError)

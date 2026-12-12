@@ -75,9 +75,7 @@ jobs:
         RC: ${{ steps.resolve.outputs.rc }}
         STABLE: ${{ steps.resolve.outputs.stable }}
       run: |
-        for image in "$IMAGE" "$IMAGE-migrations"; do
-          docker buildx imagetools create --tag "$image:$STABLE" --tag "$image:latest" "$image:$RC"
-        done
+        docker buildx imagetools create --tag "$IMAGE:$STABLE" --tag "$IMAGE:latest" "$IMAGE:$RC"
 
     - uses: azure/setup-helm@v4
 

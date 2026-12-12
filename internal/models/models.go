@@ -1,0 +1,326 @@
+// Package models holds the database entities, mapped with ant.
+//
+// The schema itself lives in migrations/*.sql and is applied by goose at
+// startup. When a struct changes here, add a migration that matches it; the
+// TestSchemaMatchesModels test fails until they agree.
+package models
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/skudra-go/ant"
+)
+
+type Player struct {
+	ID        string // Discord user id
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	Username string
+
+	Liens          int64
+	LiensInAuction int64
+
+	Level                     int64
+	ExperiencePoints          int64
+	ExperiencePointsThreshold int64
+
+	BackpackLevel         int64
+	BackpackReservedSlots int64
+
+	SelectedCardID *uuid.UUID
+
+	Limits       *PlayerLimit
+	Cards        []Card
+	Lootboxes    []LootBox
+	SelectedCard *Card
+	GithubStar   *GithubStar
+	Daily        *Daily
+	Auctions     []Auction
+	Listings     []Listing
+	Dungeons     []Dungeon
+}
+
+// NewPlayer is a player as /begin creates them.
+func NewPlayer(id, username string) *Player {
+	return &Player{
+		ID:            id,
+		Username:      username,
+		Liens:         500,
+		Level:         1,
+		BackpackLevel: 1,
+	}
+}
+
+func (Player) Configure(b *ant.ModelBuilder[Player]) {
+	b.Table("players")
+	b.HasOne(&Players.Limits).ForeignKey(&PlayerLimits.PlayerID)
+	b.HasMany(&Players.Cards).ForeignKey(&Cards.PlayerID)
+	b.HasMany(&Players.Lootboxes).ForeignKey(&LootBoxes.PlayerID)
+	b.BelongsTo(&Players.SelectedCard).ForeignKey(&Players.SelectedCardID).OnDelete(ant.SetNull)
+	b.HasOne(&Players.GithubStar).ForeignKey(&GithubStars.PlayerID)
+	b.HasOne(&Players.Daily).ForeignKey(&Dailies.PlayerID)
+	b.HasMany(&Players.Auctions).ForeignKey(&Auctions.PlayerID)
+	b.HasMany(&Players.Listings).ForeignKey(&Listings.PlayerID)
+	b.HasMany(&Players.Dungeons).ForeignKey(&Dungeons.PlayerID)
+}
+
+type PlayerLimit struct {
+	ID        int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID        string `ant:"unique"`
+	DungeonsLeft    int
+	DungeonsResetAt time.Time
+}
+
+func (PlayerLimit) Configure(b *ant.ModelBuilder[PlayerLimit]) {
+	b.Table("player_limits")
+}
+
+type CardMetadata struct {
+	Location string
+}
+
+type Card struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID  string
+	CardType  string
+	Position  float64
+	Available bool
+
+	Level                     int64
+	ExperiencePoints          int64
+	ExperiencePointsThreshold int64
+
+	Rarity int
+	Buffs  int
+
+	IndividualValue float64
+
+	Metadata CardMetadata
+	OwnedAt  time.Time
+
+	OwnedBy *Player
+	Type    *CardType
+	Stats   *CardStats
+}
+
+func (Card) Configure(b *ant.ModelBuilder[Card]) {
+	b.Table("cards")
+	b.Column(&Cards.Metadata).Type("jsonb")
+	ant.GenerateKey(b, &Cards.ID, uuid.New)
+	b.BelongsTo(&Cards.OwnedBy).ForeignKey(&Cards.PlayerID)
+	b.BelongsTo(&Cards.Type).ForeignKey(&Cards.CardType)
+	b.HasOne(&Cards.Stats).ForeignKey(&CardStatses.CardID)
+}
+
+type CardStats struct {
+	ID        int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	CardID  uuid.UUID `ant:"unique"`
+	Health  int64
+	Armor   int64
+	Damage  int64
+	Healing int64
+	Speed   int64
+}
+
+func (CardStats) Configure(b *ant.ModelBuilder[CardStats]) {
+	b.Table("card_stats")
+}
+
+type CardType struct {
+	ID          string
+	Name        string
+	Categories  []string
+	SCategories string `ant:"column=s_categories"`
+}
+
+func (CardType) Configure(b *ant.ModelBuilder[CardType]) {
+	b.Table("card_types")
+	b.NoTimestamps()
+}
+
+type Cookie struct {
+	ID        string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID  string
+	ExpiresAt time.Time
+
+	Player *Player
+}
+
+func (Cookie) Configure(b *ant.ModelBuilder[Cookie]) {
+	b.Table("cookies")
+	b.BelongsTo(&Cookies.Player).ForeignKey(&Cookies.PlayerID).OnDelete(ant.Cascade)
+}
+
+type AuthState struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID    *string
+	RedirectURI string
+	ExpiresAt   time.Time
+	Type        AuthStateType
+
+	Player *Player
+}
+
+func (AuthState) Configure(b *ant.ModelBuilder[AuthState]) {
+	b.Table("auth_states")
+	ant.GenerateKey(b, &AuthStates.ID, uuid.New)
+	b.BelongsTo(&AuthStates.Player).ForeignKey(&AuthStates.PlayerID).OnDelete(ant.SetNull)
+}
+
+type Daily struct {
+	ID        int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID   string `ant:"unique"`
+	HasVoted   bool
+	LastVoteAt time.Time
+	Streak     int64
+}
+
+func (Daily) Configure(b *ant.ModelBuilder[Daily]) {
+	b.Table("dailies")
+}
+
+type Dungeon struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string
+	Seed     int64
+}
+
+func (Dungeon) Configure(b *ant.ModelBuilder[Dungeon]) {
+	b.Table("dungeons")
+	ant.GenerateKey(b, &Dungeons.ID, uuid.New)
+}
+
+type GithubStar struct {
+	ID        int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID     string `ant:"unique"`
+	GithubUserID string
+	HasStarred   bool
+}
+
+func (GithubStar) Configure(b *ant.ModelBuilder[GithubStar]) {
+	b.Table("github_stars")
+}
+
+type Listing struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string
+	CardID   uuid.UUID
+	Price    int64
+	Note     string
+
+	OwnedBy *Player
+	Card    *Card
+}
+
+func (Listing) Configure(b *ant.ModelBuilder[Listing]) {
+	b.Table("listings")
+	ant.GenerateKey(b, &Listings.ID, uuid.New)
+	b.BelongsTo(&Listings.OwnedBy).ForeignKey(&Listings.PlayerID)
+	b.BelongsTo(&Listings.Card).ForeignKey(&Listings.CardID)
+}
+
+type LootBox struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string
+	Type     LootBoxType
+}
+
+func (LootBox) Configure(b *ant.ModelBuilder[LootBox]) {
+	b.Table("loot_boxes")
+	ant.GenerateKey(b, &LootBoxes.ID, uuid.New)
+}
+
+type Trade struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	InitiatorID  string
+	ReceiverID   string
+	Liens        int
+	OfferCards   []string
+	ReceiveCards []string
+
+	Initiator *Player
+	Receiver  *Player
+}
+
+func (Trade) Configure(b *ant.ModelBuilder[Trade]) {
+	b.Table("trades")
+	ant.GenerateKey(b, &Trades.ID, uuid.New)
+	b.BelongsTo(&Trades.Initiator).ForeignKey(&Trades.InitiatorID)
+	b.BelongsTo(&Trades.Receiver).ForeignKey(&Trades.ReceiverID)
+}
+
+type Auction struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID       string
+	CardID         uuid.UUID
+	TimeExtensions int
+	EndsAt         time.Time
+
+	OwnedBy *Player
+	Card    *Card
+	Bids    []AuctionBid
+}
+
+func (Auction) Configure(b *ant.ModelBuilder[Auction]) {
+	b.Table("auctions")
+	ant.GenerateKey(b, &Auctions.ID, uuid.New)
+	b.BelongsTo(&Auctions.OwnedBy).ForeignKey(&Auctions.PlayerID)
+	b.BelongsTo(&Auctions.Card).ForeignKey(&Auctions.CardID)
+	b.HasMany(&Auctions.Bids).ForeignKey(&AuctionBids.AuctionID).OnDelete(ant.Cascade)
+}
+
+type AuctionBid struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	AuctionID uuid.UUID
+	PlayerID  string
+	Price     int64
+
+	Player *Player
+}
+
+func (AuctionBid) Configure(b *ant.ModelBuilder[AuctionBid]) {
+	b.Table("auction_bids")
+	ant.GenerateKey(b, &AuctionBids.ID, uuid.New)
+	b.BelongsTo(&AuctionBids.Player).ForeignKey(&AuctionBids.PlayerID)
+}

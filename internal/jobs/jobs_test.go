@@ -62,12 +62,15 @@ func TestQueue(t *testing.T) {
 	opts := Unique()
 	opts.ScheduledAt = time.Now().Add(time.Second)
 
-	first, err := client.Insert(ctx, pingArgs{N: 1}, opts)
+	// Uniqueness covers completed jobs too, so each run needs its own args.
+	n := int(time.Now().UnixNano() % 1_000_000_000)
+
+	first, err := client.Insert(ctx, pingArgs{N: n}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	second, err := client.Insert(ctx, pingArgs{N: 1}, opts)
+	second, err := client.Insert(ctx, pingArgs{N: n}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,9 +80,9 @@ func TestQueue(t *testing.T) {
 	}
 
 	select {
-	case n := <-w.got:
-		if n != 1 {
-			t.Fatalf("got %d, want 1", n)
+	case got := <-w.got:
+		if got != n {
+			t.Fatalf("got %d, want %d", got, n)
 		}
 	case <-time.After(15 * time.Second):
 		t.Fatal("job was not worked")

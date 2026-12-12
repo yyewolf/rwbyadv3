@@ -6,9 +6,11 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/skudra-go/ant"
+
 	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent/cookie"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 )
 
@@ -67,11 +69,13 @@ func (h *DiscordAuthHandler) RequireAuth(opts ...OptionsFunc) func(next echo.Han
 			sessionID := currentCookie.Value
 
 			// Get the session
-			session, err := h.app.Db().Cookie.Query().
-				Where(cookie.ExpiresAtGT(time.Now())).
-				Where(cookie.ID(sessionID)).
-				WithPlayer().
-				Only(c.Request().Context())
+			session, err := h.app.Db().Cookies.
+				Where(
+					ant.Gt(&models.Cookies.ExpiresAt, time.Now()),
+					ant.Eq(&models.Cookies.ID, sessionID),
+				).
+				IncludeOne(&models.Cookies.Player).
+				Single(c.Request().Context())
 			if err != nil {
 				logrus.WithError(err).Error("error finding session")
 

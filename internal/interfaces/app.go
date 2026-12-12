@@ -5,10 +5,10 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/riverqueue/river"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 )
 
@@ -21,7 +21,7 @@ type App interface {
 	Handler() *handler.Mux
 	Client() *bot.Client
 	Events() *events.Bus
-	Db() *ent.Client
+	Db() *models.DB
 
 	// Jobs
 	Jobs() *jobs.Client

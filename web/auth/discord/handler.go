@@ -12,10 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"golang.org/x/oauth2"
 )
@@ -93,11 +92,13 @@ func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
 				return ErrorPage(c, http.StatusForbidden)
 			}
 
-			state, err := h.app.Db().AuthState.Create().
-				SetExpiresAt(time.Now().Add(24 * time.Hour)).
-				SetType(enums.DiscordLogin).
-				SetRedirectURI(redirectUri).
-				Save(c.Request().Context())
+			state := &models.AuthState{
+				ExpiresAt:   time.Now().Add(24 * time.Hour),
+				Type:        models.DiscordLogin,
+				RedirectURI: redirectUri,
+			}
+
+			err := h.app.Db().AuthStates.Insert(c.Request().Context(), state)
 			if err != nil {
 				logrus.WithError(err).Error("error inserting state")
 				return ErrorPage(c, http.StatusInternalServerError)
@@ -111,7 +112,7 @@ func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
 				return ErrorPage(c, http.StatusForbidden)
 			}
 
-			_, err = h.app.Db().AuthState.Get(c.Request().Context(), stateId)
+			_, err = h.app.Db().AuthStates.Find(c.Request().Context(), stateId)
 			if err != nil {
 				logrus.WithField("state", s).Debug("state not found in DB")
 				return ErrorPage(c, http.StatusForbidden)
@@ -121,7 +122,7 @@ func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
 		// Check if user is already logged in
 		sessionID, err := c.Cookie("session")
 		if err == nil {
-			session, err := h.app.Db().Cookie.Get(c.Request().Context(), sessionID.Value)
+			session, err := h.app.Db().Cookies.Find(c.Request().Context(), sessionID.Value)
 			if err == nil && session.ExpiresAt.After(time.Now()) {
 				redirectUri, err := utils.GetRedirectForW(w)
 				if err != nil {
@@ -152,13 +153,13 @@ func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
 
 		s := ReverseState(oauthState.Value)
 
-		state, err := h.app.Db().AuthState.Get(c.Request().Context(), uuid.MustParse(s))
+		state, err := h.app.Db().AuthStates.Find(c.Request().Context(), uuid.MustParse(s))
 		if err != nil {
 			logrus.WithField("state", s).Debug("state not found in DB")
 			return ErrorPage(c, http.StatusForbidden)
 		}
 
-		h.app.Db().AuthState.DeleteOne(state).Exec(c.Request().Context())
+		h.app.Db().AuthStates.DeleteByID(c.Request().Context(), state.ID)
 
 		token, err := h.c.Exchange(context.Background(), c.FormValue("code"))
 		if err != nil {
@@ -167,14 +168,14 @@ func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
 		}
 
 		switch state.Type {
-		case enums.DiscordLogin:
+		case models.DiscordLogin:
 			return h.CallbackLogin(state, token)(c)
 		}
 		return c.Redirect(http.StatusTemporaryRedirect, "/")
 	}
 }
 
-func (h *DiscordAuthHandler) CallbackLogin(state *ent.AuthState, token *oauth2.Token) echo.HandlerFunc {
+func (h *DiscordAuthHandler) CallbackLogin(state *models.AuthState, token *oauth2.Token) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		// Get the user
 		user, err := h.app.Client().Rest.GetCurrentUser(token.AccessToken)
@@ -185,11 +186,11 @@ func (h *DiscordAuthHandler) CallbackLogin(state *ent.AuthState, token *oauth2.T
 
 		sessionID := utils.GenerateNewCookieId()
 
-		err = h.app.Db().Cookie.Create().
-			SetID(sessionID).
-			SetPlayerID(user.ID.String()).
-			SetExpiresAt(time.Now().Add(7 * 24 * time.Hour)).
-			Exec(c.Request().Context())
+		err = h.app.Db().Cookies.Insert(c.Request().Context(), &models.Cookie{
+			ID:        sessionID,
+			PlayerID:  user.ID.String(),
+			ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+		})
 		if err != nil {
 			logrus.WithField("state", state.ID).WithError(err).Error("error inserting session")
 			return ErrorPage(c, http.StatusInternalServerError)

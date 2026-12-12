@@ -8,14 +8,14 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -25,13 +25,9 @@ func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.Comm
 		)
 	}
 
-	card, err := currentPlayer.QueryCards().
-		Where(card.Available(true)).
-		Order(card.ByPosition()).
-		Offset(want - 1).
-		First(event.Ctx)
+	card, err := cmd.app.Db().AvailableCard(event.Ctx, currentPlayer.ID, want)
 	if err != nil {
-		if ent.IsNotFound(err) {
+		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
 				WithContent("Sorry, you do not have a card with this number...").
 				WithEphemeral(true),
@@ -53,7 +49,7 @@ func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.Comm
 }
 
 func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want, _ := strconv.Atoi(event.Vars["want"])
 	if want < 1 {
@@ -63,13 +59,9 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 		)
 	}
 
-	card, err := currentPlayer.QueryCards().
-		Where(card.Available(true)).
-		Order(card.ByPosition()).
-		Offset(want - 1).
-		First(event.Ctx)
+	card, err := cmd.app.Db().AvailableCard(event.Ctx, currentPlayer.ID, want)
 	if err != nil {
-		if ent.IsNotFound(err) {
+		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
 				WithContent("Sorry, you do not have a card with this number...").
 				WithEphemeral(true),
@@ -80,25 +72,23 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 
 	duration, _ := strconv.ParseInt(event.Vars["duration"], 10, 64)
 
-	err = ent.WithTx(event.Ctx, cmd.app.Db(), func(tx *ent.Tx) error {
+	var auction *models.Auction
+
+	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
 		endsAt := time.Now().Add(time.Duration(duration) * time.Hour)
 		if duration == 0 {
 			endsAt = time.Now().Add(time.Minute)
 		}
 
-		auction, err := tx.Auction.Create().
-			SetPlayerID(currentPlayer.ID).
-			SetCardID(card.ID).
-			SetEndsAt(endsAt).
-			Save(event.Ctx)
+		auction = &models.Auction{PlayerID: currentPlayer.ID, CardID: card.ID, EndsAt: endsAt}
+
+		err := tx.Auctions.Insert(event.Ctx, auction)
 		if err != nil {
 			return err
 		}
 
-		if currentPlayer.SelectedCardID == card.ID {
-			currentPlayer, err = tx.Player.UpdateOne(currentPlayer).
-				ClearSelectedCard().
-				Save(event.Ctx)
+		if currentPlayer.IsSelected(card.ID) {
+			err = tx.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, nil))
 			if err != nil {
 				return err
 			}
@@ -106,10 +96,10 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 
 		card.Metadata.Location = "auctions"
 
-		_, err = tx.Card.UpdateOne(card).
-			SetMetadata(card.Metadata).
-			SetAvailable(false).
-			Save(event.Ctx)
+		err = tx.UpdateCard(event.Ctx, card.ID,
+			ant.Set(&models.Cards.Metadata, card.Metadata),
+			ant.Set(&models.Cards.Available, false),
+		)
 		if err != nil {
 			return err
 		}
@@ -125,6 +115,8 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 	if err != nil {
 		return utils.ComponentError(logger, event, err)
 	}
+
+	utils.App.DispatchNewAuction(cmd.app, auction.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

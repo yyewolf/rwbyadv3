@@ -7,9 +7,8 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/robfig/cron/v3"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent/authstate"
-	"github.com/yyewolf/rwbyadv3/ent/cookie"
-	"github.com/yyewolf/rwbyadv3/ent/playerlimit"
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 // CleanupArgs deletes expired cookies and auth states, every day at midnight.
@@ -25,15 +24,15 @@ type cleanupWorker struct {
 func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) error {
 	logrus.WithField("at", time.Now()).Debug("Starting cleanup job")
 
-	if _, err := w.app.entClient.Cookie.Delete().
-		Where(cookie.ExpiresAtLT(time.Now())).
-		Exec(ctx); err != nil {
+	if _, err := w.app.db.Cookies.
+		Where(ant.Lt(&models.Cookies.ExpiresAt, time.Now())).
+		Delete(ctx); err != nil {
 		return err
 	}
 
-	_, err := w.app.entClient.AuthState.Delete().
-		Where(authstate.ExpiresAtLT(time.Now())).
-		Exec(ctx)
+	_, err := w.app.db.AuthStates.
+		Where(ant.Lt(&models.AuthStates.ExpiresAt, time.Now())).
+		Delete(ctx)
 
 	return err
 }
@@ -52,11 +51,14 @@ type restoreLimitsWorker struct {
 func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimitsArgs]) error {
 	logrus.WithField("at", time.Now()).Debug("Restore limits")
 
-	return w.app.entClient.PlayerLimit.Update().
-		Where(playerlimit.DungeonsResetAtLT(time.Now())).
-		SetDungeonsResetAt(time.Time{}).
-		SetDungeonsLeft(3).
-		Exec(ctx)
+	_, err := w.app.db.PlayerLimits.
+		Where(ant.Lt(&models.PlayerLimits.DungeonsResetAt, time.Now())).
+		Update(ctx,
+			ant.Set(&models.PlayerLimits.DungeonsResetAt, time.Time{}),
+			ant.Set(&models.PlayerLimits.DungeonsLeft, 3),
+		)
+
+	return err
 }
 
 func (a *App) registerPeriodicJobs() {

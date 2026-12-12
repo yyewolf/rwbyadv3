@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -22,7 +22,7 @@ type CardLevelUpArgs struct {
 
 func (CardLevelUpArgs) Kind() string { return "notify_card_level_up" }
 
-func DispatchCardLevelUp(app interfaces.App, p *ent.Player, c *ent.Card) {
+func DispatchCardLevelUp(app interfaces.App, p *models.Player, c *models.Card) {
 	_, err := app.Jobs().Insert(context.Background(), CardLevelUpArgs{
 		PlayerID: p.ID,
 		CardID:   c.ID,
@@ -40,9 +40,9 @@ type cardLevelUpWorker struct {
 
 func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUpArgs]) error {
 	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
-	card, err := w.n.app.Db().Card.Get(ctx, job.Args.CardID)
+	card, err := w.n.app.Db().Cards.Find(ctx, job.Args.CardID)
 	if err != nil {
-		if ent.IsNotFound(err) {
+		if models.IsNotFound(err) {
 			return nil
 		}
 		return err

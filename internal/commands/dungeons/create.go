@@ -5,12 +5,14 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/skudra-go/ant"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
@@ -55,10 +57,13 @@ func Command(menus *builder.MenuStore, app interfaces.App) *builder.Command {
 }
 
 func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
-	dungeon, err := currentPlayer.QueryDungeons().First(event.Ctx)
-	if err != nil && !ent.IsNotFound(err) {
+	dungeon, err := cmd.app.Db().Dungeons.
+		Where(ant.Eq(&models.Dungeons.PlayerID, currentPlayer.ID)).
+		OrderBy(&models.Dungeons.CreatedAt).
+		First(event.Ctx)
+	if err != nil && !models.IsNotFound(err) {
 		return utils.CommandError(logger, event, err)
 	}
 
@@ -82,7 +87,7 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 		)
 	}
 
-	if currentPlayer.Edges.Limits.DungeonsLeft <= 0 {
+	if currentPlayer.Limits.DungeonsLeft <= 0 {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
 			discord.NewMessageCreate().
@@ -91,34 +96,31 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 		)
 	}
 
-	currentPlayer.Edges.Limits.DungeonsLeft--
-	if currentPlayer.Edges.Limits.DungeonsResetAt.IsZero() {
+	currentPlayer.Limits.DungeonsLeft--
+	if currentPlayer.Limits.DungeonsResetAt.IsZero() {
 		if cmd.app.Config().Mode == values.Prod {
-			currentPlayer.Edges.Limits.DungeonsResetAt = time.Now().Add(24 * time.Hour)
+			currentPlayer.Limits.DungeonsResetAt = time.Now().Add(24 * time.Hour)
 		} else {
-			currentPlayer.Edges.Limits.DungeonsResetAt = time.Now().Add(5 * time.Minute)
+			currentPlayer.Limits.DungeonsResetAt = time.Now().Add(5 * time.Minute)
 		}
 	}
 
-	err = ent.WithTx(event.Ctx, cmd.app.Db(), func(tx *ent.Tx) error {
-		_, err = tx.PlayerLimit.UpdateOne(currentPlayer.Edges.Limits).
-			SetDungeonsLeft(currentPlayer.Edges.Limits.DungeonsLeft).
-			SetDungeonsResetAt(currentPlayer.Edges.Limits.DungeonsResetAt).
-			Save(event.Ctx)
+	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+		_, err := tx.PlayerLimits.UpdateMany(event.Ctx, []*models.PlayerLimit{currentPlayer.Limits},
+			ant.F(&models.PlayerLimits.DungeonsLeft),
+			ant.F(&models.PlayerLimits.DungeonsResetAt),
+		)
 		if err != nil {
 			return err
 		}
 
-		dungeon, err = tx.Dungeon.Create().
-			SetPlayerID(currentPlayer.ID).
-			SetSeed(rand.Int63()).
-			Save(event.Ctx)
-		if err != nil {
-			return err
-		}
+		dungeon = &models.Dungeon{PlayerID: currentPlayer.ID, Seed: rand.Int63()}
 
-		return nil
+		return tx.Dungeons.Insert(event.Ctx, dungeon)
 	})
+	if err != nil {
+		return utils.CommandError(logger, event, err)
+	}
 
 	dungeonUri, err := url.JoinPath(cmd.app.Config().App.BaseURI, "/dungeons/", dungeon.ID.String())
 	if err != nil {

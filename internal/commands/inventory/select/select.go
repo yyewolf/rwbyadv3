@@ -4,10 +4,10 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -52,7 +52,7 @@ func SelectCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comman
 }
 
 func (cmd *selectCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -62,13 +62,12 @@ func (cmd *selectCommand) HandleCommand(logger *logrus.Entry, event *handler.Com
 		)
 	}
 
-	card, err := currentPlayer.QueryCards().
-		Order(card.ByPosition()).
-		Where(card.Available(true)).
+	card, err := cmd.app.Db().PlayerCards(currentPlayer.ID).
+		Where(ant.Eq(&models.Cards.Available, true)).
 		Offset(want - 1).
 		First(event.Ctx)
 	if err != nil {
-		if ent.IsNotFound(err) {
+		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
 				WithContent("Sorry, you do not have a card with this number...").
 				WithEphemeral(true),
@@ -77,7 +76,7 @@ func (cmd *selectCommand) HandleCommand(logger *logrus.Entry, event *handler.Com
 		return utils.CommandError(logger, event, err)
 	}
 
-	err = currentPlayer.Update().SetSelectedCard(card).Exec(event.Ctx)
+	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &card.ID))
 	if err != nil {
 		return utils.CommandError(logger, event, err)
 	}

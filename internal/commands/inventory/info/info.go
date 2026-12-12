@@ -4,10 +4,10 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -53,21 +53,18 @@ func InfoCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 
 func (cmd *infoCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
 	var err error
-	var infoCard *ent.Card
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	var infoCard *models.Card
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want := event.SlashCommandInteractionData().Int("card")
 
 	if want >= 1 {
-		infoCard, err = currentPlayer.QueryCards().
-			Order(card.ByPosition()).
-			Where(card.Available(true)).
-			WithStats().
-			WithType().
+		infoCard, err = models.WithCardDetails(cmd.app.Db().PlayerCards(currentPlayer.ID)).
+			Where(ant.Eq(&models.Cards.Available, true)).
 			Offset(want - 1).
 			First(event.Ctx)
 		if err != nil {
-			if ent.IsNotFound(err) {
+			if models.IsNotFound(err) {
 				return event.CreateMessage(discord.NewMessageCreate().
 					WithContent("Sorry, you do not have a card with this number...").
 					WithEphemeral(true),
@@ -76,14 +73,14 @@ func (cmd *infoCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 			return utils.CommandError(logger, event, err)
 		}
 	} else {
-		if currentPlayer.Edges.SelectedCard == nil {
+		if currentPlayer.SelectedCard == nil {
 			return event.CreateMessage(discord.NewMessageCreate().
 				WithContent("You need to select a card first, use `/select` command.").
 				WithEphemeral(true),
 			)
 		}
 
-		infoCard = currentPlayer.Edges.SelectedCard
+		infoCard = currentPlayer.SelectedCard
 	}
 
 	files, embed, component := infoCard.Message()

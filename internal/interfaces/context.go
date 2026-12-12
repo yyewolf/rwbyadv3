@@ -3,11 +3,11 @@ package interfaces
 import (
 	"context"
 
-	"github.com/yyewolf/rwbyadv3/ent"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 type Context interface {
-	GetPlayer() *ent.Player
+	GetPlayer() *models.Player
 }
 
 type ContextGenerator interface {

@@ -31,11 +31,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- printf "%s:%s" .Values.image.repository (default .Chart.AppVersion .Values.image.tag) }}
 {{- end }}
 
-{{- define "rwbyadv3.migrationsImage" -}}
-{{- printf "%s:%s" .Values.migrations.image.repository (default .Chart.AppVersion .Values.migrations.image.tag) }}
-{{- end }}
-
-{{/* Database connection variables, shared by the bot and the migration Job. */}}
+{{/* Database connection variables. */}}
 {{- define "rwbyadv3.databaseEnv" -}}
 - name: DB_HOST
   value: {{ required "database.host is required" .Values.database.host | quote }}

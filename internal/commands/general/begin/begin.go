@@ -6,9 +6,9 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -54,8 +54,8 @@ func BeginCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command
 }
 
 func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	_, err := cmd.app.Db().Player.Get(event.Ctx, event.User().ID.String())
-	if err != nil && !ent.IsNotFound(err) {
+	_, err := cmd.app.Db().Players.Find(event.Ctx, event.User().ID.String())
+	if err != nil && !models.IsNotFound(err) {
 		return utils.CommandError(logger, event, err)
 	} else if err == nil {
 		return event.Respond(
@@ -66,37 +66,21 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 		)
 	}
 
-	var player *ent.Player
+	playerID := event.User().ID.String()
 
-	err = ent.WithTx(event.Ctx, cmd.app.Db(), func(tx *ent.Tx) error {
-		tempPlayer := ent.Player{
-			Level: 1,
-		}
+	player := models.NewPlayer(playerID, event.User().Username)
+	player.ExperiencePointsThreshold = player.GetNextLevelXP()
 
-		player, err = tx.Player.Create().
-			SetID(event.User().ID.String()).
-			SetExperiencePointsThreshold(tempPlayer.GetNextLevelXP()).
-			Save(event.Ctx)
-		if err != nil {
+	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+		if err := tx.Players.Insert(event.Ctx, player); err != nil {
 			return err
 		}
 
-		_, err = tx.GithubStar.Create().
-			SetPlayerID(event.User().ID.String()).
-			Save(event.Ctx)
-		if err != nil {
+		if err := tx.GithubStars.Insert(event.Ctx, &models.GithubStar{PlayerID: playerID}); err != nil {
 			return err
 		}
 
-		_, err = tx.PlayerLimit.Create().
-			SetPlayerID(event.User().ID.String()).
-			SetDungeonsLeft(3).
-			Save(event.Ctx)
-		if err != nil {
-			return err
-		}
-
-		return nil
+		return tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: 3})
 	})
 	if err != nil {
 		return utils.CommandError(logger, event, err)
@@ -131,7 +115,7 @@ func (cmd *beginCommand) HandleInteraction(logger *logrus.Entry, data discord.Bu
 	default:
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	embed, components := cmd.generator(currentPlayer, page)
 

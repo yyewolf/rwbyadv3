@@ -6,9 +6,9 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -58,7 +58,7 @@ func InventoryCommand(menus *builder.MenuStore, app interfaces.App) *builder.Com
 }
 
 func (cmd *inventoryCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -97,7 +97,7 @@ func (cmd *inventoryCommand) HandleInteraction(logger *logrus.Entry, data discor
 	default:
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {

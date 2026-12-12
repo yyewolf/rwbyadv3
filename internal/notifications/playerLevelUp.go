@@ -8,10 +8,10 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -27,7 +27,7 @@ type PlayerLevelUpArgs struct {
 
 func (PlayerLevelUpArgs) Kind() string { return "notify_player_level_up" }
 
-func DispatchPlayerLevelUp(app interfaces.App, p *ent.Player, levelBefore int64) {
+func DispatchPlayerLevelUp(app interfaces.App, p *models.Player, levelBefore int64) {
 	_, err := app.Jobs().Insert(context.Background(), PlayerLevelUpArgs{
 		PlayerID:    p.ID,
 		LevelBefore: levelBefore,
@@ -92,35 +92,40 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
 	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore)
 
-	var player *ent.Player
-	err := ent.WithTx(ctx, w.n.app.Db(), func(tx *ent.Tx) error {
+	var player *models.Player
+	err := w.n.app.Db().Tx(ctx, func(tx *models.DB) error {
+		boxes := make([]*models.LootBox, 0, rewards.Boxes+rewards.RareBoxes)
 		for range rewards.Boxes {
-			_, err := tx.LootBox.Create().
-				SetPlayerID(job.Args.PlayerID).
-				SetType(enums.LootBoxClassic).
-				Save(ctx)
-			if err != nil {
-				return err
-			}
+			boxes = append(boxes, &models.LootBox{PlayerID: job.Args.PlayerID, Type: models.LootBoxClassic})
 		}
 		for range rewards.RareBoxes {
-			_, err := tx.LootBox.Create().
-				SetPlayerID(job.Args.PlayerID).
-				SetType(enums.LootBoxRare).
-				Save(ctx)
-			if err != nil {
+			boxes = append(boxes, &models.LootBox{PlayerID: job.Args.PlayerID, Type: models.LootBoxRare})
+		}
+
+		if len(boxes) > 0 {
+			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
 		}
 
 		// TODO : Add gold stars
-		var err error
-		player, err = tx.Player.UpdateOneID(job.Args.PlayerID).
-			AddLiens(rewards.Liens).
-			AddBackpackLevel(int64(rewards.Backpacks)).
-			Save(ctx)
+		updated, err := tx.Players.
+			Where(ant.Eq(&models.Players.ID, job.Args.PlayerID)).
+			UpdateReturning(ctx,
+				ant.Inc(&models.Players.Liens, rewards.Liens),
+				ant.Inc(&models.Players.BackpackLevel, int64(rewards.Backpacks)),
+			)
+		if err != nil {
+			return err
+		}
 
-		return err
+		if len(updated) == 0 {
+			return ant.ErrNotFound
+		}
+
+		player = updated[0]
+
+		return nil
 	})
 	if err != nil {
 		return err

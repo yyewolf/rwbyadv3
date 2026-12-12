@@ -1,0 +1,1011 @@
+{
+  "format": 1,
+  "dialect": "postgres",
+  "latest": "00001_init",
+  "tables": [
+    {
+      "name": "auction_bids",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "auction_id",
+          "type": "uuid"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "price",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": {
+        "name": "auction_bids_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "auction_bids_auction_id_idx",
+          "parts": [
+            {
+              "column": "auction_id"
+            }
+          ]
+        },
+        {
+          "name": "auction_bids_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "auction_bids_auction_id_fkey",
+          "columns": [
+            "auction_id"
+          ],
+          "refTable": "auctions",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "auction_bids_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auctions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        },
+        {
+          "name": "time_extensions",
+          "type": "bigint"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "auctions_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "auctions_card_id_idx",
+          "parts": [
+            {
+              "column": "card_id"
+            }
+          ]
+        },
+        {
+          "name": "auctions_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "auctions_card_id_fkey",
+          "columns": [
+            "card_id"
+          ],
+          "refTable": "cards",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "auctions_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "auth_states",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "redirect_uri",
+          "type": "text"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "type",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "auth_states_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "auth_states_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "auth_states_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ]
+    },
+    {
+      "name": "card_stats",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        },
+        {
+          "name": "health",
+          "type": "bigint"
+        },
+        {
+          "name": "armor",
+          "type": "bigint"
+        },
+        {
+          "name": "damage",
+          "type": "bigint"
+        },
+        {
+          "name": "healing",
+          "type": "bigint"
+        },
+        {
+          "name": "speed",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": {
+        "name": "card_stats_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": [
+        {
+          "name": "card_stats_card_id_key",
+          "columns": [
+            "card_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "card_stats_card_id_fkey",
+          "columns": [
+            "card_id"
+          ],
+          "refTable": "cards",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "card_types",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "categories",
+          "type": "text[]",
+          "nullable": true
+        },
+        {
+          "name": "s_categories",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "card_types_pkey",
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "cards",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "card_type",
+          "type": "text"
+        },
+        {
+          "name": "position",
+          "type": "double precision"
+        },
+        {
+          "name": "available",
+          "type": "boolean"
+        },
+        {
+          "name": "level",
+          "type": "bigint"
+        },
+        {
+          "name": "experience_points",
+          "type": "bigint"
+        },
+        {
+          "name": "experience_points_threshold",
+          "type": "bigint"
+        },
+        {
+          "name": "rarity",
+          "type": "bigint"
+        },
+        {
+          "name": "buffs",
+          "type": "bigint"
+        },
+        {
+          "name": "individual_value",
+          "type": "double precision"
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb"
+        },
+        {
+          "name": "owned_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "cards_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "cards_card_type_idx",
+          "parts": [
+            {
+              "column": "card_type"
+            }
+          ]
+        },
+        {
+          "name": "cards_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "cards_card_type_fkey",
+          "columns": [
+            "card_type"
+          ],
+          "refTable": "card_types",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "cards_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "cookies",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "cookies_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "cookies_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "cookies_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
+      "name": "dailies",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "has_voted",
+          "type": "boolean"
+        },
+        {
+          "name": "last_vote_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "streak",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": {
+        "name": "dailies_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": [
+        {
+          "name": "dailies_player_id_key",
+          "columns": [
+            "player_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "dailies_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dungeons",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "seed",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": {
+        "name": "dungeons_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "dungeons_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "dungeons_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "github_stars",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "github_user_id",
+          "type": "text"
+        },
+        {
+          "name": "has_starred",
+          "type": "boolean"
+        }
+      ],
+      "primaryKey": {
+        "name": "github_stars_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": [
+        {
+          "name": "github_stars_player_id_key",
+          "columns": [
+            "player_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "github_stars_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "listings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        },
+        {
+          "name": "price",
+          "type": "bigint"
+        },
+        {
+          "name": "note",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "listings_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "listings_card_id_idx",
+          "parts": [
+            {
+              "column": "card_id"
+            }
+          ]
+        },
+        {
+          "name": "listings_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "listings_card_id_fkey",
+          "columns": [
+            "card_id"
+          ],
+          "refTable": "cards",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "listings_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "loot_boxes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "type",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "loot_boxes_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "loot_boxes_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "loot_boxes_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "player_limits",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "dungeons_left",
+          "type": "bigint"
+        },
+        {
+          "name": "dungeons_reset_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "player_limits_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": [
+        {
+          "name": "player_limits_player_id_key",
+          "columns": [
+            "player_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "player_limits_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "players",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "username",
+          "type": "text"
+        },
+        {
+          "name": "liens",
+          "type": "bigint"
+        },
+        {
+          "name": "liens_in_auction",
+          "type": "bigint"
+        },
+        {
+          "name": "level",
+          "type": "bigint"
+        },
+        {
+          "name": "experience_points",
+          "type": "bigint"
+        },
+        {
+          "name": "experience_points_threshold",
+          "type": "bigint"
+        },
+        {
+          "name": "backpack_level",
+          "type": "bigint"
+        },
+        {
+          "name": "backpack_reserved_slots",
+          "type": "bigint"
+        },
+        {
+          "name": "selected_card_id",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "players_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "players_selected_card_id_idx",
+          "parts": [
+            {
+              "column": "selected_card_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "players_selected_card_id_fkey",
+          "columns": [
+            "selected_card_id"
+          ],
+          "refTable": "cards",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "SET NULL"
+        }
+      ]
+    },
+    {
+      "name": "trades",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "initiator_id",
+          "type": "text"
+        },
+        {
+          "name": "receiver_id",
+          "type": "text"
+        },
+        {
+          "name": "liens",
+          "type": "bigint"
+        },
+        {
+          "name": "offer_cards",
+          "type": "text[]",
+          "nullable": true
+        },
+        {
+          "name": "receive_cards",
+          "type": "text[]",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "trades_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "trades_initiator_id_idx",
+          "parts": [
+            {
+              "column": "initiator_id"
+            }
+          ]
+        },
+        {
+          "name": "trades_receiver_id_idx",
+          "parts": [
+            {
+              "column": "receiver_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "trades_initiator_id_fkey",
+          "columns": [
+            "initiator_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "trades_receiver_id_fkey",
+          "columns": [
+            "receiver_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -2,116 +2,40 @@ package api
 
 import (
 	"context"
+	"errors"
 	"math"
 	"time"
 
-	"entgo.io/ent/dialect/sql"
-	"github.com/astaxie/beego/utils/pagination"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/auction"
-	"github.com/yyewolf/rwbyadv3/ent/auctionbid"
-	"github.com/yyewolf/rwbyadv3/ent/card"
-	"github.com/yyewolf/rwbyadv3/ent/cardtype"
-	"github.com/yyewolf/rwbyadv3/ent/player"
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 var (
 	auctionsPerPage = 5
+
+	errAuctionOutbid = errors.New("auction was outbid meanwhile")
 )
 
-func (h *MarketApiHandler) fetchAuctionByID(ctx context.Context, auctionID uuid.UUID) (*ent.Auction, error) {
-	return h.app.Db().Auction.Query().
-		Where(auction.ID(auctionID)).
-		Where(auction.EndsAtGTE(time.Now())).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		WithBids(func(abq *ent.AuctionBidQuery) {
-			abq.Order(auctionbid.ByPrice(sql.OrderDesc()))
-		}).
-		Only(ctx)
-}
-
-func (h *MarketApiHandler) countAuctions(ctx context.Context, query string) (int, error) {
-	return h.app.Db().Auction.Query().
-		Where(auction.EndsAtGTE(time.Now())).
-		Where(
-			auction.Or(
-				auction.HasOwnedByWith(
-					player.UsernameContainsFold(query),
-				),
-				auction.HasCardWith(
-					card.HasTypeWith(
-						cardtype.Or(
-							cardtype.NameContainsFold(query),
-							cardtype.SCategoriesContainsFold(query),
-						),
-					),
-				),
-			),
-		).
-		Count(ctx)
-}
-
-func (h *MarketApiHandler) fetchAuctions(ctx context.Context, offset, limit int, query string) ([]*ent.Auction, error) {
-	return h.app.Db().Auction.Query().
-		Offset(offset).
-		Limit(limit).
-		Order(auction.ByCreateTime(sql.OrderDesc())).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		WithBids(func(abq *ent.AuctionBidQuery) {
-			abq.Order(auctionbid.ByPrice(sql.OrderDesc()))
-		}).
-		Where(auction.EndsAtGTE(time.Now())).
-		Where(
-			auction.Or(
-				auction.HasOwnedByWith(
-					player.UsernameContainsFold(query),
-				),
-				auction.HasCardWith(
-					card.HasTypeWith(
-						cardtype.Or(
-							cardtype.NameContainsFold(query),
-							cardtype.SCategoriesContainsFold(query),
-						),
-					),
-				),
-			),
-		).
-		All(ctx)
+func (h *MarketApiHandler) fetchAuctionByID(ctx context.Context, auctionID uuid.UUID) (*models.Auction, error) {
+	return h.auctionsQuery().Where(ant.Eq(&models.Auctions.ID, auctionID)).Single(ctx)
 }
 
 func (h *MarketApiHandler) GetAuctions(c *echo.Context) error {
-	amount, err := h.countAuctions(c.Request().Context(), "")
-	if err != nil {
-		return HandleErrorJson(c, err, "An error occurred while counting the auctions.")
-	}
-
-	paginator := pagination.NewPaginator(c.Request(), auctionsPerPage, amount)
-
-	query, err := h.GetQueryParam(c, "query")
+	page, err := h.auctionsQuery().
+		Where(search(&models.Auctions.OwnedBy, &models.Auctions.Card, c.QueryParam("query"))).
+		Page(c.Request().Context(), api.PageNumber(c), auctionsPerPage)
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while fetching the auctions.")
 	}
 
-	auctions, err := h.fetchAuctions(c.Request().Context(), paginator.Offset(), auctionsPerPage, query)
-	if err != nil {
-		return HandleErrorJson(c, err, "An error occurred while fetching the auctions.")
-	}
-
-	return api.SendPaginated(c, ent.ViewAuctionListAs(auctions, ent.Public), paginator)
+	return api.SendPaginated(c, views.AuctionsAs(page.Items, views.Public), api.NewPagination(page.Number, page.Size, page.Total))
 }
 
 func (h *MarketApiHandler) GetAuction(c *echo.Context) error {
@@ -125,37 +49,35 @@ func (h *MarketApiHandler) GetAuction(c *echo.Context) error {
 		return HandleErrorJson(c, err, "An error occurred while fetching the auction.")
 	}
 
-	return api.SendOK(c, ent.ViewAuctionAs(auction, ent.Public))
+	return api.SendOK(c, views.AuctionAs(auction, views.Public))
 }
 
 func (h *MarketApiHandler) GetLatestAuctions(c *echo.Context) error {
-	auctions, err := h.app.Db().Auction.Query().
-		Limit(10).
-		Order(auction.ByCreateTime(sql.OrderDesc())).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		WithBids(func(abq *ent.AuctionBidQuery) {
-			abq.Order(auctionbid.ByPrice(sql.OrderDesc()))
-		}).
-		Where(auction.EndsAtGTE(time.Now())).
-		All(c.Request().Context())
+	auctions, err := h.auctionsQuery().Limit(10).All(c.Request().Context())
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while fetching latest auctions.")
 	}
 
-	return api.SendOK(c, ent.ViewAuctionListAs(auctions, ent.Public))
+	return api.SendOK(c, views.AuctionsAs(auctions, views.Public))
 }
 
 type BidOnAuctionRequest struct {
 	BidAmount int64 `json:"bid_amount" validate:"required,min=50"`
 }
 
+// extensionWindow is how close to its end a bid pushes an auction back:
+// ten minutes, halved with each extension, down to five seconds.
+func extensionWindow(extensions int) time.Duration {
+	if extensions >= 7 {
+		return 5 * time.Second
+	}
+	return time.Duration(600/math.Pow(2, float64(extensions))) * time.Second
+}
+
 func (h *MarketApiHandler) BidOnAuction(c *echo.Context) error {
+	ctx := c.Request().Context()
 	session := utils.GetSessionFromContext(c)
-	bidder := session.Edges.Player
+	bidder := session.Player
 
 	var req BidOnAuctionRequest
 	if err := c.Bind(&req); err != nil {
@@ -167,7 +89,7 @@ func (h *MarketApiHandler) BidOnAuction(c *echo.Context) error {
 		return HandleErrorJson(c, err, "Invalid auction ID.")
 	}
 
-	auction, err := h.fetchAuctionByID(c.Request().Context(), auctionID)
+	auction, err := h.fetchAuctionByID(ctx, auctionID)
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while fetching the auction.")
 	}
@@ -175,89 +97,99 @@ func (h *MarketApiHandler) BidOnAuction(c *echo.Context) error {
 	bidAmount := req.BidAmount
 
 	if bidder.AvailableBalance() < bidAmount {
-		// error too poor
-		return HandleErrorJson(c, err, "You do not have enough liens to bid this amount.")
+		return api.SendValidationError(c, "You do not have enough liens to bid this amount.", nil)
 	}
 
-	auctionPrice := auction.GetPrice()
-
-	if bidAmount < auctionPrice+49 {
-		// error too poor
-		return HandleErrorJson(c, err, "You need to bid a bit more.")
+	if bidAmount < auction.GetPrice()+49 {
+		return api.SendValidationError(c, "You need to bid a bit more.", nil)
 	}
 
-	// Check for available slots
-	if utils.Players.AvailableSlots(bidder) == 0 {
-		return HandleErrorJson(c, err, "You do not have enough slots in your backpack to purchase this card.")
+	slots, err := h.availableSlots(ctx, bidder)
+	if err != nil {
+		return HandleErrorJson(c, err, "An error occurred while bidding.")
+	}
+	if slots <= 0 {
+		return api.SendValidationError(c, "You do not have enough slots in your backpack to purchase this card.", nil)
 	}
 
-	var latestBid *ent.AuctionBid
-	if len(auction.Edges.Bids) > 0 {
-		latestBid = auction.Edges.Bids[0]
-	}
+	latestBid, _ := auction.GetLatestBid()
 
-	// Check if the player is already in the auction
-	// if latestBid != nil && latestBid.PlayerID == bidder.ID {
-	// 	return HandleErrorJson(c, err, "You are already in the auction.")
-	// }
+	bid := &models.AuctionBid{AuctionID: auction.ID, PlayerID: bidder.ID, Price: bidAmount}
+	extended := false
 
-	err = ent.WithTx(c.Request().Context(), h.app.Db(), func(tx *ent.Tx) error {
-		// Check if there's already a bid in place
+	err = h.app.Db().Tx(ctx, func(tx *models.DB) error {
+		// Lock the auction so two bids cannot both refund the same bidder.
+		locked, err := tx.Auctions.Where(ant.Eq(&models.Auctions.ID, auction.ID)).ForUpdate().Single(ctx)
+		if err != nil {
+			return err
+		}
+		highest, err := tx.AuctionBids.
+			Where(ant.Eq(&models.AuctionBids.AuctionID, auction.ID)).
+			OrderByDesc(&models.AuctionBids.Price).
+			First(ctx)
+		switch {
+		case models.IsNotFound(err):
+			highest = nil
+		case err != nil:
+			return err
+		}
+		if (highest == nil) != (latestBid == nil) || (highest != nil && highest.ID != latestBid.ID) {
+			return errAuctionOutbid
+		}
+
+		// Give the previous bidder their liens and slot back.
 		if latestBid != nil {
-			err = tx.Player.UpdateOneID(latestBid.PlayerID).
-				AddLiens(latestBid.Price).
-				AddLiensInAuction(-1 * latestBid.Price).
-				AddBackpackReservedSlots(-1).
-				Exec(c.Request().Context())
+			err = tx.UpdatePlayer(ctx, latestBid.PlayerID,
+				ant.Inc(&models.Players.Liens, latestBid.Price),
+				ant.Dec(&models.Players.LiensInAuction, latestBid.Price),
+				ant.Dec(&models.Players.BackpackReservedSlots, 1),
+			)
 			if err != nil {
 				return err
 			}
 		}
 
-		err = tx.AuctionBid.Create().
-			SetPlayer(bidder).
-			SetAuction(auction).
-			SetPrice(bidAmount).
-			Exec(c.Request().Context())
+		if err := tx.AuctionBids.Insert(ctx, bid); err != nil {
+			return err
+		}
+
+		err = tx.UpdatePlayer(ctx, bidder.ID,
+			ant.Inc(&models.Players.LiensInAuction, bidAmount),
+			ant.Dec(&models.Players.Liens, bidAmount),
+			ant.Inc(&models.Players.BackpackReservedSlots, 1),
+		)
 		if err != nil {
 			return err
 		}
 
-		err = tx.Player.UpdateOne(bidder).
-			AddLiensInAuction(bidAmount).
-			AddLiens(-1 * bidAmount).
-			AddBackpackReservedSlots(1).
-			Exec(c.Request().Context())
-		if err != nil {
-			return err
-		}
-
-		delay := 600.0
-		if auction.TimeExtensions < 7 {
-			delay = delay / (math.Pow(2, float64(auction.TimeExtensions)))
-		} else {
-			delay = 5
-		}
-
-		// Handle time extensions
-		if time.Now().After(auction.EndsAt.Add(-time.Duration(delay) * time.Second)) {
-			// Calculate new end time
-			err = tx.Auction.UpdateOne(auction).
-				AddTimeExtensions(1).
-				SetEndsAt(auction.EndsAt).
-				Exec(c.Request().Context())
+		// A bid close to the end pushes the end back.
+		window := extensionWindow(locked.TimeExtensions)
+		if time.Now().After(locked.EndsAt.Add(-window)) {
+			_, err = tx.Auctions.Where(ant.Eq(&models.Auctions.ID, auction.ID)).Update(ctx,
+				ant.Inc(&models.Auctions.TimeExtensions, 1),
+				ant.Set(&models.Auctions.EndsAt, locked.EndsAt.Add(window)),
+			)
 			if err != nil {
 				return err
 			}
+			extended = true
 		}
 
 		return nil
 	})
+	if errors.Is(err, errAuctionOutbid) {
+		return api.SendConflict(c, "Someone else bid on this auction meanwhile, please try again.")
+	}
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while bidding.")
 	}
 
-	cardDescription := auction.Edges.Card.FullString()
+	utils.App.DispatchNewBid(h.app, bid.ID)
+	if extended {
+		utils.App.DispatchUpdateAuction(h.app, auction.ID)
+	}
+
+	cardDescription := auction.Card.FullString()
 
 	notifications.DispatchDm(h.app, bidder, discord.NewMessageCreate().
 		WithEmbeds(
@@ -270,7 +202,7 @@ func (h *MarketApiHandler) BidOnAuction(c *echo.Context) error {
 	)
 
 	if latestBid != nil && latestBid.PlayerID != bidder.ID {
-		notifications.DispatchDm(h.app, latestBid.Edges.Player, discord.NewMessageCreate().
+		notifications.DispatchDm(h.app, latestBid.Player, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Auction Outbid").

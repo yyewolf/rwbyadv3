@@ -6,14 +6,12 @@ import (
 	"math"
 	"strconv"
 
-	"entgo.io/ent/dialect/sql"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/auction"
-	"github.com/yyewolf/rwbyadv3/ent/auctionbid"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -21,18 +19,22 @@ var (
 	perPage = 10.0
 )
 
-func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
+func (cmd *auctionsCommand) generator(username string, p *models.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
 	embed := discord.NewEmbed()
-	embed.WithTitlef("%s's auctions :", username)
+	embed = embed.WithTitlef("%s's auctions :", username)
 	// embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed.WithColor(cmd.app.Config().App.BotColor)
-	embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithColor(cmd.app.Config().App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.app.Footer())
 
 	// Pagination here
-	count, err := p.QueryAuctions().Count(context.Background())
+	playerAuctions := cmd.app.Db().Auctions.Where(ant.Eq(&models.Auctions.PlayerID, p.ID))
+
+	n, err := playerAuctions.Count(context.Background())
 	if err != nil {
 		return discord.Embed{}, nil, err
 	}
+
+	count := int(n)
 
 	maxPage := int(math.Ceil(float64(count)/perPage)) - 1
 
@@ -50,13 +52,13 @@ func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) 
 		top = count
 	}
 
-	auctions, err := p.QueryAuctions().
-		Order(auction.ByEndsAt()).
-		Offset(page * int(perPage)).
+	auctions, err := playerAuctions.
+		OrderBy(&models.Auctions.EndsAt).
+		Offset(page*int(perPage)).
 		Limit(int(perPage)).
-		WithCard().
-		WithBids(func(abq *ent.AuctionBidQuery) {
-			abq.Order(auctionbid.ByPrice(sql.OrderDesc()))
+		IncludeOne(&models.Auctions.Card).
+		Include(&models.Auctions.Bids, func(q *ant.Query[models.AuctionBid]) *ant.Query[models.AuctionBid] {
+			return q.OrderByDesc(&models.AuctionBids.Price)
 		}).
 		All(context.Background())
 	if err != nil {
@@ -67,7 +69,7 @@ func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) 
 
 	for i, auction := range auctions {
 		idx := page*int(perPage) + i + 1
-		field.Value += fmt.Sprintf("`N°%d | %d Ⱡ | %s`\n", idx, auction.GetPrice(), auction.Edges.Card.PartialString())
+		field.Value += fmt.Sprintf("`N°%d | %d Ⱡ | %s`\n", idx, auction.GetPrice(), auction.Card.PartialString())
 	}
 
 	if len(auctions) == 0 {
@@ -75,7 +77,7 @@ func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) 
 		field.Value = "You have no auctions to be shown."
 	}
 
-	embed.AddFields(field)
+	embed = embed.AddFields(field)
 
 	return embed, discord.NewActionRow(
 		discord.NewSecondaryButton("◀️ Prev", fmt.Sprintf(componentFormat, p.ID, page, componentActionPrev)),
@@ -85,7 +87,7 @@ func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) 
 }
 
 func (cmd *auctionsCommand) GetAuctions(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {
@@ -124,7 +126,7 @@ func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *logrus.Entry, d
 	default:
 	}
 
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	username := event.User().Username
 	if event.User().GlobalName != nil {

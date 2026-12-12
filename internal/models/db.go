@@ -1,0 +1,104 @@
+package models
+
+import (
+	"context"
+	"database/sql"
+	"embed"
+	"errors"
+	"io/fs"
+	"log/slog"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
+	"github.com/skudra-go/ant"
+	"github.com/skudra-go/ant/dialect/postgres"
+)
+
+// DB is the database: one table per model.
+type DB struct {
+	ant.Context
+
+	Players      ant.Table[Player]
+	PlayerLimits ant.Table[PlayerLimit]
+	Cards        ant.Table[Card]
+	CardStats    ant.Table[CardStats]
+	CardTypes    ant.Table[CardType]
+	Cookies      ant.Table[Cookie]
+	AuthStates   ant.Table[AuthState]
+	Dailies      ant.Table[Daily]
+	Dungeons     ant.Table[Dungeon]
+	GithubStars  ant.Table[GithubStar]
+	Listings     ant.Table[Listing]
+	LootBoxes    ant.Table[LootBox]
+	Trades       ant.Table[Trade]
+	Auctions     ant.Table[Auction]
+	AuctionBids  ant.Table[AuctionBid]
+}
+
+// Probes name columns in queries: ant.Eq(&models.Players.ID, id).
+var (
+	Players      = ant.Fields[Player]()
+	PlayerLimits = ant.Fields[PlayerLimit]()
+	Cards        = ant.Fields[Card]()
+	CardStatses  = ant.Fields[CardStats]()
+	CardTypes    = ant.Fields[CardType]()
+	Cookies      = ant.Fields[Cookie]()
+	AuthStates   = ant.Fields[AuthState]()
+	Dailies      = ant.Fields[Daily]()
+	Dungeons     = ant.Fields[Dungeon]()
+	GithubStars  = ant.Fields[GithubStar]()
+	Listings     = ant.Fields[Listing]()
+	LootBoxes    = ant.Fields[LootBox]()
+	Trades       = ant.Fields[Trade]()
+	Auctions     = ant.Fields[Auction]()
+	AuctionBids  = ant.Fields[AuctionBid]()
+)
+
+// IsNotFound reports whether a query found no row.
+func IsNotFound(err error) bool {
+	return errors.Is(err, ant.ErrNotFound)
+}
+
+// Open maps the models onto a pgx pool, which the job queue shares.
+func Open(pool *pgxpool.Pool, logger *slog.Logger) (*DB, error) {
+	return ant.Wrap[DB](postgres.Dialect, stdlib.OpenDBFromPool(pool), ant.WithLogger(logger))
+}
+
+//go:embed migrations/*.sql
+var migrations embed.FS
+
+// Migrate applies every pending migration. A Postgres advisory lock keeps
+// two instances from migrating at once.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	db := stdlib.OpenDBFromPool(pool)
+	defer db.Close()
+
+	return gooseUp(ctx, db)
+}
+
+func gooseUp(ctx context.Context, db *sql.DB) error {
+	locker, err := lock.NewPostgresSessionLocker()
+	if err != nil {
+		return err
+	}
+
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrationsFS(), goose.WithSessionLocker(locker))
+	if err != nil {
+		return err
+	}
+
+	_, err = provider.Up(ctx)
+
+	return err
+}
+
+func migrationsFS() fs.FS {
+	sub, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		panic(err)
+	}
+
+	return sub
+}

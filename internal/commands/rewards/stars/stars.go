@@ -7,10 +7,9 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -48,8 +47,8 @@ func StarCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 }
 
 func (cmd *starCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
-	if currentPlayer.Edges.GithubStar.HasStarred {
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	if currentPlayer.GithubStar.HasStarred {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
 			discord.NewMessageCreate().
@@ -58,11 +57,13 @@ func (cmd *starCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 		)
 	}
 
-	state, err := cmd.app.Db().AuthState.Create().
-		SetPlayerID(currentPlayer.ID).
-		SetExpiresAt(time.Now().Add(24 * time.Hour)).
-		SetType(enums.GithubCheckStar).
-		Save(event.Ctx)
+	state := &models.AuthState{
+		PlayerID:  &currentPlayer.ID,
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+		Type:      models.GithubCheckStar,
+	}
+
+	err := cmd.app.Db().AuthStates.Insert(event.Ctx, state)
 	if err != nil {
 		return utils.CommandError(logger, event, err)
 	}

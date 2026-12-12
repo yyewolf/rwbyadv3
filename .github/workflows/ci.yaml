@@ -16,6 +16,19 @@ jobs:
   go:
     name: Go
     runs-on: ubuntu-latest
+    # The migration and job queue tests run against a throwaway database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+        - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
     - uses: actions/checkout@v4
       with:
@@ -35,7 +48,9 @@ jobs:
       run: go vet ./...
 
     - name: Test
-      run: go test ./...
+      env:
+        TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+      run: go test -p 1 ./...
 
   helm:
     name: Helm
@@ -69,10 +84,3 @@ jobs:
         context: .
         push: false
         cache-from: type=gha,scope=bot
-
-    - name: Build migrations image
-      uses: docker/build-push-action@v6
-      with:
-        context: .
-        target: migrations
-        push: false

@@ -8,19 +8,23 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 func (h *MarketApiHandler) PrepareLatestListings() *utils.Event {
-	if len(h.latestListings) == 0 {
+	h.mu.Lock()
+	listings := views.ListingsAs(h.latestListings, views.Public)
+	h.mu.Unlock()
+
+	if len(listings) == 0 {
 		return &utils.Event{
 			Data:  []byte("[]"),
 			Event: []byte("latest_listings"),
 		}
 	}
 
-	data, err := json.Marshal(ent.ViewListingListAs(h.latestListings, ent.Public))
+	data, err := json.Marshal(listings)
 	if err != nil {
 		return &utils.Event{
 			Data:  []byte("error preparing latest listings"),
@@ -35,14 +39,18 @@ func (h *MarketApiHandler) PrepareLatestListings() *utils.Event {
 }
 
 func (h *MarketApiHandler) PrepareLatestAuctions() *utils.Event {
-	if len(h.latestAuctions) == 0 {
+	h.mu.Lock()
+	auctions := views.AuctionsAs(h.latestAuctions, views.Public)
+	h.mu.Unlock()
+
+	if len(auctions) == 0 {
 		return &utils.Event{
 			Data:  []byte("[]"),
 			Event: []byte("latest_auctions"),
 		}
 	}
 
-	data, err := json.Marshal(ent.ViewAuctionListAs(h.latestAuctions, ent.Public))
+	data, err := json.Marshal(auctions)
 	if err != nil {
 		return &utils.Event{
 			Data:  []byte("error preparing latest auctions"),

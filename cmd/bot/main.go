@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"net/url"
 	"os"
 	"os/signal"
@@ -9,16 +10,15 @@ import (
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	_ "github.com/lib/pq"
+	sloglogrus "github.com/samber/slog-logrus/v2"
 
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/cardtype"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/app"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/hooks"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 func main() {
@@ -33,34 +33,39 @@ func main() {
 		RawQuery: "sslmode=disable",
 	}
 
-	entClient, err := ent.Open("postgres", databaseURL.String())
+	// One pool for the models and the job queue
+	ctx := context.Background()
+
+	pool, err := pgxpool.New(ctx, databaseURL.String())
 	if err != nil {
-		logrus.
-			WithError(err).
-			Fatal("cannot open ent client")
+		logrus.WithError(err).Fatal("cannot open database pool")
+	}
+
+	if err := models.Migrate(ctx, pool); err != nil {
+		logrus.WithError(err).Fatal("cannot migrate database")
+	}
+
+	if err := jobs.Migrate(ctx, pool); err != nil {
+		logrus.WithError(err).Fatal("cannot migrate job queue tables")
+	}
+
+	db, err := models.Open(pool, slog.New(sloglogrus.Option{Level: slog.LevelWarn, Logger: logrus.StandardLogger()}.NewLogrusHandler()))
+	if err != nil {
+		logrus.WithError(err).Fatal("cannot map models")
 	}
 
 	cards.ParseCards(appConfig.App.CardsLocation)
 
 	for _, card := range cards.Cards {
-		entClient.CardType.Create().
-			SetID(card.ID).
-			SetName(card.Name).
-			SetCategories(card.Categories).
-			SetSCategories(strings.Join(card.Categories, ",")).
-			OnConflictColumns(cardtype.FieldID).
-			UpdateNewValues().
-			Exec(context.Background())
-	}
-
-	// Job queue (River), on the same database
-	pool, err := pgxpool.New(context.Background(), databaseURL.String())
-	if err != nil {
-		logrus.WithError(err).Fatal("cannot open database pool")
-	}
-
-	if err := jobs.Migrate(context.Background(), pool); err != nil {
-		logrus.WithError(err).Fatal("cannot migrate job queue tables")
+		_, err := db.CardTypes.Upsert(ctx, &models.CardType{
+			ID:          card.ID,
+			Name:        card.Name,
+			Categories:  card.Categories,
+			SCategories: strings.Join(card.Categories, ","),
+		}, ant.OnConflict(&models.CardTypes.ID))
+		if err != nil {
+			logrus.WithError(err).WithField("card_type", card.ID).Fatal("cannot save card type")
+		}
 	}
 
 	jobClient, workers, err := jobs.New(pool)
@@ -72,10 +77,8 @@ func main() {
 		app.WithConfig(appConfig),
 		app.WithWeb(),
 		app.WithJobs(jobClient, workers),
-		app.WithDatabase(entClient),
+		app.WithDatabase(db),
 	)
-
-	hooks.RegisterHooks(app)
 
 	stopped := make(chan struct{})
 	go func() {
@@ -92,6 +95,5 @@ func main() {
 	app.Shutdown()
 	<-stopped // let running jobs finish before closing the database
 
-	entClient.Close()
 	pool.Close()
 }

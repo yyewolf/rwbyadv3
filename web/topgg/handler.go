@@ -9,9 +9,10 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -70,19 +71,19 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 			return c.JSON(200, "ok")
 		}
 
-		player := ctx.Value(builder.NewPlayerKey).(*ent.Player)
+		player := ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 		// Check if we increment or reset streak
-		if time.Since(player.Edges.Daily.LastVoteAt) > 24*time.Hour {
-			player.Edges.Daily.Streak = 0
+		if time.Since(player.Daily.LastVoteAt) > 24*time.Hour {
+			player.Daily.Streak = 0
 		}
-		player.Edges.Daily.Streak++
+		player.Daily.Streak++
 
-		err = player.Edges.Daily.Update().
-			SetHasVoted(true).
-			SetLastVoteAt(time.Now()).
-			SetStreak(player.Edges.Daily.Streak).
-			Exec(ctx)
+		_, err = app.Db().Dailies.Where(ant.Eq(&models.Dailies.ID, player.Daily.ID)).Update(ctx,
+			ant.Set(&models.Dailies.HasVoted, true),
+			ant.Set(&models.Dailies.LastVoteAt, time.Now()),
+			ant.Set(&models.Dailies.Streak, player.Daily.Streak),
+		)
 
 		if err != nil {
 			logrus.

@@ -6,10 +6,11 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
@@ -49,8 +50,8 @@ func DailyCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command
 }
 
 func (cmd *dailyCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
-	daily := currentPlayer.Edges.Daily
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
+	daily := currentPlayer.Daily
 	if !daily.HasVoted {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
@@ -83,23 +84,20 @@ func (cmd *dailyCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 
 	texts := make([]string, 0)
 
-	err := ent.WithTx(event.Ctx, cmd.app.Db(), func(tx *ent.Tx) error {
+	err := cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
 		// Give loots and create text
 		for _, loot := range list {
 			if loot, ok := loot.(loots.Loot); ok {
-				loot.PickedUp(tx, currentPlayer)
+				if err := loot.PickedUp(event.Ctx, tx, currentPlayer); err != nil {
+					return err
+				}
 				texts = append(texts, loot.RewardText(list))
 			}
 		}
 
-		err := tx.Daily.UpdateOne(daily).
-			SetHasVoted(false).
-			Exec(event.Ctx)
-		if err != nil {
-			return err
-		}
+		_, err := tx.Dailies.Where(ant.Eq(&models.Dailies.ID, daily.ID)).Update(event.Ctx, ant.Set(&models.Dailies.HasVoted, false))
 
-		return nil
+		return err
 	})
 	if err != nil {
 		return utils.CommandError(logger, event, err)

@@ -7,8 +7,8 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 // SendDmArgs sends a direct message to a player. Components travel apart
@@ -39,7 +39,7 @@ func MarshalComponents(components []discord.LayoutComponent) []discord.Unmarshal
 	return unmarshalComponents
 }
 
-func DispatchDm(app interfaces.App, p *ent.Player, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+func DispatchDm(app interfaces.App, p *models.Player, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
 	dispatchDm(context.Background(), app, p.ID, m, components...)
 }
 

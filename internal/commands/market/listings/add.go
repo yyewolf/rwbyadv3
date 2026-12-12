@@ -4,14 +4,14 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 func (cmd *listingsCommand) AddListing(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -21,13 +21,9 @@ func (cmd *listingsCommand) AddListing(logger *logrus.Entry, event *handler.Comm
 		)
 	}
 
-	card, err := currentPlayer.QueryCards().
-		Where(card.Available(true)).
-		Order(card.ByPosition()).
-		Offset(want - 1).
-		First(event.Ctx)
+	card, err := cmd.app.Db().AvailableCard(event.Ctx, currentPlayer.ID, want)
 	if err != nil {
-		if ent.IsNotFound(err) {
+		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
 				WithContent("Sorry, you do not have a card with this number...").
 				WithEphemeral(true),
@@ -38,20 +34,16 @@ func (cmd *listingsCommand) AddListing(logger *logrus.Entry, event *handler.Comm
 
 	price := int64(event.SlashCommandInteractionData().Int("price"))
 
-	err = ent.WithTx(event.Ctx, cmd.app.Db(), func(tx *ent.Tx) error {
-		_, err := tx.Listing.Create().
-			SetPlayerID(currentPlayer.ID).
-			SetCardID(card.ID).
-			SetPrice(price).
-			Save(event.Ctx)
+	listing := &models.Listing{PlayerID: currentPlayer.ID, CardID: card.ID, Price: price}
+
+	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+		err := tx.Listings.Insert(event.Ctx, listing)
 		if err != nil {
 			return err
 		}
 
-		if currentPlayer.SelectedCardID == card.ID {
-			currentPlayer, err = tx.Player.UpdateOne(currentPlayer).
-				ClearSelectedCard().
-				Save(event.Ctx)
+		if currentPlayer.IsSelected(card.ID) {
+			err = tx.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, nil))
 			if err != nil {
 				return err
 			}
@@ -59,10 +51,10 @@ func (cmd *listingsCommand) AddListing(logger *logrus.Entry, event *handler.Comm
 
 		card.Metadata.Location = "listings"
 
-		_, err = tx.Card.UpdateOne(card).
-			SetMetadata(card.Metadata).
-			SetAvailable(false).
-			Save(event.Ctx)
+		err = tx.UpdateCard(event.Ctx, card.ID,
+			ant.Set(&models.Cards.Metadata, card.Metadata),
+			ant.Set(&models.Cards.Available, false),
+		)
 		if err != nil {
 			return err
 		}
@@ -72,6 +64,8 @@ func (cmd *listingsCommand) AddListing(logger *logrus.Entry, event *handler.Comm
 	if err != nil {
 		return utils.CommandError(logger, event, err)
 	}
+
+	utils.App.DispatchNewListing(cmd.app, listing.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

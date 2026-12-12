@@ -50,7 +50,7 @@ spec:
         {{- end }}
         env:
         {{- include "rwbyadv3.databaseEnv" . | nindent 8 }}
-        # Startup migrates the job queue tables, parses every card and connects
+        # Startup migrates the database and the job queue tables, parses every card and connects
         # to Discord before the web server listens.
         startupProbe:
           tcpSocket:

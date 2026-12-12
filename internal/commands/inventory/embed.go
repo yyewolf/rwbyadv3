@@ -6,28 +6,31 @@ import (
 	"math"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 var (
 	perPage = 10.0
 )
 
-func (cmd *inventoryCommand) generator(username string, currentPlayer *ent.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
+func (cmd *inventoryCommand) generator(username string, currentPlayer *models.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
 	embed := discord.NewEmbed()
-	embed.WithTitlef("%s's inventory :", username)
-	embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed.WithColor(cmd.app.Config().App.BotColor)
-	embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithTitlef("%s's inventory :", username)
+	embed = embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
+	embed = embed.WithColor(cmd.app.Config().App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.app.Footer())
 
 	// Pagination here
-	count, err := currentPlayer.QueryCards().
-		Where(card.Available(true)).
-		Count(context.Background())
+	available := cmd.app.Db().PlayerCards(currentPlayer.ID).
+		Where(ant.Eq(&models.Cards.Available, true))
+
+	n, err := available.Count(context.Background())
 	if err != nil {
 		return discord.Embed{}, nil, err
 	}
+
+	count := int(n)
 
 	total := count
 	maxPage := int(math.Ceil(float64(total)/perPage)) - 1
@@ -46,9 +49,7 @@ func (cmd *inventoryCommand) generator(username string, currentPlayer *ent.Playe
 		top = count
 	}
 
-	cards, err := currentPlayer.QueryCards().
-		Order(card.ByPosition()).
-		Where(card.Available(true)).
+	cards, err := available.
 		Offset(page * int(perPage)).
 		Limit(int(perPage)).
 		All(context.Background())
@@ -68,7 +69,7 @@ func (cmd *inventoryCommand) generator(username string, currentPlayer *ent.Playe
 		field.Value = "You have no cards to be shown."
 	}
 
-	embed.AddFields(field)
+	embed = embed.AddFields(field)
 
 	customID := fmt.Sprintf("/inventory/%s/%d", currentPlayer.ID, page)
 

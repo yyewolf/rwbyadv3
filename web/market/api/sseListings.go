@@ -1,55 +1,36 @@
 package api
 
 import (
-	"context"
-	"time"
-
 	"github.com/google/uuid"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/listing"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (h *MarketApiHandler) OnAddListing(id uuid.UUID) error {
-	time.Sleep(100 * time.Millisecond) // Wait for the listing to be inserted into the database
-
-	listing, err := h.app.Db().Listing.Query().
-		Where(listing.ID(id)).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		Only(context.TODO())
-	if err != nil {
-		return err
-	}
-
-	h.latestListings = append([]*ent.Listing{listing}, h.latestListings...)
-
+func (h *MarketApiHandler) OnAddListing(uuid.UUID) error {
+	h.ReloadListings()
 	return h.SendLatestListings()
 }
 
 func (h *MarketApiHandler) OnRemoveListing(id uuid.UUID) error {
-	time.Sleep(100 * time.Millisecond) // Wait for the listing to be deleted from the database
-
 	h.listeners.Broadcast(&utils.Event{
 		Event: []byte("listing_remove"),
 		Data:  []byte(id.String()),
 	})
 
-	var found bool
-	for _, cachedListing := range h.latestListings {
-		if cachedListing.ID == id {
-			found = true
-			break
-		}
-	}
-	if !found {
+	if !h.hasLatestListing(id) {
 		return nil
 	}
 
 	h.ReloadListings()
-
 	return h.SendLatestListings()
+}
+
+func (h *MarketApiHandler) hasLatestListing(id uuid.UUID) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, l := range h.latestListings {
+		if l.ID == id {
+			return true
+		}
+	}
+	return false
 }

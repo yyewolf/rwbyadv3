@@ -14,10 +14,9 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
-	"github.com/yyewolf/rwbyadv3/ent/player"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 type ContextKey string
@@ -51,53 +50,47 @@ type ContextBuilder struct {
 type ContextOption func(a *ContextBuilder)
 
 func FillPlayerContext(builder *ContextBuilder, userID snowflake.ID, ctx context.Context) (context.Context, error) {
-	var query = builder.app.Db().Player.Query().Where(player.ID(userID.String()))
+	query := builder.app.Db().Players.Where(ant.Eq(&models.Players.ID, userID.String()))
 
 	if builder.withPlayerGithubStars {
-		query.WithGithubStar()
+		query = query.IncludeOne(&models.Players.GithubStar)
 	}
 
 	if builder.withPlayerCards {
-		query.WithCards(func(q *ent.CardQuery) {
-			q.Order(card.ByPosition())
-			q.WithStats()
-			q.WithType()
+		query = query.Include(&models.Players.Cards, func(q *ant.Query[models.Card]) *ant.Query[models.Card] {
+			return q.OrderBy(&models.Cards.Position).
+				IncludeOne(&models.Cards.Stats).
+				IncludeOne(&models.Cards.Type)
 		})
 	}
 
 	if builder.withPlayerAuctions {
-		query.WithAuctions(func(q *ent.AuctionQuery) {
-			q.WithCard(func(q *ent.CardQuery) {
-				q.WithType()
-				q.WithStats()
-			})
+		query = query.Include(&models.Players.Auctions, func(q *ant.Query[models.Auction]) *ant.Query[models.Auction] {
+			return q.IncludeOne(&models.Auctions.Card, withCardDetails)
 		})
 	}
 
 	if builder.withPlayerLootBoxes {
-		query.WithLootboxes()
+		query = query.Include(&models.Players.Lootboxes)
 	}
 
 	if builder.withPlayerSelectedCard {
-		query.WithSelectedCard(func(q *ent.CardQuery) {
-			q.WithType()
-			q.WithStats()
-		})
+		query = query.IncludeOne(&models.Players.SelectedCard, withCardDetails)
 	}
 
 	if builder.withPlayerLimits {
-		query.WithLimits()
+		query = query.IncludeOne(&models.Players.Limits)
 	}
 
 	if builder.withPlayerDungeons {
-		query.WithDungeons()
+		query = query.Include(&models.Players.Dungeons)
 	}
 
 	if builder.withPlayerDaily {
-		query.WithDaily()
+		query = query.IncludeOne(&models.Players.Daily)
 	}
 
-	np, err := query.First(ctx)
+	np, err := query.Single(ctx)
 	if err != nil {
 		logrus.WithError(err).Error("error when fetching player")
 		return ctx, errors.New("auth error")
@@ -105,6 +98,11 @@ func FillPlayerContext(builder *ContextBuilder, userID snowflake.ID, ctx context
 
 	ctx = context.WithValue(ctx, NewPlayerKey, np)
 	return ctx, nil
+}
+
+// withCardDetails loads what a card needs to be shown: its type and stats.
+func withCardDetails(q *ant.Query[models.Card]) *ant.Query[models.Card] {
+	return q.IncludeOne(&models.Cards.Type).IncludeOne(&models.Cards.Stats)
 }
 
 func FillContextReply[K Event](builder *ContextBuilder, event K, ctx context.Context) (context.Context, error) {

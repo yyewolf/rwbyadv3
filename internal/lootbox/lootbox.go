@@ -2,10 +2,11 @@ package lootbox
 
 import (
 	"math"
+	"time"
 
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/filters"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
@@ -28,7 +29,7 @@ func NewLootbox(options ...LootboxOption) *Lootbox {
 	return l
 }
 
-func (l *Lootbox) PickCard(m map[string]*cards.Card) *ent.Card {
+func (l *Lootbox) PickCard(m map[string]*cards.Card) *models.Card {
 	// Only used the first time around
 	if len(l.possibilities) == 0 {
 		cards := make([]*cards.Card, 0, len(m))
@@ -42,8 +43,11 @@ func (l *Lootbox) PickCard(m map[string]*cards.Card) *ent.Card {
 	pickedCard := l.possibilities[n]
 
 	// Convert to model
-	c := ent.Card{
+	c := models.Card{
 		Level:           1,
+		Available:       true,
+		OwnedAt:         time.Now(),
+		Metadata:        models.CardMetadata{Location: "inventory"},
 		CardType:        string(pickedCard.ID),
 		IndividualValue: stats.Roll(l.ivDie),
 		Rarity:          int(math.Ceil(stats.Roll(l.rarityDie)/(100.0/6.0)) - 1),

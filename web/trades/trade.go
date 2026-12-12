@@ -6,10 +6,9 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
-	"github.com/yyewolf/rwbyadv3/ent/player"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -32,7 +31,7 @@ func stringListToUUIDList(strs []string) ([]uuid.UUID, error) {
 	return uuids, nil
 }
 
-func discordTradeMessage(offer []*ent.Card, receive []*ent.Card, recipient bool) (discord.MessageCreate, []discord.UnmarshalComponent) {
+func discordTradeMessage(offer []*models.Card, receive []*models.Card, recipient bool) (discord.MessageCreate, []discord.UnmarshalComponent) {
 	var fields []discord.EmbedField
 	var components []discord.UnmarshalComponent
 
@@ -89,19 +88,19 @@ func discordTradeMessage(offer []*ent.Card, receive []*ent.Card, recipient bool)
 func (h *TradeApiHandler) CreateTrade(app interfaces.App) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		session := utils.GetSessionFromContext(c)
-		initiator := session.Edges.Player
+		initiator := session.Player
 
-		recipient, err := app.Db().Player.Query().
-			Where(player.ID(c.Param("playerId"))).
-			Only(c.Request().Context())
+		recipient, err := app.Db().Players.Find(c.Request().Context(), c.Param("playerId"))
 		if err != nil {
-			if ent.IsNotFound(err) {
+			if models.IsNotFound(err) {
 				return HandleErrorJson(c, err, "Player not found")
 			}
 			return HandleErrorJson(c, err, "Failed to fetch player")
 		}
 
-		initiatorTrades, err := initiator.QueryTrades().All(c.Request().Context())
+		initiatorTrades, err := app.Db().Trades.
+			Where(ant.Eq(&models.Trades.InitiatorID, initiator.ID)).
+			All(c.Request().Context())
 		if err != nil {
 			return HandleErrorJson(c, err, "Failed to fetch initiator's trades")
 		}
@@ -131,8 +130,9 @@ func (h *TradeApiHandler) CreateTrade(app interfaces.App) echo.HandlerFunc {
 		}
 
 		// Check initator's cards
-		initatorCards, err := initiator.QueryCards().
-			Where(card.IDIn(initatorCardsUuids...)).
+		initatorCards, err := app.Db().PlayerCards(initiator.ID).
+			Where(ant.In(&models.Cards.ID, initatorCardsUuids...)).
+			IncludeOne(&models.Cards.Type).
 			All(c.Request().Context())
 		if err != nil {
 			return HandleErrorJson(c, err, "Failed to fetch initiator's cards")
@@ -143,8 +143,9 @@ func (h *TradeApiHandler) CreateTrade(app interfaces.App) echo.HandlerFunc {
 		}
 
 		// Check recipient's cards
-		recipientCards, err := recipient.QueryCards().
-			Where(card.IDIn(receiveCardsUuids...)).
+		recipientCards, err := app.Db().PlayerCards(recipient.ID).
+			Where(ant.In(&models.Cards.ID, receiveCardsUuids...)).
+			IncludeOne(&models.Cards.Type).
 			All(c.Request().Context())
 		if err != nil {
 			return HandleErrorJson(c, err, "Failed to fetch recipient's cards")
@@ -154,12 +155,12 @@ func (h *TradeApiHandler) CreateTrade(app interfaces.App) echo.HandlerFunc {
 			return HandleErrorJson(c, nil, "Some cards in the receive do not belong to the recipient")
 		}
 
-		_, err = h.app.Db().Trade.Create().
-			SetInitiator(initiator).
-			SetReceiver(recipient).
-			SetOfferCards(req.Offer).
-			SetReceiveCards(req.Receive).
-			Save(c.Request().Context())
+		err = h.app.Db().Trades.Insert(c.Request().Context(), &models.Trade{
+			InitiatorID:  initiator.ID,
+			ReceiverID:   recipient.ID,
+			OfferCards:   req.Offer,
+			ReceiveCards: req.Receive,
+		})
 		if err != nil {
 			return HandleErrorJson(c, err, "Failed to create trade")
 		}

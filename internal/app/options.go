@@ -2,9 +2,9 @@ package app
 
 import (
 	"github.com/riverqueue/river"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 type Option func(a *App)
@@ -15,9 +15,9 @@ func WithConfig(config *env.Config) Option {
 	}
 }
 
-func WithDatabase(entClient *ent.Client) Option {
+func WithDatabase(db *models.DB) Option {
 	return func(a *App) {
-		a.entClient = entClient
+		a.db = db
 	}
 }
 

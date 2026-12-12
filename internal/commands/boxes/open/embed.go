@@ -4,15 +4,14 @@ import (
 	"fmt"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-func (cmd *openCommand) generator(currentPlayer *ent.Player) discord.LayoutComponent {
+func (cmd *openCommand) generator(currentPlayer *models.Player) discord.LayoutComponent {
 	counts := currentPlayer.LootBoxesCount()
 
 	var buttons []discord.InteractiveComponent
-	for _, lootboxType := range enums.LootBoxTypes() {
+	for _, lootboxType := range models.LootBoxTypes() {
 		buttons = append(buttons,
 			discord.NewSecondaryButton(
 				fmt.Sprintf("%d %s boxes", counts[lootboxType], lootboxType),

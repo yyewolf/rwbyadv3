@@ -1,7 +1,9 @@
 package loots
 
 import (
-	"github.com/yyewolf/rwbyadv3/ent"
+	"context"
+
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 type DungeonLoot interface {
@@ -17,7 +19,7 @@ type DungeonLoot interface {
 
 type Loot interface {
 	RewardText([]interface{}) string
-	PickedUp(tx *ent.Tx, p *ent.Player) error
+	PickedUp(ctx context.Context, tx *models.DB, p *models.Player) error
 }
 
 var DungeonLoots = []DungeonLoot{

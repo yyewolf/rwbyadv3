@@ -72,17 +72,6 @@ jobs:
         cache-from: type=gha,scope=bot
         cache-to: type=gha,scope=bot,mode=max
 
-    - name: Build and push migrations image
-      uses: docker/build-push-action@v6
-      with:
-        context: .
-        target: migrations
-        push: true
-        tags: |
-          ${{ env.IMAGE }}-migrations:${{ inputs.version }}
-          ${{ env.IMAGE }}-migrations:${{ inputs.channel-tag }}
-        labels: ${{ steps.metadata.outputs.labels }}
-
     - uses: azure/setup-helm@v4
 
     - name: Package and push chart

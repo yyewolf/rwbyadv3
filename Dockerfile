@@ -37,13 +37,7 @@ RUN go build -ldflags "-s -w" -o /app/rwbyadv3 /app/cmd/bot/main.go
 # Install CA certificates for scratch image
 RUN apk --no-cache add ca-certificates && update-ca-certificates
 
-### Database migrations image, run by the Helm chart's migration Job
-### Build with: docker build --target migrations .
-FROM arigaio/atlas:1.4.4-alpine AS migrations
-COPY ent/migrate/migrations /migrations
-ENTRYPOINT ["atlas"]
-
-### Final image (keep last: it is the default target)
+### Final image
 ###
 FROM scratch
 COPY --from=builder /app/rwbyadv3 .

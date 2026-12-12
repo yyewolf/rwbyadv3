@@ -1,7 +1,6 @@
 package dungeons
 
 import (
-	"context"
 	"fmt"
 	"math/rand"
 	"slices"
@@ -10,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -21,7 +20,7 @@ import (
 func GetDungeon(app interfaces.App) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		session := utils.GetSessionFromContext(c)
-		player := session.Edges.Player
+		player := session.Player
 
 		dungeonId, err := uuid.Parse(c.Param("dungeonId"))
 		if err != nil {
@@ -29,7 +28,7 @@ func GetDungeon(app interfaces.App) echo.HandlerFunc {
 			return c.JSON(500, err)
 		}
 
-		dungeon, err := app.Db().Dungeon.Get(context.Background(), dungeonId)
+		dungeon, err := app.Db().Dungeons.Find(c.Request().Context(), dungeonId)
 		if err != nil {
 			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeonId).Error(err)
 			return c.JSON(500, err)
@@ -63,7 +62,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 		}
 
 		session := utils.GetSessionFromContext(c)
-		player := session.Edges.Player
+		player := session.Player
 
 		dungeonId, err := uuid.Parse(c.Param("dungeonId"))
 		if err != nil {
@@ -71,7 +70,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 			return c.JSON(500, err)
 		}
 
-		dungeon, err := app.Db().Dungeon.Get(context.Background(), dungeonId)
+		dungeon, err := app.Db().Dungeons.Find(c.Request().Context(), dungeonId)
 		if err != nil {
 			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeonId).Error(err)
 			return c.JSON(500, err)
@@ -86,7 +85,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 		d := dungeons.NewDungeon(r)
 
 		var pickedUpLoots []interface{}
-		err = ent.WithTx(c.Request().Context(), app.Db(), func(tx *ent.Tx) error {
+		err = app.Db().Tx(c.Request().Context(), func(tx *models.DB) error {
 			for _, loot := range d.Loots {
 				if !slices.Contains(req.Loots, loot.GetID()) {
 					continue
@@ -95,7 +94,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 					return fmt.Errorf("exit loot must be the last loot")
 				}
 
-				err = loot.PickedUp(tx, player)
+				err = loot.PickedUp(c.Request().Context(), tx, player)
 				if err != nil {
 					return err
 				}
@@ -103,12 +102,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 				pickedUpLoots = append(pickedUpLoots, loot)
 			}
 
-			err = tx.Dungeon.DeleteOne(dungeon).Exec(c.Request().Context())
-			if err != nil {
-				return err
-			}
-
-			return nil
+			return tx.Dungeons.DeleteByID(c.Request().Context(), dungeon.ID)
 		})
 		if err != nil {
 			logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).Error(err)

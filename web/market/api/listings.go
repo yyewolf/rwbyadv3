@@ -1,199 +1,116 @@
 package api
 
 import (
-	"context"
+	"errors"
 	"fmt"
 
-	"entgo.io/ent/dialect/sql"
-	"github.com/astaxie/beego/utils/pagination"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/labstack/echo/v5"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/card"
-	"github.com/yyewolf/rwbyadv3/ent/cardtype"
-	"github.com/yyewolf/rwbyadv3/ent/listing"
-	"github.com/yyewolf/rwbyadv3/ent/player"
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 var (
 	listingsPerPage = 5
+
+	errListingGone = errors.New("listing was sold or removed meanwhile")
 )
 
-func (h *MarketApiHandler) fetchListingByID(ctx context.Context, listingID uuid.UUID) (*ent.Listing, error) {
-	return h.app.Db().Listing.Query().
-		Where(listing.ID(listingID)).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		Only(ctx)
-}
-
-func (h *MarketApiHandler) countListings(ctx context.Context, query string) (int, error) {
-	return h.app.Db().Listing.Query().
-		Where(
-			listing.Or(
-				listing.HasOwnedByWith(
-					player.UsernameContainsFold(query),
-				),
-				listing.HasCardWith(
-					card.HasTypeWith(
-						cardtype.Or(
-							cardtype.NameContainsFold(query),
-							cardtype.SCategoriesContainsFold(query),
-						),
-					),
-				),
-			),
-		).
-		Count(ctx)
-}
-
-func (h *MarketApiHandler) fetchListings(ctx context.Context, offset, limit int, query string) ([]*ent.Listing, error) {
-	return h.app.Db().Listing.Query().
-		Offset(offset).
-		Limit(listingsPerPage).
-		Order(listing.ByCreateTime(sql.OrderDesc())).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		Where(
-			listing.Or(
-				listing.HasOwnedByWith(
-					player.UsernameContainsFold(query),
-				),
-				listing.HasCardWith(
-					card.HasTypeWith(
-						cardtype.Or(
-							cardtype.NameContainsFold(query),
-							cardtype.SCategoriesContainsFold(query),
-						),
-					),
-				),
-			),
-		).
-		All(ctx)
-}
-
-func (h *MarketApiHandler) GetQueryParam(c *echo.Context, param string) (string, error) {
-	query := c.QueryParam(param)
-	return query, nil
-}
-
 func (h *MarketApiHandler) GetListings(c *echo.Context) error {
-	amount, err := h.countListings(c.Request().Context(), c.QueryParam("query"))
-	if err != nil {
-		return HandleErrorJson(c, fmt.Errorf("could not list amount: %w", err), "An error occurred while fetching listings.")
-	}
-
-	paginator := pagination.NewPaginator(c.Request(), listingsPerPage, amount)
-
-	query := c.QueryParam("query")
-	if err != nil {
-		return HandleErrorJson(c, fmt.Errorf("could not get query param: %w", err), "An error occurred while fetching listings.")
-	}
-
-	listings, err := h.fetchListings(c.Request().Context(), 0, listingsPerPage, query)
+	page, err := h.listingsQuery().
+		Where(search(&models.Listings.OwnedBy, &models.Listings.Card, c.QueryParam("query"))).
+		Page(c.Request().Context(), api.PageNumber(c), listingsPerPage)
 	if err != nil {
 		return HandleErrorJson(c, fmt.Errorf("could not fetch listings: %w", err), "An error occurred while fetching listings.")
 	}
 
-	return api.SendPaginated(c, ent.ViewListingListAs(listings, ent.Public), paginator)
+	return api.SendPaginated(c, views.ListingsAs(page.Items, views.Public), api.NewPagination(page.Number, page.Size, page.Total))
 }
 
 func (h *MarketApiHandler) GetLatestListings(c *echo.Context) error {
-	listings, err := h.app.Db().Listing.Query().
-		Limit(10).
-		Order(listing.ByCreateTime(sql.OrderDesc())).
-		WithOwnedBy().
-		WithCard(func(cq *ent.CardQuery) {
-			cq.WithStats()
-			cq.WithType()
-		}).
-		All(c.Request().Context())
+	listings, err := h.listingsQuery().Limit(10).All(c.Request().Context())
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while fetching latest listings.")
 	}
 
-	return api.SendOK(c, ent.ViewListingListAs(listings, ent.Public))
+	return api.SendOK(c, views.ListingsAs(listings, views.Public))
 }
 
 func (h *MarketApiHandler) PurchaseListing(c *echo.Context) error {
+	ctx := c.Request().Context()
 	session := utils.GetSessionFromContext(c)
-	buyer := session.Edges.Player
+	buyer := session.Player
 
 	listingID, err := uuid.Parse(c.Param("listingId"))
 	if err != nil {
 		return HandleErrorJson(c, err, "Invalid listing ID.")
 	}
 
-	listing, err := h.fetchListingByID(c.Request().Context(), listingID)
+	listing, err := h.listingsQuery().Where(ant.Eq(&models.Listings.ID, listingID)).Single(ctx)
+	if models.IsNotFound(err) {
+		return api.SendNotFound(c, "This listing is no longer available.")
+	}
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while fetching the listing.")
 	}
-	seller := listing.Edges.OwnedBy
+	seller := listing.OwnedBy
 
 	if buyer.AvailableBalance() < listing.Price {
 		return api.SendValidationError(c, "You do not have enough liens to purchase this card.", nil)
 	}
 
-	// Check for available slots
-	if utils.Players.AvailableSlots(buyer) == 0 {
+	slots, err := h.availableSlots(ctx, buyer)
+	if err != nil {
+		return HandleErrorJson(c, err, "An error occurred while purchasing the listing.")
+	}
+	if slots <= 0 {
 		return api.SendValidationError(c, "You do not have enough available slots to purchase this card.", nil)
 	}
 
 	tax := int64(float64(listing.Price) * 0.135)
-	sellerEarnings := listing.Price - tax
-	if sellerEarnings < 0 {
-		sellerEarnings = 1
-	}
+	sellerEarnings := max(listing.Price-tax, 1)
 
-	err = ent.WithTx(c.Request().Context(), h.app.Db(), func(tx *ent.Tx) error {
-		err := tx.Player.UpdateOne(seller).
-			AddLiens(sellerEarnings).
-			Exec(c.Request().Context())
+	err = h.app.Db().Tx(ctx, func(tx *models.DB) error {
+		// Deleting the listing first claims it: a second buyer finds it gone.
+		n, err := tx.Listings.Where(ant.Eq(&models.Listings.ID, listing.ID)).Delete(ctx)
 		if err != nil {
 			return err
 		}
+		if n == 0 {
+			return errListingGone
+		}
 
-		err = tx.Player.UpdateOne(buyer).
-			AddLiens(-1 * listing.Price).
-			Exec(c.Request().Context())
-		if err != nil {
+		if err := tx.UpdatePlayer(ctx, seller.ID, ant.Inc(&models.Players.Liens, sellerEarnings)); err != nil {
 			return err
 		}
 
-		listing.Edges.Card.Metadata.Location = "inventory"
-
-		err = tx.Card.UpdateOne(listing.Edges.Card).
-			SetPlayerID(buyer.ID).
-			SetAvailable(true).
-			SetMetadata(listing.Edges.Card.Metadata).
-			Exec(c.Request().Context())
-		if err != nil {
+		if err := tx.UpdatePlayer(ctx, buyer.ID, ant.Dec(&models.Players.Liens, listing.Price)); err != nil {
 			return err
 		}
 
-		err = tx.Listing.DeleteOne(listing).
-			Exec(c.Request().Context())
-		if err != nil {
-			return err
-		}
+		listing.Card.Metadata.Location = "inventory"
 
-		return nil
+		return tx.UpdateCard(ctx, listing.CardID,
+			ant.Set(&models.Cards.PlayerID, buyer.ID),
+			ant.Set(&models.Cards.Available, true),
+			ant.Set(&models.Cards.Metadata, listing.Card.Metadata),
+		)
 	})
+	if errors.Is(err, errListingGone) {
+		return api.SendNotFound(c, "This listing is no longer available.")
+	}
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while purchasing the listing.")
 	}
 
-	cardDescription := listing.Edges.Card.FullString()
+	utils.App.DispatchRemoveListing(h.app, listing.ID)
+
+	cardDescription := listing.Card.FullString()
 
 	notifications.DispatchDm(h.app, buyer, discord.NewMessageCreate().
 		WithEmbeds(

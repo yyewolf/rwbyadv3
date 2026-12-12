@@ -4,10 +4,10 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -124,16 +124,16 @@ func PreprodCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comma
 }
 
 func (cmd *preprodCommand) DoLootBox(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
-	for _, t := range enums.LootBoxTypes() {
-		cmd.app.Db().LootBox.Create().
-			SetPlayerID(currentPlayer.ID).
-			SetType(t).
-			Save(event.Ctx)
+	for _, t := range models.LootBoxTypes() {
+		err := cmd.app.Db().LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: currentPlayer.ID, Type: t})
+		if err != nil {
+			return utils.CommandError(logger, event, err)
+		}
 	}
 
-	count, err := currentPlayer.QueryLootboxes().Count(event.Ctx)
+	count, err := cmd.app.Db().LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID)).Count(event.Ctx)
 	if err != nil {
 		return utils.CommandError(logger, event, err)
 	}
@@ -145,15 +145,18 @@ func (cmd *preprodCommand) DoLootBox(logger *logrus.Entry, event *handler.Comman
 }
 
 func (cmd *preprodCommand) GivePlayerXP(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 	amount := event.SlashCommandInteractionData().Int("amount")
 	levelUp := currentPlayer.GiveXP(int64(amount))
 
-	currentPlayer.Update().
-		SetExperiencePoints(currentPlayer.ExperiencePoints).
-		SetExperiencePointsThreshold(currentPlayer.ExperiencePointsThreshold).
-		SetLevel(currentPlayer.Level).
-		Save(event.Ctx)
+	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+		ant.Set(&models.Players.ExperiencePoints, currentPlayer.ExperiencePoints),
+		ant.Set(&models.Players.ExperiencePointsThreshold, currentPlayer.ExperiencePointsThreshold),
+		ant.Set(&models.Players.Level, currentPlayer.Level),
+	)
+	if err != nil {
+		return utils.CommandError(logger, event, err)
+	}
 
 	return event.CreateMessage(
 		discord.NewMessageCreate().
@@ -162,17 +165,20 @@ func (cmd *preprodCommand) GivePlayerXP(logger *logrus.Entry, event *handler.Com
 }
 
 func (cmd *preprodCommand) SetPlayerLevel(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 	level := event.SlashCommandInteractionData().Int("level")
 	currentPlayer.Level = int64(level)
 	currentPlayer.ExperiencePoints = 0
 	currentPlayer.ExperiencePointsThreshold = currentPlayer.GetNextLevelXP()
 
-	currentPlayer.Update().
-		SetExperiencePoints(currentPlayer.ExperiencePoints).
-		SetExperiencePointsThreshold(currentPlayer.ExperiencePointsThreshold).
-		SetLevel(currentPlayer.Level).
-		Save(event.Ctx)
+	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+		ant.Set(&models.Players.ExperiencePoints, currentPlayer.ExperiencePoints),
+		ant.Set(&models.Players.ExperiencePointsThreshold, currentPlayer.ExperiencePointsThreshold),
+		ant.Set(&models.Players.Level, currentPlayer.Level),
+	)
+	if err != nil {
+		return utils.CommandError(logger, event, err)
+	}
 
 	return event.CreateMessage(
 		discord.NewMessageCreate().
@@ -181,11 +187,14 @@ func (cmd *preprodCommand) SetPlayerLevel(logger *logrus.Entry, event *handler.C
 }
 
 func (cmd *preprodCommand) SetLiens(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
-	currentPlayer.Update().
-		SetLiens(int64(event.SlashCommandInteractionData().Int("liens"))).
-		Save(event.Ctx)
+	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+		ant.Set(&models.Players.Liens, int64(event.SlashCommandInteractionData().Int("liens"))),
+	)
+	if err != nil {
+		return utils.CommandError(logger, event, err)
+	}
 
 	return event.CreateMessage(
 		discord.NewMessageCreate().
@@ -194,9 +203,12 @@ func (cmd *preprodCommand) SetLiens(logger *logrus.Entry, event *handler.Command
 }
 
 func (cmd *preprodCommand) SetBackpack(logger *logrus.Entry, event *handler.CommandEvent) error {
-	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	currentPlayer := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 	backpacks := event.SlashCommandInteractionData().Int("backpacks")
-	currentPlayer.Update().SetBackpackLevel(int64(backpacks)).Save(event.Ctx)
+	err := cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.BackpackLevel, int64(backpacks)))
+	if err != nil {
+		return utils.CommandError(logger, event, err)
+	}
 
 	return event.CreateMessage(
 		discord.NewMessageCreate().

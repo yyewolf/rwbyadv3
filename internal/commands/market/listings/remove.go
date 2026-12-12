@@ -1,19 +1,17 @@
 package listings
 
 import (
-	"context"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/listing"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 func (cmd *listingsCommand) RemoveListing(logger *logrus.Entry, event *handler.CommandEvent) error {
-	p := event.Ctx.Value(builder.NewPlayerKey).(*ent.Player)
+	p := event.Ctx.Value(builder.NewPlayerKey).(*models.Player)
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
@@ -23,13 +21,14 @@ func (cmd *listingsCommand) RemoveListing(logger *logrus.Entry, event *handler.C
 		)
 	}
 
-	listing, err := p.QueryListings().
-		Order(listing.ByCreateTime()).
+	listing, err := cmd.app.Db().Listings.
+		Where(ant.Eq(&models.Listings.PlayerID, p.ID)).
+		OrderBy(&models.Listings.CreatedAt).
 		Offset(want - 1).
-		WithCard().
-		First(context.Background())
+		IncludeOne(&models.Listings.Card).
+		First(event.Ctx)
 	if err != nil {
-		if ent.IsNotFound(err) {
+		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
 				WithContent("Sorry, you do not have a listing with this number...").
 				WithEphemeral(true),
@@ -38,32 +37,29 @@ func (cmd *listingsCommand) RemoveListing(logger *logrus.Entry, event *handler.C
 		return utils.CommandError(logger, event, err)
 	}
 
-	err = ent.WithTx(event.Ctx, cmd.app.Db(), func(tx *ent.Tx) error {
-		listing.Edges.Card.Metadata.Location = "inventory"
+	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+		listing.Card.Metadata.Location = "inventory"
 
-		err = tx.Card.UpdateOne(listing.Edges.Card).
-			SetAvailable(true).
-			SetMetadata(listing.Edges.Card.Metadata).
-			Exec(event.Ctx)
+		err := tx.UpdateCard(event.Ctx, listing.CardID,
+			ant.Set(&models.Cards.Available, true),
+			ant.Set(&models.Cards.Metadata, listing.Card.Metadata),
+		)
 		if err != nil {
 			return err
 		}
 
-		err = tx.Listing.DeleteOne(listing).Exec(event.Ctx)
-		if err != nil {
-			return err
-		}
-
-		return nil
+		return tx.Listings.DeleteByID(event.Ctx, listing.ID)
 	})
 	if err != nil {
 		return utils.CommandError(logger, event, err)
 	}
 
+	utils.App.DispatchRemoveListing(cmd.app, listing.ID)
+
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
 		discord.NewMessageCreate().
-			WithContentf("You have successfully removed the listing for **%s**.", listing.Edges.Card.FullString()).
+			WithContentf("You have successfully removed the listing for **%s**.", listing.Card.FullString()).
 			WithEphemeral(true),
 	)
 }

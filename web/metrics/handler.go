@@ -27,7 +27,7 @@ var (
 
 func AliveCardsGauge(a interfaces.App) func() float64 {
 	return func() float64 {
-		amount, err := a.Db().Card.Query().Count(context.Background())
+		amount, err := a.Db().Cards.Count(context.Background())
 		if err != nil {
 			return 0
 		}

@@ -4,14 +4,14 @@ import (
 	"fmt"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/yyewolf/rwbyadv3/ent"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed, discord.LayoutComponent) {
+func (cmd *beginCommand) generator(player *models.Player, page int) (discord.Embed, discord.LayoutComponent) {
 	embed := discord.NewEmbed()
-	embed.WithColor(cmd.app.Config().App.BotColor)
-	embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithColor(cmd.app.Config().App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.app.Footer())
 
 	// Pagination here
 	maxPage := 2
@@ -23,15 +23,15 @@ func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed,
 		page = 0
 	}
 
-	embed.WithTitlef("Welcome to RWBY Adventures (%d/%d)", page+1, maxPage+1)
+	embed = embed.WithTitlef("Welcome to RWBY Adventures (%d/%d)", page+1, maxPage+1)
 
 	switch page {
 	case 0:
-		cmd.pageOne(embed)
+		embed = cmd.pageOne(embed)
 	case 1:
-		cmd.pageTwo(embed)
+		embed = cmd.pageTwo(embed)
 	case 2:
-		cmd.pageThree(embed)
+		embed = cmd.pageThree(embed)
 	}
 
 	customID := fmt.Sprintf("/begin/%s/%d", player.ID, page)
@@ -42,8 +42,8 @@ func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed,
 	)
 }
 
-func (cmd *beginCommand) pageOne(e discord.Embed) {
-	e.AddField(
+func (cmd *beginCommand) pageOne(e discord.Embed) discord.Embed {
+	e = e.AddField(
 		"What is this?",
 		utils.Joinln(
 			"RWBY Adventures is a text-based adventure game set in the world of RWBY.",
@@ -53,7 +53,7 @@ func (cmd *beginCommand) pageOne(e discord.Embed) {
 		false,
 	)
 
-	e.AddField(
+	e = e.AddField(
 		"Open-Source",
 		utils.Joinln(
 			"RWBY Adventures is also [open-source](https://github/yyewolf/rwbyadv3).",
@@ -64,15 +64,17 @@ func (cmd *beginCommand) pageOne(e discord.Embed) {
 	)
 
 	// Disclaimer
-	e.AddField(
+	e = e.AddField(
 		"Disclaimer",
 		"*This is not endorsed by Rooster Teeth in any way. Views, opinions, and thoughts are all my own. Rooster Teeth and RWBY are trade names or registered trademarks of Rooster Teeth Productions, LLC. © Rooster Teeth Productions, LLC.*",
 		false,
 	)
+
+	return e
 }
 
-func (cmd *beginCommand) pageTwo(e discord.Embed) {
-	e.AddField(
+func (cmd *beginCommand) pageTwo(e discord.Embed) discord.Embed {
+	e = e.AddField(
 		"Cards",
 		utils.Joinln(
 			"Not all of the characters from RWBY are implemented yet, but as time goes on, new cards will be added!",
@@ -81,7 +83,7 @@ func (cmd *beginCommand) pageTwo(e discord.Embed) {
 		false,
 	)
 
-	e.AddField(
+	e = e.AddField(
 		"Loot boxes",
 		utils.Joinln(
 			"Naturally, you can open loot boxes to obtain cards.",
@@ -90,10 +92,12 @@ func (cmd *beginCommand) pageTwo(e discord.Embed) {
 		),
 		false,
 	)
+
+	return e
 }
 
-func (cmd *beginCommand) pageThree(e discord.Embed) {
-	e.AddField(
+func (cmd *beginCommand) pageThree(e discord.Embed) discord.Embed {
+	e = e.AddField(
 		"Battles",
 		utils.Joinln(
 			"Players can battle each other in duels.",
@@ -104,7 +108,7 @@ func (cmd *beginCommand) pageThree(e discord.Embed) {
 		false,
 	)
 
-	e.AddField(
+	e = e.AddField(
 		"Trading",
 		utils.Joinln(
 			"Of course, players can trade cards with each other.",
@@ -114,7 +118,7 @@ func (cmd *beginCommand) pageThree(e discord.Embed) {
 		false,
 	)
 
-	e.AddField(
+	e = e.AddField(
 		"The end",
 		utils.Joinln(
 			"This does not represent all of the features, but rather a quick getting started!",
@@ -123,4 +127,6 @@ func (cmd *beginCommand) pageThree(e discord.Embed) {
 		),
 		false,
 	)
+
+	return e
 }

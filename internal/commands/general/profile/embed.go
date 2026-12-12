@@ -4,24 +4,23 @@ import (
 	"fmt"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *profileCommand) generator(currentPlayer *ent.Player, discordUser discord.User) discord.Embed {
+func (cmd *profileCommand) generator(currentPlayer *models.Player, discordUser discord.User) discord.Embed {
 	embed := discord.NewEmbed()
 
-	embed.WithTitlef("These is your profile %s.", discordUser.EffectiveName())
-	embed.WithColor(cmd.app.Config().App.BotColor)
+	embed = embed.WithTitlef("These is your profile %s.", discordUser.EffectiveName())
+	embed = embed.WithColor(cmd.app.Config().App.BotColor)
 
-	embed.AddField(
+	embed = embed.AddField(
 		"Player :",
 		utils.Joinln(
 			fmt.Sprintf("Level : **%d**", currentPlayer.Level),
 			fmt.Sprintf("XP : **%d**/**%d**", currentPlayer.ExperiencePoints, currentPlayer.ExperiencePointsThreshold),
 			fmt.Sprintf("Slots : **%d**", currentPlayer.BackpackLevel),
-			fmt.Sprintf("Boxes : **%d**/**%d**", len(currentPlayer.Edges.Lootboxes), currentPlayer.BackpackLevel),
+			fmt.Sprintf("Boxes : **%d**/**%d**", len(currentPlayer.Lootboxes), currentPlayer.BackpackLevel),
 			fmt.Sprintf("Liens : **%d** (**%d** locked)", currentPlayer.Liens, currentPlayer.LiensInAuction),
 		),
 		true,
@@ -29,14 +28,14 @@ func (cmd *profileCommand) generator(currentPlayer *ent.Player, discordUser disc
 
 	counts := currentPlayer.LootBoxesCount()
 
-	embed.AddField(
+	embed = embed.AddField(
 		"Inventory :",
 		utils.Joinln(
-			fmt.Sprintf("Cards : **%d**/**%d** (**%d** reserved)", len(currentPlayer.Edges.Cards), utils.Players.MaxSlots(currentPlayer), currentPlayer.BackpackReservedSlots),
-			fmt.Sprintf("Classic boxes : **%d**", counts[enums.LootBoxClassic]),
-			fmt.Sprintf("Rare boxes : **%d**", counts[enums.LootBoxRare]),
-			fmt.Sprintf("Limited boxes : **%d**", counts[enums.LootBoxLimited]),
-			fmt.Sprintf("Special boxes : **%d**", counts[enums.LootBoxSpecial]),
+			fmt.Sprintf("Cards : **%d**/**%d** (**%d** reserved)", len(currentPlayer.Cards), utils.Players.MaxSlots(currentPlayer), currentPlayer.BackpackReservedSlots),
+			fmt.Sprintf("Classic boxes : **%d**", counts[models.LootBoxClassic]),
+			fmt.Sprintf("Rare boxes : **%d**", counts[models.LootBoxRare]),
+			fmt.Sprintf("Limited boxes : **%d**", counts[models.LootBoxLimited]),
+			fmt.Sprintf("Special boxes : **%d**", counts[models.LootBoxSpecial]),
 		),
 		true,
 	)
@@ -44,7 +43,7 @@ func (cmd *profileCommand) generator(currentPlayer *ent.Player, discordUser disc
 	// Activities
 	dungeonActivity := currentPlayer.GetDungeonState()
 
-	embed.AddField(
+	embed = embed.AddField(
 		"Activities :",
 		utils.Joinln(
 			dungeonActivity.RenderUser(),
@@ -52,7 +51,7 @@ func (cmd *profileCommand) generator(currentPlayer *ent.Player, discordUser disc
 		true,
 	)
 
-	embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithEmbedFooter(cmd.app.Footer())
 
 	return embed
 }

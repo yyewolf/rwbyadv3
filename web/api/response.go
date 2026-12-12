@@ -2,8 +2,8 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 
-	"github.com/astaxie/beego/utils/pagination"
 	"github.com/labstack/echo/v5"
 )
 
@@ -63,21 +63,32 @@ func NewSuccessResponse[T any](data T) Response[T] {
 	}
 }
 
-// NewPaginatedResponse creates a new successful paginated response
-func NewPaginatedResponse[T any](data T, paginator *pagination.Paginator) Response[T] {
-	resp := NewSuccessResponse(data)
-
-	if paginator != nil {
-		resp.Pagination = &PaginationMeta{
-			CurrentPage: paginator.Page(),
-			TotalPages:  paginator.PageNums(),
-			PerPage:     paginator.PerPageNums,
-			TotalItems:  paginator.Nums(),
-			HasNext:     paginator.HasNext(),
-			HasPrev:     paginator.HasPrev(),
-		}
+// PageNumber is the page asked for in the "p" query parameter, from 1.
+func PageNumber(c *echo.Context) int {
+	n, err := strconv.Atoi(c.QueryParam("p"))
+	if err != nil || n < 1 {
+		return 1
 	}
+	return n
+}
 
+// NewPagination describes page number (from 1) of size items out of total.
+func NewPagination(number, size int, total int64) *PaginationMeta {
+	pages := int((total + int64(size) - 1) / int64(size))
+	return &PaginationMeta{
+		CurrentPage: number,
+		TotalPages:  pages,
+		PerPage:     size,
+		TotalItems:  total,
+		HasNext:     number < pages,
+		HasPrev:     number > 1,
+	}
+}
+
+// NewPaginatedResponse creates a new successful paginated response
+func NewPaginatedResponse[T any](data T, pagination *PaginationMeta) Response[T] {
+	resp := NewSuccessResponse(data)
+	resp.Pagination = pagination
 	return resp
 }
 
@@ -140,8 +151,8 @@ func SendCreated[T any](c *echo.Context, data T) error {
 }
 
 // SendPaginated sends a paginated response
-func SendPaginated[T any](c *echo.Context, data T, paginator *pagination.Paginator) error {
-	return NewPaginatedResponse(data, paginator).JSON(c, http.StatusOK)
+func SendPaginated[T any](c *echo.Context, data T, pagination *PaginationMeta) error {
+	return NewPaginatedResponse(data, pagination).JSON(c, http.StatusOK)
 }
 
 // SendBadRequest sends a 400 Bad Request error response

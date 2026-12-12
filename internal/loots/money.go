@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"math/rand"
 
+	"github.com/skudra-go/ant"
+
 	"github.com/google/uuid"
-	"github.com/yyewolf/rwbyadv3/ent"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
 )
 
@@ -40,10 +42,11 @@ func (m Liens) Place(point [2]int) DungeonLoot {
 	return m
 }
 
-func (m Liens) PickedUp(tx *ent.Tx, p *ent.Player) error {
-	err := tx.Player.UpdateOne(p).
-		AddLiens(int64(m.Amount)).
-		Exec(context.TODO())
+func (m Liens) PickedUp(ctx context.Context, tx *models.DB, p *models.Player) error {
+	_, err := tx.Players.
+		Where(ant.Eq(&models.Players.ID, p.ID)).
+		Update(ctx, ant.Inc(&models.Players.Liens, int64(m.Amount)))
+
 	return err
 }
 
