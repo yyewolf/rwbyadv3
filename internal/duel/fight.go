@@ -262,9 +262,7 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 			continue
 		}
 		f.performAction(s, choices[s])
-		if dead := f.knockedOut(); dead >= 0 {
-			f.finishKnockout(dead)
-		}
+		f.checkKnockout()
 	}
 
 	if !f.ended && f.turn >= f.rules.TurnCap {
@@ -298,10 +296,25 @@ func (f *Fight) priority(s Side, c Choice) int {
 
 // performAction plays one side's action. The choice was validated at Resolve
 // entry, but the other fighter's action may have drained this fighter's aura
-// since; in that case the first legal choice is used instead (the validated
-// free attack always exists and is always affordable).
+// since; in that case the choice is swapped for the first legal one and the
+// swap is logged (the validated free attack always exists and is always
+// affordable).
 func (f *Fight) performAction(s Side, c Choice) {
 	st := &f.fighters[s]
+
+	if !f.choiceAffordable(s, c) {
+		fallback, ok := f.firstLegal(s)
+		if !ok {
+			return // cannot happen: validation guarantees a free attack
+		}
+		f.emit(Event{
+			Kind:   EventLog,
+			Actor:  s,
+			Attack: choiceID(c),
+			Text:   fmt.Sprintf("not enough aura for %s, used %s instead", choiceID(c), choiceID(fallback)),
+		})
+		c = fallback
+	}
 
 	if c.Semblance {
 		sb := st.fighter.Card.Semblance
@@ -312,12 +325,8 @@ func (f *Fight) performAction(s Side, c Choice) {
 	}
 
 	atk, ok := findAttack(st.fighter.Card, c.Attack)
-	if !ok || !f.attackUsable(s, atk, f.turn) {
-		choice, ok := f.firstLegal(s)
-		if !ok {
-			return // cannot happen: validation guarantees a free attack
-		}
-		atk, _ = findAttack(st.fighter.Card, choice.Attack)
+	if !ok {
+		return // cannot happen: the fallback is always a known attack
 	}
 
 	f.emit(Event{Kind: EventAction, Actor: s, Attack: atk.ID, Source: "attack"})
@@ -397,19 +406,56 @@ func (f *Fight) heal(s Side, amount int, attack string) {
 	}
 }
 
-// knockedOut returns the first side at 0 health, or -1.
-func (f *Fight) knockedOut() Side {
-	for s := Side(0); s <= 1; s++ {
-		if f.fighters[s].health <= 0 {
-			return s
-		}
+// choiceID names a choice in events: the attack id, or "semblance".
+func choiceID(c Choice) string {
+	if c.Semblance {
+		return "semblance"
 	}
-	return -1
+	return c.Attack
 }
 
-func (f *Fight) finishKnockout(fallen Side) {
-	f.emit(Event{Kind: EventKnockout, Actor: other(fallen), Target: fallen})
-	f.end(EndKnockout, int(other(fallen)))
+// choiceAffordable reports whether the chosen action can still be paid for.
+// Cooldowns cannot change between validation and the action, so only the
+// fighter's current Aura matters here.
+func (f *Fight) choiceAffordable(s Side, c Choice) bool {
+	st := &f.fighters[s]
+	if c.Semblance {
+		sb := st.fighter.Card.Semblance
+		return sb != nil && sb.AuraCost <= st.aura
+	}
+	atk, ok := findAttack(st.fighter.Card, c.Attack)
+	return ok && atk.AuraCost <= st.aura
+}
+
+// checkKnockout ends the fight when a fighter is at 0 health, the survivor
+// winning. If both went down during the same action — a scripted recoil or a
+// shared damage effect — the fight is a draw and every fallen fighter gets a
+// knockout event.
+func (f *Fight) checkKnockout() {
+	if f.ended {
+		return
+	}
+	down := [2]bool{
+		f.fighters[0].health <= 0,
+		f.fighters[1].health <= 0,
+	}
+	if !down[0] && !down[1] {
+		return
+	}
+	if down[0] {
+		f.emit(Event{Kind: EventKnockout, Actor: SideB, Target: SideA})
+	}
+	if down[1] {
+		f.emit(Event{Kind: EventKnockout, Actor: SideA, Target: SideB})
+	}
+	winner := -1
+	switch {
+	case down[0] && !down[1]:
+		winner = 1
+	case down[1] && !down[0]:
+		winner = 0
+	}
+	f.end(EndKnockout, winner)
 }
 
 func (f *Fight) end(reason EndReason, winner int) {

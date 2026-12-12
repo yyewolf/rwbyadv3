@@ -1,6 +1,7 @@
 package duel
 
 import (
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -432,6 +433,145 @@ func TestTurnCapHealthShare(t *testing.T) {
 		}
 		if result.Winner != -1 || result.Reason != EndTurnCap {
 			t.Fatalf("result = %+v, want a draw by turn cap", result)
+		}
+	})
+}
+
+func TestDoubleKnockoutIsDraw(t *testing.T) {
+	a := mkFighter("alpha", mkStats(100, 100, 0, 10, 0, 10),
+		cards.Attack{ID: "smash", Name: "Smash", Power: 50, Speed: 10})
+	b := mkFighter("beta", mkStats(100, 100, 0, 10, 0, 10),
+		cards.Attack{ID: "smash", Name: "Smash", Power: 50, Speed: 10})
+	f := newFight(t, a, b, 1, testRules())
+
+	// A scripted recoil or a shared damage effect (later tasks) can drop both
+	// fighters during the same action. Set both healths to 0 directly and run
+	// the internal end-of-action check.
+	f.fighters[0].health = 0
+	f.fighters[1].health = 0
+	f.checkKnockout()
+
+	knockouts := eventsOfKind(f.pending, EventKnockout)
+	if len(knockouts) != 2 {
+		t.Fatalf("expected 2 knockout events, one per fallen fighter, got %+v", f.pending)
+	}
+	fallen := map[Side]bool{}
+	for _, ev := range knockouts {
+		fallen[ev.Target] = true
+	}
+	if !fallen[0] || !fallen[1] {
+		t.Fatalf("knockout events must cover both fallen fighters: %+v", knockouts)
+	}
+	if len(eventsOfKind(f.pending, EventEnd)) != 1 {
+		t.Fatalf("missing end event: %+v", f.pending)
+	}
+
+	result, ok := f.Result()
+	if !ok {
+		t.Fatal("fight should be over")
+	}
+	if result.Winner != -1 || result.Reason != EndKnockout {
+		t.Fatalf("result = %+v, want a draw by knockout", result)
+	}
+}
+
+func TestKnockoutSideZeroFalls(t *testing.T) {
+	a := mkFighter("victim", mkStats(10, 0, 0, 0, 0, 0), idleAttack())
+	b := mkFighter("killer", mkStats(100, 100, 0, 100, 0, 30),
+		cards.Attack{ID: "smite", Name: "Smite", Power: 100, Speed: 10})
+	f := newFight(t, a, b, 1, testRules())
+
+	events, err := f.Resolve(Choice{Attack: "idle"}, Choice{Attack: "smite"})
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+
+	knockouts := eventsOfKind(events, EventKnockout)
+	if len(knockouts) != 1 || knockouts[0].Target != 0 || knockouts[0].Actor != 1 {
+		t.Fatalf("knockout events = %+v, want one event with side 0 fallen", knockouts)
+	}
+
+	result, ok := f.Result()
+	if !ok {
+		t.Fatal("fight should be over")
+	}
+	if result.Winner != 1 || result.Reason != EndKnockout {
+		t.Fatalf("result = %+v, want winner 1 by knockout", result)
+	}
+}
+
+func TestAuraDrainedFallbackIsLogged(t *testing.T) {
+	drainer := mkFighter("drainer", mkStats(1000, 1000, 0, 100, 0, 30),
+		cards.Attack{ID: "drain", Name: "Drain", Power: 100, Speed: 10})
+
+	assertSwap := func(t *testing.T, events []Event, wantOriginal, wantFallback string) {
+		t.Helper()
+		logs := eventsOfKind(events, EventLog)
+		if len(logs) != 1 {
+			t.Fatalf("expected 1 log event, got %+v", events)
+		}
+		want := fmt.Sprintf("not enough aura for %s, used %s instead", wantOriginal, wantFallback)
+		if logs[0].Actor != 0 || logs[0].Attack != wantOriginal || logs[0].Text != want {
+			t.Fatalf("log event = %+v, want Actor 0, Attack %q, Text %q", logs[0], wantOriginal, want)
+		}
+
+		var swap *Event
+		for i := range events {
+			if events[i].Kind == EventLog {
+				swap = &events[i]
+			}
+			if events[i].Kind == EventAction && events[i].Actor == 0 {
+				if events[i].Attack != wantFallback {
+					t.Fatalf("side 0 action = %+v, want the fallback attack %q", events[i], wantFallback)
+				}
+				if swap == nil {
+					t.Fatalf("log event must come before the fallback action: %+v", events)
+				}
+				break
+			}
+		}
+	}
+
+	t.Run("attack", func(t *testing.T) {
+		a := mkFighter("victim", mkStats(1000, 50, 0, 10, 0, 0),
+			cards.Attack{ID: "big", Name: "Big", Power: 50, AuraCost: 50, Speed: 0},
+			cards.Attack{ID: "free", Name: "Free", Power: 0, Speed: 0})
+		f := newFight(t, a, drainer, 1, testRules())
+
+		// "big" is affordable when the turn is validated, but the drainer acts
+		// first and strips side 0's aura, so the engine falls back to "free".
+		events, err := f.Resolve(Choice{Attack: "big"}, Choice{Attack: "drain"})
+		if err != nil {
+			t.Fatalf("Resolve: %v", err)
+		}
+
+		assertSwap(t, events, "big", "free")
+		if view := f.Snapshot(0); view.Aura != 0 {
+			t.Fatalf("aura = %d, want 0 (fallback attack is free)", view.Aura)
+		}
+	})
+
+	t.Run("semblance", func(t *testing.T) {
+		a := mkFighter("victim", mkStats(1000, 50, 0, 10, 0, 0),
+			cards.Attack{ID: "free", Name: "Free", Power: 0, Speed: 0})
+		a.Card.Semblance = &cards.Semblance{Name: "Burst", AuraCost: 50}
+		f := newFight(t, a, drainer, 1, testRules())
+
+		// The semblance is affordable when the turn is validated, but the
+		// drained aura must not let it run for free.
+		events, err := f.Resolve(Choice{Semblance: true}, Choice{Attack: "drain"})
+		if err != nil {
+			t.Fatalf("Resolve: %v", err)
+		}
+
+		assertSwap(t, events, "semblance", "free")
+		if view := f.Snapshot(0); view.Aura != 0 {
+			t.Fatalf("aura = %d, want 0 (semblance not used)", view.Aura)
+		}
+		for _, ev := range events {
+			if ev.Kind == EventAura && ev.Actor == 0 && ev.Amount < 0 {
+				t.Fatalf("side 0 paid an aura cost after the swap: %+v", events)
+			}
 		}
 	})
 }
