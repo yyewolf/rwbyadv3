@@ -236,6 +236,18 @@ func TestUnknownHookRejected(t *testing.T) {
 	}
 }
 
+func TestSemblanceWithoutScript(t *testing.T) {
+	card := goCard("wishful", "")
+	card.Semblance = &cards.Semblance{Name: "Burst"}
+	_, err := NewLibrary(map[string]*cards.Card{"wishful": card}, scriptRules())
+	if err == nil {
+		t.Fatal("a semblance without a script should be a load error")
+	}
+	if !strings.Contains(err.Error(), "semblance") {
+		t.Fatalf("error %q does not mention the semblance", err)
+	}
+}
+
 func TestMissingSemblanceFn(t *testing.T) {
 	card := goCard("wishful", "def other(ctx):\n    pass\n")
 	card.Semblance = &cards.Semblance{Name: "Burst"}
@@ -258,6 +270,29 @@ func TestLoadForbidden(t *testing.T) {
 	}
 	if _, err := NewLibrary(cs, scriptRules()); err == nil {
 		t.Fatal("load should be a load error")
+	}
+}
+
+func TestWhileAllowed(t *testing.T) {
+	card := &cards.Card{
+		ID:        "whiler",
+		Name:      "Whiler",
+		BaseStats: mkStats(100, 100, 0, 10, 0, 0),
+		Attacks:   []cards.Attack{{ID: "a", Name: "A", Power: 0, Speed: 0}},
+		// A bounded while loop: the step limit bounds while, not a ban.
+		ScriptSource: "def on_turn_start(ctx):\n    i = 0\n    while i < 3:\n        i += 1\n",
+	}
+	lib, err := NewLibrary(map[string]*cards.Card{"whiler": card}, scriptRules())
+	if err != nil {
+		t.Fatalf("NewLibrary: %v", err)
+	}
+	fighter, err := lib.Fighter("whiler", card.BaseStats)
+	if err != nil {
+		t.Fatalf("Library.Fighter: %v", err)
+	}
+	f := newFight(t, fighter, dummy("beta"), 1, scriptRules())
+	if _, err := f.Resolve(Choice{Attack: "a"}, Choice{Attack: "idle"}); err != nil {
+		t.Fatalf("Resolve: %v", err)
 	}
 }
 

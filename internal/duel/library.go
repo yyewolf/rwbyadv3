@@ -2,6 +2,7 @@ package duel
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"go.starlark.net/starlark"
@@ -58,8 +59,18 @@ func NewLibrary(cs map[string]*cards.Card, rules Rules) (*Library, error) {
 		scripts: make(map[string]*cardScript),
 		rules:   rules,
 	}
-	for id, card := range cs {
+	// Sorted ids keep load errors deterministic.
+	ids := make([]string, 0, len(cs))
+	for id := range cs {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		card := cs[id]
 		if card.ScriptSource == "" {
+			if card.Semblance != nil {
+				return nil, fmt.Errorf("card %s: card has a semblance but the card has no script to implement it", id)
+			}
 			// An attack cannot call a script the card does not have.
 			for _, atk := range card.Attacks {
 				if atk.Script != "" {
@@ -92,9 +103,13 @@ func (l *Library) Fighter(cardID string, stats cards.Stats) (Fighter, error) {
 	return fighter, nil
 }
 
-// fileOptions is the scripting dialect: no set, no while, no top-level
-// control flow, no top-level reassignment, and no load.
-var fileOptions = &syntax.FileOptions{}
+// fileOptions is the scripting dialect: while and recursion are allowed —
+// the step limit bounds both — but no set, no top-level control flow, no
+// top-level reassignment, and no load.
+var fileOptions = &syntax.FileOptions{
+	While:     true,
+	Recursion: true,
+}
 
 // compileCard parses, resolves and compiles one card's script, then checks
 // the hook names against the card's attacks and semblance.
