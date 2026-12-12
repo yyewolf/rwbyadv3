@@ -8,6 +8,29 @@ const children = createRawSnippet(() => ({ render: () => 'Panel body' }));
 const header = createRawSnippet(() => ({ render: () => 'Quest Log' }));
 
 describe('GameCard', () => {
+  it('renders icon paths as images', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '/favicon.svg', name: 'Ruby Rose', rarity: 1 },
+    });
+
+    const iconBox = container.querySelector('.ra-card-icon')!;
+    const img = iconBox.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img!.getAttribute('src')).toBe('/favicon.svg');
+    expect(img!.getAttribute('alt')).toBe('');
+    expect(iconBox.textContent).not.toContain('/favicon.svg');
+  });
+
+  it('renders emoji icons as text', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '🔥', name: 'Ruby Rose', rarity: 1 },
+    });
+
+    const iconBox = container.querySelector('.ra-card-icon')!;
+    expect(iconBox.querySelector('img')).toBeNull();
+    expect(iconBox.textContent).toContain('🔥');
+  });
+
   it('renders a legendary frame and holo shimmer for rarity 4', () => {
     const { container } = render(GameCard, {
       props: { icon: '🌹', name: 'Ruby Rose', rarity: 4, iv: 98.5 },

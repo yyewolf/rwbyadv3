@@ -34,6 +34,9 @@
   let token = $derived(tierToken(rarity, grimm));
   let showHolo = $derived(holo === true || rarity >= 4);
 
+  // Paths and URLs are real artwork; anything else is decorative text (emoji).
+  let iconIsImage = $derived(icon.startsWith('/') || icon.startsWith('http'));
+
   let cardStyle = $derived(
     `border: 1px solid transparent; background: linear-gradient(var(--ra-canvas-1), var(--ra-canvas-1)) padding-box, var(${token}-frame) border-box; box-shadow: var(${token}-glow);`,
   );
@@ -56,7 +59,11 @@
     class="ra-card-icon flex items-center justify-center py-2 text-center text-4xl"
     aria-hidden="true"
   >
-    {icon}
+    {#if iconIsImage}
+      <img class="h-10 w-10 object-contain" src={icon} alt="" />
+    {:else}
+      {icon}
+    {/if}
   </div>
   <h3
     class="ra-card-name text-center font-display font-semibold uppercase tracking-wider text-ink-hi"
