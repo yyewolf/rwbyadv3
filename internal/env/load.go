@@ -1,45 +1,38 @@
 package env
 
 import (
-	logrusloki "github.com/schoentoon/logrus-loki"
+	"fmt"
+	"log/slog"
+
 	"github.com/yyewolf/rwbyadv3/internal/values"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
-	"github.com/sirupsen/logrus"
 )
 
 var cfg Config
 
-func Load() {
-	godotenv.Load()
+func Load() (*Config, error) {
+	_ = godotenv.Load()
 
 	if err := env.Parse(&cfg); err != nil {
-		logrus.Fatalf("failed to load env: %v", err)
+		return nil, fmt.Errorf("failed to load env: %w", err)
 	}
 
 	switch cfg.Mode {
-	case values.Dev:
-		logrus.SetLevel(logrus.DebugLevel)
-	case values.Preprod:
-		logrus.SetLevel(logrus.DebugLevel)
-	case values.Prod:
-		logrus.SetLevel(logrus.InfoLevel)
-	case values.Unset:
-		logrus.Fatalf("MODE is not set, be sure to have a .env file or set the environment variables")
+	case values.Dev, values.Preprod, values.Prod:
 	default:
-		logrus.Fatalf("MODE is not set, be sure to have a .env file or set the environment variables")
+		return nil, fmt.Errorf("MODE is not set, be sure to have a .env file or set the environment variables")
 	}
 
-	if cfg.Loki.Enabled {
-		hook, err := logrusloki.NewLokiDefaults(cfg.Loki.URI)
-		if err != nil {
-			logrus.Fatalf("failed to create loki hook: %v", err)
-		}
+	return &cfg, nil
+}
 
-		logrus.AddHook(hook)
+func (c *Config) LogLevel() slog.Level {
+	switch c.Mode {
+	case values.Dev, values.Preprod:
+		return slog.LevelDebug
+	default:
+		return slog.LevelInfo
 	}
-
-	logrus.Infof("Environment loaded: %s", cfg.Mode)
-	logrus.Debugf("Environment: %+v", cfg)
 }

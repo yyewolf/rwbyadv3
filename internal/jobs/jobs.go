@@ -11,8 +11,6 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
-	sloglogrus "github.com/samber/slog-logrus/v2"
-	"github.com/sirupsen/logrus"
 )
 
 type Client = river.Client[pgx.Tx]
@@ -23,7 +21,7 @@ func New(pool *pgxpool.Pool) (*Client, *river.Workers, error) {
 	workers := river.NewWorkers()
 
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
-		Logger: slog.New(sloglogrus.Option{Level: slog.LevelWarn, Logger: logrus.StandardLogger()}.NewLogrusHandler()),
+		Logger: slog.Default(),
 		Queues: map[string]river.QueueConfig{
 			river.QueueDefault: {MaxWorkers: 20},
 		},

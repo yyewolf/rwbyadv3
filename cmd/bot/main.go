@@ -10,9 +10,6 @@ import (
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	sloglogrus "github.com/samber/slog-logrus/v2"
-
-	"github.com/sirupsen/logrus"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/app"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
@@ -22,7 +19,17 @@ import (
 )
 
 func main() {
-	env.Load()
+	cfg, err := env.Load()
+	if err != nil {
+		slog.Error(err.Error())
+		os.Exit(1)
+	}
+
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel()})))
+
+	slog.Info("environment loaded", "mode", cfg.Mode)
+	slog.Debug("environment", "config", cfg)
+
 	appConfig := env.Get()
 
 	databaseURL := &url.URL{
@@ -38,20 +45,24 @@ func main() {
 
 	pool, err := pgxpool.New(ctx, databaseURL.String())
 	if err != nil {
-		logrus.WithError(err).Fatal("cannot open database pool")
+		slog.Error("cannot open database pool", "err", err)
+		os.Exit(1)
 	}
 
 	if err := models.Migrate(ctx, pool); err != nil {
-		logrus.WithError(err).Fatal("cannot migrate database")
+		slog.Error("cannot migrate database", "err", err)
+		os.Exit(1)
 	}
 
 	if err := jobs.Migrate(ctx, pool); err != nil {
-		logrus.WithError(err).Fatal("cannot migrate job queue tables")
+		slog.Error("cannot migrate job queue tables", "err", err)
+		os.Exit(1)
 	}
 
-	db, err := models.Open(pool, slog.New(sloglogrus.Option{Level: slog.LevelWarn, Logger: logrus.StandardLogger()}.NewLogrusHandler()))
+	db, err := models.Open(pool, slog.Default())
 	if err != nil {
-		logrus.WithError(err).Fatal("cannot map models")
+		slog.Error("cannot map models", "err", err)
+		os.Exit(1)
 	}
 
 	cards.ParseCards(appConfig.App.CardsLocation)
@@ -64,13 +75,15 @@ func main() {
 			SCategories: strings.Join(card.Categories, ","),
 		}, ant.OnConflict(&models.CardTypes.ID))
 		if err != nil {
-			logrus.WithError(err).WithField("card_type", card.ID).Fatal("cannot save card type")
+			slog.Error("cannot save card type", "err", err, "card_type", card.ID)
+			os.Exit(1)
 		}
 	}
 
 	jobClient, workers, err := jobs.New(pool)
 	if err != nil {
-		logrus.WithError(err).Fatal("cannot create job queue client")
+		slog.Error("cannot create job queue client", "err", err)
+		os.Exit(1)
 	}
 
 	app := app.New(
@@ -89,7 +102,7 @@ func main() {
 	// Listen for CTRL+C
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, syscall.SIGINT, syscall.SIGTERM)
-	logrus.Info("Bot is now running. Press CTRL+C to exit.")
+	slog.Info("Bot is now running. Press CTRL+C to exit.")
 	<-done // Will block here until user hits ctrl+c
 
 	app.Shutdown()
