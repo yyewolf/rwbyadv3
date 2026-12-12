@@ -1,0 +1,103 @@
+import { render } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
+import { describe, expect, it } from 'vitest';
+
+import { Button, RarityBadge } from '../src/lib';
+
+const children = createRawSnippet(() => ({ render: () => 'Press me' }));
+
+describe('Button', () => {
+  it('renders a danger button with rarity-lit border and glow', () => {
+    const { getByRole } = render(Button, {
+      props: { variant: 'danger', rarity: 4, children },
+    });
+
+    const button = getByRole('button', { name: 'Press me' });
+
+    expect(button.className).toContain('ra-btn-danger');
+    expect(button.getAttribute('style')).toContain('--ra-rarity-legendary');
+    expect(button.getAttribute('style')).toContain(
+      'border-color: var(--ra-rarity-legendary)',
+    );
+    expect(button.getAttribute('style')).toContain(
+      'box-shadow: var(--ra-rarity-legendary-glow)',
+    );
+  });
+
+  it('defaults to a primary md button of type button', () => {
+    const { getByRole } = render(Button, { props: { children } });
+
+    const button = getByRole('button', { name: 'Press me' });
+
+    expect(button.className).toContain('ra-btn-primary');
+    expect(button.className).toContain('ra-btn-md');
+    expect(button.getAttribute('type')).toBe('button');
+    expect(button.className).toContain('font-display');
+  });
+
+  it('omits rarity styling when no rarity is passed', () => {
+    const { getByRole } = render(Button, {
+      props: { variant: 'ghost', children },
+    });
+
+    const button = getByRole('button', { name: 'Press me' });
+
+    expect(button.className).toContain('ra-btn-ghost');
+    const style = button.getAttribute('style') ?? '';
+    expect(style).not.toContain('--ra-undefined');
+    expect(style).not.toContain('var(null)');
+    // Ghost sits on the canvas surface with a quiet ink/line palette.
+    expect(style).toContain('--ra-surface');
+    expect(style).toContain('--ra-line');
+  });
+
+  it('submits forms when type=submit', () => {
+    const { getByRole } = render(Button, {
+      props: { type: 'submit', children },
+    });
+
+    expect(getByRole('button', { name: 'Press me' }).getAttribute('type')).toBe(
+      'submit',
+    );
+  });
+
+  it('maps sizes to the pinned type-scale utilities', () => {
+    const { getByRole } = render(Button, {
+      props: { size: 'lg', children },
+    });
+
+    const button = getByRole('button', { name: 'Press me' });
+
+    expect(button.className).toContain('ra-btn-lg');
+    expect(button.className).toContain('text-base');
+    expect(button.className).toContain('py-2.5');
+  });
+});
+
+describe('RarityBadge', () => {
+  it('labels character tier 3 as Very Rare', () => {
+    const { getByText } = render(RarityBadge, { props: { rarity: 3 } });
+
+    const badge = getByText('Very Rare');
+
+    expect(badge.className).toContain('ra-badge');
+    const style = badge.getAttribute('style') ?? '';
+    expect(style).toContain('--ra-rarity-very-rare-bright');
+    expect(style).toContain(
+      'color-mix(in oklab, var(--ra-rarity-very-rare-dim) 60%, transparent)',
+    );
+  });
+
+  it('labels Grimm tiers through the grimm namespace', () => {
+    const { getByText } = render(RarityBadge, {
+      props: { rarity: 0, grimm: true },
+    });
+
+    const badge = getByText('Normal');
+
+    expect(badge.className).toContain('ra-badge-grimm');
+    const style = badge.getAttribute('style') ?? '';
+    expect(style).toContain('--ra-grimm-normal-bright');
+    expect(style).toContain('--ra-grimm-normal-dim');
+  });
+});
