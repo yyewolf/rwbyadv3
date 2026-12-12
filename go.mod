@@ -15,7 +15,7 @@ require (
 	github.com/lib/pq v1.10.9
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/prometheus/client_golang v1.22.0
-	github.com/rabbitmq/amqp091-go v1.10.0
+	github.com/rabbitmq/amqp091-go v1.14.0
 	github.com/samber/slog-logrus/v2 v2.5.2
 	github.com/schoentoon/logrus-loki v0.0.0-20220814020030-a5527cd7f206
 	github.com/sirupsen/logrus v1.9.3
