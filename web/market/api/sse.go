@@ -4,83 +4,69 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/sse"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
-func (h *MarketApiHandler) PrepareLatestListings() *sse.Event {
-	h.mu.Lock()
-	listings := views.ListingsAs(h.latestListings, views.Public)
-	h.mu.Unlock()
+func prepareEvent[T, V any](mu *sync.Mutex, items []T, render func([]T) []V, event string, errMsg string) *sse.Event {
+	mu.Lock()
+	rendered := render(items)
+	mu.Unlock()
 
-	if len(listings) == 0 {
+	if len(rendered) == 0 {
 		return &sse.Event{
 			Data:  []byte("[]"),
-			Event: []byte("latest_listings"),
+			Event: []byte(event),
 		}
 	}
 
-	data, err := json.Marshal(listings)
+	data, err := json.Marshal(rendered)
 	if err != nil {
 		return &sse.Event{
-			Data:  []byte("error preparing latest listings"),
+			Data:  []byte(errMsg),
 			Event: []byte("error"),
 		}
 	}
 
 	return &sse.Event{
 		Data:  data,
-		Event: []byte("latest_listings"),
+		Event: []byte(event),
 	}
+}
+
+func (h *MarketApiHandler) PrepareLatestListings() *sse.Event {
+	return prepareEvent(&h.mu, h.latestListings, func(items []*models.Listing) []*views.Listing {
+		return views.ListingsAs(items, views.Public)
+	}, "latest_listings", "error preparing latest listings")
 }
 
 func (h *MarketApiHandler) PrepareLatestAuctions() *sse.Event {
-	h.mu.Lock()
-	auctions := views.AuctionsAs(h.latestAuctions, views.Public)
-	h.mu.Unlock()
+	return prepareEvent(&h.mu, h.latestAuctions, func(items []*models.Auction) []*views.Auction {
+		return views.AuctionsAs(items, views.Public)
+	}, "latest_auctions", "error preparing latest auctions")
+}
 
-	if len(auctions) == 0 {
-		return &sse.Event{
-			Data:  []byte("[]"),
-			Event: []byte("latest_auctions"),
-		}
+func (h *MarketApiHandler) send(prepare func() *sse.Event) error {
+	evt := prepare()
+	if evt == nil {
+		return errors.New("failed to prepare event")
 	}
 
-	data, err := json.Marshal(auctions)
-	if err != nil {
-		return &sse.Event{
-			Data:  []byte("error preparing latest auctions"),
-			Event: []byte("error"),
-		}
-	}
-
-	return &sse.Event{
-		Data:  data,
-		Event: []byte("latest_auctions"),
-	}
+	h.listeners.Broadcast(evt)
+	return nil
 }
 
 func (h *MarketApiHandler) SendLatestListings() error {
-	evt := h.PrepareLatestListings()
-	if evt == nil {
-		return errors.New("failed to prepare latest listings")
-	}
-
-	h.listeners.Broadcast(evt)
-	return nil
+	return h.send(h.PrepareLatestListings)
 }
 
 func (h *MarketApiHandler) SendLatestAuctions() error {
-	evt := h.PrepareLatestAuctions()
-	if evt == nil {
-		return errors.New("failed to prepare latest auctions")
-	}
-
-	h.listeners.Broadcast(evt)
-	return nil
+	return h.send(h.PrepareLatestAuctions)
 }
 
 func (h *MarketApiHandler) SSE(w http.ResponseWriter, r *http.Request) {
