@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 

@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"math/rand"
 	"slices"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/google/uuid"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/loots"

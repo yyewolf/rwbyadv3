@@ -11,12 +11,12 @@ import (
 	"os"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/skudra-go/ant"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/google/uuid"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"

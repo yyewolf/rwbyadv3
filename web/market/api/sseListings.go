@@ -1,7 +1,8 @@
 package api
 
 import (
-	"github.com/google/uuid"
+	"uuid"
+
 	"github.com/yyewolf/rwbyadv3/web/sse"
 )
 

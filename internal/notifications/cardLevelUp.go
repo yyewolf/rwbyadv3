@@ -3,9 +3,9 @@ package notifications
 import (
 	"context"
 	"log/slog"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"

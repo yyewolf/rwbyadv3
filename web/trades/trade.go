@@ -3,9 +3,9 @@ package trades
 import (
 	"context"
 	"fmt"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"

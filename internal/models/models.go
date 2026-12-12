@@ -7,8 +7,8 @@ package models
 
 import (
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/skudra-go/ant"
 )
 

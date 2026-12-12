@@ -6,8 +6,7 @@ package events
 import (
 	"log/slog"
 	"sync"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 type Key string

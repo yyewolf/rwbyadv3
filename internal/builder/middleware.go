@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"runtime/debug"
 	"time"
+	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/google/uuid"
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -22,7 +22,7 @@ var ContextIdKey ContextKey = "context_id"
 func Interaction(deps *deps.Deps) handler.Middleware {
 	return func(next handler.Handler) handler.Handler {
 		return func(e *handler.InteractionEvent) error {
-			ctxID := uuid.NewString()
+			ctxID := uuid.New().String()
 			e.Ctx = context.WithValue(e.Ctx, ContextIdKey, ctxID)
 
 			logger := e.Client().Logger.With(

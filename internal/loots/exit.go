@@ -3,8 +3,8 @@ package loots
 import (
 	"context"
 	"math/rand"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
 )
@@ -56,7 +56,7 @@ func (m *Exit) SetAmount(amount int) {}
 func (m *Exit) New(r *rand.Rand) item.Amountable[int] {
 	var buffer = make([]byte, 16)
 	r.Read(buffer)
-	m.ID = uuid.NewSHA1(uuid.NameSpaceDNS, buffer).String()
+	m.ID = uuid.New().String()
 
 	m.Type = "exit"
 	return &Exit{
