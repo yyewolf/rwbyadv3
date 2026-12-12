@@ -159,7 +159,7 @@ describe('Input', () => {
     expect(container.querySelector('.ra-input-label')).toBeNull();
   });
 
-  it('shows the error message in the danger token with a red border', () => {
+  it('shows the error message in the danger token with the invalid hook class', () => {
     const { container, getByText } = render(Input, {
       props: { label: 'Hero Name', value: '', error: 'Name is taken' },
     });
@@ -168,19 +168,42 @@ describe('Input', () => {
     expect(message.getAttribute('style')).toContain('color: var(--ra-danger)');
 
     const input = container.querySelector('.ra-input-field')!;
-    expect(input.getAttribute('style')).toContain(
-      'border-color: var(--ra-danger)',
-    );
+    expect(input.className).toContain('ra-input-invalid');
   });
 
-  it('uses the line border when there is no error', () => {
+  it('carries the line border on the field class when there is no error', () => {
     const { container } = render(Input, {
       props: { label: 'Hero Name', value: '' },
     });
 
     const input = container.querySelector('.ra-input-field')!;
-    expect(input.getAttribute('style')).toContain('border-color: var(--ra-line)');
+    expect(input.className).not.toContain('ra-input-invalid');
     expect(container.querySelector('.ra-input-error')).toBeNull();
+  });
+
+  it('associates the error message with the input via aria', () => {
+    const { container, getByText } = render(Input, {
+      props: { label: 'Hero Name', value: '', error: 'Name is taken' },
+    });
+
+    const input = container.querySelector('.ra-input-field')!;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+
+    const describedBy = input.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+
+    const message = getByText('Name is taken');
+    expect(message.getAttribute('id')).toBe(describedBy);
+  });
+
+  it('omits the error association when there is no error', () => {
+    const { container } = render(Input, {
+      props: { label: 'Hero Name', value: '' },
+    });
+
+    const input = container.querySelector('.ra-input-field')!;
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(input.hasAttribute('aria-describedby')).toBe(false);
   });
 });
 

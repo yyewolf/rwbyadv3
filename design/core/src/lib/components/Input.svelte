@@ -9,12 +9,7 @@
   let { label, error, type = 'text', value = $bindable('') }: Props = $props();
 
   const id = $props.id();
-
-  let borderStyle = $derived(
-    error
-      ? 'border-color: var(--ra-danger);'
-      : 'border-color: var(--ra-line);',
-  );
+  const errorId = `${id}-error`;
 
   function handleInput(event: Event): void {
     value = (event.currentTarget as HTMLInputElement).value;
@@ -35,13 +30,26 @@
     {type}
     class="ra-input-field font-body w-full rounded-[var(--ra-radius-md)] border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition-colors duration-150 ease-[var(--ra-ease-out)]"
     class:ra-input-invalid={Boolean(error)}
-    style={borderStyle}
-    value={value}
+    aria-invalid={error ? 'true' : undefined}
+    aria-describedby={error ? errorId : undefined}
+    {value}
     oninput={handleInput}
   />
   {#if error}
-    <p class="ra-input-error text-xs" style="color: var(--ra-danger);">
+    <p id={errorId} class="ra-input-error text-xs" style="color: var(--ra-danger);">
       {error}
     </p>
   {/if}
 </div>
+
+<style>
+  /* Border color lives on the hook classes: one clean source for the
+     invalid state, styled with tokens. */
+  .ra-input-field {
+    border-color: var(--ra-line);
+  }
+
+  .ra-input-invalid {
+    border-color: var(--ra-danger);
+  }
+</style>
