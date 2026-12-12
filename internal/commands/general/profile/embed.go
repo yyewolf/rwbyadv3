@@ -12,7 +12,7 @@ func (cmd *profileCommand) generator(currentPlayer *models.Player, discordUser d
 	embed := discord.NewEmbed()
 
 	embed = embed.WithTitlef("These is your profile %s.", discordUser.EffectiveName())
-	embed = embed.WithColor(cmd.app.Config().App.BotColor)
+	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
 
 	embed = embed.AddField(
 		"Player :",
@@ -51,7 +51,7 @@ func (cmd *profileCommand) generator(currentPlayer *models.Player, discordUser d
 		true,
 	)
 
-	embed = embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithEmbedFooter(cmd.deps.Footer())
 
 	return embed
 }

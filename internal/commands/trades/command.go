@@ -4,7 +4,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
 const (
@@ -17,13 +17,13 @@ const (
 )
 
 type tradesCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func TradesCommand(app interfaces.App) builder.Command {
+func TradesCommand(deps *deps.Deps) builder.Command {
 	var cmd tradesCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Trades",
@@ -53,8 +53,8 @@ func TradesCommand(app interfaces.App) builder.Command {
 }
 
 // Commands returns the trades commands.
-func Commands(app interfaces.App) []builder.Command {
+func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{
-		TradesCommand(app),
+		TradesCommand(deps),
 	}
 }

@@ -14,7 +14,7 @@ func (h *TradeApiHandler) MyCards(ctx context.Context, _ *struct{}) (*api.Output
 	session := utils.GetSessionFromContext(ctx)
 	player := session.Player
 
-	playerCards, err := h.app.Db().PlayerCards(player.ID).
+	playerCards, err := h.deps.DB.PlayerCards(player.ID).
 		Where(ant.Eq(&models.Cards.Available, true)).
 		IncludeOne(&models.Cards.Type).
 		All(ctx)

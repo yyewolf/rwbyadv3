@@ -7,7 +7,7 @@ import (
 
 	"github.com/disgoorg/disgo/events"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/rates"
@@ -26,9 +26,9 @@ func getRate(userId string) *rate.Sometimes {
 	return val.(*rate.Sometimes)
 }
 
-func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
+func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 	return func(event *events.MessageCreate) {
-		if event.Message.Author.ID == app.Client().ApplicationID {
+		if event.Message.Author.ID == deps.Client.ApplicationID {
 			return
 		}
 
@@ -37,7 +37,7 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 		rateLimiter.Do(func() {
 			ctx := context.Background()
 
-			currentPlayer, err := app.Db().LoadPlayer(ctx, event.Message.Author.ID, models.WithSelectedCard)
+			currentPlayer, err := deps.DB.LoadPlayer(ctx, event.Message.Author.ID, models.WithSelectedCard)
 			if err != nil {
 				return
 			}
@@ -47,7 +47,7 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 				return
 			}
 
-			db := app.Db()
+			db := deps.DB
 			card := currentPlayer.SelectedCard
 
 			experience := card.GetXPReward(3, false)
@@ -64,7 +64,7 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 			}
 
 			if cardLevelUp {
-				notifications.DispatchCardLevelUp(app, currentPlayer, card)
+				notifications.DispatchCardLevelUp(deps, currentPlayer, card)
 			}
 
 			levelBefore := currentPlayer.Level
@@ -81,7 +81,7 @@ func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 			}
 
 			if playerLevelUp {
-				notifications.DispatchPlayerLevelUp(app, currentPlayer, levelBefore)
+				notifications.DispatchPlayerLevelUp(deps, currentPlayer, levelBefore)
 			}
 
 			// add debug log

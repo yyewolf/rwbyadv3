@@ -38,13 +38,13 @@ func (cmd *auctionsCommand) scheduleAuctionEnd(ctx context.Context, id uuid.UUID
 	opts := jobs.Unique()
 	opts.ScheduledAt = endsAt
 
-	_, err := cmd.app.Jobs().Insert(ctx, AuctionEndArgs{AuctionID: id}, opts)
+	_, err := cmd.deps.Jobs.Insert(ctx, AuctionEndArgs{AuctionID: id}, opts)
 
 	return err
 }
 
 func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
-	auction, err := cmd.app.Db().Auctions.
+	auction, err := cmd.deps.DB.Auctions.
 		Where(ant.Eq(&models.Auctions.ID, job.Args.AuctionID)).
 		IncludeOne(&models.Auctions.Card).
 		Include(&models.Auctions.Bids, func(q *ant.Query[models.AuctionBid]) *ant.Query[models.AuctionBid] {
@@ -86,10 +86,10 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 		return err
 	}
 
-	utils.App.DispatchRemoveAuction(cmd.app, auction.ID)
+	utils.App.DispatchRemoveAuction(cmd.deps, auction.ID)
 
 	// The auction is closed: a failed DM must not fail the job
-	c := cmd.app.Client()
+	c := cmd.deps.Client
 	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(auction.PlayerID))
 	if err == nil {
 		_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContent(message))
@@ -102,7 +102,7 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 }
 
 func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, auction *models.Auction) error {
-	return cmd.app.Db().Tx(ctx, func(tx *models.DB) error {
+	return cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Card back to the seller
 		auction.Card.Metadata.Location = "inventory"
 
@@ -120,7 +120,7 @@ func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, auction *models
 }
 
 func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, auction *models.Auction, latestBid *models.AuctionBid) error {
-	return cmd.app.Db().Tx(ctx, func(tx *models.DB) error {
+	return cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Money transfer
 		err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
 			ant.Dec(&models.Players.LiensInAuction, latestBid.Price),

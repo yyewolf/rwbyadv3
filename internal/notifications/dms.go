@@ -7,7 +7,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -39,12 +39,12 @@ func MarshalComponents(components []discord.LayoutComponent) []discord.Unmarshal
 	return unmarshalComponents
 }
 
-func DispatchDm(app interfaces.App, p *models.Player, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
-	dispatchDm(context.Background(), app, p.ID, m, components...)
+func DispatchDm(deps *deps.Deps, p *models.Player, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+	dispatchDm(context.Background(), deps, p.ID, m, components...)
 }
 
-func dispatchDm(ctx context.Context, app interfaces.App, playerID string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
-	_, err := app.Jobs().Insert(ctx, SendDmArgs{
+func dispatchDm(ctx context.Context, deps *deps.Deps, playerID string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+	_, err := deps.Jobs.Insert(ctx, SendDmArgs{
 		PlayerID:   playerID,
 		Message:    m,
 		Components: components,
@@ -61,7 +61,7 @@ type sendDmWorker struct {
 
 func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) error {
 	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
-	c := w.n.app.Client()
+	c := w.n.deps.Client
 
 	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(job.Args.PlayerID))
 	if err != nil {

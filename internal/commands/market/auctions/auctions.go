@@ -5,7 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/internal/utils/confirmation"
 )
@@ -25,18 +25,18 @@ const (
 )
 
 type auctionsCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 
 	addConfirmation *confirmation.Handler
 }
 
-func AuctionsCommand(app interfaces.App) builder.Command {
+func AuctionsCommand(deps *deps.Deps) builder.Command {
 	var cmd auctionsCommand
 
-	cmd.app = app
-	river.AddWorker(app.Workers(), &auctionEndWorker{cmd: &cmd})
+	cmd.deps = deps
+	river.AddWorker(deps.Workers, &auctionEndWorker{cmd: &cmd})
 
-	cmd.addConfirmation = confirmation.NewHandler(app, addConfirmationId, cmd.AddAuctionAfterValidation)
+	cmd.addConfirmation = confirmation.NewHandler(deps, addConfirmationId, cmd.AddAuctionAfterValidation)
 
 	return builder.Command{
 		Menu: "Market",

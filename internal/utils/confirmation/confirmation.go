@@ -7,20 +7,20 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 type Handler struct {
-	app interfaces.App
+	deps *deps.Deps
 
 	prefix   string
 	callback handler.ButtonComponentHandler
 }
 
-func NewHandler(app interfaces.App, prefix string, callback handler.ButtonComponentHandler) *Handler {
+func NewHandler(deps *deps.Deps, prefix string, callback handler.ButtonComponentHandler) *Handler {
 	return &Handler{
-		app:      app,
+		deps:     deps,
 		prefix:   prefix,
 		callback: callback,
 	}
@@ -82,8 +82,8 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 							fmt.Sprintf("You must click on %s to continue.", emojis[correct].Name),
 						),
 					).
-					WithColor(c.app.Config().App.BotColor).
-					WithEmbedFooter(c.app.Footer()),
+					WithColor(c.deps.Config.App.BotColor).
+					WithEmbedFooter(c.deps.Footer()),
 			).
 			AddComponents(row),
 	)
@@ -101,8 +101,8 @@ func (c *Handler) HandleNotOk(data discord.ButtonInteractionData, e *handler.Com
 				discord.NewEmbed().
 					WithTitle("Nope").
 					WithDescription("You did not click the correct emoji !").
-					WithColor(c.app.Config().App.BotColor).
-					WithEmbedFooter(c.app.Footer()),
+					WithColor(c.deps.Config.App.BotColor).
+					WithEmbedFooter(c.deps.Footer()),
 			).
 			WithEphemeral(true),
 	)

@@ -11,7 +11,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/google/uuid"
 
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -19,7 +19,7 @@ type ContextKey string
 
 var ContextIdKey ContextKey = "context_id"
 
-func Interaction(app interfaces.App) handler.Middleware {
+func Interaction(deps *deps.Deps) handler.Middleware {
 	return func(next handler.Handler) handler.Handler {
 		return func(e *handler.InteractionEvent) error {
 			ctxID := uuid.NewString()
@@ -60,7 +60,7 @@ func Interaction(app interfaces.App) handler.Middleware {
 			if errors.Is(err, models.ErrNoPlayer) {
 				if respErr := e.Respond(discord.InteractionResponseTypeCreateMessage,
 					discord.NewMessageCreate().
-						WithContentf("You cannot use this command yet... Try using %s first !", app.CommandMention("begin")).
+						WithContentf("You cannot use this command yet... Try using %s first !", deps.CommandMention("begin")).
 						WithEphemeral(true)); respErr != nil {
 					logger.Error("failed to respond", slog.Any("err", respErr))
 				}

@@ -7,7 +7,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
 var (
@@ -25,9 +25,9 @@ var (
 	)
 )
 
-func AliveCardsGauge(a interfaces.App) func() float64 {
+func AliveCardsGauge(deps *deps.Deps) func() float64 {
 	return func() float64 {
-		amount, err := a.Db().Cards.Count(context.Background())
+		amount, err := deps.DB.Cards.Count(context.Background())
 		if err != nil {
 			return 0
 		}
@@ -36,7 +36,7 @@ func AliveCardsGauge(a interfaces.App) func() float64 {
 }
 
 // NewMetricsHandler serves the Prometheus metrics at prefix/.
-func NewMetricsHandler(app interfaces.App, mux *http.ServeMux, prefix string) {
+func NewMetricsHandler(deps *deps.Deps, mux *http.ServeMux, prefix string) {
 	mux.Handle(prefix+"/{$}", promhttp.Handler())
 
 	// Register funcs
@@ -45,6 +45,6 @@ func NewMetricsHandler(app interfaces.App, mux *http.ServeMux, prefix string) {
 			Name: "rwby_cards_alive_total",
 			Help: "The total number of alive cards",
 		},
-		AliveCardsGauge(app),
+		AliveCardsGauge(deps),
 	)
 }

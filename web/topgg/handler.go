@@ -10,7 +10,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -34,11 +34,11 @@ type voteOutput struct {
 	Body string
 }
 
-func HandleTopGg(app interfaces.App) func(context.Context, *voteInput) (*voteOutput, error) {
+func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput, error) {
 	ok := &voteOutput{Body: "ok"}
 
 	return func(_ context.Context, in *voteInput) (*voteOutput, error) {
-		if in.Authorization != app.Config().TopGg.Token {
+		if in.Authorization != deps.Config.TopGg.Token {
 			slog.Error("Wrong token received for vote.", "from", "topgg")
 			return nil, huma.Error403Forbidden("Forbidden")
 		}
@@ -53,7 +53,7 @@ func HandleTopGg(app interfaces.App) func(context.Context, *voteInput) (*voteOut
 
 		ctx := context.Background()
 
-		player, err := app.Db().LoadPlayer(ctx, userID, models.WithDaily)
+		player, err := deps.DB.LoadPlayer(ctx, userID, models.WithDaily)
 		if err != nil {
 			slog.Error("Can't get user from ctx.", "from", "topgg", "req", req, "err", err)
 			return ok, nil
@@ -65,7 +65,7 @@ func HandleTopGg(app interfaces.App) func(context.Context, *voteInput) (*voteOut
 		}
 		player.Daily.Streak++
 
-		_, err = app.Db().Dailies.Where(ant.Eq(&models.Dailies.ID, player.Daily.ID)).Update(ctx,
+		_, err = deps.DB.Dailies.Where(ant.Eq(&models.Dailies.ID, player.Daily.ID)).Update(ctx,
 			ant.Set(&models.Dailies.HasVoted, true),
 			ant.Set(&models.Dailies.LastVoteAt, time.Now()),
 			ant.Set(&models.Dailies.Streak, player.Daily.Streak),
@@ -78,18 +78,18 @@ func HandleTopGg(app interfaces.App) func(context.Context, *voteInput) (*voteOut
 
 		slog.Info("Got vote from player.", "from", "topgg", "player", req.User)
 
-		notifications.DispatchDm(app, player, discord.NewMessageCreate().
+		notifications.DispatchDm(deps, player, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Daily Reward :").
-					WithColor(app.Config().App.BotColor).
+					WithColor(deps.Config.App.BotColor).
 					WithDescription(
 						utils.Joinln(
 							"Thank you for your vote !",
-							fmt.Sprintf("You can claim your reward with %s !", app.CommandMention("daily")),
+							fmt.Sprintf("You can claim your reward with %s !", deps.CommandMention("daily")),
 						),
 					).
-					WithEmbedFooter(app.Footer()),
+					WithEmbedFooter(deps.Footer()),
 			),
 		)
 

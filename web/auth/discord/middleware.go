@@ -82,7 +82,7 @@ func (h *DiscordAuthHandler) RequireAuth(humaAPI huma.API, opts ...OptionsFunc) 
 		}
 
 		// Get the session
-		session, err := h.app.Db().Cookies.
+		session, err := h.deps.DB.Cookies.
 			Where(
 				ant.Gt(&models.Cookies.ExpiresAt, time.Now()),
 				ant.Eq(&models.Cookies.ID, currentCookie.Value),

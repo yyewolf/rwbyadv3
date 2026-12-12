@@ -10,23 +10,11 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/events"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
-
-// fakeApp is an app whose database is unreachable: every query fails.
-type fakeApp struct {
-	interfaces.App
-	config *env.Config
-	events *events.Bus
-	db     *models.DB
-}
-
-func (a *fakeApp) Config() *env.Config { return a.config }
-func (a *fakeApp) Events() *events.Bus { return a.events }
-func (a *fakeApp) Db() *models.DB      { return a.db }
 
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
@@ -47,7 +35,8 @@ func newTestServer(t *testing.T) *httptest.Server {
 	config.Github.App.BaseURI = "http://localhost/auth/github"
 	config.TopGg.Token = "secret"
 
-	w := NewWebApp(WithApp(&fakeApp{config: config, events: events.New(), db: db}))
+	// The database is unreachable: every query fails.
+	w := NewWebApp(WithDeps(&deps.Deps{Config: config, Events: events.New(), DB: db}))
 
 	srv := httptest.NewServer(w.Mux)
 	t.Cleanup(srv.Close)

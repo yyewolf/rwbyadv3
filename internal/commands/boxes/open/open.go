@@ -8,7 +8,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -23,13 +23,13 @@ const (
 )
 
 type openCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func OpenCommand(app interfaces.App) builder.Command {
+func OpenCommand(deps *deps.Deps) builder.Command {
 	var cmd openCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Boxes",
@@ -45,7 +45,7 @@ func OpenCommand(app interfaces.App) builder.Command {
 }
 
 func (cmd *openCommand) HandleCommand(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
 	if err != nil {
 		return err
 	}
@@ -66,12 +66,12 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 		return nil
 	}
 
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes, models.WithSelectedCard)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes, models.WithSelectedCard)
 	if err != nil {
 		return err
 	}
 
-	currentLootbox, err := cmd.app.Db().LootBoxes.
+	currentLootbox, err := cmd.deps.DB.LootBoxes.
 		Where(
 			ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID),
 			ant.Eq(&models.LootBoxes.Type, boxType),
@@ -100,7 +100,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 
 	var newCard *models.Card
 
-	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		err = tx.LootBoxes.DeleteByID(event.Ctx, currentLootbox.ID)
 		if err != nil {
 			return err
@@ -155,7 +155,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 	slog.Info("new card created from lootbox", "card_string", newCard.FullString())
 
 	embedFile, embed, _ := newCard.Message()
-	embed.Footer = cmd.app.Footer()
+	embed.Footer = cmd.deps.Footer()
 
 	_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
 		WithFiles(embedFile).
@@ -165,7 +165,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 		slog.Error("error sending followup message", "err", err)
 	}
 
-	currentPlayer, err = cmd.app.Db().Players.
+	currentPlayer, err = cmd.deps.DB.Players.
 		Where(ant.Eq(&models.Players.ID, currentPlayer.ID)).
 		Include(&models.Players.Lootboxes).
 		Single(event.Ctx)

@@ -7,7 +7,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -22,8 +22,8 @@ type CardLevelUpArgs struct {
 
 func (CardLevelUpArgs) Kind() string { return "notify_card_level_up" }
 
-func DispatchCardLevelUp(app interfaces.App, p *models.Player, c *models.Card) {
-	_, err := app.Jobs().Insert(context.Background(), CardLevelUpArgs{
+func DispatchCardLevelUp(deps *deps.Deps, p *models.Player, c *models.Card) {
+	_, err := deps.Jobs.Insert(context.Background(), CardLevelUpArgs{
 		PlayerID: p.ID,
 		CardID:   c.ID,
 		Level:    c.Level,
@@ -40,7 +40,7 @@ type cardLevelUpWorker struct {
 
 func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUpArgs]) error {
 	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
-	card, err := w.n.app.Db().Cards.Find(ctx, job.Args.CardID)
+	card, err := w.n.deps.DB.Cards.Find(ctx, job.Args.CardID)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return nil
@@ -50,7 +50,7 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 
 	primitive := card.Primitive()
 
-	dispatchDm(ctx, w.n.app, job.Args.PlayerID, discord.NewMessageCreate().
+	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
@@ -65,7 +65,7 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 					card.ExperiencePoints, card.ExperiencePointsThreshold,
 				).
 				WithThumbnail(utils.Cards.IconURI(card)).
-				WithColor(w.n.app.Config().App.BotColor),
+				WithColor(w.n.deps.Config.App.BotColor),
 		),
 	)
 

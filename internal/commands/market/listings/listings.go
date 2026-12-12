@@ -4,7 +4,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -19,13 +19,13 @@ const (
 )
 
 type listingsCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func ListingsCommand(app interfaces.App) builder.Command {
+func ListingsCommand(deps *deps.Deps) builder.Command {
 	var cmd listingsCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Market",

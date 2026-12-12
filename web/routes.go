@@ -14,8 +14,8 @@ import (
 	"github.com/yyewolf/rwbyadv3"
 	"github.com/yyewolf/rwbyadv3/web/trades"
 
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
@@ -26,7 +26,7 @@ import (
 )
 
 type WebApp struct {
-	app    interfaces.App
+	deps   *deps.Deps
 	config *env.Config
 	server *http.Server
 	// stop ends the requests in flight, such as event streams.
@@ -87,19 +87,19 @@ func apiConfig() huma.Config {
 
 func (w *WebApp) RegisterRoutes() {
 	// Auth goes first: the others guard their routes with it.
-	auth.NewAuthHandler(w.app, w.Mux)
-	metrics.NewMetricsHandler(w.app, w.Mux, "/apis/metrics")
-	market.NewMarketHandler(w.app, w.API, w.Mux, "/apis/market")
-	dungeons.NewDungeonsHandler(w.app, w.API, w.Mux, "/dungeons")
-	trades.NewTradesHandler(w.app, w.API, "/apis/trades")
+	auth.NewAuthHandler(w.deps, w.Mux)
+	metrics.NewMetricsHandler(w.deps, w.Mux, "/apis/metrics")
+	market.NewMarketHandler(w.deps, w.API, w.Mux, "/apis/market")
+	dungeons.NewDungeonsHandler(w.deps, w.API, w.Mux, "/dungeons")
+	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")
 
-	cdn.NewCDNHandler(w.app, w.Mux, "/cdn")
+	cdn.NewCDNHandler(w.deps, w.Mux, "/cdn")
 
-	topgg.NewTopGgHandler(w.app, w.API, "/topgg")
+	topgg.NewTopGgHandler(w.deps, w.API, "/topgg")
 
 	// Whatever no route takes is a static file of the frontend.
 	www, err := fs.Sub(rwbyadv3.GetWwwFS(), "www/build")
-	if w.app.Config().Mode == "dev" {
+	if w.deps.Config.Mode == "dev" {
 		www, err = fs.Sub(os.DirFS("."), "www/build-dev")
 	}
 	if err != nil {

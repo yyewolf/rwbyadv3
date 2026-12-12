@@ -2,7 +2,7 @@ package trades
 
 import (
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
@@ -10,7 +10,7 @@ import (
 )
 
 type TradeApiHandler struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
 // HandleErrorJson logs err and is an internal error showing userMessage.
@@ -20,8 +20,8 @@ func HandleErrorJson(err error, userMessage string) error {
 }
 
 // NewTradesHandler serves the trades API under prefix.
-func NewTradesHandler(app interfaces.App, humaAPI huma.API, prefix string) {
-	handler := TradeApiHandler{app: app}
+func NewTradesHandler(deps *deps.Deps, humaAPI huma.API, prefix string) {
+	handler := TradeApiHandler{deps: deps}
 	g := huma.NewGroup(humaAPI, prefix)
 
 	requireAuth := func(params ...string) func(o *huma.Operation) {

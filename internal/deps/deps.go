@@ -1,0 +1,46 @@
+package deps
+
+import (
+	"github.com/disgoorg/disgo/bot"
+	"github.com/disgoorg/disgo/discord"
+	"github.com/riverqueue/river"
+	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/repo"
+)
+
+type Deps struct {
+	DB      *models.DB
+	Client  *bot.Client
+	Events  *events.Bus
+	Jobs    *jobs.Client
+	Workers *river.Workers
+	Github  *repo.GithubClient
+	Config  *env.Config
+
+	// command mentions
+	commandMentions map[string]string
+
+	// cache
+	usr *discord.OAuth2User
+}
+
+func (d *Deps) CommandMention(c string) string {
+	return d.commandMentions[c]
+}
+
+func (d *Deps) SetCommandMentions(m map[string]string) {
+	d.commandMentions = m
+}
+
+func (d *Deps) Footer() *discord.EmbedFooter {
+	if d.usr == nil {
+		d.usr, _ = d.Client.Rest.GetCurrentUser("")
+	}
+	return &discord.EmbedFooter{
+		Text:    "Made by Yewolf - Support: https://discord.gg/adJGyVxv7H",
+		IconURL: d.usr.EffectiveAvatarURL(),
+	}
+}

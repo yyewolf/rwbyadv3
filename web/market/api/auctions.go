@@ -120,7 +120,7 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 	bid := &models.AuctionBid{AuctionID: auction.ID, PlayerID: bidder.ID, Price: bidAmount}
 	extended := false
 
-	err = h.app.Db().Tx(ctx, func(tx *models.DB) error {
+	err = h.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Lock the auction so two bids cannot both refund the same bidder.
 		locked, err := tx.Auctions.Where(ant.Eq(&models.Auctions.ID, auction.ID)).ForUpdate().Single(ctx)
 		if err != nil {
@@ -187,31 +187,31 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 		return nil, HandleErrorJson(err, "An error occurred while bidding.")
 	}
 
-	utils.App.DispatchNewBid(h.app, bid.ID)
+	utils.App.DispatchNewBid(h.deps, bid.ID)
 	if extended {
-		utils.App.DispatchUpdateAuction(h.app, auction.ID)
+		utils.App.DispatchUpdateAuction(h.deps, auction.ID)
 	}
 
 	cardDescription := auction.Card.FullString()
 
-	notifications.DispatchDm(h.app, bidder, discord.NewMessageCreate().
+	notifications.DispatchDm(h.deps, bidder, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Auction Bid").
-				WithColor(h.app.Config().App.BotColor).
+				WithColor(h.deps.Config.App.BotColor).
 				WithDescriptionf("You have bid **%d** Liens on `%s`.", bidAmount, cardDescription).
-				WithEmbedFooter(h.app.Footer()),
+				WithEmbedFooter(h.deps.Footer()),
 		),
 	)
 
 	if latestBid != nil && latestBid.PlayerID != bidder.ID {
-		notifications.DispatchDm(h.app, latestBid.Player, discord.NewMessageCreate().
+		notifications.DispatchDm(h.deps, latestBid.Player, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Auction Outbid").
-					WithColor(h.app.Config().App.BotColor).
+					WithColor(h.deps.Config.App.BotColor).
 					WithDescriptionf("You have been outbid on `%s` by **%d** Liens.", cardDescription, bidAmount).
-					WithEmbedFooter(h.app.Footer()),
+					WithEmbedFooter(h.deps.Footer()),
 			),
 		)
 	}

@@ -3,8 +3,8 @@ package web
 import (
 	"net/http"
 
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 )
 
 type Option func(a *WebApp)
@@ -15,10 +15,10 @@ func WithConfig(config *env.Config) Option {
 	}
 }
 
-func WithApp(app interfaces.App) Option {
+func WithDeps(deps *deps.Deps) Option {
 	return func(a *WebApp) {
-		a.app = app
-		a.config = app.Config()
+		a.deps = deps
+		a.config = deps.Config
 	}
 }
 

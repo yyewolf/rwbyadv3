@@ -7,7 +7,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 )
 
@@ -20,13 +20,13 @@ const (
 )
 
 type reportCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func ReportCommand(app interfaces.App) builder.Command {
+func ReportCommand(deps *deps.Deps) builder.Command {
 	var cmd reportCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Bugs",
@@ -71,7 +71,7 @@ func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler
 		reportTitle := form.Text("title")
 		reportDescription := form.Text("description")
 
-		issue, err := cmd.app.Github().NewGithubIssue(repo.NewIssueParams{
+		issue, err := cmd.deps.Github.NewGithubIssue(repo.NewIssueParams{
 			Title:       fmt.Sprintf("New %s: %s - %s", reportType, reportTitle, event.User().ID),
 			Description: reportDescription,
 		})
@@ -95,8 +95,8 @@ func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler
 								"You can complement your issue by logging in and completing it.",
 							issue.GetHTMLURL(),
 						).
-						WithEmbedFooter(cmd.app.Footer()).
-						WithColor(cmd.app.Config().App.BotColor),
+						WithEmbedFooter(cmd.deps.Footer()).
+						WithColor(cmd.deps.Config.App.BotColor),
 				),
 		)
 	}

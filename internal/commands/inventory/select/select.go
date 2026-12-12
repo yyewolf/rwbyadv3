@@ -5,7 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -16,13 +16,13 @@ const (
 )
 
 type selectCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func SelectCommand(app interfaces.App) builder.Command {
+func SelectCommand(deps *deps.Deps) builder.Command {
 	var cmd selectCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Inventory",
@@ -43,7 +43,7 @@ func SelectCommand(app interfaces.App) builder.Command {
 }
 
 func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
 		)
 	}
 
-	card, err := cmd.app.Db().PlayerCards(currentPlayer.ID).
+	card, err := cmd.deps.DB.PlayerCards(currentPlayer.ID).
 		Where(ant.Eq(&models.Cards.Available, true)).
 		Offset(want - 1).
 		First(event.Ctx)
@@ -70,7 +70,7 @@ func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &card.ID))
+	err = cmd.deps.DB.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &card.ID))
 	if err != nil {
 		return err
 	}

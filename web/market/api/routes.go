@@ -9,8 +9,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/events"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -19,7 +19,7 @@ import (
 )
 
 type MarketApiHandler struct {
-	app interfaces.App
+	deps *deps.Deps
 
 	listeners utils.Listeners
 
@@ -38,16 +38,16 @@ func HandleErrorJson(err error, userMessage string) error {
 
 // RegisterAPIRoutes serves the market under prefix: its API on humaAPI, its
 // event stream on mux.
-func RegisterAPIRoutes(app interfaces.App, humaAPI huma.API, mux *http.ServeMux, prefix string) {
-	handler := &MarketApiHandler{app: app}
+func RegisterAPIRoutes(deps *deps.Deps, humaAPI huma.API, mux *http.ServeMux, prefix string) {
+	handler := &MarketApiHandler{deps: deps}
 
-	app.Events().On(events.NewListing, handler.OnAddListing)
-	app.Events().On(events.RemoveListing, handler.OnRemoveListing)
+	deps.Events.On(events.NewListing, handler.OnAddListing)
+	deps.Events.On(events.RemoveListing, handler.OnRemoveListing)
 
-	app.Events().On(events.NewAuction, handler.OnAddAuction)
-	app.Events().On(events.UpdateAuction, handler.OnUpdateAuction)
-	app.Events().On(events.RemoveAuction, handler.OnRemoveAuction)
-	app.Events().On(events.BidAuction, handler.OnNewBid)
+	deps.Events.On(events.NewAuction, handler.OnAddAuction)
+	deps.Events.On(events.UpdateAuction, handler.OnUpdateAuction)
+	deps.Events.On(events.RemoveAuction, handler.OnRemoveAuction)
+	deps.Events.On(events.BidAuction, handler.OnNewBid)
 
 	handler.ReloadListings()
 	handler.ReloadAuctions()
@@ -84,7 +84,7 @@ func tagged(o *huma.Operation) {
 
 // listingsQuery is listings with what the market shows of them.
 func (h *MarketApiHandler) listingsQuery() *ant.Query[models.Listing] {
-	return h.app.Db().Listings.
+	return h.deps.DB.Listings.
 		IncludeOne(&models.Listings.OwnedBy).
 		IncludeOne(&models.Listings.Card, models.WithCardDetails).
 		OrderByDesc(&models.Listings.CreatedAt)
@@ -93,7 +93,7 @@ func (h *MarketApiHandler) listingsQuery() *ant.Query[models.Listing] {
 // auctionsQuery is running auctions with what the market shows of them,
 // bids highest first.
 func (h *MarketApiHandler) auctionsQuery() *ant.Query[models.Auction] {
-	return h.app.Db().Auctions.
+	return h.deps.DB.Auctions.
 		Where(ant.Gte(&models.Auctions.EndsAt, time.Now())).
 		IncludeOne(&models.Auctions.OwnedBy).
 		IncludeOne(&models.Auctions.Card, models.WithCardDetails).
@@ -117,7 +117,7 @@ func search(owner **models.Player, card **models.Card, query string) ant.Cond {
 
 // availableSlots is how many more cards a player has room for.
 func (h *MarketApiHandler) availableSlots(ctx context.Context, p *models.Player) (int64, error) {
-	cards, err := h.app.Db().Cards.Where(ant.Eq(&models.Cards.PlayerID, p.ID)).Count(ctx)
+	cards, err := h.deps.DB.Cards.Where(ant.Eq(&models.Cards.PlayerID, p.ID)).Count(ctx)
 	if err != nil {
 		return 0, err
 	}

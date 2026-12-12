@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/handler"
 
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/boxes"
@@ -16,7 +17,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/rewards"
 	"github.com/yyewolf/rwbyadv3/internal/commands/system"
 	"github.com/yyewolf/rwbyadv3/internal/commands/trades"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
@@ -50,34 +51,33 @@ func activeMenus(all []builder.Command) []builder.Menu {
 
 // Commands assembles every command. help cannot import this package (cycle),
 // so it receives closures over the assembled list and the active menus.
-func Commands(app interfaces.App) []builder.Command {
+func Commands(deps *deps.Deps) []builder.Command {
 	var cmds []builder.Command
 
 	cmds = append(cmds, general.Commands(
-		app,
+		deps,
 		func() []builder.Command { return cmds },
 		func() []builder.Menu { return activeMenus(cmds) },
 	)...)
-	cmds = append(cmds, inventory.Commands(app)...)
-	cmds = append(cmds, market.Commands(app)...)
-	cmds = append(cmds, trades.Commands(app)...)
-	cmds = append(cmds, boxes.Commands(app)...)
-	cmds = append(cmds, dungeons.Commands(app)...)
-	cmds = append(cmds, rewards.Commands(app)...)
-	cmds = append(cmds, system.Commands(app)...)
-	cmds = append(cmds, bugs.Commands(app)...)
+	cmds = append(cmds, inventory.Commands(deps)...)
+	cmds = append(cmds, market.Commands(deps)...)
+	cmds = append(cmds, trades.Commands(deps)...)
+	cmds = append(cmds, boxes.Commands(deps)...)
+	cmds = append(cmds, dungeons.Commands(deps)...)
+	cmds = append(cmds, rewards.Commands(deps)...)
+	cmds = append(cmds, system.Commands(deps)...)
+	cmds = append(cmds, bugs.Commands(deps)...)
 
-	if app.Config().Mode != values.Prod {
-		cmds = append(cmds, preprod.Commands(app)...)
+	if deps.Config.Mode != values.Prod {
+		cmds = append(cmds, preprod.Commands(deps)...)
 	}
 
 	return cmds
 }
 
-func RegisterCommands(app interfaces.App) []builder.Command {
-	cmds := Commands(app)
+func RegisterCommands(deps *deps.Deps, r *handler.Mux) []builder.Command {
+	cmds := Commands(deps)
 
-	r := app.Handler()
 	for _, cmd := range cmds {
 		if cmd.Handler != nil {
 			r.Command("/"+cmd.Create.Name, cmd.Handler)
@@ -92,8 +92,8 @@ func RegisterCommands(app interfaces.App) []builder.Command {
 		creates = append(creates, cmd.Create)
 	}
 
-	if _, err := app.Client().Rest.SetGlobalCommands(
-		app.Client().ApplicationID,
+	if _, err := deps.Client.Rest.SetGlobalCommands(
+		deps.Client.ApplicationID,
 		creates,
 	); err != nil {
 		slog.Error("couldn't register commands", "err", err)

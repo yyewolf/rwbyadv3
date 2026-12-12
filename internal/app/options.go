@@ -11,20 +11,20 @@ type Option func(a *App)
 
 func WithConfig(config *env.Config) Option {
 	return func(a *App) {
-		a.config = config
+		a.deps.Config = config
 	}
 }
 
 func WithDatabase(db *models.DB) Option {
 	return func(a *App) {
-		a.db = db
+		a.deps.DB = db
 	}
 }
 
 func WithJobs(client *jobs.Client, workers *river.Workers) Option {
 	return func(a *App) {
-		a.jobs = client
-		a.workers = workers
+		a.deps.Jobs = client
+		a.deps.Workers = workers
 	}
 }
 

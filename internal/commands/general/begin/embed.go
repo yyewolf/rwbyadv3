@@ -10,8 +10,8 @@ import (
 
 func (cmd *beginCommand) generator(player *models.Player, page int) (discord.Embed, discord.LayoutComponent) {
 	embed := discord.NewEmbed()
-	embed = embed.WithColor(cmd.app.Config().App.BotColor)
-	embed = embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.deps.Footer())
 
 	// Pagination here
 	maxPage := 2
@@ -48,7 +48,7 @@ func (cmd *beginCommand) pageOne(e discord.Embed) discord.Embed {
 		utils.Joinln(
 			"RWBY Adventures is a text-based adventure game set in the world of RWBY.",
 			"Players can collect *cards*, battle each others in *duels*, take on dungeons, and more!",
-			fmt.Sprintf("Using the %s command, you can always bring up a useful tooltip.", cmd.app.CommandMention("help")),
+			fmt.Sprintf("Using the %s command, you can always bring up a useful tooltip.", cmd.deps.CommandMention("help")),
 		),
 		false,
 	)
@@ -87,7 +87,7 @@ func (cmd *beginCommand) pageTwo(e discord.Embed) discord.Embed {
 		"Loot boxes",
 		utils.Joinln(
 			"Naturally, you can open loot boxes to obtain cards.",
-			fmt.Sprintf("You can open a loot box using the %s command.", cmd.app.CommandMention("open")),
+			fmt.Sprintf("You can open a loot box using the %s command.", cmd.deps.CommandMention("open")),
 			"You can even try it now!",
 		),
 		false,

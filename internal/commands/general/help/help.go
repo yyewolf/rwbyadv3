@@ -6,8 +6,8 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 )
 
 const (
@@ -19,20 +19,20 @@ const (
 
 type helpCommand struct {
 	config   *env.Config
-	app      interfaces.App
+	deps     *deps.Deps
 	commands func() []builder.Command
 	menus    func() []builder.Menu
 
 	embeds map[string]*discord.Embed
 }
 
-func HelpCommand(app interfaces.App, commands func() []builder.Command, menus func() []builder.Menu) builder.Command {
+func HelpCommand(deps *deps.Deps, commands func() []builder.Command, menus func() []builder.Menu) builder.Command {
 	var cmd helpCommand
 
-	cmd.app = app
+	cmd.deps = deps
 	cmd.commands = commands
 	cmd.menus = menus
-	cmd.config = app.Config()
+	cmd.config = deps.Config
 
 	return builder.Command{
 		Menu: "General",

@@ -5,7 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -16,13 +16,13 @@ const (
 )
 
 type preprodCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func PreprodCommand(app interfaces.App) builder.Command {
+func PreprodCommand(deps *deps.Deps) builder.Command {
 	var cmd preprodCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Preprod",
@@ -96,26 +96,26 @@ func PreprodCommand(app interfaces.App) builder.Command {
 }
 
 // Commands returns the preprod commands.
-func Commands(app interfaces.App) []builder.Command {
+func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{
-		PreprodCommand(app),
+		PreprodCommand(deps),
 	}
 }
 
 func (cmd *preprodCommand) DoLootBox(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
 	if err != nil {
 		return err
 	}
 
 	for _, t := range models.LootBoxTypes() {
-		err := cmd.app.Db().LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: currentPlayer.ID, Type: t})
+		err := cmd.deps.DB.LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: currentPlayer.ID, Type: t})
 		if err != nil {
 			return err
 		}
 	}
 
-	count, err := cmd.app.Db().LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID)).Count(event.Ctx)
+	count, err := cmd.deps.DB.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID)).Count(event.Ctx)
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func (cmd *preprodCommand) DoLootBox(event *handler.CommandEvent) error {
 }
 
 func (cmd *preprodCommand) GivePlayerXP(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -135,7 +135,7 @@ func (cmd *preprodCommand) GivePlayerXP(event *handler.CommandEvent) error {
 	amount := event.SlashCommandInteractionData().Int("amount")
 	levelUp := currentPlayer.GiveXP(int64(amount))
 
-	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+	err = cmd.deps.DB.UpdatePlayer(event.Ctx, currentPlayer.ID,
 		ant.Set(&models.Players.ExperiencePoints, currentPlayer.ExperiencePoints),
 		ant.Set(&models.Players.ExperiencePointsThreshold, currentPlayer.ExperiencePointsThreshold),
 		ant.Set(&models.Players.Level, currentPlayer.Level),
@@ -151,7 +151,7 @@ func (cmd *preprodCommand) GivePlayerXP(event *handler.CommandEvent) error {
 }
 
 func (cmd *preprodCommand) SetPlayerLevel(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -161,7 +161,7 @@ func (cmd *preprodCommand) SetPlayerLevel(event *handler.CommandEvent) error {
 	currentPlayer.ExperiencePoints = 0
 	currentPlayer.ExperiencePointsThreshold = currentPlayer.GetNextLevelXP()
 
-	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+	err = cmd.deps.DB.UpdatePlayer(event.Ctx, currentPlayer.ID,
 		ant.Set(&models.Players.ExperiencePoints, currentPlayer.ExperiencePoints),
 		ant.Set(&models.Players.ExperiencePointsThreshold, currentPlayer.ExperiencePointsThreshold),
 		ant.Set(&models.Players.Level, currentPlayer.Level),
@@ -177,12 +177,12 @@ func (cmd *preprodCommand) SetPlayerLevel(event *handler.CommandEvent) error {
 }
 
 func (cmd *preprodCommand) SetLiens(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
 
-	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID,
+	err = cmd.deps.DB.UpdatePlayer(event.Ctx, currentPlayer.ID,
 		ant.Set(&models.Players.Liens, int64(event.SlashCommandInteractionData().Int("liens"))),
 	)
 	if err != nil {
@@ -196,13 +196,13 @@ func (cmd *preprodCommand) SetLiens(event *handler.CommandEvent) error {
 }
 
 func (cmd *preprodCommand) SetBackpack(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
 
 	backpacks := event.SlashCommandInteractionData().Int("backpacks")
-	err = cmd.app.Db().UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.BackpackLevel, int64(backpacks)))
+	err = cmd.deps.DB.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.BackpackLevel, int64(backpacks)))
 	if err != nil {
 		return err
 	}

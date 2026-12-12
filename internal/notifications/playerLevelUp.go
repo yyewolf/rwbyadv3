@@ -9,7 +9,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
@@ -27,8 +27,8 @@ type PlayerLevelUpArgs struct {
 
 func (PlayerLevelUpArgs) Kind() string { return "notify_player_level_up" }
 
-func DispatchPlayerLevelUp(app interfaces.App, p *models.Player, levelBefore int64) {
-	_, err := app.Jobs().Insert(context.Background(), PlayerLevelUpArgs{
+func DispatchPlayerLevelUp(deps *deps.Deps, p *models.Player, levelBefore int64) {
+	_, err := deps.Jobs.Insert(context.Background(), PlayerLevelUpArgs{
 		PlayerID:    p.ID,
 		LevelBefore: levelBefore,
 		Level:       p.Level,
@@ -93,7 +93,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore)
 
 	var player *models.Player
-	err := w.n.app.Db().Tx(ctx, func(tx *models.DB) error {
+	err := w.n.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		boxes := make([]*models.LootBox, 0, rewards.Boxes+rewards.RareBoxes)
 		for range rewards.Boxes {
 			boxes = append(boxes, &models.LootBox{PlayerID: job.Args.PlayerID, Type: models.LootBoxClassic})
@@ -133,7 +133,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 
 	// The rewards are committed: from here on, never fail the job, or a retry
 	// would grant them again.
-	dispatchDm(ctx, w.n.app, job.Args.PlayerID, discord.NewMessageCreate().
+	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
@@ -159,7 +159,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 					rewards.Backpacks,
 					rewards.GoldStars,
 				).
-				WithColor(w.n.app.Config().App.BotColor),
+				WithColor(w.n.deps.Config.App.BotColor),
 		),
 	)
 

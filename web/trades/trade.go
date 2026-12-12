@@ -90,11 +90,11 @@ func discordTradeMessage(offer []*models.Card, receive []*models.Card, recipient
 }
 
 func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput) (*api.Output[any], error) {
-	app := h.app
+	deps := h.deps
 	session := utils.GetSessionFromContext(ctx)
 	initiator := session.Player
 
-	recipient, err := app.Db().Players.Find(ctx, in.PlayerID)
+	recipient, err := deps.DB.Players.Find(ctx, in.PlayerID)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return nil, HandleErrorJson(err, "Player not found")
@@ -102,7 +102,7 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 		return nil, HandleErrorJson(err, "Failed to fetch player")
 	}
 
-	initiatorTrades, err := app.Db().Trades.
+	initiatorTrades, err := deps.DB.Trades.
 		Where(ant.Eq(&models.Trades.InitiatorID, initiator.ID)).
 		All(ctx)
 	if err != nil {
@@ -131,7 +131,7 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 	}
 
 	// Check initator's cards
-	initatorCards, err := app.Db().PlayerCards(initiator.ID).
+	initatorCards, err := deps.DB.PlayerCards(initiator.ID).
 		Where(ant.In(&models.Cards.ID, initatorCardsUuids...)).
 		IncludeOne(&models.Cards.Type).
 		All(ctx)
@@ -144,7 +144,7 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 	}
 
 	// Check recipient's cards
-	recipientCards, err := app.Db().PlayerCards(recipient.ID).
+	recipientCards, err := deps.DB.PlayerCards(recipient.ID).
 		Where(ant.In(&models.Cards.ID, receiveCardsUuids...)).
 		IncludeOne(&models.Cards.Type).
 		All(ctx)
@@ -156,7 +156,7 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 		return nil, HandleErrorJson(nil, "Some cards in the receive do not belong to the recipient")
 	}
 
-	err = h.app.Db().Trades.Insert(ctx, &models.Trade{
+	err = h.deps.DB.Trades.Insert(ctx, &models.Trade{
 		InitiatorID:  initiator.ID,
 		ReceiverID:   recipient.ID,
 		OfferCards:   req.Offer,
@@ -170,8 +170,8 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 	recipientMsg, recipientComponents := discordTradeMessage(recipientCards, initatorCards, true)
 
 	// Send Discord messages to both players
-	notifications.DispatchDm(h.app, initiator, msg, components...)
-	notifications.DispatchDm(h.app, recipient, recipientMsg, recipientComponents...)
+	notifications.DispatchDm(h.deps, initiator, msg, components...)
+	notifications.DispatchDm(h.deps, recipient, recipientMsg, recipientComponents...)
 
 	return api.OkRedirect("/landing/discord/"), nil
 }

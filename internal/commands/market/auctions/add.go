@@ -13,7 +13,7 @@ import (
 )
 
 func (cmd *auctionsCommand) AddAuction(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -26,7 +26,7 @@ func (cmd *auctionsCommand) AddAuction(event *handler.CommandEvent) error {
 		)
 	}
 
-	card, err := cmd.app.Db().AvailableCard(event.Ctx, currentPlayer.ID, want)
+	card, err := cmd.deps.DB.AvailableCard(event.Ctx, currentPlayer.ID, want)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
@@ -50,7 +50,7 @@ func (cmd *auctionsCommand) AddAuction(event *handler.CommandEvent) error {
 }
 
 func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
 	if err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		)
 	}
 
-	card, err := cmd.app.Db().AvailableCard(event.Ctx, currentPlayer.ID, want)
+	card, err := cmd.deps.DB.AvailableCard(event.Ctx, currentPlayer.ID, want)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
@@ -78,7 +78,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 
 	var auction *models.Auction
 
-	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		endsAt := time.Now().Add(time.Duration(duration) * time.Hour)
 		if duration == 0 {
 			endsAt = time.Now().Add(time.Minute)
@@ -120,7 +120,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		return err
 	}
 
-	utils.App.DispatchNewAuction(cmd.app, auction.ID)
+	utils.App.DispatchNewAuction(cmd.deps, auction.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
@@ -129,8 +129,8 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 				discord.NewEmbed().
 					WithTitle("Auctions").
 					WithDescription("Your auction has been sent !").
-					WithColor(cmd.app.Config().App.BotColor).
-					WithEmbedFooter(cmd.app.Footer()),
+					WithColor(cmd.deps.Config.App.BotColor).
+					WithEmbedFooter(cmd.deps.Footer()),
 			).
 			WithEphemeral(true),
 	)

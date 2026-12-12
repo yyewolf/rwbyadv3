@@ -10,7 +10,7 @@ import (
 
 func (a *App) Start() {
 	go func() {
-		err := a.client.OpenGateway(context.TODO())
+		err := a.deps.Client.OpenGateway(context.TODO())
 		if err == nil {
 			return
 		}
@@ -24,14 +24,14 @@ func (a *App) Start() {
 
 	select {
 	case <-a.shutdown:
-		if a.client != nil {
-			a.client.Close(context.TODO())
+		if a.deps.Client != nil {
+			a.deps.Client.Close(context.TODO())
 		}
 		if a.enableWeb && a.webApp != nil {
 			a.webApp.Stop()
 		}
 
-		if err := a.jobs.Stop(context.TODO()); err != nil {
+		if err := a.deps.Jobs.Stop(context.TODO()); err != nil {
 			slog.Error("could not stop job queue", "err", err)
 		}
 	case err := <-a.errorChannel:
@@ -43,7 +43,7 @@ func (a *App) Start() {
 
 func (a *App) StartLater() {
 	// Every worker is registered by now (commands register theirs on ready)
-	if err := a.jobs.Start(context.Background()); err != nil {
+	if err := a.deps.Jobs.Start(context.Background()); err != nil {
 		select {
 		case a.errorChannel <- err:
 		default:

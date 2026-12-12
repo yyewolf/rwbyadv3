@@ -19,12 +19,12 @@ var (
 func (cmd *auctionsCommand) generator(username string, p *models.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
 	embed := discord.NewEmbed()
 	embed = embed.WithTitlef("%s's auctions :", username)
-	// embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed = embed.WithColor(cmd.app.Config().App.BotColor)
-	embed = embed.WithEmbedFooter(cmd.app.Footer())
+	// embed.WithDescriptionf("To select a character, please use %s.", cmd.deps.CommandMention("select"))
+	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.deps.Footer())
 
 	// Pagination here
-	playerAuctions := cmd.app.Db().Auctions.Where(ant.Eq(&models.Auctions.PlayerID, p.ID))
+	playerAuctions := cmd.deps.DB.Auctions.Where(ant.Eq(&models.Auctions.PlayerID, p.ID))
 
 	n, err := playerAuctions.Count(context.Background())
 	if err != nil {
@@ -84,7 +84,7 @@ func (cmd *auctionsCommand) generator(username string, p *models.Player, page in
 }
 
 func (cmd *auctionsCommand) GetAuctions(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ func (cmd *auctionsCommand) HandleGetAuctionsInteraction(data discord.ButtonInte
 	default:
 	}
 
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
 	if err != nil {
 		return err
 	}

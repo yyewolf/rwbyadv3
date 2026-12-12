@@ -10,7 +10,7 @@ import (
 func (cmd *tradesCommand) Start(event *handler.CommandEvent) error {
 	target := event.SlashCommandInteractionData().User("with")
 
-	uri, err := url.Parse(cmd.app.Config().App.BaseURI)
+	uri, err := url.Parse(cmd.deps.Config.App.BaseURI)
 	if err != nil {
 		return err
 	}

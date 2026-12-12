@@ -84,7 +84,7 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 	tax := int64(float64(listing.Price) * 0.135)
 	sellerEarnings := max(listing.Price-tax, 1)
 
-	err = h.app.Db().Tx(ctx, func(tx *models.DB) error {
+	err = h.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Deleting the listing first claims it: a second buyer finds it gone.
 		n, err := tx.Listings.Where(ant.Eq(&models.Listings.ID, listing.ID)).Delete(ctx)
 		if err != nil {
@@ -117,26 +117,26 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 		return nil, HandleErrorJson(err, "An error occurred while purchasing the listing.")
 	}
 
-	utils.App.DispatchRemoveListing(h.app, listing.ID)
+	utils.App.DispatchRemoveListing(h.deps, listing.ID)
 
 	cardDescription := listing.Card.FullString()
 
-	notifications.DispatchDm(h.app, buyer, discord.NewMessageCreate().
+	notifications.DispatchDm(h.deps, buyer, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Listing Purchase").
-				WithColor(h.app.Config().App.BotColor).
+				WithColor(h.deps.Config.App.BotColor).
 				WithDescriptionf("You have purchased `%s` for **%d** Liens.", cardDescription, listing.Price).
-				WithEmbedFooter(h.app.Footer()),
+				WithEmbedFooter(h.deps.Footer()),
 		),
 	)
-	notifications.DispatchDm(h.app, seller, discord.NewMessageCreate().
+	notifications.DispatchDm(h.deps, seller, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Listing Purchase").
-				WithColor(h.app.Config().App.BotColor).
+				WithColor(h.deps.Config.App.BotColor).
 				WithDescriptionf("You have sold `%s` for **%d** Liens (tax: **%d** Liens).", cardDescription, sellerEarnings, tax).
-				WithEmbedFooter(h.app.Footer()),
+				WithEmbedFooter(h.deps.Footer()),
 		),
 	)
 

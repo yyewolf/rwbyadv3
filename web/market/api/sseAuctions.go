@@ -26,7 +26,7 @@ func (h *MarketApiHandler) OnRemoveAuction(id uuid.UUID) error {
 }
 
 func (h *MarketApiHandler) OnNewBid(id uuid.UUID) error {
-	bid, err := h.app.Db().AuctionBids.
+	bid, err := h.deps.DB.AuctionBids.
 		Where(ant.Eq(&models.AuctionBids.ID, id)).
 		IncludeOne(&models.AuctionBids.Player).
 		Single(context.Background())

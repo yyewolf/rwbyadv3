@@ -16,15 +16,17 @@ import (
 	"github.com/disgoorg/disgo/rest"
 
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-type stubApp struct {
-	interfaces.App
+// newStubDeps is a *deps.Deps with only the CommandMention behavior the
+// middleware uses.
+func newStubDeps() *deps.Deps {
+	d := &deps.Deps{}
+	d.SetCommandMentions(map[string]string{"begin": "</begin:1>"})
+	return d
 }
-
-func (stubApp) CommandMention(string) string { return "</begin:1>" }
 
 type recordedRespond struct {
 	responseType discord.InteractionResponseType
@@ -75,7 +77,7 @@ func TestInteractionStampsContextID(t *testing.T) {
 		return nil
 	}
 
-	if err := builder.Interaction(stubApp{})(next)(event); err != nil {
+	if err := builder.Interaction(newStubDeps())(next)(event); err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
 
@@ -94,7 +96,7 @@ func TestInteractionRespondsGenericError(t *testing.T) {
 
 	next := func(e *handler.InteractionEvent) error { return errors.New("boom") }
 
-	if err := builder.Interaction(stubApp{})(next)(event); err != nil {
+	if err := builder.Interaction(newStubDeps())(next)(event); err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
 
@@ -131,7 +133,7 @@ func TestInteractionMapsNoPlayerError(t *testing.T) {
 		return fmt.Errorf("load: %w", models.ErrNoPlayer)
 	}
 
-	if err := builder.Interaction(stubApp{})(next)(event); err != nil {
+	if err := builder.Interaction(newStubDeps())(next)(event); err != nil {
 		t.Fatalf("expected nil error, got %v", err)
 	}
 
@@ -162,7 +164,7 @@ func TestInteractionSwallowsRespondFailure(t *testing.T) {
 
 	next := func(e *handler.InteractionEvent) error { return errors.New("boom") }
 
-	if err := builder.Interaction(stubApp{})(next)(event); err != nil {
+	if err := builder.Interaction(newStubDeps())(next)(event); err != nil {
 		t.Fatalf("expected nil error even when respond fails, got %v", err)
 	}
 

@@ -20,12 +20,12 @@ var (
 func (cmd *listingsCommand) generator(username string, currentPlayer *models.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
 	embed := discord.NewEmbed()
 	embed = embed.WithTitlef("%s's listings :", username)
-	// embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed = embed.WithColor(cmd.app.Config().App.BotColor)
-	embed = embed.WithEmbedFooter(cmd.app.Footer())
+	// embed.WithDescriptionf("To select a character, please use %s.", cmd.deps.CommandMention("select"))
+	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.deps.Footer())
 
 	// Pagination here
-	playerListings := cmd.app.Db().Listings.Where(ant.Eq(&models.Listings.PlayerID, currentPlayer.ID))
+	playerListings := cmd.deps.DB.Listings.Where(ant.Eq(&models.Listings.PlayerID, currentPlayer.ID))
 
 	n, err := playerListings.Count(context.Background())
 	if err != nil {
@@ -84,7 +84,7 @@ func (cmd *listingsCommand) generator(username string, currentPlayer *models.Pla
 }
 
 func (cmd *listingsCommand) GetListings(event *handler.CommandEvent) error {
-	p, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	p, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ func (cmd *listingsCommand) HandleGetListingsInteraction(data discord.ButtonInte
 	default:
 	}
 
-	p, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	p, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}

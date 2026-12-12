@@ -12,22 +12,22 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"golang.org/x/oauth2"
 )
 
 type DiscordAuthHandler struct {
-	app interfaces.App
-	cfg *env.Config
-	c   *oauth2.Config
+	deps *deps.Deps
+	cfg  *env.Config
+	c    *oauth2.Config
 }
 
 // NewDiscordAuthHandler serves the Discord OAuth flow under prefix.
-func NewDiscordAuthHandler(app interfaces.App, mux *http.ServeMux, prefix string) *DiscordAuthHandler {
-	cfg := app.Config()
+func NewDiscordAuthHandler(deps *deps.Deps, mux *http.ServeMux, prefix string) *DiscordAuthHandler {
+	cfg := deps.Config
 
 	redirectUri, err := url.JoinPath(cfg.Discord.App.BaseURI, "/callback")
 	if err != nil {
@@ -36,8 +36,8 @@ func NewDiscordAuthHandler(app interfaces.App, mux *http.ServeMux, prefix string
 	}
 
 	h := &DiscordAuthHandler{
-		app: app,
-		cfg: cfg,
+		deps: deps,
+		cfg:  cfg,
 		c: &oauth2.Config{
 			RedirectURL:  redirectUri,
 			ClientID:     cfg.Discord.App.ClientID,
@@ -97,7 +97,7 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 			RedirectURI: redirectUri,
 		}
 
-		err := h.app.Db().AuthStates.Insert(r.Context(), state)
+		err := h.deps.DB.AuthStates.Insert(r.Context(), state)
 		if err != nil {
 			slog.Error("error inserting state", "err", err)
 			ErrorPage(rw, r, http.StatusInternalServerError)
@@ -113,7 +113,7 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 			return
 		}
 
-		_, err = h.app.Db().AuthStates.Find(r.Context(), stateId)
+		_, err = h.deps.DB.AuthStates.Find(r.Context(), stateId)
 		if err != nil {
 			slog.Debug("state not found in DB", "state", s)
 			ErrorPage(rw, r, http.StatusForbidden)
@@ -124,7 +124,7 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 	// Check if user is already logged in
 	sessionID, err := r.Cookie("session")
 	if err == nil {
-		session, err := h.app.Db().Cookies.Find(r.Context(), sessionID.Value)
+		session, err := h.deps.DB.Cookies.Find(r.Context(), sessionID.Value)
 		if err == nil && session.ExpiresAt.After(time.Now()) {
 			redirectUri, err := utils.GetRedirectForW(w)
 			if err != nil {
@@ -155,14 +155,14 @@ func (h *DiscordAuthHandler) Callback(rw http.ResponseWriter, r *http.Request) {
 
 	s := ReverseState(oauthState.Value)
 
-	state, err := h.app.Db().AuthStates.Find(r.Context(), uuid.MustParse(s))
+	state, err := h.deps.DB.AuthStates.Find(r.Context(), uuid.MustParse(s))
 	if err != nil {
 		slog.Debug("state not found in DB", "state", s)
 		ErrorPage(rw, r, http.StatusForbidden)
 		return
 	}
 
-	h.app.Db().AuthStates.DeleteByID(r.Context(), state.ID)
+	h.deps.DB.AuthStates.DeleteByID(r.Context(), state.ID)
 
 	token, err := h.c.Exchange(context.Background(), r.FormValue("code"))
 	if err != nil {
@@ -181,7 +181,7 @@ func (h *DiscordAuthHandler) Callback(rw http.ResponseWriter, r *http.Request) {
 
 func (h *DiscordAuthHandler) CallbackLogin(rw http.ResponseWriter, r *http.Request, state *models.AuthState, token *oauth2.Token) {
 	// Get the user
-	user, err := h.app.Client().Rest.GetCurrentUser(token.AccessToken)
+	user, err := h.deps.Client.Rest.GetCurrentUser(token.AccessToken)
 	if err != nil {
 		slog.Error("error getting user", "state", state.ID, "err", err)
 		ErrorPage(rw, r, http.StatusInternalServerError)
@@ -190,7 +190,7 @@ func (h *DiscordAuthHandler) CallbackLogin(rw http.ResponseWriter, r *http.Reque
 
 	sessionID := utils.GenerateNewCookieId()
 
-	err = h.app.Db().Cookies.Insert(r.Context(), &models.Cookie{
+	err = h.deps.DB.Cookies.Insert(r.Context(), &models.Cookie{
 		ID:        sessionID,
 		PlayerID:  user.ID.String(),
 		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),

@@ -9,7 +9,7 @@ import (
 )
 
 func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -22,7 +22,7 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 		)
 	}
 
-	card, err := cmd.app.Db().AvailableCard(event.Ctx, currentPlayer.ID, want)
+	card, err := cmd.deps.DB.AvailableCard(event.Ctx, currentPlayer.ID, want)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().
@@ -37,7 +37,7 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 
 	listing := &models.Listing{PlayerID: currentPlayer.ID, CardID: card.ID, Price: price}
 
-	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		err := tx.Listings.Insert(event.Ctx, listing)
 		if err != nil {
 			return err
@@ -66,7 +66,7 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 		return err
 	}
 
-	utils.App.DispatchNewListing(cmd.app, listing.ID)
+	utils.App.DispatchNewListing(cmd.deps, listing.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
@@ -75,8 +75,8 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 				discord.NewEmbed().
 					WithTitle("Listings").
 					WithDescription("Your listing has been sent !").
-					WithColor(cmd.app.Config().App.BotColor).
-					WithEmbedFooter(cmd.app.Footer()),
+					WithColor(cmd.deps.Config.App.BotColor).
+					WithEmbedFooter(cmd.deps.Footer()),
 			).
 			WithEphemeral(true),
 	)

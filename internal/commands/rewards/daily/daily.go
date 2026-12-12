@@ -7,7 +7,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -21,13 +21,13 @@ const (
 )
 
 type dailyCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func DailyCommand(app interfaces.App) builder.Command {
+func DailyCommand(deps *deps.Deps) builder.Command {
 	var cmd dailyCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Rewards",
@@ -40,7 +40,7 @@ func DailyCommand(app interfaces.App) builder.Command {
 }
 
 func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
-	player, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithDaily)
+	player, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithDaily)
 	if err != nil {
 		return err
 	}
@@ -53,9 +53,9 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 				WithEmbeds(
 					discord.NewEmbed().
 						WithTitle("Daily Reward :").
-						WithColor(cmd.app.Config().App.BotColor).
-						WithDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.app.Config().TopGg.Url).
-						WithEmbedFooter(cmd.app.Footer()),
+						WithColor(cmd.deps.Config.App.BotColor).
+						WithDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.deps.Config.TopGg.Url).
+						WithEmbedFooter(cmd.deps.Footer()),
 				).
 				WithEphemeral(true),
 		)
@@ -78,7 +78,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	texts := make([]string, 0)
 
-	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		// Give loots and create text
 		for _, loot := range list {
 			if loot, ok := loot.(loots.Loot); ok {
@@ -103,7 +103,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitlef("Daily Reward : (%d 🔥)", daily.Streak).
-					WithColor(cmd.app.Config().App.BotColor).
+					WithColor(cmd.deps.Config.App.BotColor).
 					WithDescription(
 						utils.Joinln(
 							"Thank you for your vote!",
@@ -112,7 +112,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 							utils.Joinln(texts...),
 						),
 					).
-					WithEmbedFooter(cmd.app.Footer()),
+					WithEmbedFooter(cmd.deps.Footer()),
 			).
 			WithEphemeral(true),
 	)

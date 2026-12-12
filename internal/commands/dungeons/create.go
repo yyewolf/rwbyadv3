@@ -10,7 +10,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
@@ -21,13 +21,13 @@ const (
 )
 
 type beginCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func Command(app interfaces.App) builder.Command {
+func Command(deps *deps.Deps) builder.Command {
 	var cmd beginCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Dungeons",
@@ -48,19 +48,19 @@ func Command(app interfaces.App) builder.Command {
 }
 
 // Commands returns the dungeons commands.
-func Commands(app interfaces.App) []builder.Command {
+func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{
-		Command(app),
+		Command(deps),
 	}
 }
 
 func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithLimits)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithLimits)
 	if err != nil {
 		return err
 	}
 
-	dungeon, err := cmd.app.Db().Dungeons.
+	dungeon, err := cmd.deps.DB.Dungeons.
 		Where(ant.Eq(&models.Dungeons.PlayerID, currentPlayer.ID)).
 		OrderBy(&models.Dungeons.CreatedAt).
 		First(event.Ctx)
@@ -70,7 +70,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	// Check if player has an active dungeon
 	if err == nil {
-		dungeonUri, err := url.JoinPath(cmd.app.Config().App.BaseURI, "/dungeons/", dungeon.ID.String())
+		dungeonUri, err := url.JoinPath(cmd.deps.Config.App.BaseURI, "/dungeons/", dungeon.ID.String())
 		if err != nil {
 			return err
 		}
@@ -82,8 +82,8 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 					discord.NewEmbed().
 						WithTitle("Dungeon").
 						WithDescriptionf("You had unfinished business ! Join it [here](%s)!", dungeonUri).
-						WithColor(cmd.app.Config().App.BotColor).
-						WithEmbedFooter(cmd.app.Footer()),
+						WithColor(cmd.deps.Config.App.BotColor).
+						WithEmbedFooter(cmd.deps.Footer()),
 				),
 		)
 	}
@@ -99,14 +99,14 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	currentPlayer.Limits.DungeonsLeft--
 	if currentPlayer.Limits.DungeonsResetAt.IsZero() {
-		if cmd.app.Config().Mode == values.Prod {
+		if cmd.deps.Config.Mode == values.Prod {
 			currentPlayer.Limits.DungeonsResetAt = time.Now().Add(24 * time.Hour)
 		} else {
 			currentPlayer.Limits.DungeonsResetAt = time.Now().Add(5 * time.Minute)
 		}
 	}
 
-	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		_, err := tx.PlayerLimits.UpdateMany(event.Ctx, []*models.PlayerLimit{currentPlayer.Limits},
 			ant.F(&models.PlayerLimits.DungeonsLeft),
 			ant.F(&models.PlayerLimits.DungeonsResetAt),
@@ -123,7 +123,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	dungeonUri, err := url.JoinPath(cmd.app.Config().App.BaseURI, "/dungeons/", dungeon.ID.String())
+	dungeonUri, err := url.JoinPath(cmd.deps.Config.App.BaseURI, "/dungeons/", dungeon.ID.String())
 	if err != nil {
 		return err
 	}
@@ -135,8 +135,8 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 				discord.NewEmbed().
 					WithTitle("Dungeon").
 					WithDescriptionf("Dungeon has been created, you can join it [here](%s)!", dungeonUri).
-					WithColor(cmd.app.Config().App.BotColor).
-					WithEmbedFooter(cmd.app.Footer()),
+					WithColor(cmd.deps.Config.App.BotColor).
+					WithEmbedFooter(cmd.deps.Footer()),
 			),
 	)
 }

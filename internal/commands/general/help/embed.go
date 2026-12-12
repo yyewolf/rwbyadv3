@@ -8,7 +8,7 @@ import (
 )
 
 func (cmd *helpCommand) generateEmbed() {
-	commands, _ := cmd.app.Client().Rest.GetGlobalCommands(cmd.config.Discord.AppID, false)
+	commands, _ := cmd.deps.Client.Rest.GetGlobalCommands(cmd.config.Discord.AppID, false)
 
 	cmd.embeds = make(map[string]*discord.Embed)
 	menus := cmd.menus()
@@ -16,8 +16,8 @@ func (cmd *helpCommand) generateEmbed() {
 	for _, menu := range menus {
 		embed := &discord.Embed{
 			Title:  fmt.Sprintf("%s %s commands :", menu.Emoji.Name, menu.Name),
-			Color:  cmd.app.Config().App.BotColor,
-			Footer: cmd.app.Footer(),
+			Color:  cmd.deps.Config.App.BotColor,
+			Footer: cmd.deps.Footer(),
 		}
 
 		for _, command := range cmd.commands() {

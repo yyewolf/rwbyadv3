@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/yyewolf/rwbyadv3"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
 // Cached lets clients keep what next serves for a year.
@@ -17,7 +17,7 @@ func Cached(next http.Handler) http.Handler {
 }
 
 // NewCDNHandler serves the card images under prefix.
-func NewCDNHandler(app interfaces.App, mux *http.ServeMux, prefix string) {
+func NewCDNHandler(deps *deps.Deps, mux *http.ServeMux, prefix string) {
 	cards, err := fs.Sub(rwbyadv3.GetCardFS(), "cards/img")
 	if err != nil {
 		panic(err)

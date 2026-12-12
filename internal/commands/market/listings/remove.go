@@ -9,7 +9,7 @@ import (
 )
 
 func (cmd *listingsCommand) RemoveListing(event *handler.CommandEvent) error {
-	p, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID)
+	p, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -22,7 +22,7 @@ func (cmd *listingsCommand) RemoveListing(event *handler.CommandEvent) error {
 		)
 	}
 
-	listing, err := cmd.app.Db().Listings.
+	listing, err := cmd.deps.DB.Listings.
 		Where(ant.Eq(&models.Listings.PlayerID, p.ID)).
 		OrderBy(&models.Listings.CreatedAt).
 		Offset(want - 1).
@@ -38,7 +38,7 @@ func (cmd *listingsCommand) RemoveListing(event *handler.CommandEvent) error {
 		return err
 	}
 
-	err = cmd.app.Db().Tx(event.Ctx, func(tx *models.DB) error {
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		listing.Card.Metadata.Location = "inventory"
 
 		err := tx.UpdateCard(event.Ctx, listing.CardID,
@@ -55,7 +55,7 @@ func (cmd *listingsCommand) RemoveListing(event *handler.CommandEvent) error {
 		return err
 	}
 
-	utils.App.DispatchRemoveListing(cmd.app, listing.ID)
+	utils.App.DispatchRemoveListing(cmd.deps, listing.ID)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

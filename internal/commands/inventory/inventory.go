@@ -8,7 +8,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/info"
 	selectc "github.com/yyewolf/rwbyadv3/internal/commands/inventory/select"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -23,22 +23,22 @@ const (
 )
 
 type inventoryCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
 // Commands returns the inventory commands.
-func Commands(app interfaces.App) []builder.Command {
+func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{
-		InventoryCommand(app),
-		selectc.SelectCommand(app),
-		info.InfoCommand(app),
+		InventoryCommand(deps),
+		selectc.SelectCommand(deps),
+		info.InfoCommand(deps),
 	}
 }
 
-func InventoryCommand(app interfaces.App) builder.Command {
+func InventoryCommand(deps *deps.Deps) builder.Command {
 	var cmd inventoryCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Inventory",
@@ -54,7 +54,7 @@ func InventoryCommand(app interfaces.App) builder.Command {
 }
 
 func (cmd *inventoryCommand) HandleCommand(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
 	if err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ func (cmd *inventoryCommand) HandleInteraction(data discord.ButtonInteractionDat
 	default:
 	}
 
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
 	if err != nil {
 		return err
 	}

@@ -9,6 +9,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/robfig/cron/v3"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -19,19 +20,19 @@ func (CleanupArgs) Kind() string { return "cleanup_db" }
 
 type cleanupWorker struct {
 	river.WorkerDefaults[CleanupArgs]
-	app *App
+	deps *deps.Deps
 }
 
 func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) error {
 	slog.Debug("Starting cleanup job", "at", time.Now())
 
-	if _, err := w.app.db.Cookies.
+	if _, err := w.deps.DB.Cookies.
 		Where(ant.Lt(&models.Cookies.ExpiresAt, time.Now())).
 		Delete(ctx); err != nil {
 		return err
 	}
 
-	_, err := w.app.db.AuthStates.
+	_, err := w.deps.DB.AuthStates.
 		Where(ant.Lt(&models.AuthStates.ExpiresAt, time.Now())).
 		Delete(ctx)
 
@@ -46,13 +47,13 @@ func (RestoreLimitsArgs) Kind() string { return "restore_limits" }
 
 type restoreLimitsWorker struct {
 	river.WorkerDefaults[RestoreLimitsArgs]
-	app *App
+	deps *deps.Deps
 }
 
 func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimitsArgs]) error {
 	slog.Debug("Restore limits", "at", time.Now())
 
-	_, err := w.app.db.PlayerLimits.
+	_, err := w.deps.DB.PlayerLimits.
 		Where(ant.Lt(&models.PlayerLimits.DungeonsResetAt, time.Now())).
 		Update(ctx,
 			ant.Set(&models.PlayerLimits.DungeonsResetAt, time.Time{}),
@@ -63,8 +64,8 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 }
 
 func (a *App) registerPeriodicJobs() {
-	river.AddWorker(a.workers, &cleanupWorker{app: a})
-	river.AddWorker(a.workers, &restoreLimitsWorker{app: a})
+	river.AddWorker(a.deps.Workers, &cleanupWorker{deps: a.deps})
+	river.AddWorker(a.deps.Workers, &restoreLimitsWorker{deps: a.deps})
 
 	midnight, err := cron.ParseStandard("0 0 * * *")
 	if err != nil {
@@ -72,7 +73,7 @@ func (a *App) registerPeriodicJobs() {
 		os.Exit(1)
 	}
 
-	a.jobs.PeriodicJobs().AddMany([]*river.PeriodicJob{
+	a.deps.Jobs.PeriodicJobs().AddMany([]*river.PeriodicJob{
 		river.NewPeriodicJob(midnight, func() (river.JobArgs, *river.InsertOpts) {
 			return CleanupArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "cleanup_db"}),

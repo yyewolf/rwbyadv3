@@ -17,22 +17,22 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 )
 
 type GithubAuthHandler struct {
-	app interfaces.App
-	cfg *env.Config
-	c   *oauth2.Config
+	deps *deps.Deps
+	cfg  *env.Config
+	c    *oauth2.Config
 }
 
 // NewGithubAuthHandler serves the GitHub OAuth flow under prefix.
-func NewGithubAuthHandler(app interfaces.App, mux *http.ServeMux, prefix string) {
-	cfg := app.Config()
+func NewGithubAuthHandler(deps *deps.Deps, mux *http.ServeMux, prefix string) {
+	cfg := deps.Config
 
 	redirectUri, err := url.JoinPath(cfg.Github.App.BaseURI, "/callback")
 	if err != nil {
@@ -41,8 +41,8 @@ func NewGithubAuthHandler(app interfaces.App, mux *http.ServeMux, prefix string)
 	}
 
 	h := &GithubAuthHandler{
-		app: app,
-		cfg: cfg,
+		deps: deps,
+		cfg:  cfg,
 		c: &oauth2.Config{
 			RedirectURL:  redirectUri,
 			ClientID:     cfg.Github.App.ClientID,
@@ -78,7 +78,7 @@ func (h *GithubAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = h.app.Db().AuthStates.Find(r.Context(), stateId)
+	_, err = h.deps.DB.AuthStates.Find(r.Context(), stateId)
 	if err != nil {
 		slog.Debug("state not found in DB", "state", s)
 		ErrorPage(rw, r, http.StatusForbidden)
@@ -106,14 +106,14 @@ func (h *GithubAuthHandler) Callback(rw http.ResponseWriter, r *http.Request) {
 
 	s := ReverseState(oauthState.Value)
 
-	state, err := h.app.Db().AuthStates.Find(r.Context(), uuid.MustParse(s))
+	state, err := h.deps.DB.AuthStates.Find(r.Context(), uuid.MustParse(s))
 	if err != nil {
 		slog.Debug("state not found in DB", "state", s)
 		ErrorPage(rw, r, http.StatusForbidden)
 		return
 	}
 
-	h.app.Db().AuthStates.DeleteByID(r.Context(), state.ID)
+	h.deps.DB.AuthStates.DeleteByID(r.Context(), state.ID)
 
 	token, err := h.c.Exchange(context.Background(), r.FormValue("code"))
 	if err != nil {
@@ -132,14 +132,14 @@ func (h *GithubAuthHandler) Callback(rw http.ResponseWriter, r *http.Request) {
 
 func (h *GithubAuthHandler) CallbackCheckStars(rw http.ResponseWriter, r *http.Request, state *models.AuthState, token *oauth2.Token) {
 	// Get the user
-	githubUser, err := h.app.Github().GetTokenUser(token.AccessToken)
+	githubUser, err := h.deps.Github.GetTokenUser(token.AccessToken)
 	if err != nil {
 		slog.Error("error getting user", "state", state.ID, "err", err)
 		ErrorPage(rw, r, http.StatusInternalServerError)
 		return
 	}
 
-	starred, err := h.app.Github().CheckTokenUserStar(token.AccessToken, h.cfg.Github.Username, h.cfg.Github.Repository)
+	starred, err := h.deps.Github.CheckTokenUserStar(token.AccessToken, h.cfg.Github.Username, h.cfg.Github.Repository)
 	if err != nil {
 		slog.Error("error checking star", "state", state.ID, "err", err)
 		ErrorPage(rw, r, http.StatusInternalServerError)
@@ -147,7 +147,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(rw http.ResponseWriter, r *http.R
 	}
 
 	// Send a DM
-	channel, err := h.app.Client().Rest.CreateDMChannel(snowflake.MustParse(*state.PlayerID))
+	channel, err := h.deps.Client.Rest.CreateDMChannel(snowflake.MustParse(*state.PlayerID))
 	if err != nil {
 		slog.Error("can't create DM channel", "state", state.ID, "err", err)
 		ErrorPage(rw, r, http.StatusInternalServerError)
@@ -155,7 +155,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(rw http.ResponseWriter, r *http.R
 	}
 
 	if !starred {
-		h.app.Client().Rest.CreateMessage(channel.ID(),
+		h.deps.Client.Rest.CreateMessage(channel.ID(),
 			discord.NewMessageCreate().
 				WithContentf("You have not starred the repository, you can try again by using the same command."),
 		)
@@ -166,7 +166,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(rw http.ResponseWriter, r *http.R
 	}
 
 	// ok, we save the user and has_starred
-	_, err = h.app.Db().GithubStars.
+	_, err = h.deps.DB.GithubStars.
 		Where(ant.Eq(&models.GithubStars.PlayerID, *state.PlayerID)).
 		Update(r.Context(),
 			ant.Set(&models.GithubStars.GithubUserID, fmt.Sprintf("%d", githubUser.GetID())),
@@ -178,7 +178,7 @@ func (h *GithubAuthHandler) CallbackCheckStars(rw http.ResponseWriter, r *http.R
 		return
 	}
 
-	h.app.Client().Rest.CreateMessage(channel.ID(),
+	h.deps.Client.Rest.CreateMessage(channel.ID(),
 		discord.NewMessageCreate().
 			WithContentf("Your star has been taken into account!"),
 	)

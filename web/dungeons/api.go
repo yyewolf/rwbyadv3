@@ -9,8 +9,8 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -26,7 +26,7 @@ type DungeonOutput struct {
 	Body *dungeons.Dungeon
 }
 
-func GetDungeon(app interfaces.App) func(context.Context, *DungeonInput) (*DungeonOutput, error) {
+func GetDungeon(deps *deps.Deps) func(context.Context, *DungeonInput) (*DungeonOutput, error) {
 	return func(ctx context.Context, in *DungeonInput) (*DungeonOutput, error) {
 		session := utils.GetSessionFromContext(ctx)
 		player := session.Player
@@ -37,7 +37,7 @@ func GetDungeon(app interfaces.App) func(context.Context, *DungeonInput) (*Dunge
 			return nil, api.InternalError("")
 		}
 
-		dungeon, err := app.Db().Dungeons.Find(ctx, dungeonId)
+		dungeon, err := deps.DB.Dungeons.Find(ctx, dungeonId)
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
 			return nil, api.InternalError("")
@@ -66,7 +66,7 @@ type EndDungeonInput struct {
 	Body EndDungeonRequest
 }
 
-func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*DungeonOutput, error) {
+func EndDungeon(deps *deps.Deps) func(context.Context, *EndDungeonInput) (*DungeonOutput, error) {
 	return func(ctx context.Context, in *EndDungeonInput) (*DungeonOutput, error) {
 		req := in.Body
 
@@ -79,7 +79,7 @@ func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*Du
 			return nil, api.InternalError("")
 		}
 
-		dungeon, err := app.Db().Dungeons.Find(ctx, dungeonId)
+		dungeon, err := deps.DB.Dungeons.Find(ctx, dungeonId)
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
 			return nil, api.InternalError("")
@@ -94,7 +94,7 @@ func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*Du
 		d := dungeons.NewDungeon(r)
 
 		var pickedUpLoots []interface{}
-		err = app.Db().Tx(ctx, func(tx *models.DB) error {
+		err = deps.DB.Tx(ctx, func(tx *models.DB) error {
 			for _, loot := range d.Loots {
 				if !slices.Contains(req.Loots, loot.GetID()) {
 					continue
@@ -128,11 +128,11 @@ func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*Du
 			return s == ""
 		})
 
-		notifications.DispatchDm(app, player, discord.NewMessageCreate().
+		notifications.DispatchDm(deps, player, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Dungeon End").
-					WithColor(app.Config().App.BotColor).
+					WithColor(deps.Config.App.BotColor).
 					WithDescription(
 						utils.Joinln(
 							"Congratulations! You have completed the dungeon. Here are your rewards:",
@@ -140,7 +140,7 @@ func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*Du
 							utils.Joinln(texts...),
 						),
 					).
-					WithEmbedFooter(app.Footer()),
+					WithEmbedFooter(deps.Footer()),
 			),
 		)
 
@@ -150,7 +150,7 @@ func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*Du
 	}
 }
 
-func GetDebugMap(app interfaces.App) func(context.Context, *struct{}) (*DungeonOutput, error) {
+func GetDebugMap(deps *deps.Deps) func(context.Context, *struct{}) (*DungeonOutput, error) {
 	return func(context.Context, *struct{}) (*DungeonOutput, error) {
 		r := rand.New(rand.NewSource(5))
 		d := dungeons.NewDungeon(r)

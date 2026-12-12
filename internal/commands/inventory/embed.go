@@ -17,12 +17,12 @@ var (
 func (cmd *inventoryCommand) generator(username string, currentPlayer *models.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
 	embed := discord.NewEmbed()
 	embed = embed.WithTitlef("%s's inventory :", username)
-	embed = embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed = embed.WithColor(cmd.app.Config().App.BotColor)
-	embed = embed.WithEmbedFooter(cmd.app.Footer())
+	embed = embed.WithDescriptionf("To select a character, please use %s.", cmd.deps.CommandMention("select"))
+	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
+	embed = embed.WithEmbedFooter(cmd.deps.Footer())
 
 	// Pagination here
-	available := cmd.app.Db().PlayerCards(currentPlayer.ID).
+	available := cmd.deps.DB.PlayerCards(currentPlayer.ID).
 		Where(ant.Eq(&models.Cards.Available, true))
 
 	n, err := available.Count(context.Background())

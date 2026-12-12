@@ -5,7 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -16,13 +16,13 @@ const (
 )
 
 type infoCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func InfoCommand(app interfaces.App) builder.Command {
+func InfoCommand(deps *deps.Deps) builder.Command {
 	var cmd infoCommand
 
-	cmd.app = app
+	cmd.deps = deps
 
 	return builder.Command{
 		Menu: "Inventory",
@@ -45,7 +45,7 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 	var err error
 	var infoCard *models.Card
 
-	currentPlayer, err := cmd.app.Db().LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
 	if err != nil {
 		return err
 	}
@@ -53,7 +53,7 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 	want := event.SlashCommandInteractionData().Int("card")
 
 	if want >= 1 {
-		infoCard, err = models.WithCardDetails(cmd.app.Db().PlayerCards(currentPlayer.ID)).
+		infoCard, err = models.WithCardDetails(cmd.deps.DB.PlayerCards(currentPlayer.ID)).
 			Where(ant.Eq(&models.Cards.Available, true)).
 			Offset(want - 1).
 			First(event.Ctx)

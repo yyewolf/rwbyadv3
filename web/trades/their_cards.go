@@ -11,7 +11,7 @@ import (
 )
 
 func (h *TradeApiHandler) TheirCards(ctx context.Context, in *PlayerInput) (*api.Output[[]*views.Card], error) {
-	player, err := h.app.Db().Players.Find(ctx, in.PlayerID)
+	player, err := h.deps.DB.Players.Find(ctx, in.PlayerID)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return nil, landing.APIErrorPage(landing.ErrorNotFound)
@@ -19,7 +19,7 @@ func (h *TradeApiHandler) TheirCards(ctx context.Context, in *PlayerInput) (*api
 		return nil, landing.APIErrorPage(landing.ErrorTrade)
 	}
 
-	playerCards, err := h.app.Db().PlayerCards(player.ID).
+	playerCards, err := h.deps.DB.PlayerCards(player.ID).
 		Where(ant.Eq(&models.Cards.Available, true)).
 		IncludeOne(&models.Cards.Type).
 		All(ctx)

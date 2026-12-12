@@ -9,7 +9,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
 const (
@@ -18,14 +18,14 @@ const (
 )
 
 type pingCommand struct {
-	app interfaces.App
+	deps *deps.Deps
 }
 
-func PingCommand(app interfaces.App) builder.Command {
+func PingCommand(deps *deps.Deps) builder.Command {
 	var cmd pingCommand
 
-	cmd.app = app
-	river.AddWorker(app.Workers(), &delayedPongWorker{cmd: &cmd})
+	cmd.deps = deps
+	river.AddWorker(deps.Workers, &delayedPongWorker{cmd: &cmd})
 
 	return builder.Command{
 		Menu: "System",
@@ -39,7 +39,7 @@ func PingCommand(app interfaces.App) builder.Command {
 
 func (cmd *pingCommand) HandleCommand(event *handler.CommandEvent) error {
 	// Create delayed pong in 5 seconds
-	_, err := cmd.app.Jobs().Insert(context.Background(), DelayedPongArgs{UserID: event.User().ID.String()}, &river.InsertOpts{
+	_, err := cmd.deps.Jobs.Insert(context.Background(), DelayedPongArgs{UserID: event.User().ID.String()}, &river.InsertOpts{
 		ScheduledAt: time.Now().Add(5 * time.Second),
 	})
 	if err != nil {
@@ -68,14 +68,14 @@ type delayedPongWorker struct {
 
 func (w *delayedPongWorker) Work(ctx context.Context, job *river.Job[DelayedPongArgs]) error {
 	cmd := w.cmd
-	c := cmd.app.Client()
+	c := cmd.deps.Client
 
 	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(job.Args.UserID))
 	if err != nil {
 		return err
 	}
 
-	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContentf("Delayed Pong ! (you used %s)", cmd.app.CommandMention("ping")))
+	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContentf("Delayed Pong ! (you used %s)", cmd.deps.CommandMention("ping")))
 
 	return err
 }
