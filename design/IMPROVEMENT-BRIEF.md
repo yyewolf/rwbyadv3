@@ -6,6 +6,20 @@ You are taking over the RWBY Design System after a full design → spec → plan
 - `docs/superpowers/plans/2026-12-12-rwby-design-system.md` — the implementation plan (task structure, interfaces, exact test values).
 - `README.md` — the consumer-facing handoff contract for integrating into `rwbyadv3`.
 
+## Why this exists (project context)
+
+RWBY Adventures is a Discord card game set in the RWBY fandom, built across three codebase iterations:
+
+1. **v1** (`~/workspace/RWBY-Adventures`) — the original Go Discord bot. The game's entire visual identity was born here and still lives here: rarity embed colors (characters Common→Collector, Grimm Normal→Bloody), generated card icons/win-gifs, the tile-based dungeon mini-game on its deep purple canvas (`#392258`), the Lien currency `Ⱡ`, gods/Ambrosius flavor art. Web "pages" were Go-generated files — no real web surface, no stylesheet.
+2. **v2** (`~/workspace/RWBY-Adventuresv2`) — a microservices attempt. Front-ends (Vue + Vuetify, e.g. the dungeon game) each hardcoded their styling ad hoc — the identity fragmented across per-app choices and nothing was reusable.
+3. **v3** (`~/workspace/rwbyadv3`) — the current consolidated Go monolith (Echo) with a real `www/` front: SvelteKit 5 + Tailwind 4 (market, trades, dungeons, landing). Functional, but styled with generic Tailwind slate/indigo/red — zero game identity, and every new page would drift further from the game.
+
+**The problem this repo solves:** the game's look is scattered across Discord embeds, generated images, and per-page hardcoding. There is no single source of truth, so the web can't feel like the game — it feels like a generic admin panel wearing the game's name. The owner wants the web to be the **continuation of playing**: a collector should recognize their card's tier at a glance, a dungeon runner should feel the purple canvas, the Lien glyph should be theirs.
+
+**What this repo is for:** (a) extract that scattered visual DNA into one authoritative token file — the exact embed colors, the canvas ramp, treatments, type, motion; (b) make it consumable from anywhere (framework-agnostic CSS vars + Tailwind 4 utilities from the same file); (c) provide game-native components so web pages *compose* game UI instead of reinventing it. The owner's explicit constraints for the feel: **unique, not pompous, not minimalist** — collector warmth and dungeon atmosphere over corporate polish. Scope of the first delivery was deliberately the standalone kit + docs site; integrating it into `www/` is a separate follow-up done by another agent via README's §10 contract.
+
+Provenance note: the aesthetic direction wasn't invented — the owner selected it during a brainstorming round: all four identity anchors (collector, dungeon, bot familiarity, RWBY four-color), full-kit scope, dark-first. The spec's §5 rarity tables are transcribed from v1's `ConfigRarities.go`/embed logic, not chosen by taste.
+
 ## State of the world
 
 - Branch `feat/design-system` (main holds only docs). 31 commits, all reviewed: per-task gates, a whole-branch review, one 6-fix wave, and a scoped re-review — all clean.
