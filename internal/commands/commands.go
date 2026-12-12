@@ -33,20 +33,30 @@ var menus = []builder.Menu{
 	{Name: "Preprod", Emoji: discord.Emoji{Name: "👨‍🔧"}},
 }
 
-// Menus returns the menus registry, for /help.
-func Menus() []builder.Menu {
-	return menus
+// activeMenus filters the menus registry down to the menus that actually own
+// at least one command in the assembled list, preserving registry order.
+func activeMenus(all []builder.Command) []builder.Menu {
+	var active []builder.Menu
+	for _, menu := range menus {
+		for _, cmd := range all {
+			if cmd.Menu == menu.Name {
+				active = append(active, menu)
+				break
+			}
+		}
+	}
+	return active
 }
 
 // Commands assembles every command. help cannot import this package (cycle),
-// so it receives closures over the assembled list and the menus registry.
+// so it receives closures over the assembled list and the active menus.
 func Commands(app interfaces.App) []builder.Command {
 	var cmds []builder.Command
 
 	cmds = append(cmds, general.Commands(
 		app,
 		func() []builder.Command { return cmds },
-		func() []builder.Menu { return menus },
+		func() []builder.Menu { return activeMenus(cmds) },
 	)...)
 	cmds = append(cmds, inventory.Commands(app)...)
 	cmds = append(cmds, market.Commands(app)...)
