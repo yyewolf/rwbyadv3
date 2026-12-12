@@ -1,0 +1,68 @@
+package builder
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"runtime/debug"
+	"time"
+
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/handler"
+	"github.com/google/uuid"
+
+	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+func Interaction(app interfaces.App) handler.Middleware {
+	return func(next handler.Handler) handler.Handler {
+		return func(e *handler.InteractionEvent) error {
+			ctxID := uuid.NewString()
+			e.Ctx = context.WithValue(e.Ctx, ContextIdKey, ctxID)
+
+			logger := e.Client().Logger.With(
+				slog.String(string(ContextIdKey), ctxID),
+				slog.String("user_id", e.User().ID.String()),
+				slog.String("path", interactionPath(e)),
+			)
+
+			start := time.Now()
+			err := next(e)
+			logger.Info("interaction handled", slog.Duration("duration", time.Since(start)))
+
+			if err == nil {
+				return nil
+			}
+			if errors.Is(err, models.ErrNoPlayer) {
+				e.Respond(discord.InteractionResponseTypeCreateMessage,
+					discord.NewMessageCreate().
+						WithContentf("You cannot use this command yet... Try using %s first !", app.CommandMention("begin")).
+						WithEphemeral(true))
+				return nil
+			}
+
+			logger.Error("interaction failed", slog.Any("err", err), slog.String("stack", string(debug.Stack())))
+			if respErr := e.Respond(discord.InteractionResponseTypeCreateMessage,
+				discord.NewMessageCreate().
+					WithEphemeral(true).
+					WithContentf("Uh-oh! An error occurred, if this persists, please contact support with the following code: %s", ctxID)); respErr != nil {
+				logger.Error("failed to respond", slog.Any("err", respErr))
+			}
+			return nil
+		}
+	}
+}
+
+func interactionPath(e *handler.InteractionEvent) string {
+	switch i := e.Interaction.(type) {
+	case discord.ApplicationCommandInteraction:
+		if sci, ok := i.Data.(discord.SlashCommandInteractionData); ok {
+			return sci.CommandPath()
+		}
+		return "/" + i.Data.CommandName()
+	case discord.ComponentInteraction:
+		return i.Data.CustomID()
+	}
+	return ""
+}
