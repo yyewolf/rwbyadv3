@@ -1,0 +1,31 @@
+{
+  "name": "@rwby/design-core",
+  "version": "0.1.0",
+  "type": "module",
+  "svelte": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./tokens.css": "./css/tokens.css",
+    "./primitives.css": "./css/primitives.css",
+    "./fonts/*": "./fonts/*"
+  },
+  "scripts": {
+    "build": "svelte-package",
+    "check": "svelte-check",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/package": "^2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@testing-library/svelte": "^5.4.2",
+    "jsdom": "^31.2.0",
+    "svelte": "^5",
+    "svelte-check": "^4.8.0",
+    "typescript": "^6",
+    "vite": "^8",
+    "vitest": "^5.1.2"
+  }
+}

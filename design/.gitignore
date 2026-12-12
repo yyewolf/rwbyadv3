@@ -1,0 +1,4 @@
+node_modules/
+packages/core/dist/
+apps/docs/.svelte-kit/
+apps/docs/build/
