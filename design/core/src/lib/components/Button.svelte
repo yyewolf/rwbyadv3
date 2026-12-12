@@ -8,6 +8,8 @@
     rarity?: number;
     size?: 'sm' | 'md' | 'lg';
     type?: 'button' | 'submit';
+    onclick?: () => void;
+    disabled?: boolean;
     children: Snippet;
   }
 
@@ -16,6 +18,8 @@
     rarity,
     size = 'md',
     type = 'button',
+    onclick,
+    disabled,
     children,
   }: Props = $props();
 
@@ -56,6 +60,6 @@
   );
 </script>
 
-<button {type} class={buttonClass} style={buttonStyle}>
+<button {type} {onclick} {disabled} class={buttonClass} style={buttonStyle}>
   {@render children()}
 </button>

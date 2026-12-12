@@ -1,6 +1,7 @@
 import { render } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { createRawSnippet } from 'svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Button, RarityBadge } from '../src/lib';
 
@@ -59,6 +60,20 @@ describe('Button', () => {
     expect(getByRole('button', { name: 'Press me' }).getAttribute('type')).toBe(
       'submit',
     );
+  });
+
+  it('forwards the onclick handler to the root button element', async () => {
+    const onclick = vi.fn();
+    const { getByRole } = render(Button, {
+      props: { children, onclick },
+    });
+
+    getByRole('button', { name: 'Press me' }).dispatchEvent(
+      new MouseEvent('click', { bubbles: true }),
+    );
+    await tick();
+
+    expect(onclick).toHaveBeenCalledTimes(1);
   });
 
   it('maps sizes to the pinned type-scale utilities', () => {
