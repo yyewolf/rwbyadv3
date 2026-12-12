@@ -17,11 +17,15 @@ const CANONICAL = [
 ] as const;
 
 describe('vendored fonts', () => {
-  it('contains exactly the 5 canonical woff2 files', () => {
+  it('contains exactly the 5 canonical woff2 files plus the OFL license', () => {
     const files = readdirSync(fontsDir).filter((f) =>
       statSync(join(fontsDir, f)).isFile()
     );
-    expect(files.sort()).toEqual([...CANONICAL].sort());
+    // OFL.txt is the SIL Open Font License 1.1 required alongside the fonts.
+    expect(files.sort()).toEqual([...CANONICAL, 'OFL.txt'].sort());
+    expect(
+      readFileSync(join(fontsDir, 'OFL.txt'), 'utf8')
+    ).toContain('SIL OPEN FONT LICENSE Version 1.1');
     for (const name of CANONICAL) {
       const bytes = readFileSync(join(fontsDir, name));
       // woff2 magic: 'wOF2'

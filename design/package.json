@@ -1,4 +1,5 @@
 {
+  "name": "rwby-design-system",
   "private": true,
   "workspaces": ["packages/*", "apps/*"],
   "engines": { "node": ">=22" },
