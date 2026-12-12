@@ -62,11 +62,11 @@ type Card struct {
 	Attacks   []Attack   `yaml:"attacks"`
 	Semblance *Semblance `yaml:"semblance"`
 
-	Script       string         `yaml:"script"`       // path relative to the card file, as written in YAML
-	ScriptSource string         `yaml:"-"`            // file contents, read at load
-	State        map[string]any `yaml:"state"`        // declared state with default values
-	Parent       *Card          `yaml:"-"`            // for variants
-	Variants     []*Card        `yaml:"variants"`     // unused after parsing
+	Script       string         `yaml:"script"`   // path relative to the card file, as written in YAML
+	ScriptSource string         `yaml:"-"`        // file contents, read at load
+	State        map[string]any `yaml:"state"`    // declared state with default values
+	Parent       *Card          `yaml:"-"`        // for variants
+	Variants     []*Card        `yaml:"variants"` // unused after parsing
 }
 
 func (a *Card) doVariants() []*Card {
