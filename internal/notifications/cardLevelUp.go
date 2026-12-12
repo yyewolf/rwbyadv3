@@ -50,16 +50,16 @@ func (n *NotificationsRepository) NotifyCardLevelUpActivity(ctx context.Context,
 	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
 
 	c := n.app.Client()
-	ch, err := c.Rest().CreateDMChannel(snowflake.MustParse(params.Player.ID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(params.Player.ID))
 	if err != nil {
 		return err
 	}
 	primitive := params.Card.Primitive()
-	_, err = c.Rest().CreateMessage(ch.ID(), discord.NewMessageCreateBuilder().
-		SetEmbeds(
-			discord.NewEmbedBuilder().
-				SetTitle("Congratulations !").
-				SetDescriptionf(
+	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().
+		WithEmbeds(
+			discord.NewEmbed().
+				WithTitle("Congratulations !").
+				WithDescriptionf(
 					utils.Joinln(
 						"<@%s>, your **%s** has leveled up!",
 						"Level : **%d**.",
@@ -69,11 +69,9 @@ func (n *NotificationsRepository) NotifyCardLevelUpActivity(ctx context.Context,
 					params.Card.Level,
 					params.Card.ExperiencePoints, params.Card.ExperiencePointsThreshold,
 				).
-				SetThumbnail(utils.Cards.IconURI(params.Card)).
-				SetColor(n.app.Config().App.BotColor).
-				Build(),
-		).
-		Build(),
+				WithThumbnail(utils.Cards.IconURI(params.Card)).
+				WithColor(n.app.Config().App.BotColor),
+		),
 	)
 	return err
 }

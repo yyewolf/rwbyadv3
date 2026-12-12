@@ -14,12 +14,12 @@ var (
 	perPage = 10.0
 )
 
-func (cmd *inventoryCommand) generator(username string, currentPlayer *ent.Player, page int) (discord.Embed, discord.ContainerComponent, error) {
-	embed := discord.NewEmbedBuilder()
-	embed.SetTitlef("%s's inventory :", username)
-	embed.SetDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed.SetColor(cmd.app.Config().App.BotColor)
-	embed.SetEmbedFooter(cmd.app.Footer())
+func (cmd *inventoryCommand) generator(username string, currentPlayer *ent.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
+	embed := discord.NewEmbed()
+	embed.WithTitlef("%s's inventory :", username)
+	embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
+	embed.WithColor(cmd.app.Config().App.BotColor)
+	embed.WithEmbedFooter(cmd.app.Footer())
 
 	// Pagination here
 	count, err := currentPlayer.QueryCards().
@@ -72,7 +72,7 @@ func (cmd *inventoryCommand) generator(username string, currentPlayer *ent.Playe
 
 	customID := fmt.Sprintf("/inventory/%s/%d", currentPlayer.ID, page)
 
-	return embed.Build(), discord.NewActionRow(
+	return embed, discord.NewActionRow(
 		discord.NewSecondaryButton("◀️ Prev", customID+"/"+componentActionPrev),
 		discord.NewSecondaryButton("🔄 Refresh", customID+"/"+componentActionRefresh),
 		discord.NewSecondaryButton("▶️ Next", customID+"/"+componentActionNext),

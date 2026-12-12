@@ -72,9 +72,9 @@ func (cmd *inventoryCommand) HandleCommand(logger *logrus.Entry, event *handler.
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
+		discord.NewMessageCreate().
 			AddEmbeds(embed).
-			AddContainerComponents(components),
+			AddComponents(components),
 	)
 }
 
@@ -110,10 +110,9 @@ func (cmd *inventoryCommand) HandleInteraction(logger *logrus.Entry, data discor
 	}
 
 	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdateBuilder().
+		discord.NewMessageUpdate().
 			AddEmbeds(embed).
-			AddContainerComponents(components).
-			Build(),
+			AddComponents(components),
 	)
 	return err
 }

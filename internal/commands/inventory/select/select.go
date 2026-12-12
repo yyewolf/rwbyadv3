@@ -56,10 +56,9 @@ func (cmd *selectCommand) HandleCommand(logger *logrus.Entry, event *handler.Com
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
-		return event.CreateMessage(discord.NewMessageCreateBuilder().
-			SetContent("Please select a card with a number greater than 0...").
-			SetEphemeral(true).
-			Build(),
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Please select a card with a number greater than 0...").
+			WithEphemeral(true),
 		)
 	}
 
@@ -70,10 +69,9 @@ func (cmd *selectCommand) HandleCommand(logger *logrus.Entry, event *handler.Com
 		First(event.Ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreateBuilder().
-				SetContent("Sorry, you do not have a card with this number...").
-				SetEphemeral(true).
-				Build(),
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("Sorry, you do not have a card with this number...").
+				WithEphemeral(true),
 			)
 		}
 		return utils.CommandError(logger, event, err)
@@ -84,9 +82,8 @@ func (cmd *selectCommand) HandleCommand(logger *logrus.Entry, event *handler.Com
 		return utils.CommandError(logger, event, err)
 	}
 
-	return event.CreateMessage(discord.NewMessageCreateBuilder().
-		SetContentf("All good, you selected : `%s`", card.FullString()).
-		SetEphemeral(true).
-		Build(),
+	return event.CreateMessage(discord.NewMessageCreate().
+		WithContentf("All good, you selected : `%s`", card.FullString()).
+		WithEphemeral(true),
 	)
 }

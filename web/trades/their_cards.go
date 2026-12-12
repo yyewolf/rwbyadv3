@@ -1,7 +1,7 @@
 package trades
 
 import (
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/card"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -10,7 +10,7 @@ import (
 )
 
 func (h *TradeApiHandler) TheirCards(app interfaces.App) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		player, err := app.Db().Player.Get(c.Request().Context(), c.Param("playerId"))
 		if err != nil {
 			if ent.IsNotFound(err) {

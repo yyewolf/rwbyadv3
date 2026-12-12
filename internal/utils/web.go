@@ -3,7 +3,7 @@ package utils
 import (
 	"errors"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/ent"
 )
 
@@ -18,6 +18,6 @@ func GetRedirectForW(w string) (redirectUri string, err error) {
 	return redirectUri, nil
 }
 
-func GetSessionFromContext(c echo.Context) *ent.Cookie {
+func GetSessionFromContext(c *echo.Context) *ent.Cookie {
 	return c.Get("session").(*ent.Cookie)
 }

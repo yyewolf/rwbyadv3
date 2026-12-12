@@ -7,7 +7,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
@@ -24,8 +24,8 @@ type botVote struct {
 	Query     string `json:"query?"`
 }
 
-func HandleTopGg(app interfaces.App) func(c echo.Context) error {
-	return func(c echo.Context) error {
+func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
+	return func(c *echo.Context) error {
 		if c.Request().Header.Get("Authorization") != app.Config().TopGg.Token {
 			logrus.
 				WithField("from", "topgg").
@@ -98,21 +98,19 @@ func HandleTopGg(app interfaces.App) func(c echo.Context) error {
 			WithField("player", req.User).
 			Info("Got vote from player.")
 
-		notifications.DispatchDm(app, player, discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Daily Reward :").
-					SetColor(app.Config().App.BotColor).
-					SetDescription(
+		notifications.DispatchDm(app, player, discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Daily Reward :").
+					WithColor(app.Config().App.BotColor).
+					WithDescription(
 						utils.Joinln(
 							"Thank you for your vote !",
 							fmt.Sprintf("You can claim your reward with %s !", app.CommandMention("daily")),
 						),
 					).
-					SetEmbedFooter(app.Footer()).
-					Build(),
-			).
-			Build(),
+					WithEmbedFooter(app.Footer()),
+			),
 		)
 
 		return c.JSON(200, "ok")

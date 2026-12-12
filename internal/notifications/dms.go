@@ -21,15 +21,15 @@ type SendDmParams struct {
 	Components []discord.UnmarshalComponent
 }
 
-func UnmarshalComponents(components []discord.UnmarshalComponent) []discord.ContainerComponent {
-	containerComponents := make([]discord.ContainerComponent, len(components))
+func UnmarshalComponents(components []discord.UnmarshalComponent) []discord.LayoutComponent {
+	containerComponents := make([]discord.LayoutComponent, len(components))
 	for i := range components {
-		containerComponents[i] = components[i].Component.(discord.ContainerComponent)
+		containerComponents[i] = components[i].Component.(discord.LayoutComponent)
 	}
 	return containerComponents
 }
 
-func MarshalComponents(components []discord.ContainerComponent) []discord.UnmarshalComponent {
+func MarshalComponents(components []discord.LayoutComponent) []discord.UnmarshalComponent {
 	unmarshalComponents := make([]discord.UnmarshalComponent, len(components))
 	for i := range components {
 		unmarshalComponents[i] = discord.UnmarshalComponent{
@@ -71,7 +71,7 @@ func (n *NotificationsRepository) SendDmWorkflow(ctx workflow.Context, params *S
 func (n *NotificationsRepository) SendDmActivity(ctx context.Context, params *SendDmParams) (bool, error) {
 	c := n.app.Client()
 
-	ch, err := c.Rest().CreateDMChannel(snowflake.MustParse(params.Player.ID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(params.Player.ID))
 	if err != nil {
 		return false, err
 	}
@@ -80,7 +80,7 @@ func (n *NotificationsRepository) SendDmActivity(ctx context.Context, params *Se
 		params.Message.Components = UnmarshalComponents(params.Components)
 	}
 
-	_, err = c.Rest().CreateMessage(ch.ID(), params.Message)
+	_, err = c.Rest.CreateMessage(ch.ID(), params.Message)
 	if err != nil {
 		logrus.WithError(err).WithField("channel_id", ch.ID()).Error("Failed to send DM message")
 		return false, err

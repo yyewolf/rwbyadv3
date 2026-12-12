@@ -23,12 +23,11 @@ func (cmd *tradesCommand) Start(logger *logrus.Entry, event *handler.CommandEven
 	uri.RawQuery = query.Encode()
 
 	return event.CreateMessage(
-		discord.NewMessageCreateBuilder().
-			SetContent("Click the button to trade with " + target.Mention() + "!").
+		discord.NewMessageCreate().
+			WithContent("Click the button to trade with " + target.Mention() + "!").
 			AddActionRow(
 				discord.NewLinkButton("View Trade", uri.String()),
 			).
-			SetEphemeral(true).
-			Build(),
+			WithEphemeral(true),
 	)
 }

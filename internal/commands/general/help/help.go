@@ -48,7 +48,7 @@ func HelpCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 	)
 }
 
-func (cmd *helpCommand) GetSelect(selectedMenu string) []discord.ContainerComponent {
+func (cmd *helpCommand) GetSelect(selectedMenu string) []discord.LayoutComponent {
 	var options []discord.StringSelectMenuOption
 
 	for _, menu := range cmd.menus.Menus {
@@ -60,13 +60,8 @@ func (cmd *helpCommand) GetSelect(selectedMenu string) []discord.ContainerCompon
 		options = append(options, opt)
 	}
 
-	return []discord.ContainerComponent{
-		&discord.ActionRowComponent{
-			&discord.StringSelectMenuComponent{
-				CustomID: componentId,
-				Options:  options,
-			},
-		},
+	return []discord.LayoutComponent{
+		discord.NewActionRow(discord.NewStringSelectMenu(componentId, "", options...)),
 	}
 }
 
@@ -79,9 +74,9 @@ func (cmd *helpCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
+		discord.NewMessageCreate().
 			AddEmbeds(cmd.getEmbed(defaultMenu)).
-			AddContainerComponents(cmd.GetSelect(defaultMenu)...),
+			AddComponents(cmd.GetSelect(defaultMenu)...),
 	)
 }
 
@@ -99,10 +94,9 @@ func (cmd *helpCommand) HandleInteraction(logger *logrus.Entry, data discord.Sel
 
 	// Update the embed of the original message
 	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdateBuilder().
+		discord.NewMessageUpdate().
 			AddEmbeds(cmd.getEmbed(menuName)).
-			AddContainerComponents(cmd.GetSelect(menuName)...).
-			Build(),
+			AddComponents(cmd.GetSelect(menuName)...),
 	)
 	if err != nil {
 		logger.WithError(err).WithField("menu", "help").Error("Failed to update message")

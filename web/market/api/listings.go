@@ -8,7 +8,7 @@ import (
 	"github.com/astaxie/beego/utils/pagination"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/card"
 	"github.com/yyewolf/rwbyadv3/ent/cardtype"
@@ -82,12 +82,12 @@ func (h *MarketApiHandler) fetchListings(ctx context.Context, offset, limit int,
 		All(ctx)
 }
 
-func (h *MarketApiHandler) GetQueryParam(c echo.Context, param string) (string, error) {
+func (h *MarketApiHandler) GetQueryParam(c *echo.Context, param string) (string, error) {
 	query := c.QueryParam(param)
 	return query, nil
 }
 
-func (h *MarketApiHandler) GetListings(c echo.Context) error {
+func (h *MarketApiHandler) GetListings(c *echo.Context) error {
 	amount, err := h.countListings(c.Request().Context(), c.QueryParam("query"))
 	if err != nil {
 		return HandleErrorJson(c, fmt.Errorf("could not list amount: %w", err), "An error occurred while fetching listings.")
@@ -108,7 +108,7 @@ func (h *MarketApiHandler) GetListings(c echo.Context) error {
 	return api.SendPaginated(c, ent.ViewListingListAs(listings, ent.Public), paginator)
 }
 
-func (h *MarketApiHandler) GetLatestListings(c echo.Context) error {
+func (h *MarketApiHandler) GetLatestListings(c *echo.Context) error {
 	listings, err := h.app.Db().Listing.Query().
 		Limit(10).
 		Order(listing.ByCreateTime(sql.OrderDesc())).
@@ -125,7 +125,7 @@ func (h *MarketApiHandler) GetLatestListings(c echo.Context) error {
 	return api.SendOK(c, ent.ViewListingListAs(listings, ent.Public))
 }
 
-func (h *MarketApiHandler) PurchaseListing(c echo.Context) error {
+func (h *MarketApiHandler) PurchaseListing(c *echo.Context) error {
 	session := utils.GetSessionFromContext(c)
 	buyer := session.Edges.Player
 
@@ -195,27 +195,23 @@ func (h *MarketApiHandler) PurchaseListing(c echo.Context) error {
 
 	cardDescription := listing.Edges.Card.FullString()
 
-	notifications.DispatchDm(h.app, buyer, discord.NewMessageCreateBuilder().
-		SetEmbeds(
-			discord.NewEmbedBuilder().
-				SetTitle("Listing Purchase").
-				SetColor(h.app.Config().App.BotColor).
-				SetDescriptionf("You have purchased `%s` for **%d** Liens.", cardDescription, listing.Price).
-				SetEmbedFooter(h.app.Footer()).
-				Build(),
-		).
-		Build(),
+	notifications.DispatchDm(h.app, buyer, discord.NewMessageCreate().
+		WithEmbeds(
+			discord.NewEmbed().
+				WithTitle("Listing Purchase").
+				WithColor(h.app.Config().App.BotColor).
+				WithDescriptionf("You have purchased `%s` for **%d** Liens.", cardDescription, listing.Price).
+				WithEmbedFooter(h.app.Footer()),
+		),
 	)
-	notifications.DispatchDm(h.app, seller, discord.NewMessageCreateBuilder().
-		SetEmbeds(
-			discord.NewEmbedBuilder().
-				SetTitle("Listing Purchase").
-				SetColor(h.app.Config().App.BotColor).
-				SetDescriptionf("You have sold `%s` for **%d** Liens (tax: **%d** Liens).", cardDescription, sellerEarnings, tax).
-				SetEmbedFooter(h.app.Footer()).
-				Build(),
-		).
-		Build(),
+	notifications.DispatchDm(h.app, seller, discord.NewMessageCreate().
+		WithEmbeds(
+			discord.NewEmbed().
+				WithTitle("Listing Purchase").
+				WithColor(h.app.Config().App.BotColor).
+				WithDescriptionf("You have sold `%s` for **%d** Liens (tax: **%d** Liens).", cardDescription, sellerEarnings, tax).
+				WithEmbedFooter(h.app.Footer()),
+		),
 	)
 
 	return api.SendOK(c, true)

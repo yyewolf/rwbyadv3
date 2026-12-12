@@ -21,12 +21,12 @@ var (
 	perPage = 10.0
 )
 
-func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) (discord.Embed, discord.ContainerComponent, error) {
-	embed := discord.NewEmbedBuilder()
-	embed.SetTitlef("%s's auctions :", username)
-	// embed.SetDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
-	embed.SetColor(cmd.app.Config().App.BotColor)
-	embed.SetEmbedFooter(cmd.app.Footer())
+func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
+	embed := discord.NewEmbed()
+	embed.WithTitlef("%s's auctions :", username)
+	// embed.WithDescriptionf("To select a character, please use %s.", cmd.app.CommandMention("select"))
+	embed.WithColor(cmd.app.Config().App.BotColor)
+	embed.WithEmbedFooter(cmd.app.Footer())
 
 	// Pagination here
 	count, err := p.QueryAuctions().Count(context.Background())
@@ -77,7 +77,7 @@ func (cmd *auctionsCommand) generator(username string, p *ent.Player, page int) 
 
 	embed.AddFields(field)
 
-	return embed.Build(), discord.NewActionRow(
+	return embed, discord.NewActionRow(
 		discord.NewSecondaryButton("◀️ Prev", fmt.Sprintf(componentFormat, p.ID, page, componentActionPrev)),
 		discord.NewSecondaryButton("🔄 Refresh", fmt.Sprintf(componentFormat, p.ID, page, componentActionRefresh)),
 		discord.NewSecondaryButton("▶️ Next", fmt.Sprintf(componentFormat, p.ID, page, componentActionNext)),
@@ -99,9 +99,9 @@ func (cmd *auctionsCommand) GetAuctions(logger *logrus.Entry, event *handler.Com
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
+		discord.NewMessageCreate().
 			AddEmbeds(embed).
-			AddContainerComponents(components),
+			AddComponents(components),
 	)
 }
 
@@ -137,10 +137,9 @@ func (cmd *auctionsCommand) HandleGetAuctionsInteraction(logger *logrus.Entry, d
 	}
 
 	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdateBuilder().
+		discord.NewMessageUpdate().
 			AddEmbeds(embed).
-			AddContainerComponents(components).
-			Build(),
+			AddComponents(components),
 	)
 	return err
 }

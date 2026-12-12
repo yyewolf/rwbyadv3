@@ -54,17 +54,15 @@ func (cmd *dailyCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 	if !daily.HasVoted {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
-			discord.NewMessageCreateBuilder().
-				SetEmbeds(
-					discord.NewEmbedBuilder().
-						SetTitle("Daily Reward :").
-						SetColor(cmd.app.Config().App.BotColor).
-						SetDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.app.Config().TopGg.Url).
-						SetEmbedFooter(cmd.app.Footer()).
-						Build(),
+			discord.NewMessageCreate().
+				WithEmbeds(
+					discord.NewEmbed().
+						WithTitle("Daily Reward :").
+						WithColor(cmd.app.Config().App.BotColor).
+						WithDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.app.Config().TopGg.Url).
+						WithEmbedFooter(cmd.app.Footer()),
 				).
-				SetEphemeral(true).
-				Build(),
+				WithEphemeral(true),
 		)
 	}
 
@@ -109,12 +107,12 @@ func (cmd *dailyCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitlef("Daily Reward : (%d 🔥)", daily.Streak).
-					SetColor(cmd.app.Config().App.BotColor).
-					SetDescription(
+		discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitlef("Daily Reward : (%d 🔥)", daily.Streak).
+					WithColor(cmd.app.Config().App.BotColor).
+					WithDescription(
 						utils.Joinln(
 							"Thank you for your vote!",
 							"Here's what you got :",
@@ -122,10 +120,8 @@ func (cmd *dailyCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 							utils.Joinln(texts...),
 						),
 					).
-					SetEmbedFooter(cmd.app.Footer()).
-					Build(),
+					WithEmbedFooter(cmd.app.Footer()),
 			).
-			SetEphemeral(true).
-			Build(),
+			WithEphemeral(true),
 	)
 }

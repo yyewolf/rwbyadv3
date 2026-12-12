@@ -62,9 +62,9 @@ func (cmd *pingCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetContentf("Pong !").
-			SetEphemeral(true),
+		discord.NewMessageCreate().
+			WithContentf("Pong !").
+			WithEphemeral(true),
 	)
 }
 
@@ -73,12 +73,12 @@ func (cmd *pingCommand) DelayedPongWorkflow(ctx workflow.Context, userID string)
 
 	c := cmd.app.Client()
 
-	ch, err := c.Rest().CreateDMChannel(snowflake.MustParse(userID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(userID))
 	if err != nil {
 		return false, err
 	}
 
-	_, err = c.Rest().CreateMessage(ch.ID(), discord.NewMessageCreateBuilder().SetContentf("Delayed Pong ! (you used %s)", cmd.app.CommandMention("ping")).Build())
+	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContentf("Delayed Pong ! (you used %s)", cmd.app.CommandMention("ping")))
 	if err != nil {
 		return false, err
 	}

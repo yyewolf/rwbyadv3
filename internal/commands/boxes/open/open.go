@@ -64,9 +64,8 @@ func (cmd *openCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 
 	components := cmd.generator(currentPlayer)
 
-	return event.CreateMessage(discord.NewMessageCreateBuilder().
-		SetContainerComponents(components).
-		Build(),
+	return event.CreateMessage(discord.NewMessageCreate().
+		WithComponents(components),
 	)
 }
 
@@ -88,10 +87,9 @@ func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.But
 		First(event.Ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreateBuilder().
-				SetContent("You don't have any more of these loot boxes :(").
-				SetEphemeral(true).
-				Build(),
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("You don't have any more of these loot boxes :(").
+				WithEphemeral(true),
 			)
 		}
 		return utils.ComponentError(logger, event, err)
@@ -99,10 +97,9 @@ func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.But
 
 	// Check for available slots
 	if utils.Players.AvailableSlots(currentPlayer) == 0 {
-		return event.CreateMessage(discord.NewMessageCreateBuilder().
-			SetContent("You don't have any available slots in your backpack :(").
-			SetEphemeral(true).
-			Build(),
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("You don't have any available slots in your backpack :(").
+			WithEphemeral(true),
 		)
 	}
 
@@ -184,10 +181,9 @@ func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.But
 	embedFile, embed, _ := newCard.Message()
 	embed.Footer = cmd.app.Footer()
 
-	_, err = event.CreateFollowupMessage(discord.NewMessageCreateBuilder().
-		SetFiles(embedFile).
-		SetEmbeds(embed).
-		Build(),
+	_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
+		WithFiles(embedFile).
+		WithEmbeds(embed),
 	)
 	if err != nil {
 		logrus.WithError(err).Error("error sending followup message")
@@ -199,9 +195,8 @@ func (cmd *openCommand) HandleInteraction(logger *logrus.Entry, data discord.But
 		Only(event.Ctx)
 	if err == nil {
 		event.UpdateInteractionResponse(
-			discord.NewMessageUpdateBuilder().
-				AddContainerComponents(cmd.generator(currentPlayer)).
-				Build(),
+			discord.NewMessageUpdate().
+				AddComponents(cmd.generator(currentPlayer)),
 		)
 	}
 

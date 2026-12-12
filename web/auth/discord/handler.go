@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
@@ -70,7 +70,7 @@ func ReverseState(s string) string {
 }
 
 func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Get state from query
 		params := c.QueryParams()
 
@@ -143,7 +143,7 @@ func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
 }
 
 func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Read oauthState from Cookie
 		oauthState, err := c.Cookie("oauthstate")
 		if err != nil || c.FormValue("state") != oauthState.Value {
@@ -175,9 +175,9 @@ func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
 }
 
 func (h *DiscordAuthHandler) CallbackLogin(state *ent.AuthState, token *oauth2.Token) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Get the user
-		user, err := h.app.Client().Rest().GetCurrentUser(token.AccessToken)
+		user, err := h.app.Client().Rest.GetCurrentUser(token.AccessToken)
 		if err != nil {
 			logrus.WithField("state", state.ID).WithError(err).Error("error getting user")
 			return ErrorPage(c, http.StatusInternalServerError)

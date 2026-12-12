@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent/cookie"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -28,7 +28,7 @@ func WithRedirect(to string, params ...string) OptionsFunc {
 	}
 }
 
-func doRedirect(c echo.Context, options Options) string {
+func doRedirect(c *echo.Context, options Options) string {
 	uri, _ := url.Parse("/auth/discord/")
 
 	values := uri.Query()
@@ -51,7 +51,7 @@ func (h *DiscordAuthHandler) RequireAuth(opts ...OptionsFunc) func(next echo.Han
 	}
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
+		return func(c *echo.Context) error {
 			// Get the cookie from the request
 			currentCookie, err := c.Cookie("session")
 			if err != nil {

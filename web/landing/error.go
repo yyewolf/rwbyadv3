@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/api"
 )
@@ -23,12 +23,12 @@ const (
 )
 
 // ErrorPage redirects to the landing error page with the specified error code
-func ErrorPage(c echo.Context, errorType string) error {
+func ErrorPage(c *echo.Context, errorType string) error {
 	return c.Redirect(http.StatusFound, fmt.Sprintf("/landing/error/?error=%s", errorType))
 }
 
 // APIErrorPage redirects to the landing error page with the specified error code
-func APIErrorPage(c echo.Context, errorType string) error {
+func APIErrorPage(c *echo.Context, errorType string) error {
 	return api.SendRedirect(c, fmt.Sprintf("/landing/error/?error=%s", errorType))
 }
 

@@ -71,14 +71,13 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
-			discord.NewMessageCreateBuilder().
-				SetEmbeds(
-					discord.NewEmbedBuilder().
-						SetTitle("Dungeon").
-						SetDescriptionf("You had unfinished business ! Join it [here](%s)!", dungeonUri).
-						SetColor(cmd.app.Config().App.BotColor).
-						SetEmbedFooter(cmd.app.Footer()).
-						Build(),
+			discord.NewMessageCreate().
+				WithEmbeds(
+					discord.NewEmbed().
+						WithTitle("Dungeon").
+						WithDescriptionf("You had unfinished business ! Join it [here](%s)!", dungeonUri).
+						WithColor(cmd.app.Config().App.BotColor).
+						WithEmbedFooter(cmd.app.Footer()),
 				),
 		)
 	}
@@ -86,9 +85,9 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 	if currentPlayer.Edges.Limits.DungeonsLeft <= 0 {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
-			discord.NewMessageCreateBuilder().
-				SetEphemeral(true).
-				SetContentf("You have no more dungeons left!"),
+			discord.NewMessageCreate().
+				WithEphemeral(true).
+				WithContentf("You have no more dungeons left!"),
 		)
 	}
 
@@ -128,14 +127,13 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Dungeon").
-					SetDescriptionf("Dungeon has been created, you can join it [here](%s)!", dungeonUri).
-					SetColor(cmd.app.Config().App.BotColor).
-					SetEmbedFooter(cmd.app.Footer()).
-					Build(),
+		discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Dungeon").
+					WithDescriptionf("Dungeon has been created, you can join it [here](%s)!", dungeonUri).
+					WithColor(cmd.app.Config().App.BotColor).
+					WithEmbedFooter(cmd.app.Footer()),
 			),
 	)
 }

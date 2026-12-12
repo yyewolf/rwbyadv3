@@ -117,16 +117,16 @@ func (n *NotificationsRepository) NotifyPlayerLevelUpWorkflow(ctx workflow.Conte
 	}
 
 	c := n.app.Client()
-	ch, err := c.Rest().CreateDMChannel(snowflake.MustParse(params.Player.ID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(params.Player.ID))
 	if err != nil {
 		return err
 	}
 
-	_, err = c.Rest().CreateMessage(ch.ID(), discord.NewMessageCreateBuilder().
-		SetEmbeds(
-			discord.NewEmbedBuilder().
-				SetTitle("Congratulations !").
-				SetDescriptionf(
+	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().
+		WithEmbeds(
+			discord.NewEmbed().
+				WithTitle("Congratulations !").
+				WithDescriptionf(
 					utils.Joinln(
 						"<@%s>, you leveled up!",
 						"Level : **%d**.",
@@ -148,10 +148,8 @@ func (n *NotificationsRepository) NotifyPlayerLevelUpWorkflow(ctx workflow.Conte
 					rewards.Backpacks,
 					rewards.GoldStars,
 				).
-				SetColor(n.app.Config().App.BotColor).
-				Build(),
-		).
-		Build(),
+				WithColor(n.app.Config().App.BotColor),
+		),
 	)
 	return err
 }

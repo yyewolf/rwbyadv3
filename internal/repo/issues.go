@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/google/go-github/v61/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 )
 
@@ -14,13 +14,16 @@ type GithubClient struct {
 	client *github.Client
 }
 
-func NewGithubClient(config *env.Config) *GithubClient {
-	c := github.NewClient(nil).WithAuthToken(config.Github.Token)
+func NewGithubClient(config *env.Config) (*GithubClient, error) {
+	c, err := github.NewClient(github.WithAuthToken(config.Github.Token))
+	if err != nil {
+		return nil, err
+	}
 
 	return &GithubClient{
 		config: config,
 		client: c,
-	}
+	}, nil
 }
 
 type NewIssueParams struct {
@@ -29,8 +32,8 @@ type NewIssueParams struct {
 }
 
 func (c *GithubClient) NewGithubIssue(params NewIssueParams) (*github.Issue, error) {
-	issue := &github.IssueRequest{
-		Title: &params.Title,
+	issue := github.CreateIssueRequest{
+		Title: params.Title,
 		Body:  &params.Description,
 	}
 
@@ -43,9 +46,12 @@ func (c *GithubClient) NewGithubIssue(params NewIssueParams) (*github.Issue, err
 }
 
 func (c *GithubClient) GetTokenUser(token string) (*github.User, error) {
-	tempClient := github.NewClient(nil).WithAuthToken(token)
+	tempClient, err := github.NewClient(github.WithAuthToken(token))
+	if err != nil {
+		return nil, err
+	}
 
-	i, _, err := tempClient.Users.Get(context.TODO(), c.config.Github.Username)
+	i, _, err := tempClient.Users.Get(context.TODO(), "")
 	if err != nil {
 		return nil, err
 	}

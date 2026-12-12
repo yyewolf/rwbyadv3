@@ -8,7 +8,7 @@ import (
 )
 
 func (cmd *helpCommand) generateEmbed() {
-	commands, _ := cmd.app.Client().Rest().GetGlobalCommands(cmd.config.Discord.AppID, false)
+	commands, _ := cmd.app.Client().Rest.GetGlobalCommands(cmd.config.Discord.AppID, false)
 
 	cmd.embeds = make(map[string]*discord.Embed)
 	menus := cmd.menus.Menus

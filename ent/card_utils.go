@@ -64,7 +64,7 @@ func (c *Card) RarityToColor() int {
 	return EmbedColor
 }
 
-func (c *Card) Message() (*discord.File, discord.Embed, discord.ContainerComponent) {
+func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent) {
 	img, err := cards.GetEmbeddableImage(c.CardType, "battle", "png")
 	if err != nil {
 		logrus.Panic("no image found, safeguard failed :o")
@@ -76,9 +76,9 @@ func (c *Card) Message() (*discord.File, discord.Embed, discord.ContainerCompone
 
 	inline := true
 
-	embed := discord.NewEmbedBuilder().
-		SetTitlef("Level %d %s (%d/%d XP)", c.Level, def.Name, c.ExperiencePoints, c.ExperiencePointsThreshold).
-		SetColor(c.RarityToColor()).
+	embed := discord.NewEmbed().
+		WithTitlef("Level %d %s (%d/%d XP)", c.Level, def.Name, c.ExperiencePoints, c.ExperiencePointsThreshold).
+		WithColor(c.RarityToColor()).
 		AddFields(
 			discord.EmbedField{
 				Name:   "**General :**",
@@ -95,8 +95,7 @@ func (c *Card) Message() (*discord.File, discord.Embed, discord.ContainerCompone
 					fmt.Sprintf("Damage : %v\n", c.Edges.Stats.Damage),
 			},
 		).
-		SetThumbnail("attachment://ch.png").
-		Build()
+		WithThumbnail("attachment://ch.png")
 
 	return f, embed, nil
 }

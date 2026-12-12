@@ -19,7 +19,7 @@ type Command struct {
 
 	register RegisterFunc
 
-	bot.Client
+	*bot.Client
 	*handler.Mux
 }
 

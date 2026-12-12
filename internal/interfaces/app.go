@@ -18,7 +18,7 @@ type App interface {
 	// Getter
 	Config() *env.Config
 	Handler() *handler.Mux
-	Client() bot.Client
+	Client() *bot.Client
 	EventHandler() JobHandler
 	Db() *ent.Client
 

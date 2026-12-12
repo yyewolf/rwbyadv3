@@ -3,7 +3,7 @@ package trades
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -15,7 +15,7 @@ type TradeApiHandler struct {
 	app interfaces.App
 }
 
-func HandleErrorJson(c echo.Context, err error, userMessage string) error {
+func HandleErrorJson(c *echo.Context, err error, userMessage string) error {
 	logrus.WithError(err).Error(userMessage)
 	return api.NewErrorResponse[any](api.ErrorInternalServerError, userMessage).JSON(c, http.StatusInternalServerError)
 }

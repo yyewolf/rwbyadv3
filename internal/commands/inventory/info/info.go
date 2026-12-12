@@ -68,20 +68,18 @@ func (cmd *infoCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 			First(event.Ctx)
 		if err != nil {
 			if ent.IsNotFound(err) {
-				return event.CreateMessage(discord.NewMessageCreateBuilder().
-					SetContent("Sorry, you do not have a card with this number...").
-					SetEphemeral(true).
-					Build(),
+				return event.CreateMessage(discord.NewMessageCreate().
+					WithContent("Sorry, you do not have a card with this number...").
+					WithEphemeral(true),
 				)
 			}
 			return utils.CommandError(logger, event, err)
 		}
 	} else {
 		if currentPlayer.Edges.SelectedCard == nil {
-			return event.CreateMessage(discord.NewMessageCreateBuilder().
-				SetContent("You need to select a card first, use `/select` command.").
-				SetEphemeral(true).
-				Build(),
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("You need to select a card first, use `/select` command.").
+				WithEphemeral(true),
 			)
 		}
 
@@ -90,13 +88,13 @@ func (cmd *infoCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 
 	files, embed, component := infoCard.Message()
 
-	message := discord.NewMessageCreateBuilder().
-		SetFiles(files).
+	message := discord.NewMessageCreate().
+		WithFiles(files).
 		AddEmbeds(embed)
 
 	if component != nil {
-		message = message.SetContainerComponents(component)
+		message = message.WithComponents(component)
 	}
 
-	return event.CreateMessage(message.Build())
+	return event.CreateMessage(message)
 }

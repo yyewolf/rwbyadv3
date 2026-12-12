@@ -71,22 +71,21 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 
 	return e.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Confirmation").
-					SetDescription(
+		discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Confirmation").
+					WithDescription(
 						utils.Joinln(
 							danger,
 							"",
 							fmt.Sprintf("You must click on %s to continue.", emojis[correct].Name),
 						),
 					).
-					SetColor(c.app.Config().App.BotColor).
-					SetEmbedFooter(c.app.Footer()).
-					Build(),
+					WithColor(c.app.Config().App.BotColor).
+					WithEmbedFooter(c.app.Footer()),
 			).
-			AddContainerComponents(row),
+			AddComponents(row),
 	)
 }
 
@@ -97,15 +96,14 @@ func (c *Handler) HandleOk(data discord.ButtonInteractionData, e *handler.Compon
 func (c *Handler) HandleNotOk(data discord.ButtonInteractionData, e *handler.ComponentEvent) error {
 	return e.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Nope").
-					SetDescription("You did not click the correct emoji !").
-					SetColor(c.app.Config().App.BotColor).
-					SetEmbedFooter(c.app.Footer()).
-					Build(),
+		discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Nope").
+					WithDescription("You did not click the correct emoji !").
+					WithColor(c.app.Config().App.BotColor).
+					WithEmbedFooter(c.app.Footer()),
 			).
-			SetEphemeral(true),
+			WithEphemeral(true),
 	)
 }

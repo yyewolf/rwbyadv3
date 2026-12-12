@@ -17,10 +17,9 @@ func (cmd *listingsCommand) RemoveListing(logger *logrus.Entry, event *handler.C
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
-		return event.CreateMessage(discord.NewMessageCreateBuilder().
-			SetContent("Please select a listing number greater than 0...").
-			SetEphemeral(true).
-			Build(),
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Please select a listing number greater than 0...").
+			WithEphemeral(true),
 		)
 	}
 
@@ -31,10 +30,9 @@ func (cmd *listingsCommand) RemoveListing(logger *logrus.Entry, event *handler.C
 		First(context.Background())
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreateBuilder().
-				SetContent("Sorry, you do not have a listing with this number...").
-				SetEphemeral(true).
-				Build(),
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("Sorry, you do not have a listing with this number...").
+				WithEphemeral(true),
 			)
 		}
 		return utils.CommandError(logger, event, err)
@@ -64,8 +62,8 @@ func (cmd *listingsCommand) RemoveListing(logger *logrus.Entry, event *handler.C
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetContentf("You have successfully removed the listing for **%s**.", listing.Edges.Card.FullString()).
-			SetEphemeral(true),
+		discord.NewMessageCreate().
+			WithContentf("You have successfully removed the listing for **%s**.", listing.Edges.Card.FullString()).
+			WithEphemeral(true),
 	)
 }

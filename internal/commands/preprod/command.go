@@ -139,9 +139,8 @@ func (cmd *preprodCommand) DoLootBox(logger *logrus.Entry, event *handler.Comman
 	}
 
 	return event.CreateMessage(
-		discord.NewMessageCreateBuilder().
-			SetContentf("You now have %d loot boxes", count).
-			Build(),
+		discord.NewMessageCreate().
+			WithContentf("You now have %d loot boxes", count),
 	)
 }
 
@@ -157,9 +156,8 @@ func (cmd *preprodCommand) GivePlayerXP(logger *logrus.Entry, event *handler.Com
 		Save(event.Ctx)
 
 	return event.CreateMessage(
-		discord.NewMessageCreateBuilder().
-			SetContentf("Ok done, level up : %v", levelUp).
-			Build(),
+		discord.NewMessageCreate().
+			WithContentf("Ok done, level up : %v", levelUp),
 	)
 }
 
@@ -177,9 +175,8 @@ func (cmd *preprodCommand) SetPlayerLevel(logger *logrus.Entry, event *handler.C
 		Save(event.Ctx)
 
 	return event.CreateMessage(
-		discord.NewMessageCreateBuilder().
-			SetContentf("Ok done.").
-			Build(),
+		discord.NewMessageCreate().
+			WithContentf("Ok done."),
 	)
 }
 
@@ -191,9 +188,8 @@ func (cmd *preprodCommand) SetLiens(logger *logrus.Entry, event *handler.Command
 		Save(event.Ctx)
 
 	return event.CreateMessage(
-		discord.NewMessageCreateBuilder().
-			SetContentf("Ok done.").
-			Build(),
+		discord.NewMessageCreate().
+			WithContentf("Ok done."),
 	)
 }
 
@@ -203,8 +199,7 @@ func (cmd *preprodCommand) SetBackpack(logger *logrus.Entry, event *handler.Comm
 	currentPlayer.Update().SetBackpackLevel(int64(backpacks)).Save(event.Ctx)
 
 	return event.CreateMessage(
-		discord.NewMessageCreateBuilder().
-			SetContentf("Ok done.").
-			Build(),
+		discord.NewMessageCreate().
+			WithContentf("Ok done."),
 	)
 }

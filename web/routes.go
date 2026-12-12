@@ -1,13 +1,14 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"os"
 
 	"github.com/yyewolf/rwbyadv3"
 	"github.com/yyewolf/rwbyadv3/web/trades"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -22,6 +23,7 @@ import (
 type WebApp struct {
 	app    interfaces.App
 	config *env.Config
+	stop   context.CancelFunc
 
 	*echo.Echo
 }
@@ -68,15 +70,24 @@ func (w *WebApp) RegisterRoutes() {
 }
 
 func (w *WebApp) Start() error {
-	return w.Echo.Start(":" + w.config.Web.Port)
+	ctx, cancel := context.WithCancel(context.Background())
+	w.stop = cancel
+
+	sc := echo.StartConfig{Address: ":" + w.config.Web.Port, HideBanner: true}
+
+	return sc.Start(ctx, w.Echo)
 }
 
 func (w *WebApp) Stop() error {
-	return w.Echo.Close()
+	if w.stop != nil {
+		w.stop()
+	}
+
+	return nil
 }
 
-func RedirectTo(path string) func(c echo.Context) error {
-	return func(c echo.Context) error {
+func RedirectTo(path string) func(c *echo.Context) error {
+	return func(c *echo.Context) error {
 		return c.Redirect(http.StatusPermanentRedirect, path)
 	}
 }

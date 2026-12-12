@@ -5,7 +5,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/card"
 	"github.com/yyewolf/rwbyadv3/ent/player"
@@ -63,14 +63,13 @@ func discordTradeMessage(offer []*ent.Card, receive []*ent.Card, recipient bool)
 		description = "You have received a trade request"
 	}
 
-	msg := discord.NewMessageCreateBuilder().
+	msg := discord.NewMessageCreate().
 		AddEmbeds(
-			discord.NewEmbedBuilder().
-				SetTitle(title).
-				SetDescription(description).
-				SetColor(0x00FF00).
-				AddFields(fields...).
-				Build(),
+			discord.NewEmbed().
+				WithTitle(title).
+				WithDescription(description).
+				WithColor(0x00FF00).
+				AddFields(fields...),
 		)
 
 	if recipient {
@@ -81,14 +80,14 @@ func discordTradeMessage(offer []*ent.Card, receive []*ent.Card, recipient bool)
 				WithEmoji(discord.ComponentEmoji{Name: "❎"}),
 		)
 
-		components = notifications.MarshalComponents([]discord.ContainerComponent{row})
+		components = notifications.MarshalComponents([]discord.LayoutComponent{row})
 	}
 
-	return msg.Build(), components
+	return msg, components
 }
 
 func (h *TradeApiHandler) CreateTrade(app interfaces.App) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		session := utils.GetSessionFromContext(c)
 		initiator := session.Edges.Player
 

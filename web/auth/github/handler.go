@@ -13,7 +13,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/githubstar"
@@ -69,7 +69,7 @@ func ReverseState(s string) string {
 }
 
 func (h *GithubAuthHandler) BeginAuth() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Get state from query
 		s := c.QueryParam("s")
 
@@ -98,7 +98,7 @@ func (h *GithubAuthHandler) BeginAuth() echo.HandlerFunc {
 }
 
 func (h *GithubAuthHandler) Callback() echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Read oauthState from Cookie
 		oauthState, err := c.Cookie("oauthstate")
 		if err != nil || c.FormValue("state") != oauthState.Value {
@@ -130,7 +130,7 @@ func (h *GithubAuthHandler) Callback() echo.HandlerFunc {
 }
 
 func (h *GithubAuthHandler) CallbackCheckStars(state *ent.AuthState, token *oauth2.Token) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Get the user
 		githubUser, err := h.app.Github().GetTokenUser(token.AccessToken)
 		if err != nil {
@@ -145,17 +145,16 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *ent.AuthState, token *oaut
 		}
 
 		// Send a DM
-		channel, err := h.app.Client().Rest().CreateDMChannel(snowflake.MustParse(state.PlayerID))
+		channel, err := h.app.Client().Rest.CreateDMChannel(snowflake.MustParse(state.PlayerID))
 		if err != nil {
 			logrus.WithField("state", state.ID).WithError(err).Error("can't create DM channel")
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 
 		if !starred {
-			h.app.Client().Rest().CreateMessage(channel.ID(),
-				discord.NewMessageCreateBuilder().
-					SetContentf("You have not starred the repository, you can try again by using the same command.").
-					Build(),
+			h.app.Client().Rest.CreateMessage(channel.ID(),
+				discord.NewMessageCreate().
+					WithContentf("You have not starred the repository, you can try again by using the same command."),
 			)
 
 			logrus.WithField("state", state.ID).Debug("user has not starred")
@@ -173,10 +172,9 @@ func (h *GithubAuthHandler) CallbackCheckStars(state *ent.AuthState, token *oaut
 			return ErrorPage(c, http.StatusInternalServerError)
 		}
 
-		h.app.Client().Rest().CreateMessage(channel.ID(),
-			discord.NewMessageCreateBuilder().
-				SetContentf("Your star has been taken into account!").
-				Build(),
+		h.app.Client().Rest.CreateMessage(channel.ID(),
+			discord.NewMessageCreate().
+				WithContentf("Your star has been taken into account!"),
 		)
 
 		return c.Redirect(http.StatusTemporaryRedirect, "/landing/discord/")

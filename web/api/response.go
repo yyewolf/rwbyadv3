@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/astaxie/beego/utils/pagination"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // ErrorCode represents standard API error codes
@@ -123,34 +123,34 @@ func (r Response[T]) WithErrorDetails(details any) Response[T] {
 }
 
 // JSON sends the response as JSON using Echo's context
-func (r Response[T]) JSON(c echo.Context, statusCode int) error {
+func (r Response[T]) JSON(c *echo.Context, statusCode int) error {
 	return c.JSON(statusCode, r)
 }
 
 // Common HTTP status code helpers
 
 // SendOK sends a 200 OK response
-func SendOK[T any](c echo.Context, data T) error {
+func SendOK[T any](c *echo.Context, data T) error {
 	return NewSuccessResponse(data).JSON(c, http.StatusOK)
 }
 
 // SendCreated sends a 201 Created response
-func SendCreated[T any](c echo.Context, data T) error {
+func SendCreated[T any](c *echo.Context, data T) error {
 	return NewSuccessResponse(data).JSON(c, http.StatusCreated)
 }
 
 // SendPaginated sends a paginated response
-func SendPaginated[T any](c echo.Context, data T, paginator *pagination.Paginator) error {
+func SendPaginated[T any](c *echo.Context, data T, paginator *pagination.Paginator) error {
 	return NewPaginatedResponse(data, paginator).JSON(c, http.StatusOK)
 }
 
 // SendBadRequest sends a 400 Bad Request error response
-func SendBadRequest(c echo.Context, message string) error {
+func SendBadRequest(c *echo.Context, message string) error {
 	return NewErrorResponse[any](ErrorBadRequest, message).JSON(c, http.StatusBadRequest)
 }
 
 // SendUnauthorized sends a 401 Unauthorized error response
-func SendUnauthorized(c echo.Context, message string) error {
+func SendUnauthorized(c *echo.Context, message string) error {
 	if message == "" {
 		message = "Authentication required"
 	}
@@ -158,7 +158,7 @@ func SendUnauthorized(c echo.Context, message string) error {
 }
 
 // SendForbidden sends a 403 Forbidden error response
-func SendForbidden(c echo.Context, message string) error {
+func SendForbidden(c *echo.Context, message string) error {
 	if message == "" {
 		message = "You don't have permission to access this resource"
 	}
@@ -166,7 +166,7 @@ func SendForbidden(c echo.Context, message string) error {
 }
 
 // SendNotFound sends a 404 Not Found error response
-func SendNotFound(c echo.Context, message string) error {
+func SendNotFound(c *echo.Context, message string) error {
 	if message == "" {
 		message = "Resource not found"
 	}
@@ -174,12 +174,12 @@ func SendNotFound(c echo.Context, message string) error {
 }
 
 // SendConflict sends a 409 Conflict error response
-func SendConflict(c echo.Context, message string) error {
+func SendConflict(c *echo.Context, message string) error {
 	return NewErrorResponse[any](ErrorConflict, message).JSON(c, http.StatusConflict)
 }
 
 // SendInternalError sends a 500 Internal Server Error response
-func SendInternalError(c echo.Context, message string) error {
+func SendInternalError(c *echo.Context, message string) error {
 	if message == "" {
 		message = "Internal server error"
 	}
@@ -187,19 +187,19 @@ func SendInternalError(c echo.Context, message string) error {
 }
 
 // OkRedirect sends a redirect response with a 200 OK status
-func OkRedirect(c echo.Context, redirectURL string) error {
+func OkRedirect(c *echo.Context, redirectURL string) error {
 	return NewRedirectErrorResponse[any](ErrorRedirected, "Redirecting to login", redirectURL).
 		JSON(c, http.StatusOK)
 }
 
 // SendRedirect sends a redirect response with a 401 Unauthorized status
-func SendRedirect(c echo.Context, redirectURL string) error {
+func SendRedirect(c *echo.Context, redirectURL string) error {
 	return NewRedirectErrorResponse[any](ErrorUnauthorized, "Redirecting to login", redirectURL).
 		JSON(c, http.StatusUnauthorized)
 }
 
 // SendValidationError sends a 422 Unprocessable Entity error response with validation details
-func SendValidationError(c echo.Context, message string, details any) error {
+func SendValidationError(c *echo.Context, message string, details any) error {
 	return NewErrorResponse[any](ErrorValidation, message).
 		WithErrorDetails(details).
 		JSON(c, http.StatusUnprocessableEntity)

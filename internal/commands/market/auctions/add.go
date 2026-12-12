@@ -22,10 +22,9 @@ func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.Comm
 
 	want := event.SlashCommandInteractionData().Int("card")
 	if want < 1 {
-		return event.CreateMessage(discord.NewMessageCreateBuilder().
-			SetContent("Please select a card number greater than 0...").
-			SetEphemeral(true).
-			Build(),
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Please select a card number greater than 0...").
+			WithEphemeral(true),
 		)
 	}
 
@@ -36,10 +35,9 @@ func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.Comm
 		First(event.Ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreateBuilder().
-				SetContent("Sorry, you do not have a card with this number...").
-				SetEphemeral(true).
-				Build(),
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("Sorry, you do not have a card with this number...").
+				WithEphemeral(true),
 			)
 		}
 		return utils.CommandError(logger, event, err)
@@ -62,10 +60,9 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 
 	want, _ := strconv.Atoi(event.Vars["want"])
 	if want < 1 {
-		return event.CreateMessage(discord.NewMessageCreateBuilder().
-			SetContent("Please select a card number greater than 0...").
-			SetEphemeral(true).
-			Build(),
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Please select a card number greater than 0...").
+			WithEphemeral(true),
 		)
 	}
 
@@ -76,10 +73,9 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 		First(event.Ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreateBuilder().
-				SetContent("Sorry, you do not have a card with this number...").
-				SetEphemeral(true).
-				Build(),
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("Sorry, you do not have a card with this number...").
+				WithEphemeral(true),
 			)
 		}
 		return utils.ComponentError(logger, event, err)
@@ -143,15 +139,14 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Auctions").
-					SetDescription("Your auction has been sent !").
-					SetColor(cmd.app.Config().App.BotColor).
-					SetEmbedFooter(cmd.app.Footer()).
-					Build(),
+		discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Auctions").
+					WithDescription("Your auction has been sent !").
+					WithColor(cmd.app.Config().App.BotColor).
+					WithEmbedFooter(cmd.app.Footer()),
 			).
-			SetEphemeral(true),
+			WithEphemeral(true),
 	)
 }

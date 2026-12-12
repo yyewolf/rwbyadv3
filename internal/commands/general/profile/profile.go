@@ -51,7 +51,7 @@ func (cmd *profileCommand) HandleCommand(logger *logrus.Entry, event *handler.Co
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEmbeds(cmd.generator(currentPlayer, event.User())),
+		discord.NewMessageCreate().
+			WithEmbeds(cmd.generator(currentPlayer, event.User())),
 	)
 }

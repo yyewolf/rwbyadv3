@@ -8,10 +8,10 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed, discord.ContainerComponent) {
-	embed := discord.NewEmbedBuilder()
-	embed.SetColor(cmd.app.Config().App.BotColor)
-	embed.SetEmbedFooter(cmd.app.Footer())
+func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed, discord.LayoutComponent) {
+	embed := discord.NewEmbed()
+	embed.WithColor(cmd.app.Config().App.BotColor)
+	embed.WithEmbedFooter(cmd.app.Footer())
 
 	// Pagination here
 	maxPage := 2
@@ -23,7 +23,7 @@ func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed,
 		page = 0
 	}
 
-	embed.SetTitlef("Welcome to RWBY Adventures (%d/%d)", page+1, maxPage+1)
+	embed.WithTitlef("Welcome to RWBY Adventures (%d/%d)", page+1, maxPage+1)
 
 	switch page {
 	case 0:
@@ -36,13 +36,13 @@ func (cmd *beginCommand) generator(player *ent.Player, page int) (discord.Embed,
 
 	customID := fmt.Sprintf("/begin/%s/%d", player.ID, page)
 
-	return embed.Build(), discord.NewActionRow(
+	return embed, discord.NewActionRow(
 		discord.NewSecondaryButton("◀️ Prev", customID+"/"+componentActionPrev),
 		discord.NewSecondaryButton("▶️ Next", customID+"/"+componentActionNext),
 	)
 }
 
-func (cmd *beginCommand) pageOne(e *discord.EmbedBuilder) {
+func (cmd *beginCommand) pageOne(e discord.Embed) {
 	e.AddField(
 		"What is this?",
 		utils.Joinln(
@@ -71,7 +71,7 @@ func (cmd *beginCommand) pageOne(e *discord.EmbedBuilder) {
 	)
 }
 
-func (cmd *beginCommand) pageTwo(e *discord.EmbedBuilder) {
+func (cmd *beginCommand) pageTwo(e discord.Embed) {
 	e.AddField(
 		"Cards",
 		utils.Joinln(
@@ -92,7 +92,7 @@ func (cmd *beginCommand) pageTwo(e *discord.EmbedBuilder) {
 	)
 }
 
-func (cmd *beginCommand) pageThree(e *discord.EmbedBuilder) {
+func (cmd *beginCommand) pageThree(e discord.Embed) {
 	e.AddField(
 		"Battles",
 		utils.Joinln(

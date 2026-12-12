@@ -28,7 +28,7 @@ func getRate(userId string) *rate.Sometimes {
 
 func OnMessage(app interfaces.App) func(event *events.MessageCreate) {
 	return func(event *events.MessageCreate) {
-		if event.Message.Author.ID == app.Client().ApplicationID() {
+		if event.Message.Author.ID == app.Client().ApplicationID {
 			return
 		}
 

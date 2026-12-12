@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"net/http"
 	"sync"
 
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 )
 
 // Event represents Server-Sent Event.
@@ -78,7 +79,7 @@ func (ev *Event) MarshalTo(w io.Writer) error {
 }
 
 type Listener struct {
-	Response *echo.Response
+	Response http.ResponseWriter
 }
 
 type Listeners struct {
@@ -86,7 +87,7 @@ type Listeners struct {
 	sync.Mutex
 }
 
-func (l *Listeners) AddNewListener(id string, c echo.Context) {
+func (l *Listeners) AddNewListener(id string, c *echo.Context) {
 	if l.listeners == nil {
 		l.listeners = map[string]*Listener{}
 	}
@@ -121,6 +122,6 @@ func (l *Listeners) Broadcast(e *Event) {
 		if err := e.MarshalTo(listener.Response); err != nil {
 			continue
 		}
-		listener.Response.Flush()
+		_ = http.NewResponseController(listener.Response).Flush()
 	}
 }

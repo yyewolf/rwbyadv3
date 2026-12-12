@@ -8,7 +8,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
@@ -19,7 +19,7 @@ import (
 )
 
 func GetDungeon(app interfaces.App) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		session := utils.GetSessionFromContext(c)
 		player := session.Edges.Player
 
@@ -54,7 +54,7 @@ type EndDungeonRequest struct {
 }
 
 func EndDungeon(app interfaces.App) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		// Parse body
 		var req EndDungeonRequest
 		err := c.Bind(&req)
@@ -125,22 +125,20 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 			return s == ""
 		})
 
-		notifications.DispatchDm(app, player, discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Dungeon End").
-					SetColor(app.Config().App.BotColor).
-					SetDescription(
+		notifications.DispatchDm(app, player, discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Dungeon End").
+					WithColor(app.Config().App.BotColor).
+					WithDescription(
 						utils.Joinln(
 							"Congratulations! You have completed the dungeon. Here are your rewards:",
 							"",
 							utils.Joinln(texts...),
 						),
 					).
-					SetEmbedFooter(app.Footer()).
-					Build(),
-			).
-			Build(),
+					WithEmbedFooter(app.Footer()),
+			),
 		)
 
 		logrus.WithField("user_id", player.ID).WithField("dungeon_id", dungeon.ID).WithField("loot", pickedUpLoots).Info("End Dungeon Correctly")
@@ -150,7 +148,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 }
 
 func GetDebugMap(app interfaces.App) echo.HandlerFunc {
-	return func(c echo.Context) error {
+	return func(c *echo.Context) error {
 		r := rand.New(rand.NewSource(5))
 		d := dungeons.NewDungeon(r)
 

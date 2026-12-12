@@ -5,7 +5,7 @@ import (
 )
 
 func (a *App) loadCommandMentions() error {
-	commands, err := a.Client().Rest().GetGlobalCommands(a.Config().Discord.AppID, false)
+	commands, err := a.Client().Rest.GetGlobalCommands(a.Config().Discord.AppID, false)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func (a *App) loadCommandMentions() error {
 
 func (a *App) Footer() *discord.EmbedFooter {
 	if a.usr == nil {
-		a.usr, _ = a.Client().Rest().GetCurrentUser("")
+		a.usr, _ = a.Client().Rest.GetCurrentUser("")
 	}
 	return &discord.EmbedFooter{
 		Text:    "Made by Yewolf - Support: https://discord.gg/adJGyVxv7H",

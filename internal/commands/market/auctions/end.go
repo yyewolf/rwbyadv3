@@ -160,11 +160,11 @@ func (cmd *auctionsCommand) auctionEndNoBid(auction *ent.Auction) error {
 	}
 
 	c := cmd.app.Client()
-	ch, err := c.Rest().CreateDMChannel(snowflake.MustParse(auction.PlayerID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(auction.PlayerID))
 	if err != nil {
 		return err
 	}
-	_, err = c.Rest().CreateMessage(ch.ID(), discord.NewMessageCreateBuilder().SetContentf("Your auction ended and no one bid on it...").Build())
+	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContentf("Your auction ended and no one bid on it..."))
 	return err
 }
 
@@ -223,10 +223,10 @@ func (cmd *auctionsCommand) auctionEndBidder(auction *ent.Auction, latestBid *en
 
 	// Notify seller
 	c := cmd.app.Client()
-	ch, err := c.Rest().CreateDMChannel(snowflake.MustParse(auction.PlayerID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(auction.PlayerID))
 	if err != nil {
 		return err
 	}
-	_, err = c.Rest().CreateMessage(ch.ID(), discord.NewMessageCreateBuilder().SetContentf("Your auction ended and someone got it for : **%d**Ⱡ", latestBid.Price).Build())
+	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContentf("Your auction ended and someone got it for : **%d**Ⱡ", latestBid.Price))
 	return err
 }

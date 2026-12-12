@@ -58,20 +58,9 @@ func ReportCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comman
 
 func (cmd *reportCommand) HandleCommand(reportType string) handler.CommandHandler {
 	return func(event *handler.CommandEvent) error {
-		return event.Modal(discord.NewModalCreateBuilder().
-			SetCustomID("modal_report_" + reportType).
-			SetTitle("Report a new " + reportType).
-			AddContainerComponents([]discord.ContainerComponent{
-				discord.NewActionRow().AddComponents(
-					discord.NewShortTextInput("title", "Title").
-						WithRequired(true),
-				),
-				discord.NewActionRow().AddComponents(
-					discord.NewParagraphTextInput("description", "Description").
-						WithRequired(true),
-				),
-			}...).
-			Build(),
+		return event.Modal(discord.NewModalCreate("modal_report_"+reportType, "Report a new "+reportType).
+			AddLabel("Title", discord.NewShortTextInput("title").WithRequired(true)).
+			AddLabel("Description", discord.NewParagraphTextInput("description").WithRequired(true)),
 		)
 	}
 }
@@ -91,29 +80,26 @@ func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler
 		if err != nil {
 			logrus.WithField("user_id", event.User().ID).WithError(err).Error("Failed to create issue")
 			return event.CreateMessage(
-				discord.NewMessageCreateBuilder().
-					SetContent("Failed to create the bug report.").
-					SetEphemeral(true).
-					Build(),
+				discord.NewMessageCreate().
+					WithContent("Failed to create the bug report.").
+					WithEphemeral(true),
 			)
 		}
 
 		return event.CreateMessage(
-			discord.NewMessageCreateBuilder().
-				SetEmbeds(
-					discord.NewEmbedBuilder().
-						SetTitle("Reported "+reportType).
-						SetDescriptionf(
+			discord.NewMessageCreate().
+				WithEmbeds(
+					discord.NewEmbed().
+						WithTitle("Reported "+reportType).
+						WithDescriptionf(
 							"Thank you for the report.\n"+
 								"Your report can be seen [here](%s)\n"+
 								"You can complement your issue by logging in and completing it.",
 							issue.GetHTMLURL(),
 						).
-						SetEmbedFooter(cmd.app.Footer()).
-						SetColor(cmd.app.Config().App.BotColor).
-						Build(),
-				).
-				Build(),
+						WithEmbedFooter(cmd.app.Footer()).
+						WithColor(cmd.app.Config().App.BotColor),
+				),
 		)
 	}
 }

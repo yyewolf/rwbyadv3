@@ -113,10 +113,9 @@ func FillContextReply[K Event](builder *ContextBuilder, event K, ctx context.Con
 		ctx, err = FillPlayerContext(builder, event.User().ID, ctx)
 		if err != nil {
 			event.CreateMessage(
-				discord.NewMessageCreateBuilder().
-					SetContentf("You cannot use this command yet... Try using %s first !", builder.app.CommandMention("begin")).
-					SetEphemeral(true).
-					Build(),
+				discord.NewMessageCreate().
+					WithContentf("You cannot use this command yet... Try using %s first !", builder.app.CommandMention("begin")).
+					WithEphemeral(true),
 			)
 			return ctx, errors.New("auth error")
 		}

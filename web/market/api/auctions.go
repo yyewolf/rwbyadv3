@@ -9,7 +9,7 @@ import (
 	"github.com/astaxie/beego/utils/pagination"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/auction"
 	"github.com/yyewolf/rwbyadv3/ent/auctionbid"
@@ -93,7 +93,7 @@ func (h *MarketApiHandler) fetchAuctions(ctx context.Context, offset, limit int,
 		All(ctx)
 }
 
-func (h *MarketApiHandler) GetAuctions(c echo.Context) error {
+func (h *MarketApiHandler) GetAuctions(c *echo.Context) error {
 	amount, err := h.countAuctions(c.Request().Context(), "")
 	if err != nil {
 		return HandleErrorJson(c, err, "An error occurred while counting the auctions.")
@@ -114,7 +114,7 @@ func (h *MarketApiHandler) GetAuctions(c echo.Context) error {
 	return api.SendPaginated(c, ent.ViewAuctionListAs(auctions, ent.Public), paginator)
 }
 
-func (h *MarketApiHandler) GetAuction(c echo.Context) error {
+func (h *MarketApiHandler) GetAuction(c *echo.Context) error {
 	auctionID, err := uuid.Parse(c.Param("auctionId"))
 	if err != nil {
 		return HandleErrorJson(c, err, "Invalid auction ID.")
@@ -128,7 +128,7 @@ func (h *MarketApiHandler) GetAuction(c echo.Context) error {
 	return api.SendOK(c, ent.ViewAuctionAs(auction, ent.Public))
 }
 
-func (h *MarketApiHandler) GetLatestAuctions(c echo.Context) error {
+func (h *MarketApiHandler) GetLatestAuctions(c *echo.Context) error {
 	auctions, err := h.app.Db().Auction.Query().
 		Limit(10).
 		Order(auction.ByCreateTime(sql.OrderDesc())).
@@ -153,7 +153,7 @@ type BidOnAuctionRequest struct {
 	BidAmount int64 `json:"bid_amount" validate:"required,min=50"`
 }
 
-func (h *MarketApiHandler) BidOnAuction(c echo.Context) error {
+func (h *MarketApiHandler) BidOnAuction(c *echo.Context) error {
 	session := utils.GetSessionFromContext(c)
 	bidder := session.Edges.Player
 
@@ -259,29 +259,25 @@ func (h *MarketApiHandler) BidOnAuction(c echo.Context) error {
 
 	cardDescription := auction.Edges.Card.FullString()
 
-	notifications.DispatchDm(h.app, bidder, discord.NewMessageCreateBuilder().
-		SetEmbeds(
-			discord.NewEmbedBuilder().
-				SetTitle("Auction Bid").
-				SetColor(h.app.Config().App.BotColor).
-				SetDescriptionf("You have bid **%d** Liens on `%s`.", bidAmount, cardDescription).
-				SetEmbedFooter(h.app.Footer()).
-				Build(),
-		).
-		Build(),
+	notifications.DispatchDm(h.app, bidder, discord.NewMessageCreate().
+		WithEmbeds(
+			discord.NewEmbed().
+				WithTitle("Auction Bid").
+				WithColor(h.app.Config().App.BotColor).
+				WithDescriptionf("You have bid **%d** Liens on `%s`.", bidAmount, cardDescription).
+				WithEmbedFooter(h.app.Footer()),
+		),
 	)
 
 	if latestBid != nil && latestBid.PlayerID != bidder.ID {
-		notifications.DispatchDm(h.app, latestBid.Edges.Player, discord.NewMessageCreateBuilder().
-			SetEmbeds(
-				discord.NewEmbedBuilder().
-					SetTitle("Auction Outbid").
-					SetColor(h.app.Config().App.BotColor).
-					SetDescriptionf("You have been outbid on `%s` by **%d** Liens.", cardDescription, bidAmount).
-					SetEmbedFooter(h.app.Footer()).
-					Build(),
-			).
-			Build(),
+		notifications.DispatchDm(h.app, latestBid.Edges.Player, discord.NewMessageCreate().
+			WithEmbeds(
+				discord.NewEmbed().
+					WithTitle("Auction Outbid").
+					WithColor(h.app.Config().App.BotColor).
+					WithDescriptionf("You have been outbid on `%s` by **%d** Liens.", cardDescription, bidAmount).
+					WithEmbedFooter(h.app.Footer()),
+			),
 		)
 	}
 

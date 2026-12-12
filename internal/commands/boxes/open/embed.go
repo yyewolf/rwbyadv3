@@ -8,7 +8,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
 )
 
-func (cmd *openCommand) generator(currentPlayer *ent.Player) discord.ContainerComponent {
+func (cmd *openCommand) generator(currentPlayer *ent.Player) discord.LayoutComponent {
 	counts := currentPlayer.LootBoxesCount()
 
 	var buttons []discord.InteractiveComponent

@@ -18,9 +18,9 @@ func CommandError(logger *logrus.Entry, e *handler.CommandEvent, err error) erro
 
 	return e.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEphemeral(true).
-			SetContentf("Uh-oh! An error occurred, if this persists, please contact support with the following code: %s", e.Ctx.Value(builder.ContextIdKey)),
+		discord.NewMessageCreate().
+			WithEphemeral(true).
+			WithContentf("Uh-oh! An error occurred, if this persists, please contact support with the following code: %s", e.Ctx.Value(builder.ContextIdKey)),
 	)
 }
 
@@ -33,8 +33,8 @@ func ComponentError(logger *logrus.Entry, e *handler.ComponentEvent, err error) 
 
 	return e.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetEphemeral(true).
-			SetContentf("Uh-oh! An error occurred, if this persists, please contact support with the following code: %s", e.Ctx.Value(builder.ContextIdKey)),
+		discord.NewMessageCreate().
+			WithEphemeral(true).
+			WithContentf("Uh-oh! An error occurred, if this persists, please contact support with the following code: %s", e.Ctx.Value(builder.ContextIdKey)),
 	)
 }

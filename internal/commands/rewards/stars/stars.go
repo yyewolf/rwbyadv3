@@ -52,9 +52,9 @@ func (cmd *starCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 	if currentPlayer.Edges.GithubStar.HasStarred {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
-			discord.NewMessageCreateBuilder().
-				SetContentf("You already starred the repo!").
-				SetEphemeral(true),
+			discord.NewMessageCreate().
+				WithContentf("You already starred the repo!").
+				WithEphemeral(true),
 		)
 	}
 
@@ -76,13 +76,13 @@ func (cmd *starCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
-			SetContentf("Please star the [repository](https://github.com/%s/%s).\nYou can then click this link to verify your star: %s?s=%s",
+		discord.NewMessageCreate().
+			WithContentf("Please star the [repository](https://github.com/%s/%s).\nYou can then click this link to verify your star: %s?s=%s",
 				cfg.Github.Username,
 				cfg.Github.Repository,
 				url,
 				state.ID,
 			).
-			SetEphemeral(true),
+			WithEphemeral(true),
 	)
 }

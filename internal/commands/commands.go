@@ -39,8 +39,8 @@ func RegisterCommands(app interfaces.App) *builder.MenuStore {
 		logrus.WithError(err).Fatal("Couldn't load commands")
 	}
 
-	_, err = app.Client().Rest().SetGlobalCommands(
-		app.Client().ApplicationID(),
+	_, err = app.Client().Rest.SetGlobalCommands(
+		app.Client().ApplicationID,
 		createCommands,
 	)
 	if err != nil {

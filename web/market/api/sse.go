@@ -3,10 +3,11 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -75,7 +76,7 @@ func (h *MarketApiHandler) SendLatestAuctions() error {
 	return nil
 }
 
-func (h *MarketApiHandler) SSE(c echo.Context) error {
+func (h *MarketApiHandler) SSE(c *echo.Context) error {
 	w := c.Response()
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -96,7 +97,7 @@ func (h *MarketApiHandler) SSE(c echo.Context) error {
 				h.listeners.RemoveListener(listenerID)
 				return
 			}
-			w.Flush()
+			_ = http.NewResponseController(w).Flush()
 		}
 
 		time.Sleep(100 * time.Millisecond) // Give some time for the client to set up the connection
@@ -106,7 +107,7 @@ func (h *MarketApiHandler) SSE(c echo.Context) error {
 				h.listeners.RemoveListener(listenerID)
 				return
 			}
-			w.Flush()
+			_ = http.NewResponseController(w).Flush()
 		}
 		evt = h.PrepareLatestAuctions()
 		if evt != nil {
@@ -114,7 +115,7 @@ func (h *MarketApiHandler) SSE(c echo.Context) error {
 				h.listeners.RemoveListener(listenerID)
 				return
 			}
-			w.Flush()
+			_ = http.NewResponseController(w).Flush()
 		}
 
 		ping()

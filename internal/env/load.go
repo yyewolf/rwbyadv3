@@ -4,7 +4,7 @@ import (
 	logrusloki "github.com/schoentoon/logrus-loki"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 
-	"github.com/caarlos0/env/v10"
+	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
 	"github.com/sirupsen/logrus"
 )

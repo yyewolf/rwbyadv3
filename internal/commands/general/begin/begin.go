@@ -60,9 +60,9 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 	} else if err == nil {
 		return event.Respond(
 			discord.InteractionResponseTypeCreateMessage,
-			discord.NewMessageCreateBuilder().
-				SetContentf("You already have an account!").
-				SetEphemeral(true),
+			discord.NewMessageCreate().
+				WithContentf("You already have an account!").
+				WithEphemeral(true),
 		)
 	}
 
@@ -106,9 +106,9 @@ func (cmd *beginCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreateBuilder().
+		discord.NewMessageCreate().
 			AddEmbeds(embed).
-			AddContainerComponents(components),
+			AddComponents(components),
 	)
 }
 
@@ -136,10 +136,9 @@ func (cmd *beginCommand) HandleInteraction(logger *logrus.Entry, data discord.Bu
 	embed, components := cmd.generator(currentPlayer, page)
 
 	_, err := event.UpdateInteractionResponse(
-		discord.NewMessageUpdateBuilder().
+		discord.NewMessageUpdate().
 			AddEmbeds(embed).
-			AddContainerComponents(components).
-			Build(),
+			AddComponents(components),
 	)
 	return err
 }

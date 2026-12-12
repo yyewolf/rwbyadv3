@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
-	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v5"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/auction"
@@ -28,7 +28,7 @@ type MarketApiHandler struct {
 	latestAuctions []*ent.Auction
 }
 
-func HandleErrorJson(c echo.Context, err error, userMessage string) error {
+func HandleErrorJson(c *echo.Context, err error, userMessage string) error {
 	logrus.WithError(err).Error(userMessage)
 	return api.NewErrorResponse[any](api.ErrorInternalServerError, userMessage).JSON(c, http.StatusInternalServerError)
 }

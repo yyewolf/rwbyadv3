@@ -10,10 +10,10 @@ import (
 )
 
 func (cmd *profileCommand) generator(currentPlayer *ent.Player, discordUser discord.User) discord.Embed {
-	embed := discord.NewEmbedBuilder()
+	embed := discord.NewEmbed()
 
-	embed.SetTitlef("These is your profile %s.", discordUser.EffectiveName())
-	embed.SetColor(cmd.app.Config().App.BotColor)
+	embed.WithTitlef("These is your profile %s.", discordUser.EffectiveName())
+	embed.WithColor(cmd.app.Config().App.BotColor)
 
 	embed.AddField(
 		"Player :",
@@ -52,7 +52,7 @@ func (cmd *profileCommand) generator(currentPlayer *ent.Player, discordUser disc
 		true,
 	)
 
-	embed.SetEmbedFooter(cmd.app.Footer())
+	embed.WithEmbedFooter(cmd.app.Footer())
 
-	return embed.Build()
+	return embed
 }

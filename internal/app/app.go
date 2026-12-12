@@ -37,7 +37,7 @@ type App struct {
 
 	// discord stuff
 	handler *handler.Mux
-	client  bot.Client
+	client  *bot.Client
 
 	ms *builder.MenuStore
 
@@ -97,7 +97,10 @@ func New(options ...Option) interfaces.App {
 	app.shutdown = make(chan struct{})
 	app.errorChannel = make(chan error)
 
-	app.github = repo.NewGithubClient(app.config)
+	app.github, err = repo.NewGithubClient(app.config)
+	if err != nil {
+		logrus.WithField("error", err).Fatal("could not create github client")
+	}
 
 	if app.enableWeb {
 		app.webApp = web.NewWebApp(
@@ -148,7 +151,7 @@ func (app *App) OnReady(_ *events.Ready) {
 	}
 }
 
-func (a *App) Client() bot.Client {
+func (a *App) Client() *bot.Client {
 	return a.client
 }
 
