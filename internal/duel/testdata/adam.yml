@@ -1,0 +1,20 @@
+id: adam
+name: Adam Taurus
+base_stats:
+  health: 200
+  aura: 100
+  armor: 0
+  damage: 10
+  healing: 0
+  speed: 0
+attacks:
+  - { id: a, name: A, power: 0, speed: 0 }
+  - { id: b, name: B, power: 0, speed: 0 }
+  - { id: c, name: C, power: 0, speed: 0 }
+  - { id: d, name: D, power: 0, speed: 0 }
+semblance:
+  name: Moonslice
+  aura_cost: 0
+script: adam.star
+state:
+  taken: 0

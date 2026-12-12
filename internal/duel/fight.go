@@ -5,17 +5,23 @@ import (
 	"fmt"
 	"math/rand/v2"
 
+	"go.starlark.net/starlark"
+
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
-// Fighter is a card definition plus its computed stats.
+// Fighter is a card definition plus its computed stats. A fighter built by
+// Library.Fighter also carries its card's compiled script and state defaults.
 type Fighter struct {
 	Card  *cards.Card
 	Stats cards.Stats
+
+	program       *starlark.Program         // nil for cards without a script
+	stateDefaults map[string]starlark.Value // declared per-fight state, typed by default value
 }
 
-// NewFighter builds a fighter without a script. Task 5 adds Library.Fighter
-// for cards with scripts.
+// NewFighter builds a fighter without a script. Library.Fighter attaches a
+// card's compiled script and state defaults.
 func NewFighter(card *cards.Card, stats cards.Stats) Fighter {
 	return Fighter{Card: card, Stats: stats}
 }
@@ -74,6 +80,7 @@ type fighterState struct {
 	stunned       bool           // the fighter's next action is replaced by a stunned event
 	stunProtected bool           // the fighter's last action was lost to a stun
 	stunLostTurn  int            // the turn that action was lost
+	onDeathFired  bool           // on_death ran once when this fighter reached 0 health
 }
 
 // Fight runs one 1v1 duel. Same seed and same choices give identical events.
@@ -88,6 +95,12 @@ type Fight struct {
 	reason EndReason
 
 	pending []Event
+
+	// Script state: each fight runs its fighters' program top levels in
+	// fresh threads, so fights never share globals or state.
+	globals      [2]starlark.StringDict
+	scriptStates [2]*scriptState
+	scriptErr    *ScriptError // the first script error, if any
 }
 
 // New starts a fight between two fighters. Cards are expected to be validated
@@ -128,6 +141,14 @@ func New(a, b Fighter, seed uint64, rules Rules) (*Fight, error) {
 			health:        fighter.Stats.Health,
 			aura:          fighter.Stats.Aura,
 			cooldownUntil: make(map[string]int),
+		}
+		f.scriptStates[i] = newScriptState(fighter.stateDefaults)
+		if fighter.program != nil {
+			globals, err := initScriptGlobals(fighter)
+			if err != nil {
+				return nil, fmt.Errorf("fighter %d (%s): %w", i, fighter.Card.ID, err)
+			}
+			f.globals[i] = globals
 		}
 	}
 	return f, nil
@@ -232,19 +253,34 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 	f.turn++
 	f.emit(Event{Kind: EventTurn})
 
-	// Turn start: each fighter regains part of their max aura.
+	// Turn start: each fighter's script may act before anything else.
 	for s := Side(0); s <= 1; s++ {
-		if gain := f.fighters[s].maxAura * f.rules.AuraRegenPct / 100; gain > 0 {
-			f.changeAura(s, gain, "regen", "")
+		f.callHook(s, "on_turn_start", nil, 0)
+		if f.scriptErr != nil {
+			break
+		}
+	}
+
+	// Turn start: each fighter regains part of their max aura.
+	if f.scriptErr == nil {
+		for s := Side(0); s <= 1; s++ {
+			if gain := f.fighters[s].maxAura * f.rules.AuraRegenPct / 100; gain > 0 {
+				f.changeAura(s, gain, "regen", "")
+			}
 		}
 	}
 
 	// Turn start: burn ticks on every fighter. Both burning out in the same
 	// tick is a draw, so the knockout check runs after every tick.
-	for s := Side(0); s <= 1; s++ {
-		f.tickBurn(s)
+	if f.scriptErr == nil {
+		for s := Side(0); s <= 1; s++ {
+			f.tickBurn(s)
+			if f.scriptErr != nil {
+				break
+			}
+		}
+		f.checkKnockout()
 	}
-	f.checkKnockout()
 
 	// Order: attack (or semblance) speed plus fighter speed, highest first;
 	// ties broken by the seeded generator.
@@ -302,6 +338,9 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 
 	events := f.pending
 	f.pending = nil
+	if f.scriptErr != nil {
+		return events, f.scriptErr
+	}
 	return events, nil
 }
 
@@ -343,7 +382,7 @@ func (f *Fight) performAction(s Side, c Choice) {
 		sb := st.fighter.Card.Semblance
 		f.emit(Event{Kind: EventAction, Actor: s, Attack: "semblance", Source: "semblance"})
 		f.changeAura(s, -sb.AuraCost, "cost", "semblance")
-		// Scripted semblance effects are Task 5.
+		f.callHook(s, "semblance", nil, 0)
 		return
 	}
 
@@ -377,7 +416,7 @@ func (f *Fight) performAction(s Side, c Choice) {
 			f.fighters[def].stunned = true
 		}
 		if heal := atk.Heal * f.stats(s).Healing / 100; heal > 0 {
-			f.heal(s, heal, atk.ID)
+			f.heal(s, heal, "attack", atk.ID)
 		}
 		if atk.AuraGain > 0 {
 			f.changeAura(s, atk.AuraGain, "gain", atk.ID)
@@ -399,6 +438,11 @@ func (f *Fight) performAction(s Side, c Choice) {
 
 	if atk.Cooldown > 0 {
 		st.cooldownUntil[atk.ID] = f.turn + atk.Cooldown
+	}
+
+	// The attack's script runs after its YAML resolution, dodged or not.
+	if atk.Script != "" {
+		f.callHook(s, atk.Script, nil, 0)
 	}
 }
 
@@ -432,12 +476,12 @@ func (f *Fight) changeAura(s Side, delta int, source, attack string) {
 }
 
 // heal raises a fighter's health, capped at max, and emits a heal event.
-func (f *Fight) heal(s Side, amount int, attack string) {
+func (f *Fight) heal(s Side, amount int, source, attack string) {
 	st := &f.fighters[s]
 	before := st.health
 	st.health = min(st.health+amount, st.maxHealth)
 	if gained := st.health - before; gained > 0 {
-		f.emit(Event{Kind: EventHeal, Actor: s, Target: s, Attack: attack, Source: "attack", Amount: gained})
+		f.emit(Event{Kind: EventHeal, Actor: s, Target: s, Attack: attack, Source: source, Amount: gained})
 	}
 }
 

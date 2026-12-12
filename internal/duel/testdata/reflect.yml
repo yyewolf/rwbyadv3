@@ -1,0 +1,15 @@
+id: reflect
+name: Reflector
+base_stats:
+  health: 1000
+  aura: 1
+  armor: 0
+  damage: 100
+  healing: 0
+  speed: 10
+attacks:
+  - { id: smash, name: Smash, power: 100, speed: 10 }
+  - { id: b, name: B, power: 0, speed: 0 }
+  - { id: c, name: C, power: 0, speed: 0 }
+  - { id: d, name: D, power: 0, speed: 0 }
+script: reflect.star
