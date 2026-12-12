@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
@@ -84,15 +83,14 @@ func (h *MarketApiHandler) SendLatestAuctions() error {
 	return nil
 }
 
-func (h *MarketApiHandler) SSE(c *echo.Context) error {
-	w := c.Response()
+func (h *MarketApiHandler) SSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Transfer-Encoding", "chunked")
 
 	listenerID := uuid.NewString()
-	h.listeners.AddNewListener(listenerID, c)
+	h.listeners.AddNewListener(listenerID, w)
 
 	// ping from time to time to keep the connection alive
 	go func() {
@@ -133,13 +131,12 @@ func (h *MarketApiHandler) SSE(c *echo.Context) error {
 			select {
 			case <-ticker.C:
 				ping()
-			case <-c.Request().Context().Done():
+			case <-r.Context().Done():
 				return
 			}
 		}
 	}()
 
-	<-c.Request().Context().Done()
+	<-r.Context().Done()
 	h.listeners.RemoveListener(listenerID)
-	return nil
 }

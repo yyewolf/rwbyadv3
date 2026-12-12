@@ -3,12 +3,11 @@ package github
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/web/landing"
 )
 
 // ErrorPage redirects to the landing error page with the appropriate error type
-func ErrorPage(c *echo.Context, code int) error {
+func ErrorPage(w http.ResponseWriter, r *http.Request, code int) {
 	var errorType string
 
 	switch code {
@@ -27,5 +26,5 @@ func ErrorPage(c *echo.Context, code int) error {
 		errorType = landing.ErrorGithubStar
 	}
 
-	return landing.ErrorPage(c, errorType)
+	landing.ErrorPage(w, r, errorType)
 }

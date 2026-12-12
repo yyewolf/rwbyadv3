@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/labstack/echo/v5"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/api"
 )
 
@@ -22,17 +20,17 @@ const (
 	ErrorMarket          = "market_error"
 )
 
+func errorPageURL(errorType string) string {
+	return fmt.Sprintf("/landing/error/?error=%s", errorType)
+}
+
 // ErrorPage redirects to the landing error page with the specified error code
-func ErrorPage(c *echo.Context, errorType string) error {
-	return c.Redirect(http.StatusFound, fmt.Sprintf("/landing/error/?error=%s", errorType))
+func ErrorPage(w http.ResponseWriter, r *http.Request, errorType string) {
+	http.Redirect(w, r, errorPageURL(errorType), http.StatusFound)
 }
 
-// APIErrorPage redirects to the landing error page with the specified error code
-func APIErrorPage(c *echo.Context, errorType string) error {
-	return api.SendRedirect(c, fmt.Sprintf("/landing/error/?error=%s", errorType))
-}
-
-// RegisterErrorHandler registers the error page routes
-func RegisterErrorHandler(app interfaces.App, g *echo.Group) {
-	// No specific routes needed for the error page as it will be handled by SvelteKit
+// APIErrorPage is an API error sending the client to the landing error page
+// with the specified error code
+func APIErrorPage(errorType string) error {
+	return api.Redirect(errorPageURL(errorType))
 }

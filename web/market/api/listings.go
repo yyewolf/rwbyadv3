@@ -1,12 +1,12 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v5"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -21,55 +21,64 @@ var (
 	errListingGone = errors.New("listing was sold or removed meanwhile")
 )
 
-func (h *MarketApiHandler) GetListings(c *echo.Context) error {
+// SearchInput is a page of a market search.
+type SearchInput struct {
+	api.PageQuery
+	Query string `query:"query" doc:"Seller or card name or category to look for"`
+}
+
+func (h *MarketApiHandler) GetListings(ctx context.Context, in *SearchInput) (*api.Output[[]*views.Listing], error) {
 	page, err := h.listingsQuery().
-		Where(search(&models.Listings.OwnedBy, &models.Listings.Card, c.QueryParam("query"))).
-		Page(c.Request().Context(), api.PageNumber(c), listingsPerPage)
+		Where(search(&models.Listings.OwnedBy, &models.Listings.Card, in.Query)).
+		Page(ctx, in.PageNumber(), listingsPerPage)
 	if err != nil {
-		return HandleErrorJson(c, fmt.Errorf("could not fetch listings: %w", err), "An error occurred while fetching listings.")
+		return nil, HandleErrorJson(fmt.Errorf("could not fetch listings: %w", err), "An error occurred while fetching listings.")
 	}
 
-	return api.SendPaginated(c, views.ListingsAs(page.Items, views.Public), api.NewPagination(page.Number, page.Size, page.Total))
+	return api.Paginated(views.ListingsAs(page.Items, views.Public), api.NewPagination(page.Number, page.Size, page.Total)), nil
 }
 
-func (h *MarketApiHandler) GetLatestListings(c *echo.Context) error {
-	listings, err := h.listingsQuery().Limit(10).All(c.Request().Context())
+func (h *MarketApiHandler) GetLatestListings(ctx context.Context, _ *struct{}) (*api.Output[[]*views.Listing], error) {
+	listings, err := h.listingsQuery().Limit(10).All(ctx)
 	if err != nil {
-		return HandleErrorJson(c, err, "An error occurred while fetching latest listings.")
+		return nil, HandleErrorJson(err, "An error occurred while fetching latest listings.")
 	}
 
-	return api.SendOK(c, views.ListingsAs(listings, views.Public))
+	return api.OK(views.ListingsAs(listings, views.Public)), nil
 }
 
-func (h *MarketApiHandler) PurchaseListing(c *echo.Context) error {
-	ctx := c.Request().Context()
-	session := utils.GetSessionFromContext(c)
+type PurchaseListingInput struct {
+	ListingID string `path:"listingId" format:"uuid"`
+}
+
+func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseListingInput) (*api.Output[bool], error) {
+	session := utils.GetSessionFromContext(ctx)
 	buyer := session.Player
 
-	listingID, err := uuid.Parse(c.Param("listingId"))
+	listingID, err := uuid.Parse(in.ListingID)
 	if err != nil {
-		return HandleErrorJson(c, err, "Invalid listing ID.")
+		return nil, HandleErrorJson(err, "Invalid listing ID.")
 	}
 
 	listing, err := h.listingsQuery().Where(ant.Eq(&models.Listings.ID, listingID)).Single(ctx)
 	if models.IsNotFound(err) {
-		return api.SendNotFound(c, "This listing is no longer available.")
+		return nil, api.NotFound("This listing is no longer available.")
 	}
 	if err != nil {
-		return HandleErrorJson(c, err, "An error occurred while fetching the listing.")
+		return nil, HandleErrorJson(err, "An error occurred while fetching the listing.")
 	}
 	seller := listing.OwnedBy
 
 	if buyer.AvailableBalance() < listing.Price {
-		return api.SendValidationError(c, "You do not have enough liens to purchase this card.", nil)
+		return nil, api.ValidationError("You do not have enough liens to purchase this card.", nil)
 	}
 
 	slots, err := h.availableSlots(ctx, buyer)
 	if err != nil {
-		return HandleErrorJson(c, err, "An error occurred while purchasing the listing.")
+		return nil, HandleErrorJson(err, "An error occurred while purchasing the listing.")
 	}
 	if slots <= 0 {
-		return api.SendValidationError(c, "You do not have enough available slots to purchase this card.", nil)
+		return nil, api.ValidationError("You do not have enough available slots to purchase this card.", nil)
 	}
 
 	tax := int64(float64(listing.Price) * 0.135)
@@ -102,10 +111,10 @@ func (h *MarketApiHandler) PurchaseListing(c *echo.Context) error {
 		)
 	})
 	if errors.Is(err, errListingGone) {
-		return api.SendNotFound(c, "This listing is no longer available.")
+		return nil, api.NotFound("This listing is no longer available.")
 	}
 	if err != nil {
-		return HandleErrorJson(c, err, "An error occurred while purchasing the listing.")
+		return nil, HandleErrorJson(err, "An error occurred while purchasing the listing.")
 	}
 
 	utils.App.DispatchRemoveListing(h.app, listing.ID)
@@ -131,5 +140,5 @@ func (h *MarketApiHandler) PurchaseListing(c *echo.Context) error {
 		),
 	)
 
-	return api.SendOK(c, true)
+	return api.OK(true), nil
 }

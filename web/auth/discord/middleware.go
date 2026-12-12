@@ -1,16 +1,16 @@
 package discord
 
 import (
-	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/skudra-go/ant"
 
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
 )
 
@@ -30,65 +30,78 @@ func WithRedirect(to string, params ...string) OptionsFunc {
 	}
 }
 
-func doRedirect(c *echo.Context, options Options) string {
+func doRedirect(ctx huma.Context, options Options) string {
 	uri, _ := url.Parse("/auth/discord/")
 
 	values := uri.Query()
 	values.Add("w", options.Redirect)
 	for _, param := range options.RedirectParams {
-		values.Add(param, c.Param(param))
+		values.Add(param, ctx.Param(param))
 	}
 	uri.RawQuery = values.Encode()
 
-	fmt.Println("Redirecting to:", uri.String())
+	slog.Debug("redirecting to login", "to", uri.String())
 
 	return uri.String()
 }
 
-func (h *DiscordAuthHandler) RequireAuth(opts ...OptionsFunc) func(next echo.HandlerFunc) echo.HandlerFunc {
+// RequireAuth is a middleware for operations of humaAPI that only logged in
+// players may use: it puts their session in the request context, for
+// utils.GetSessionFromContext.
+func (h *DiscordAuthHandler) RequireAuth(humaAPI huma.API, opts ...OptionsFunc) func(ctx huma.Context, next func(huma.Context)) {
 	var options Options
 
 	for _, opt := range opts {
 		opt(&options)
 	}
 
-	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c *echo.Context) error {
-			// Get the cookie from the request
-			currentCookie, err := c.Cookie("session")
-			if err != nil {
-				if options.DoRedirect {
-					return api.SendRedirect(c, doRedirect(c, options))
-				}
+	unauthorized := func(ctx huma.Context) {
+		if !options.DoRedirect {
+			ctx.SetHeader("Location", "/landing/error/?error="+errorType(http.StatusUnauthorized))
+			ctx.SetStatus(http.StatusFound)
+			return
+		}
 
-				slog.Error("error getting session cookie", "err", err)
-				return ErrorPage(c, http.StatusUnauthorized)
-			}
-
-			// Get the session id
-			sessionID := currentCookie.Value
-
-			// Get the session
-			session, err := h.app.Db().Cookies.
-				Where(
-					ant.Gt(&models.Cookies.ExpiresAt, time.Now()),
-					ant.Eq(&models.Cookies.ID, sessionID),
-				).
-				IncludeOne(&models.Cookies.Player).
-				Single(c.Request().Context())
-			if err != nil {
-				slog.Error("error finding session", "err", err)
-
-				if options.DoRedirect {
-					return api.SendRedirect(c, doRedirect(c, options))
-				}
-
-				return ErrorPage(c, http.StatusUnauthorized)
-			}
-
-			c.Set("session", session)
-
-			return next(c)
+		err := api.Redirect(doRedirect(ctx, options))
+		ctx.SetHeader("Content-Type", "application/json")
+		ctx.SetStatus(err.GetStatus())
+		if err := humaAPI.Marshal(ctx.BodyWriter(), "application/json", err); err != nil {
+			slog.Error("error writing unauthorized response", "err", err)
 		}
 	}
+
+	return func(ctx huma.Context, next func(huma.Context)) {
+		// Get the cookie from the request
+		currentCookie, err := huma.ReadCookie(ctx, "session")
+		if err != nil {
+			if !options.DoRedirect {
+				slog.Error("error getting session cookie", "err", err)
+			}
+			unauthorized(ctx)
+			return
+		}
+
+		// Get the session
+		session, err := h.app.Db().Cookies.
+			Where(
+				ant.Gt(&models.Cookies.ExpiresAt, time.Now()),
+				ant.Eq(&models.Cookies.ID, currentCookie.Value),
+			).
+			IncludeOne(&models.Cookies.Player).
+			Single(ctx.Context())
+		if err != nil {
+			slog.Error("error finding session", "err", err)
+			unauthorized(ctx)
+			return
+		}
+
+		next(huma.WithContext(ctx, utils.WithSession(ctx.Context(), session)))
+	}
 }
+
+// SessionSecurity marks operations that RequireAuth guards in the OpenAPI
+// document.
+var SessionSecurity = []map[string][]string{{SessionSecurityScheme: {}}}
+
+// SessionSecurityScheme is the name of the session cookie security scheme.
+const SessionSecurityScheme = "session"

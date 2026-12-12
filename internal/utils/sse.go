@@ -6,8 +6,6 @@ import (
 	"io"
 	"net/http"
 	"sync"
-
-	"github.com/labstack/echo/v5"
 )
 
 // Event represents Server-Sent Event.
@@ -87,13 +85,13 @@ type Listeners struct {
 	sync.Mutex
 }
 
-func (l *Listeners) AddNewListener(id string, c *echo.Context) {
+func (l *Listeners) AddNewListener(id string, w http.ResponseWriter) {
 	if l.listeners == nil {
 		l.listeners = map[string]*Listener{}
 	}
 
 	listener := &Listener{
-		Response: c.Response(),
+		Response: w,
 	}
 
 	l.Lock()

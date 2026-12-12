@@ -2,8 +2,8 @@ package metrics
 
 import (
 	"context"
+	"net/http"
 
-	"github.com/labstack/echo/v5"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -35,8 +35,9 @@ func AliveCardsGauge(a interfaces.App) func() float64 {
 	}
 }
 
-func NewMetricsHandler(app interfaces.App, g *echo.Group) {
-	g.Any("/", echo.WrapHandler(promhttp.Handler()))
+// NewMetricsHandler serves the Prometheus metrics at prefix/.
+func NewMetricsHandler(app interfaces.App, mux *http.ServeMux, prefix string) {
+	mux.Handle(prefix+"/{$}", promhttp.Handler())
 
 	// Register funcs
 	promauto.NewGaugeFunc(

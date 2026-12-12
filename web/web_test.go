@@ -1,0 +1,172 @@
+package web
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+// fakeApp is an app whose database is unreachable: every query fails.
+type fakeApp struct {
+	interfaces.App
+	config *env.Config
+	events *events.Bus
+	db     *models.DB
+}
+
+func (a *fakeApp) Config() *env.Config { return a.config }
+func (a *fakeApp) Events() *events.Bus { return a.events }
+func (a *fakeApp) Db() *models.DB      { return a.db }
+
+func newTestServer(t *testing.T) *httptest.Server {
+	t.Helper()
+
+	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none?connect_timeout=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	db, err := models.Open(pool, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	config := &env.Config{}
+	config.Discord.App.BaseURI = "http://localhost/auth/discord"
+	config.Github.App.BaseURI = "http://localhost/auth/github"
+	config.TopGg.Token = "secret"
+
+	w := NewWebApp(WithApp(&fakeApp{config: config, events: events.New(), db: db}))
+
+	srv := httptest.NewServer(w.Mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+type envelope struct {
+	Meta struct {
+		Success bool `json:"success"`
+	} `json:"meta"`
+	Data  json.RawMessage `json:"data"`
+	Error *struct {
+		Code     string `json:"code"`
+		Message  string `json:"message"`
+		Redirect string `json:"redirect"`
+	} `json:"error"`
+}
+
+func do(t *testing.T, srv *httptest.Server, method, path, body string) (*http.Response, []byte) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp, b
+}
+
+func decode(t *testing.T, b []byte) envelope {
+	t.Helper()
+
+	var e envelope
+	if err := json.Unmarshal(b, &e); err != nil {
+		t.Fatalf("not an API response: %s", b)
+	}
+	return e
+}
+
+func TestRoutes(t *testing.T) {
+	srv := newTestServer(t)
+
+	t.Run("API errors use the response envelope", func(t *testing.T) {
+		resp, b := do(t, srv, http.MethodGet, "/apis/market/latest/listings", "")
+		e := decode(t, b)
+		if resp.StatusCode != http.StatusInternalServerError || e.Meta.Success || e.Error == nil || e.Error.Code != "INTERNAL_SERVER_ERROR" {
+			t.Fatalf("got %d %s", resp.StatusCode, b)
+		}
+		if got := resp.Header.Get("Content-Type"); got != "application/json" {
+			t.Errorf("content type is %q", got)
+		}
+	})
+
+	t.Run("logged out players are sent to log in", func(t *testing.T) {
+		resp, b := do(t, srv, http.MethodPost, "/apis/trades/1234", `{"offer":[],"receive":[]}`)
+		e := decode(t, b)
+		if resp.StatusCode != http.StatusUnauthorized || e.Error == nil || e.Error.Redirect != "/auth/discord/?playerId=1234&w=trades" {
+			t.Fatalf("got %d %s", resp.StatusCode, b)
+		}
+
+		resp, b = do(t, srv, http.MethodGet, "/apis/trades/self/cards", "")
+		e = decode(t, b)
+		if resp.StatusCode != http.StatusUnauthorized || e.Error == nil || e.Error.Redirect != "/auth/discord/?w=trades" {
+			t.Fatalf("got %d %s", resp.StatusCode, b)
+		}
+	})
+
+	t.Run("invalid input is a validation error", func(t *testing.T) {
+		resp, b := do(t, srv, http.MethodPost, "/topgg/webhook", `{"bot":"1"}`)
+		e := decode(t, b)
+		if resp.StatusCode != http.StatusUnprocessableEntity || e.Error == nil || e.Error.Code != "VALIDATION_ERROR" {
+			t.Fatalf("got %d %s", resp.StatusCode, b)
+		}
+	})
+
+	t.Run("top.gg needs its token", func(t *testing.T) {
+		resp, b := do(t, srv, http.MethodPost, "/topgg/webhook", `{"bot":"1","user":"2","type":"upvote","extra":true}`)
+		if resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("got %d %s", resp.StatusCode, b)
+		}
+	})
+
+	t.Run("pages and files", func(t *testing.T) {
+		for _, tc := range []struct {
+			path   string
+			status int
+			header string
+			value  string
+		}{
+			{"/auth/discord", http.StatusFound, "Location", "/auth/discord/"},
+			{"/auth/github", http.StatusFound, "Location", "/auth/github/"},
+			{"/auth/discord/?w=nowhere", http.StatusFound, "Location", "/landing/error/?error=403"},
+			{"/", http.StatusOK, "", ""},
+			{"/cdn/cards/ruby/", http.StatusOK, "Cache-Control", "public, max-age=31536000"},
+			{"/apis/metrics/", http.StatusOK, "", ""},
+			{"/apis/openapi.json", http.StatusOK, "", ""},
+			{"/apis/docs", http.StatusOK, "", ""},
+		} {
+			resp, b := do(t, srv, http.MethodGet, tc.path, "")
+			if resp.StatusCode != tc.status {
+				t.Errorf("%s: got %d %.200s", tc.path, resp.StatusCode, b)
+			}
+			if tc.header != "" && resp.Header.Get(tc.header) != tc.value {
+				t.Errorf("%s: %s is %q", tc.path, tc.header, resp.Header.Get(tc.header))
+			}
+		}
+	})
+}

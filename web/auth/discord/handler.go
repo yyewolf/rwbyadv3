@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -24,11 +23,10 @@ type DiscordAuthHandler struct {
 	app interfaces.App
 	cfg *env.Config
 	c   *oauth2.Config
-
-	*echo.Group
 }
 
-func NewDiscordAuthHandler(app interfaces.App, g *echo.Group) *DiscordAuthHandler {
+// NewDiscordAuthHandler serves the Discord OAuth flow under prefix.
+func NewDiscordAuthHandler(app interfaces.App, mux *http.ServeMux, prefix string) *DiscordAuthHandler {
 	cfg := app.Config()
 
 	redirectUri, err := url.JoinPath(cfg.Discord.App.BaseURI, "/callback")
@@ -50,11 +48,10 @@ func NewDiscordAuthHandler(app interfaces.App, g *echo.Group) *DiscordAuthHandle
 				TokenURL: "https://discord.com/api/oauth2/token",
 			},
 		},
-		Group: g,
 	}
 
-	g.GET("/", h.BeginAuth())
-	g.GET("/callback", h.Callback())
+	mux.HandleFunc("GET "+prefix+"/{$}", h.BeginAuth)
+	mux.HandleFunc("GET "+prefix+"/callback", h.Callback)
 
 	return h
 }
@@ -70,148 +67,153 @@ func ReverseState(s string) string {
 	return strings.Split(s, "/")[0]
 }
 
-func (h *DiscordAuthHandler) BeginAuth() echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		// Get state from query
-		params := c.QueryParams()
+func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) {
+	// Get state from query
+	params := r.URL.Query()
 
-		s := params.Get("s")
-		w := params.Get("w")
+	s := params.Get("s")
+	w := params.Get("w")
 
-		// w corresponds to the component calling, this tells us to create a state and redirect to the component
-		if s == "" {
-			redirectUri := "/"
-			switch w {
-			case RedirectMain:
-				redirectUri = "/redirect/?to=main"
-			case RedirectMarket:
-				redirectUri = "/redirect/?to=market"
-			case RedirectDungeons:
-				redirectUri = "/redirect/?to=dungeons&id=" + params.Get("dungeonId")
-			case RedirectTrades:
-				redirectUri = "/redirect/?to=trades&playerId=" + params.Get("playerId")
-			default:
-				return ErrorPage(c, http.StatusForbidden)
-			}
-
-			state := &models.AuthState{
-				ExpiresAt:   time.Now().Add(24 * time.Hour),
-				Type:        models.DiscordLogin,
-				RedirectURI: redirectUri,
-			}
-
-			err := h.app.Db().AuthStates.Insert(c.Request().Context(), state)
-			if err != nil {
-				slog.Error("error inserting state", "err", err)
-				return ErrorPage(c, http.StatusInternalServerError)
-			}
-
-			s = state.ID.String()
-		} else {
-			stateId, err := uuid.Parse(s)
-			if err != nil {
-				slog.Debug("error parsing state", "err", err)
-				return ErrorPage(c, http.StatusForbidden)
-			}
-
-			_, err = h.app.Db().AuthStates.Find(c.Request().Context(), stateId)
-			if err != nil {
-				slog.Debug("state not found in DB", "state", s)
-				return ErrorPage(c, http.StatusForbidden)
-			}
+	// w corresponds to the component calling, this tells us to create a state and redirect to the component
+	if s == "" {
+		redirectUri := "/"
+		switch w {
+		case RedirectMain:
+			redirectUri = "/redirect/?to=main"
+		case RedirectMarket:
+			redirectUri = "/redirect/?to=market"
+		case RedirectDungeons:
+			redirectUri = "/redirect/?to=dungeons&id=" + params.Get("dungeonId")
+		case RedirectTrades:
+			redirectUri = "/redirect/?to=trades&playerId=" + params.Get("playerId")
+		default:
+			ErrorPage(rw, r, http.StatusForbidden)
+			return
 		}
 
-		// Check if user is already logged in
-		sessionID, err := c.Cookie("session")
-		if err == nil {
-			session, err := h.app.Db().Cookies.Find(c.Request().Context(), sessionID.Value)
-			if err == nil && session.ExpiresAt.After(time.Now()) {
-				redirectUri, err := utils.GetRedirectForW(w)
-				if err != nil {
-					c.Redirect(http.StatusTemporaryRedirect, "/")
-				}
-				return c.Redirect(http.StatusTemporaryRedirect, redirectUri)
-			}
+		state := &models.AuthState{
+			ExpiresAt:   time.Now().Add(24 * time.Hour),
+			Type:        models.DiscordLogin,
+			RedirectURI: redirectUri,
 		}
 
-		state := ImproveState(s)
-		c.SetCookie(&http.Cookie{
-			Name:  "oauthstate",
-			Value: state,
-		})
-		u := h.c.AuthCodeURL(state)
-
-		return c.Redirect(http.StatusTemporaryRedirect, u)
-	}
-}
-
-func (h *DiscordAuthHandler) Callback() echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		// Read oauthState from Cookie
-		oauthState, err := c.Cookie("oauthstate")
-		if err != nil || c.FormValue("state") != oauthState.Value {
-			return ErrorPage(c, http.StatusForbidden)
+		err := h.app.Db().AuthStates.Insert(r.Context(), state)
+		if err != nil {
+			slog.Error("error inserting state", "err", err)
+			ErrorPage(rw, r, http.StatusInternalServerError)
+			return
 		}
 
-		s := ReverseState(oauthState.Value)
+		s = state.ID.String()
+	} else {
+		stateId, err := uuid.Parse(s)
+		if err != nil {
+			slog.Debug("error parsing state", "err", err)
+			ErrorPage(rw, r, http.StatusForbidden)
+			return
+		}
 
-		state, err := h.app.Db().AuthStates.Find(c.Request().Context(), uuid.MustParse(s))
+		_, err = h.app.Db().AuthStates.Find(r.Context(), stateId)
 		if err != nil {
 			slog.Debug("state not found in DB", "state", s)
-			return ErrorPage(c, http.StatusForbidden)
+			ErrorPage(rw, r, http.StatusForbidden)
+			return
 		}
-
-		h.app.Db().AuthStates.DeleteByID(c.Request().Context(), state.ID)
-
-		token, err := h.c.Exchange(context.Background(), c.FormValue("code"))
-		if err != nil {
-			slog.Debug("error invalid code", "err", err)
-			return ErrorPage(c, http.StatusForbidden)
-		}
-
-		switch state.Type {
-		case models.DiscordLogin:
-			return h.CallbackLogin(state, token)(c)
-		}
-		return c.Redirect(http.StatusTemporaryRedirect, "/")
 	}
+
+	// Check if user is already logged in
+	sessionID, err := r.Cookie("session")
+	if err == nil {
+		session, err := h.app.Db().Cookies.Find(r.Context(), sessionID.Value)
+		if err == nil && session.ExpiresAt.After(time.Now()) {
+			redirectUri, err := utils.GetRedirectForW(w)
+			if err != nil {
+				redirectUri = "/"
+			}
+			http.Redirect(rw, r, redirectUri, http.StatusTemporaryRedirect)
+			return
+		}
+	}
+
+	state := ImproveState(s)
+	http.SetCookie(rw, &http.Cookie{
+		Name:  "oauthstate",
+		Value: state,
+	})
+	u := h.c.AuthCodeURL(state)
+
+	http.Redirect(rw, r, u, http.StatusTemporaryRedirect)
 }
 
-func (h *DiscordAuthHandler) CallbackLogin(state *models.AuthState, token *oauth2.Token) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		// Get the user
-		user, err := h.app.Client().Rest.GetCurrentUser(token.AccessToken)
-		if err != nil {
-			slog.Error("error getting user", "state", state.ID, "err", err)
-			return ErrorPage(c, http.StatusInternalServerError)
-		}
-
-		sessionID := utils.GenerateNewCookieId()
-
-		err = h.app.Db().Cookies.Insert(c.Request().Context(), &models.Cookie{
-			ID:        sessionID,
-			PlayerID:  user.ID.String(),
-			ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
-		})
-		if err != nil {
-			slog.Error("error inserting session", "state", state.ID, "err", err)
-			return ErrorPage(c, http.StatusInternalServerError)
-		}
-
-		cookie := &http.Cookie{
-			Name:     "session",
-			Value:    sessionID,
-			MaxAge:   7 * 24 * 60 * 60,
-			Path:     "/",
-			Secure:   true,
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode, // Lax is important to allow auto auth when coming from discord
-		}
-
-		// Set the cookie
-		c.SetCookie(cookie)
-
-		// return SuccessPageRedirect(c, "Successfully logged in, you should be redirected in a few seconds...", state.RedirectURI)
-		return c.Redirect(http.StatusTemporaryRedirect, state.RedirectURI)
+func (h *DiscordAuthHandler) Callback(rw http.ResponseWriter, r *http.Request) {
+	// Read oauthState from Cookie
+	oauthState, err := r.Cookie("oauthstate")
+	if err != nil || r.FormValue("state") != oauthState.Value {
+		ErrorPage(rw, r, http.StatusForbidden)
+		return
 	}
+
+	s := ReverseState(oauthState.Value)
+
+	state, err := h.app.Db().AuthStates.Find(r.Context(), uuid.MustParse(s))
+	if err != nil {
+		slog.Debug("state not found in DB", "state", s)
+		ErrorPage(rw, r, http.StatusForbidden)
+		return
+	}
+
+	h.app.Db().AuthStates.DeleteByID(r.Context(), state.ID)
+
+	token, err := h.c.Exchange(context.Background(), r.FormValue("code"))
+	if err != nil {
+		slog.Debug("error invalid code", "err", err)
+		ErrorPage(rw, r, http.StatusForbidden)
+		return
+	}
+
+	switch state.Type {
+	case models.DiscordLogin:
+		h.CallbackLogin(rw, r, state, token)
+		return
+	}
+	http.Redirect(rw, r, "/", http.StatusTemporaryRedirect)
+}
+
+func (h *DiscordAuthHandler) CallbackLogin(rw http.ResponseWriter, r *http.Request, state *models.AuthState, token *oauth2.Token) {
+	// Get the user
+	user, err := h.app.Client().Rest.GetCurrentUser(token.AccessToken)
+	if err != nil {
+		slog.Error("error getting user", "state", state.ID, "err", err)
+		ErrorPage(rw, r, http.StatusInternalServerError)
+		return
+	}
+
+	sessionID := utils.GenerateNewCookieId()
+
+	err = h.app.Db().Cookies.Insert(r.Context(), &models.Cookie{
+		ID:        sessionID,
+		PlayerID:  user.ID.String(),
+		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+	})
+	if err != nil {
+		slog.Error("error inserting session", "state", state.ID, "err", err)
+		ErrorPage(rw, r, http.StatusInternalServerError)
+		return
+	}
+
+	cookie := &http.Cookie{
+		Name:     "session",
+		Value:    sessionID,
+		MaxAge:   7 * 24 * 60 * 60,
+		Path:     "/",
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, // Lax is important to allow auto auth when coming from discord
+	}
+
+	// Set the cookie
+	http.SetCookie(rw, cookie)
+
+	// return SuccessPageRedirect(c, "Successfully logged in, you should be redirected in a few seconds...", state.RedirectURI)
+	http.Redirect(rw, r, state.RedirectURI, http.StatusTemporaryRedirect)
 }

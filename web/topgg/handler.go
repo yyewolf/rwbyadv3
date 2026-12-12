@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/labstack/echo/v5"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -18,32 +18,38 @@ import (
 )
 
 type botVote struct {
-	Bot       string `json:"bot"`
-	User      string `json:"user"`
-	Type      string `json:"type"`
-	IsWeekend bool   `json:"isWeekend"`
-	Query     string `json:"query?"`
+	_         struct{} `additionalProperties:"true"`
+	Bot       string   `json:"bot"`
+	User      string   `json:"user"`
+	Type      string   `json:"type"`
+	IsWeekend bool     `json:"isWeekend" required:"false"`
+	Query     string   `json:"query" required:"false"`
 }
 
-func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
-	return func(c *echo.Context) error {
-		if c.Request().Header.Get("Authorization") != app.Config().TopGg.Token {
+type voteInput struct {
+	Authorization string `header:"Authorization"`
+	Body          botVote
+}
+
+type voteOutput struct {
+	Body string
+}
+
+func HandleTopGg(app interfaces.App) func(context.Context, *voteInput) (*voteOutput, error) {
+	ok := &voteOutput{Body: "ok"}
+
+	return func(_ context.Context, in *voteInput) (*voteOutput, error) {
+		if in.Authorization != app.Config().TopGg.Token {
 			slog.Error("Wrong token received for vote.", "from", "topgg")
-			return echo.ErrForbidden
+			return nil, huma.Error403Forbidden("Forbidden")
 		}
 
-		var req botVote
-
-		err := c.Bind(&req)
-		if err != nil {
-			slog.Error("Can't bind request body.", "from", "topgg", "err", err)
-			return echo.ErrForbidden
-		}
+		req := in.Body
 
 		userID, err := snowflake.Parse(req.User)
 		if err != nil {
 			slog.Error("Can't parse user id.", "from", "topgg", "req", req, "err", err)
-			return echo.ErrForbidden
+			return nil, huma.Error403Forbidden("Forbidden")
 		}
 
 		ctx, err := builder.GetContext(
@@ -55,7 +61,7 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 		)
 		if err != nil {
 			slog.Error("Can't get user from ctx.", "from", "topgg", "req", req, "err", err)
-			return c.JSON(200, "ok")
+			return ok, nil
 		}
 
 		player := ctx.Value(builder.NewPlayerKey).(*models.Player)
@@ -74,7 +80,7 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 
 		if err != nil {
 			slog.Error("Can't store vote into database.", "from", "topgg", "req", req, "err", err)
-			return echo.ErrInternalServerError
+			return nil, huma.Error500InternalServerError("Internal Server Error")
 		}
 
 		slog.Info("Got vote from player.", "from", "topgg", "player", req.User)
@@ -94,6 +100,6 @@ func HandleTopGg(app interfaces.App) func(c *echo.Context) error {
 			),
 		)
 
-		return c.JSON(200, "ok")
+		return ok, nil
 	}
 }

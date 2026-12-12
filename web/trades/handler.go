@@ -1,29 +1,43 @@
 package trades
 
 import (
-	"log/slog"
-	"net/http"
-
-	"github.com/labstack/echo/v5"
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
+	"log/slog"
 )
 
 type TradeApiHandler struct {
 	app interfaces.App
 }
 
-func HandleErrorJson(c *echo.Context, err error, userMessage string) error {
+// HandleErrorJson logs err and is an internal error showing userMessage.
+func HandleErrorJson(err error, userMessage string) error {
 	slog.Error(userMessage, "err", err)
-	return api.NewErrorResponse[any](api.ErrorInternalServerError, userMessage).JSON(c, http.StatusInternalServerError)
+	return api.InternalError(userMessage)
 }
 
-func NewTradesHandler(app interfaces.App, g *echo.Group) {
+// NewTradesHandler serves the trades API under prefix.
+func NewTradesHandler(app interfaces.App, humaAPI huma.API, prefix string) {
 	handler := TradeApiHandler{app: app}
+	g := huma.NewGroup(humaAPI, prefix)
 
-	g.GET("/self/cards", handler.MyCards(app), auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectTrades)))
-	g.POST("/:playerId", handler.CreateTrade(app), auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectTrades, "playerId")))
-	g.GET("/:playerId/cards", handler.TheirCards(app), auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectTrades, "playerId")))
+	requireAuth := func(params ...string) func(o *huma.Operation) {
+		return func(o *huma.Operation) {
+			o.Tags = []string{"Trades"}
+			o.Middlewares = huma.Middlewares{auth.DiscordHandler.RequireAuth(g, discord.WithRedirect(discord.RedirectTrades, params...))}
+			o.Security = discord.SessionSecurity
+		}
+	}
+
+	huma.Get(g, "/self/cards", handler.MyCards, requireAuth())
+	huma.Post(g, "/{playerId}", handler.CreateTrade, requireAuth("playerId"))
+	huma.Get(g, "/{playerId}/cards", handler.TheirCards, requireAuth("playerId"))
+}
+
+// PlayerInput names a player by their Discord ID.
+type PlayerInput struct {
+	PlayerID string `path:"playerId" doc:"Discord ID of the player"`
 }

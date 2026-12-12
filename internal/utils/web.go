@@ -1,9 +1,9 @@
 package utils
 
 import (
+	"context"
 	"errors"
 
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -18,6 +18,14 @@ func GetRedirectForW(w string) (redirectUri string, err error) {
 	return redirectUri, nil
 }
 
-func GetSessionFromContext(c *echo.Context) *models.Cookie {
-	return c.Get("session").(*models.Cookie)
+type sessionKey struct{}
+
+// WithSession is ctx carrying the session of the logged in player.
+func WithSession(ctx context.Context, session *models.Cookie) context.Context {
+	return context.WithValue(ctx, sessionKey{}, session)
+}
+
+// GetSessionFromContext is the session WithSession put in ctx.
+func GetSessionFromContext(ctx context.Context) *models.Cookie {
+	return ctx.Value(sessionKey{}).(*models.Cookie)
 }

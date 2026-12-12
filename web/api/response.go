@@ -1,10 +1,10 @@
 package api
 
 import (
+	"errors"
 	"net/http"
-	"strconv"
 
-	"github.com/labstack/echo/v5"
+	"github.com/danielgtaylor/huma/v2"
 )
 
 // ErrorCode represents standard API error codes
@@ -53,6 +53,21 @@ type Response[T any] struct {
 	Pagination *PaginationMeta `json:"pagination,omitempty"`
 }
 
+// Output is what an operation returns: a Response as its body.
+type Output[T any] struct {
+	Body Response[T]
+}
+
+// PageQuery is the page asked for in the "p" query parameter, from 1.
+type PageQuery struct {
+	P int `query:"p" doc:"Page number, from 1"`
+}
+
+// PageNumber is the page asked for, from 1.
+func (q PageQuery) PageNumber() int {
+	return max(q.P, 1)
+}
+
 // NewSuccessResponse creates a new successful response with data
 func NewSuccessResponse[T any](data T) Response[T] {
 	return Response[T]{
@@ -61,15 +76,6 @@ func NewSuccessResponse[T any](data T) Response[T] {
 		},
 		Data: data,
 	}
-}
-
-// PageNumber is the page asked for in the "p" query parameter, from 1.
-func PageNumber(c *echo.Context) int {
-	n, err := strconv.Atoi(c.QueryParam("p"))
-	if err != nil || n < 1 {
-		return 1
-	}
-	return n
 }
 
 // NewPagination describes page number (from 1) of size items out of total.
@@ -107,16 +113,9 @@ func NewErrorResponse[T any](code ErrorCode, message string) Response[T] {
 
 // NewRedirectErrorResponse creates a new error response with a redirect URL
 func NewRedirectErrorResponse[T any](code ErrorCode, message, redirect string) Response[T] {
-	return Response[T]{
-		Meta: ResponseMeta{
-			Success: false,
-		},
-		Error: &Error{
-			Code:     code,
-			Message:  message,
-			Redirect: redirect,
-		},
-	}
+	resp := NewErrorResponse[T](code, message)
+	resp.Error.Redirect = redirect
+	return resp
 }
 
 // WithTraceID adds a trace ID to the response
@@ -133,85 +132,135 @@ func (r Response[T]) WithErrorDetails(details any) Response[T] {
 	return r
 }
 
-// JSON sends the response as JSON using Echo's context
-func (r Response[T]) JSON(c *echo.Context, statusCode int) error {
-	return c.JSON(statusCode, r)
+// OK is a successful response with data.
+func OK[T any](data T) *Output[T] {
+	return &Output[T]{Body: NewSuccessResponse(data)}
 }
 
-// Common HTTP status code helpers
-
-// SendOK sends a 200 OK response
-func SendOK[T any](c *echo.Context, data T) error {
-	return NewSuccessResponse(data).JSON(c, http.StatusOK)
+// Paginated is a successful paginated response.
+func Paginated[T any](data T, pagination *PaginationMeta) *Output[T] {
+	return &Output[T]{Body: NewPaginatedResponse(data, pagination)}
 }
 
-// SendCreated sends a 201 Created response
-func SendCreated[T any](c *echo.Context, data T) error {
-	return NewSuccessResponse(data).JSON(c, http.StatusCreated)
+// StatusError is an error response: returned from an operation, huma writes
+// it with its status and the Response envelope as body.
+type StatusError struct {
+	status int
+	Response[any]
 }
 
-// SendPaginated sends a paginated response
-func SendPaginated[T any](c *echo.Context, data T, pagination *PaginationMeta) error {
-	return NewPaginatedResponse(data, pagination).JSON(c, http.StatusOK)
+func (e *StatusError) Error() string  { return e.Response.Error.Message }
+func (e *StatusError) GetStatus() int { return e.status }
+
+// NewStatusError is an error response with status, code and message.
+func NewStatusError(status int, code ErrorCode, message string) *StatusError {
+	return &StatusError{status: status, Response: NewErrorResponse[any](code, message)}
 }
 
-// SendBadRequest sends a 400 Bad Request error response
-func SendBadRequest(c *echo.Context, message string) error {
-	return NewErrorResponse[any](ErrorBadRequest, message).JSON(c, http.StatusBadRequest)
+func init() {
+	// Errors huma makes itself (validation, unparsable bodies, unexpected
+	// handler errors) use the same envelope as ours.
+	huma.NewError = func(status int, msg string, errs ...error) huma.StatusError {
+		e := NewStatusError(status, codeForStatus(status), msg)
+		var details []*huma.ErrorDetail
+		for _, err := range errs {
+			var d huma.ErrorDetailer
+			switch {
+			case err == nil:
+			case errors.As(err, &d):
+				details = append(details, d.ErrorDetail())
+			default:
+				details = append(details, &huma.ErrorDetail{Message: err.Error()})
+			}
+		}
+		if len(details) > 0 && status != http.StatusInternalServerError {
+			e.Response = e.Response.WithErrorDetails(details)
+		}
+		return e
+	}
 }
 
-// SendUnauthorized sends a 401 Unauthorized error response
-func SendUnauthorized(c *echo.Context, message string) error {
+func codeForStatus(status int) ErrorCode {
+	switch status {
+	case http.StatusBadRequest:
+		return ErrorBadRequest
+	case http.StatusUnauthorized:
+		return ErrorUnauthorized
+	case http.StatusForbidden:
+		return ErrorForbidden
+	case http.StatusNotFound:
+		return ErrorNotFound
+	case http.StatusConflict:
+		return ErrorConflict
+	case http.StatusUnprocessableEntity:
+		return ErrorValidation
+	default:
+		if status < 500 {
+			return ErrorBadRequest
+		}
+		return ErrorInternalServerError
+	}
+}
+
+// BadRequest is a 400 Bad Request error response
+func BadRequest(message string) error {
+	return NewStatusError(http.StatusBadRequest, ErrorBadRequest, message)
+}
+
+// Unauthorized is a 401 Unauthorized error response
+func Unauthorized(message string) error {
 	if message == "" {
 		message = "Authentication required"
 	}
-	return NewErrorResponse[any](ErrorUnauthorized, message).JSON(c, http.StatusUnauthorized)
+	return NewStatusError(http.StatusUnauthorized, ErrorUnauthorized, message)
 }
 
-// SendForbidden sends a 403 Forbidden error response
-func SendForbidden(c *echo.Context, message string) error {
+// Forbidden is a 403 Forbidden error response
+func Forbidden(message string) error {
 	if message == "" {
 		message = "You don't have permission to access this resource"
 	}
-	return NewErrorResponse[any](ErrorForbidden, message).JSON(c, http.StatusForbidden)
+	return NewStatusError(http.StatusForbidden, ErrorForbidden, message)
 }
 
-// SendNotFound sends a 404 Not Found error response
-func SendNotFound(c *echo.Context, message string) error {
+// NotFound is a 404 Not Found error response
+func NotFound(message string) error {
 	if message == "" {
 		message = "Resource not found"
 	}
-	return NewErrorResponse[any](ErrorNotFound, message).JSON(c, http.StatusNotFound)
+	return NewStatusError(http.StatusNotFound, ErrorNotFound, message)
 }
 
-// SendConflict sends a 409 Conflict error response
-func SendConflict(c *echo.Context, message string) error {
-	return NewErrorResponse[any](ErrorConflict, message).JSON(c, http.StatusConflict)
+// Conflict is a 409 Conflict error response
+func Conflict(message string) error {
+	return NewStatusError(http.StatusConflict, ErrorConflict, message)
 }
 
-// SendInternalError sends a 500 Internal Server Error response
-func SendInternalError(c *echo.Context, message string) error {
+// InternalError is a 500 Internal Server Error response
+func InternalError(message string) error {
 	if message == "" {
 		message = "Internal server error"
 	}
-	return NewErrorResponse[any](ErrorInternalServerError, message).JSON(c, http.StatusInternalServerError)
+	return NewStatusError(http.StatusInternalServerError, ErrorInternalServerError, message)
 }
 
-// OkRedirect sends a redirect response with a 200 OK status
-func OkRedirect(c *echo.Context, redirectURL string) error {
-	return NewRedirectErrorResponse[any](ErrorRedirected, "Redirecting to login", redirectURL).
-		JSON(c, http.StatusOK)
+// ValidationError is a 422 Unprocessable Entity error response with validation details
+func ValidationError(message string, details any) error {
+	e := NewStatusError(http.StatusUnprocessableEntity, ErrorValidation, message)
+	e.Response = e.Response.WithErrorDetails(details)
+	return e
 }
 
-// SendRedirect sends a redirect response with a 401 Unauthorized status
-func SendRedirect(c *echo.Context, redirectURL string) error {
-	return NewRedirectErrorResponse[any](ErrorUnauthorized, "Redirecting to login", redirectURL).
-		JSON(c, http.StatusUnauthorized)
+// Redirect is a 401 Unauthorized error response sending the client to
+// redirectURL to log in
+func Redirect(redirectURL string) *StatusError {
+	return &StatusError{
+		status:   http.StatusUnauthorized,
+		Response: NewRedirectErrorResponse[any](ErrorUnauthorized, "Redirecting to login", redirectURL),
+	}
 }
 
-// SendValidationError sends a 422 Unprocessable Entity error response with validation details
-func SendValidationError(c *echo.Context, message string, details any) error {
-	return NewErrorResponse[any](ErrorValidation, message).
-		WithErrorDetails(details).
-		JSON(c, http.StatusUnprocessableEntity)
+// OkRedirect is a 200 OK response sending the client to redirectURL
+func OkRedirect(redirectURL string) *Output[any] {
+	return &Output[any]{Body: NewRedirectErrorResponse[any](ErrorRedirected, "Redirecting to login", redirectURL)}
 }

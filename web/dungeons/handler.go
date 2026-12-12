@@ -1,42 +1,43 @@
 package dungeons
 
 import (
+	"io/fs"
 	"net/http"
 	"os"
 
-	"github.com/labstack/echo/v5"
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/yyewolf/rwbyadv3"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
+	"github.com/yyewolf/rwbyadv3/web/cdn"
 )
 
-func CachingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		c.Response().Header().Set("Cache-Control", "public, max-age=31536000")
-		return next(c)
-	}
-}
-
-func NewDungeonsHandler(app interfaces.App, g *echo.Group) {
-	fs := echo.MustSubFS(rwbyadv3.GetDungeonFS(), "dungeons/dist")
+// NewDungeonsHandler serves the dungeon game under prefix: its files on mux,
+// its API on humaAPI.
+func NewDungeonsHandler(app interfaces.App, humaAPI huma.API, mux *http.ServeMux, prefix string) {
+	files, err := fs.Sub(rwbyadv3.GetDungeonFS(), "dungeons/dist")
 	if app.Config().Mode == "dev" {
-		fs = echo.MustSubFS(os.DirFS("."), "dungeons/dist")
+		files, err = fs.Sub(os.DirFS("."), "dungeons/dist")
+	}
+	if err != nil {
+		panic(err)
 	}
 
-	var middlewares []echo.MiddlewareFunc
+	var static http.Handler = http.StripPrefix(prefix+"/static", http.FileServerFS(files))
 	if app.Config().Mode != "dev" {
-		middlewares = append(middlewares, CachingMiddleware)
+		static = cdn.Cached(static)
+	}
+	mux.Handle("GET "+prefix+"/static/", static)
+
+	g := huma.NewGroup(humaAPI, prefix+"/api")
+	requireAuth := func(o *huma.Operation) {
+		o.Tags = []string{"Dungeons"}
+		o.Middlewares = huma.Middlewares{auth.DiscordHandler.RequireAuth(g, discord.WithRedirect(discord.RedirectDungeons, "dungeonId"))}
+		o.Security = discord.SessionSecurity
 	}
 
-	g.Add(
-		http.MethodGet,
-		"/static/*",
-		echo.StaticDirectoryHandler(fs, false),
-		middlewares...,
-	)
-
-	// g.GET("/api/dungeon", GetDebugMap(app))
-	g.GET("/api/dungeon/:dungeonId", GetDungeon(app), auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectDungeons, "dungeonId")))
-	g.POST("/api/dungeon/:dungeonId/end", EndDungeon(app), auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectDungeons, "dungeonId")))
+	// huma.Get(g, "/dungeon", GetDebugMap(app))
+	huma.Get(g, "/dungeon/{dungeonId}", GetDungeon(app), requireAuth)
+	huma.Post(g, "/dungeon/{dungeonId}/end", EndDungeon(app), requireAuth)
 }

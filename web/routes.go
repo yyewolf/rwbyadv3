@@ -2,19 +2,24 @@ package web
 
 import (
 	"context"
+	"errors"
+	"io/fs"
+	"net"
 	"net/http"
 	"os"
+	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/yyewolf/rwbyadv3"
 	"github.com/yyewolf/rwbyadv3/web/trades"
 
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/web/auth"
+	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
 	"github.com/yyewolf/rwbyadv3/web/dungeons"
-	"github.com/yyewolf/rwbyadv3/web/landing"
 	"github.com/yyewolf/rwbyadv3/web/market"
 	"github.com/yyewolf/rwbyadv3/web/metrics"
 	"github.com/yyewolf/rwbyadv3/web/topgg"
@@ -23,9 +28,15 @@ import (
 type WebApp struct {
 	app    interfaces.App
 	config *env.Config
-	stop   context.CancelFunc
+	server *http.Server
+	// stop ends the requests in flight, such as event streams.
+	stop context.CancelFunc
 
-	*echo.Echo
+	// Mux routes every request: the API operations, and the pages and files
+	// beside them.
+	Mux *http.ServeMux
+	// API is the documented JSON API, served on Mux.
+	API huma.API
 }
 
 func NewWebApp(opts ...Option) *WebApp {
@@ -35,59 +46,91 @@ func NewWebApp(opts ...Option) *WebApp {
 		opt(app)
 	}
 
-	if app.Echo == nil {
-		app.Echo = echo.New()
+	if app.Mux == nil {
+		app.Mux = http.NewServeMux()
 	}
 
+	app.API = humago.New(app.Mux, apiConfig())
+
 	app.RegisterRoutes()
+
+	ctx, stop := context.WithCancel(context.Background())
+	app.stop = stop
+	app.server = &http.Server{
+		Addr:              ":" + app.config.Web.Port,
+		Handler:           app.Mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		BaseContext:       func(net.Listener) context.Context { return ctx },
+	}
 
 	return app
 }
 
+// apiConfig documents the API at /apis/docs. Responses keep the shape the
+// frontend reads: no $schema field added to them.
+func apiConfig() huma.Config {
+	config := huma.DefaultConfig("RWBY Adventures", "3.0.0")
+	config.CreateHooks = nil
+	config.OpenAPIPath = "/apis/openapi"
+	config.DocsPath = "/apis/docs"
+	config.SchemasPath = "/apis/schemas"
+	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		discord.SessionSecurityScheme: {
+			Type:        "apiKey",
+			In:          "cookie",
+			Name:        "session",
+			Description: "Session set by logging in with Discord at /auth/discord/",
+		},
+	}
+	return config
+}
+
 func (w *WebApp) RegisterRoutes() {
-	apis := w.Group("/apis")
+	// Auth goes first: the others guard their routes with it.
+	auth.NewAuthHandler(w.app, w.Mux)
+	metrics.NewMetricsHandler(w.app, w.Mux, "/apis/metrics")
+	market.NewMarketHandler(w.app, w.API, w.Mux, "/apis/market")
+	dungeons.NewDungeonsHandler(w.app, w.API, w.Mux, "/dungeons")
+	trades.NewTradesHandler(w.app, w.API, "/apis/trades")
 
-	auth.NewAuthHandler(w.app, w.Group("/auth"))
-	metrics.NewMetricsHandler(w.app, apis.Group("/metrics"))
-	market.NewMarketHandler(w.app, apis.Group("/market"))
-	dungeons.NewDungeonsHandler(w.app, w.Group("/dungeons"))
-	trades.NewTradesHandler(w.app, apis.Group("/trades"))
+	cdn.NewCDNHandler(w.app, w.Mux, "/cdn")
 
-	cdn.NewCDNHandler(w.app, w.Group("/cdn"))
+	topgg.NewTopGgHandler(w.app, w.API, "/topgg")
 
-	// Register landing error handler
-	landing.RegisterErrorHandler(w.app, w.Group("/landing"))
-
-	topgg.NewTopGgHandler(w.app, w.Group("/topgg"))
-
-	// If No Route, go to the static files :
-	fs := echo.MustSubFS(rwbyadv3.GetWwwFS(), "www/build")
+	// Whatever no route takes is a static file of the frontend.
+	www, err := fs.Sub(rwbyadv3.GetWwwFS(), "www/build")
 	if w.app.Config().Mode == "dev" {
-		fs = echo.MustSubFS(os.DirFS("."), "www/build-dev")
+		www, err = fs.Sub(os.DirFS("."), "www/build-dev")
+	}
+	if err != nil {
+		panic(err)
 	}
 
-	w.RouteNotFound("*", echo.StaticDirectoryHandler(fs, false))
+	w.Mux.Handle("/", http.FileServerFS(www))
 }
 
+// Start serves the web app until Stop.
 func (w *WebApp) Start() error {
-	ctx, cancel := context.WithCancel(context.Background())
-	w.stop = cancel
-
-	sc := echo.StartConfig{Address: ":" + w.config.Web.Port, HideBanner: true}
-
-	return sc.Start(ctx, w.Echo)
-}
-
-func (w *WebApp) Stop() error {
-	if w.stop != nil {
-		w.stop()
+	err := w.server.ListenAndServe()
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
 	}
-
-	return nil
+	return err
 }
 
-func RedirectTo(path string) func(c *echo.Context) error {
-	return func(c *echo.Context) error {
-		return c.Redirect(http.StatusPermanentRedirect, path)
+// Stop ends the event streams, lets other requests in flight finish, for up
+// to 10 seconds, and stops the web app.
+func (w *WebApp) Stop() error {
+	w.stop()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	return w.server.Shutdown(ctx)
+}
+
+func RedirectTo(path string) http.HandlerFunc {
+	return func(rw http.ResponseWriter, r *http.Request) {
+		http.Redirect(rw, r, path, http.StatusPermanentRedirect)
 	}
 }

@@ -1,13 +1,12 @@
 package trades
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v5"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -15,8 +14,13 @@ import (
 )
 
 type CreateTradeRequest struct {
-	Offer   []string `json:"offer"`
-	Receive []string `json:"receive"`
+	Offer   []string `json:"offer" required:"false" nullable:"true" doc:"IDs of the cards given away"`
+	Receive []string `json:"receive" required:"false" nullable:"true" doc:"IDs of the cards asked for"`
+}
+
+type CreateTradeInput struct {
+	PlayerInput
+	Body CreateTradeRequest
 }
 
 func stringListToUUIDList(strs []string) ([]uuid.UUID, error) {
@@ -85,93 +89,89 @@ func discordTradeMessage(offer []*models.Card, receive []*models.Card, recipient
 	return msg, components
 }
 
-func (h *TradeApiHandler) CreateTrade(app interfaces.App) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		session := utils.GetSessionFromContext(c)
-		initiator := session.Player
+func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput) (*api.Output[any], error) {
+	app := h.app
+	session := utils.GetSessionFromContext(ctx)
+	initiator := session.Player
 
-		recipient, err := app.Db().Players.Find(c.Request().Context(), c.Param("playerId"))
-		if err != nil {
-			if models.IsNotFound(err) {
-				return HandleErrorJson(c, err, "Player not found")
-			}
-			return HandleErrorJson(c, err, "Failed to fetch player")
+	recipient, err := app.Db().Players.Find(ctx, in.PlayerID)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return nil, HandleErrorJson(err, "Player not found")
 		}
-
-		initiatorTrades, err := app.Db().Trades.
-			Where(ant.Eq(&models.Trades.InitiatorID, initiator.ID)).
-			All(c.Request().Context())
-		if err != nil {
-			return HandleErrorJson(c, err, "Failed to fetch initiator's trades")
-		}
-
-		if len(initiatorTrades) >= 5 {
-			return HandleErrorJson(c, nil, "You have reached the maximum number of trades (5)")
-		}
-
-		for _, trade := range initiatorTrades {
-			if trade.ReceiverID == recipient.ID {
-				return HandleErrorJson(c, nil, "You already have a trade with this player")
-			}
-		}
-
-		var req CreateTradeRequest
-		if err := c.Bind(&req); err != nil {
-			return HandleErrorJson(c, err, "Failed to bind request")
-		}
-
-		initatorCardsUuids, err := stringListToUUIDList(req.Offer)
-		if err != nil {
-			return HandleErrorJson(c, err, "Invalid card UUID format in offer")
-		}
-		receiveCardsUuids, err := stringListToUUIDList(req.Receive)
-		if err != nil {
-			return HandleErrorJson(c, err, "Invalid card UUID format in receive")
-		}
-
-		// Check initator's cards
-		initatorCards, err := app.Db().PlayerCards(initiator.ID).
-			Where(ant.In(&models.Cards.ID, initatorCardsUuids...)).
-			IncludeOne(&models.Cards.Type).
-			All(c.Request().Context())
-		if err != nil {
-			return HandleErrorJson(c, err, "Failed to fetch initiator's cards")
-		}
-
-		if len(initatorCards) != len(initatorCardsUuids) {
-			return HandleErrorJson(c, nil, "Some cards in the offer do not belong to you")
-		}
-
-		// Check recipient's cards
-		recipientCards, err := app.Db().PlayerCards(recipient.ID).
-			Where(ant.In(&models.Cards.ID, receiveCardsUuids...)).
-			IncludeOne(&models.Cards.Type).
-			All(c.Request().Context())
-		if err != nil {
-			return HandleErrorJson(c, err, "Failed to fetch recipient's cards")
-		}
-
-		if len(recipientCards) != len(receiveCardsUuids) {
-			return HandleErrorJson(c, nil, "Some cards in the receive do not belong to the recipient")
-		}
-
-		err = h.app.Db().Trades.Insert(c.Request().Context(), &models.Trade{
-			InitiatorID:  initiator.ID,
-			ReceiverID:   recipient.ID,
-			OfferCards:   req.Offer,
-			ReceiveCards: req.Receive,
-		})
-		if err != nil {
-			return HandleErrorJson(c, err, "Failed to create trade")
-		}
-
-		msg, components := discordTradeMessage(initatorCards, recipientCards, false)
-		recipientMsg, recipientComponents := discordTradeMessage(recipientCards, initatorCards, true)
-
-		// Send Discord messages to both players
-		notifications.DispatchDm(h.app, initiator, msg, components...)
-		notifications.DispatchDm(h.app, recipient, recipientMsg, recipientComponents...)
-
-		return api.OkRedirect(c, "/landing/discord/")
+		return nil, HandleErrorJson(err, "Failed to fetch player")
 	}
+
+	initiatorTrades, err := app.Db().Trades.
+		Where(ant.Eq(&models.Trades.InitiatorID, initiator.ID)).
+		All(ctx)
+	if err != nil {
+		return nil, HandleErrorJson(err, "Failed to fetch initiator's trades")
+	}
+
+	if len(initiatorTrades) >= 5 {
+		return nil, HandleErrorJson(nil, "You have reached the maximum number of trades (5)")
+	}
+
+	for _, trade := range initiatorTrades {
+		if trade.ReceiverID == recipient.ID {
+			return nil, HandleErrorJson(nil, "You already have a trade with this player")
+		}
+	}
+
+	req := in.Body
+
+	initatorCardsUuids, err := stringListToUUIDList(req.Offer)
+	if err != nil {
+		return nil, HandleErrorJson(err, "Invalid card UUID format in offer")
+	}
+	receiveCardsUuids, err := stringListToUUIDList(req.Receive)
+	if err != nil {
+		return nil, HandleErrorJson(err, "Invalid card UUID format in receive")
+	}
+
+	// Check initator's cards
+	initatorCards, err := app.Db().PlayerCards(initiator.ID).
+		Where(ant.In(&models.Cards.ID, initatorCardsUuids...)).
+		IncludeOne(&models.Cards.Type).
+		All(ctx)
+	if err != nil {
+		return nil, HandleErrorJson(err, "Failed to fetch initiator's cards")
+	}
+
+	if len(initatorCards) != len(initatorCardsUuids) {
+		return nil, HandleErrorJson(nil, "Some cards in the offer do not belong to you")
+	}
+
+	// Check recipient's cards
+	recipientCards, err := app.Db().PlayerCards(recipient.ID).
+		Where(ant.In(&models.Cards.ID, receiveCardsUuids...)).
+		IncludeOne(&models.Cards.Type).
+		All(ctx)
+	if err != nil {
+		return nil, HandleErrorJson(err, "Failed to fetch recipient's cards")
+	}
+
+	if len(recipientCards) != len(receiveCardsUuids) {
+		return nil, HandleErrorJson(nil, "Some cards in the receive do not belong to the recipient")
+	}
+
+	err = h.app.Db().Trades.Insert(ctx, &models.Trade{
+		InitiatorID:  initiator.ID,
+		ReceiverID:   recipient.ID,
+		OfferCards:   req.Offer,
+		ReceiveCards: req.Receive,
+	})
+	if err != nil {
+		return nil, HandleErrorJson(err, "Failed to create trade")
+	}
+
+	msg, components := discordTradeMessage(initatorCards, recipientCards, false)
+	recipientMsg, recipientComponents := discordTradeMessage(recipientCards, initatorCards, true)
+
+	// Send Discord messages to both players
+	notifications.DispatchDm(h.app, initiator, msg, components...)
+	notifications.DispatchDm(h.app, recipient, recipientMsg, recipientComponents...)
+
+	return api.OkRedirect("/landing/discord/"), nil
 }

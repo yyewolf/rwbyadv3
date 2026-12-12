@@ -1,6 +1,7 @@
 package dungeons
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"math/rand"
@@ -8,35 +9,43 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/google/uuid"
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
+	"github.com/yyewolf/rwbyadv3/web/api"
 )
 
-func GetDungeon(app interfaces.App) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		session := utils.GetSessionFromContext(c)
+type DungeonInput struct {
+	DungeonID string `path:"dungeonId" format:"uuid"`
+}
+
+type DungeonOutput struct {
+	Body *dungeons.Dungeon
+}
+
+func GetDungeon(app interfaces.App) func(context.Context, *DungeonInput) (*DungeonOutput, error) {
+	return func(ctx context.Context, in *DungeonInput) (*DungeonOutput, error) {
+		session := utils.GetSessionFromContext(ctx)
 		player := session.Player
 
-		dungeonId, err := uuid.Parse(c.Param("dungeonId"))
+		dungeonId, err := uuid.Parse(in.DungeonID)
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
-		dungeon, err := app.Db().Dungeons.Find(c.Request().Context(), dungeonId)
+		dungeon, err := app.Db().Dungeons.Find(ctx, dungeonId)
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
 		if dungeon.PlayerID != player.ID {
 			slog.Error("Dungeon is not owned by player", "user_id", player.ID, "dungeon_id", dungeon.ID)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
 		r := rand.New(rand.NewSource(dungeon.Seed))
@@ -44,48 +53,48 @@ func GetDungeon(app interfaces.App) echo.HandlerFunc {
 
 		slog.Info("Get Dungeon", "user_id", player.ID, "dungeon_id", dungeon.ID)
 
-		return c.JSON(200, d)
+		return &DungeonOutput{Body: d}, nil
 	}
 }
 
 type EndDungeonRequest struct {
-	Loots []string `json:"loots"`
+	Loots []string `json:"loots" required:"false" nullable:"true" doc:"IDs of the loots picked up, in order"`
 }
 
-func EndDungeon(app interfaces.App) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		// Parse body
-		var req EndDungeonRequest
-		err := c.Bind(&req)
-		if err != nil {
-			return c.JSON(400, err)
-		}
+type EndDungeonInput struct {
+	DungeonInput
+	Body EndDungeonRequest
+}
 
-		session := utils.GetSessionFromContext(c)
+func EndDungeon(app interfaces.App) func(context.Context, *EndDungeonInput) (*DungeonOutput, error) {
+	return func(ctx context.Context, in *EndDungeonInput) (*DungeonOutput, error) {
+		req := in.Body
+
+		session := utils.GetSessionFromContext(ctx)
 		player := session.Player
 
-		dungeonId, err := uuid.Parse(c.Param("dungeonId"))
+		dungeonId, err := uuid.Parse(in.DungeonID)
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
-		dungeon, err := app.Db().Dungeons.Find(c.Request().Context(), dungeonId)
+		dungeon, err := app.Db().Dungeons.Find(ctx, dungeonId)
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeonId)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
 		if dungeon.PlayerID != player.ID {
 			slog.Error("Dungeon is not owned by player", "user_id", player.ID, "dungeon_id", dungeon.ID)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
 		r := rand.New(rand.NewSource(dungeon.Seed))
 		d := dungeons.NewDungeon(r)
 
 		var pickedUpLoots []interface{}
-		err = app.Db().Tx(c.Request().Context(), func(tx *models.DB) error {
+		err = app.Db().Tx(ctx, func(tx *models.DB) error {
 			for _, loot := range d.Loots {
 				if !slices.Contains(req.Loots, loot.GetID()) {
 					continue
@@ -94,7 +103,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 					return fmt.Errorf("exit loot must be the last loot")
 				}
 
-				err = loot.PickedUp(c.Request().Context(), tx, player)
+				err = loot.PickedUp(ctx, tx, player)
 				if err != nil {
 					return err
 				}
@@ -102,11 +111,11 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 				pickedUpLoots = append(pickedUpLoots, loot)
 			}
 
-			return tx.Dungeons.DeleteByID(c.Request().Context(), dungeon.ID)
+			return tx.Dungeons.DeleteByID(ctx, dungeon.ID)
 		})
 		if err != nil {
 			slog.Error(err.Error(), "user_id", player.ID, "dungeon_id", dungeon.ID)
-			return c.JSON(500, err)
+			return nil, api.InternalError("")
 		}
 
 		texts := make([]string, 0)
@@ -137,15 +146,15 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 
 		slog.Info("End Dungeon Correctly", "user_id", player.ID, "dungeon_id", dungeon.ID, "loot", pickedUpLoots)
 
-		return c.JSON(200, d)
+		return &DungeonOutput{Body: d}, nil
 	}
 }
 
-func GetDebugMap(app interfaces.App) echo.HandlerFunc {
-	return func(c *echo.Context) error {
+func GetDebugMap(app interfaces.App) func(context.Context, *struct{}) (*DungeonOutput, error) {
+	return func(context.Context, *struct{}) (*DungeonOutput, error) {
 		r := rand.New(rand.NewSource(5))
 		d := dungeons.NewDungeon(r)
 
-		return c.JSON(200, d)
+		return &DungeonOutput{Body: d}, nil
 	}
 }

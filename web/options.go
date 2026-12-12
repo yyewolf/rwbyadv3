@@ -1,7 +1,8 @@
 package web
 
 import (
-	"github.com/labstack/echo/v5"
+	"net/http"
+
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 )
@@ -21,8 +22,9 @@ func WithApp(app interfaces.App) Option {
 	}
 }
 
-func WithEcho(e *echo.Echo) Option {
+// WithMux serves the web app on mux instead of a new one.
+func WithMux(mux *http.ServeMux) Option {
 	return func(a *WebApp) {
-		a.Echo = e
+		a.Mux = mux
 	}
 }

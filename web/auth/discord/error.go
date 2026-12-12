@@ -3,26 +3,25 @@ package discord
 import (
 	"net/http"
 
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3/web/landing"
 )
 
 // ErrorPage redirects to the landing error page with the appropriate error type
-func ErrorPage(c *echo.Context, code int) error {
-	var errorType string
+func ErrorPage(w http.ResponseWriter, r *http.Request, code int) {
+	landing.ErrorPage(w, r, errorType(code))
+}
 
+func errorType(code int) string {
 	switch code {
 	case http.StatusNotFound:
-		errorType = landing.ErrorNotFound
+		return landing.ErrorNotFound
 	case http.StatusForbidden:
-		errorType = landing.ErrorForbidden
+		return landing.ErrorForbidden
 	case http.StatusUnauthorized:
-		errorType = landing.ErrorUnauthorized
+		return landing.ErrorUnauthorized
 	case http.StatusInternalServerError:
-		errorType = landing.ErrorInternal
+		return landing.ErrorInternal
 	default:
-		errorType = landing.ErrorAuthentication
+		return landing.ErrorAuthentication
 	}
-
-	return landing.ErrorPage(c, errorType)
 }

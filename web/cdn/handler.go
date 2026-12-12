@@ -1,25 +1,27 @@
 package cdn
 
 import (
+	"io/fs"
 	"net/http"
 
-	"github.com/labstack/echo/v5"
 	"github.com/yyewolf/rwbyadv3"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 )
 
-func CachingMiddleware(next echo.HandlerFunc) echo.HandlerFunc {
-	return func(c *echo.Context) error {
-		c.Response().Header().Set("Cache-Control", "public, max-age=31536000")
-		return next(c)
-	}
+// Cached lets clients keep what next serves for a year.
+func Cached(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=31536000")
+		next.ServeHTTP(w, r)
+	})
 }
 
-func NewCDNHandler(app interfaces.App, g *echo.Group) {
-	g.Add(
-		http.MethodGet,
-		"/cards/*",
-		echo.StaticDirectoryHandler(echo.MustSubFS(rwbyadv3.GetCardFS(), "cards/img"), false),
-		CachingMiddleware,
-	)
+// NewCDNHandler serves the card images under prefix.
+func NewCDNHandler(app interfaces.App, mux *http.ServeMux, prefix string) {
+	cards, err := fs.Sub(rwbyadv3.GetCardFS(), "cards/img")
+	if err != nil {
+		panic(err)
+	}
+
+	mux.Handle("GET "+prefix+"/cards/", Cached(http.StripPrefix(prefix+"/cards", http.FileServerFS(cards))))
 }

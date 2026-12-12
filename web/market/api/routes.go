@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/labstack/echo/v5"
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
@@ -30,12 +30,15 @@ type MarketApiHandler struct {
 	latestAuctions []*models.Auction
 }
 
-func HandleErrorJson(c *echo.Context, err error, userMessage string) error {
+// HandleErrorJson logs err and is an internal error showing userMessage.
+func HandleErrorJson(err error, userMessage string) error {
 	slog.Error(userMessage, "err", err)
-	return api.NewErrorResponse[any](api.ErrorInternalServerError, userMessage).JSON(c, http.StatusInternalServerError)
+	return api.InternalError(userMessage)
 }
 
-func RegisterAPIRoutes(app interfaces.App, g *echo.Group) {
+// RegisterAPIRoutes serves the market under prefix: its API on humaAPI, its
+// event stream on mux.
+func RegisterAPIRoutes(app interfaces.App, humaAPI huma.API, mux *http.ServeMux, prefix string) {
 	handler := &MarketApiHandler{app: app}
 
 	app.Events().On(events.NewListing, handler.OnAddListing)
@@ -50,20 +53,33 @@ func RegisterAPIRoutes(app interfaces.App, g *echo.Group) {
 	handler.ReloadAuctions()
 
 	// SSE
-	g.GET("/sse", handler.SSE)
+	mux.HandleFunc("GET "+prefix+"/sse", handler.SSE)
+
+	g := huma.NewGroup(humaAPI, prefix)
+	requireAuth := huma.Middlewares{auth.DiscordHandler.RequireAuth(g, discord.WithRedirect(discord.RedirectMarket))}
 
 	// Main page routes
-	g.GET("/latest/listings", handler.GetLatestListings)
-	g.GET("/latest/auctions", handler.GetLatestAuctions)
+	huma.Get(g, "/latest/listings", handler.GetLatestListings, tagged)
+	huma.Get(g, "/latest/auctions", handler.GetLatestAuctions, tagged)
 
 	// Listings routes
-	g.GET("/listings", handler.GetListings)
-	g.POST("/listings/:listingId", handler.PurchaseListing, auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectMarket)))
+	huma.Get(g, "/listings", handler.GetListings, tagged)
+	huma.Post(g, "/listings/{listingId}", handler.PurchaseListing, tagged, func(o *huma.Operation) {
+		o.Middlewares = requireAuth
+		o.Security = discord.SessionSecurity
+	})
 
 	// Auctions routes
-	g.GET("/auctions", handler.GetAuctions)
-	g.GET("/auctions/:auctionId", handler.GetAuction)
-	g.POST("/auctions/:auctionId", handler.BidOnAuction, auth.DiscordHandler.RequireAuth(discord.WithRedirect(discord.RedirectMarket)))
+	huma.Get(g, "/auctions", handler.GetAuctions, tagged)
+	huma.Get(g, "/auctions/{auctionId}", handler.GetAuction, tagged)
+	huma.Post(g, "/auctions/{auctionId}", handler.BidOnAuction, tagged, func(o *huma.Operation) {
+		o.Middlewares = requireAuth
+		o.Security = discord.SessionSecurity
+	})
+}
+
+func tagged(o *huma.Operation) {
+	o.Tags = []string{"Market"}
 }
 
 // listingsQuery is listings with what the market shows of them.
