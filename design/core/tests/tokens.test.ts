@@ -65,6 +65,14 @@ const teams: Record<string, string> = {
   'team-yellow': '#F5C542',
 };
 
+const motion: Record<string, string> = {
+  'duration-fast': '150ms',
+  'duration-base': '250ms',
+  'duration-slow': '350ms',
+  'ease-out': 'cubic-bezier(0.22, 1, 0.36, 1)',
+  'ease-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+};
+
 describe('css/tokens.css', () => {
   it('defines the dungeon canvas ramp (spec §5.1)', () => {
     for (const [name, value] of Object.entries(canvas)) {
@@ -145,6 +153,12 @@ describe('css/tokens.css', () => {
     expect(declares('ra-radius-sm', '6px')).toBe(true);
     expect(declares('ra-radius-md', '10px')).toBe(true);
     expect(declares('ra-radius-lg', '16px')).toBe(true);
+  });
+
+  it('defines the motion tokens (spec §7)', () => {
+    for (const [name, value] of Object.entries(motion)) {
+      expect(declares(`ra-${name}`, value), `--ra-${name}: ${value}`).toBe(true);
+    }
   });
 
   it('declares raw --ra-* vars in a :root block outside any @theme (Review Focus 2)', () => {
