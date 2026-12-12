@@ -72,6 +72,7 @@ func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent)
 	f := discord.NewFile("ch.png", "", img)
 
 	def := c.Primitive()
+	stats := c.ComputedStats()
 
 	inline := true
 
@@ -89,9 +90,10 @@ func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent)
 			discord.EmbedField{
 				Name:   "**Stats :**",
 				Inline: &inline,
-				Value: fmt.Sprintf("Health : %d\n", c.Stats.Health) +
-					fmt.Sprintf("Armor : %v\n", c.Stats.Armor) +
-					fmt.Sprintf("Damage : %v\n", c.Stats.Damage),
+				Value: fmt.Sprintf("Health : %d\n", stats.Health) +
+					fmt.Sprintf("Aura : %d\n", stats.Aura) +
+					fmt.Sprintf("Armor : %v\n", stats.Armor) +
+					fmt.Sprintf("Damage : %v\n", stats.Damage),
 			},
 		).
 		WithThumbnail("attachment://ch.png")
@@ -103,16 +105,20 @@ func (c *Card) Primitive() *cards.Card {
 	return cards.Cards[c.CardType]
 }
 
+func (c *Card) ComputedStats() cards.Stats {
+	return cards.ComputeStats(c.Primitive(), c.Level, c.IndividualValue, c.Rarity, c.Buffs)
+}
+
 func (c *Card) GenerateStats() *CardStats {
-	def := c.Primitive()
+	stats := c.ComputedStats()
 
 	return &CardStats{
 		CardID:  c.ID,
-		Damage:  int64(float64(def.BaseStats.Damage) + float64(9*c.Level)*float64(c.IndividualValue/100.0)*math.Pow(2, float64(c.Rarity)/4.6)*math.Pow(3, float64(c.Buffs)/7.0)),
-		Healing: int64(float64(def.BaseStats.Healing) + float64(11*c.Level)*float64(c.IndividualValue/100.0)*math.Pow(2, float64(c.Rarity)/9.0)*math.Pow(3, float64(c.Buffs)/10.0)),
-		Armor:   int64(float64(def.BaseStats.Armor) + float64(8*c.Level)*float64(c.IndividualValue/100.0)*math.Pow(2, float64(c.Rarity)/11.8)*math.Pow(3, float64(c.Buffs)/14.0)),
-		Health:  int64(float64(def.BaseStats.Health) + float64(18*c.Level)*float64(c.IndividualValue/100.0)*math.Pow(2, float64(c.Rarity)/4.6)*math.Pow(3, float64(c.Buffs)/7.0)),
-		Speed:   int64(def.BaseStats.Speed),
+		Health:  int64(stats.Health),
+		Armor:   int64(stats.Armor),
+		Damage:  int64(stats.Damage),
+		Healing: int64(stats.Healing),
+		Speed:   int64(stats.Speed),
 	}
 }
 
