@@ -2,18 +2,14 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
 	"net/url"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/lib/pq"
-	sloglogrus "github.com/samber/slog-logrus/v2"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/worker"
 
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
@@ -22,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/hooks"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 )
 
 func main() {
@@ -56,29 +53,35 @@ func main() {
 			Exec(context.Background())
 	}
 
-	// Create the temporal client
-	temporal, err := client.Dial(client.Options{
-		HostPort: fmt.Sprintf("%s:%s", appConfig.Temporal.Host, appConfig.Temporal.Port),
-		Logger:   slog.New(sloglogrus.Option{Logger: logrus.StandardLogger()}.NewLogrusHandler()),
-	})
+	// Job queue (River), on the same database
+	pool, err := pgxpool.New(context.Background(), databaseURL.String())
 	if err != nil {
-		logrus.
-			WithError(err).
-			Fatal("cannot connect to temporal")
+		logrus.WithError(err).Fatal("cannot open database pool")
 	}
 
-	temporalWorker := worker.New(temporal, appConfig.Temporal.TaskQueue, worker.Options{})
+	if err := jobs.Migrate(context.Background(), pool); err != nil {
+		logrus.WithError(err).Fatal("cannot migrate job queue tables")
+	}
+
+	jobClient, workers, err := jobs.New(pool)
+	if err != nil {
+		logrus.WithError(err).Fatal("cannot create job queue client")
+	}
 
 	app := app.New(
 		app.WithConfig(appConfig),
 		app.WithWeb(),
-		app.WithTemporal(temporal, temporalWorker),
+		app.WithJobs(jobClient, workers),
 		app.WithDatabase(entClient),
 	)
 
 	hooks.RegisterHooks(app)
 
-	go app.Start()
+	stopped := make(chan struct{})
+	go func() {
+		app.Start()
+		close(stopped)
+	}()
 
 	// Listen for CTRL+C
 	done := make(chan os.Signal, 1)
@@ -86,6 +89,9 @@ func main() {
 	logrus.Info("Bot is now running. Press CTRL+C to exit.")
 	<-done // Will block here until user hits ctrl+c
 
-	entClient.Close()
 	app.Shutdown()
+	<-stopped // let running jobs finish before closing the database
+
+	entClient.Close()
+	pool.Close()
 }

@@ -11,20 +11,20 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
 	"github.com/yyewolf/rwbyadv3/internal/env"
+	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/worker"
 
 	sloglogrus "github.com/samber/slog-logrus/v2"
 )
@@ -45,9 +45,9 @@ type App struct {
 	github *repo.GithubClient
 
 	// jobs stuff
-	jobHandler     interfaces.JobHandler
-	temporalClient client.Client
-	temporalWorker worker.Worker
+	events  *bus.Bus
+	jobs    *jobs.Client
+	workers *river.Workers
 
 	// command mentions
 	commandMentions map[string]string
@@ -71,10 +71,7 @@ func New(options ...Option) interfaces.App {
 		opt(app)
 	}
 
-	app.jobHandler = jobs.New(
-		jobs.WithConfig(app.config),
-		jobs.WithDb(app.entClient),
-	)
+	app.events = bus.New()
 
 	app.handler = handler.New()
 
@@ -108,23 +105,7 @@ func New(options ...Option) interfaces.App {
 		)
 	}
 
-	// Jobs
-	app.Worker().RegisterWorkflow(app.CleanupJob)
-	app.Worker().RegisterWorkflow(app.RestoreLimits)
-
-	workflowOptions := client.StartWorkflowOptions{
-		ID:           "cleanup_db",
-		TaskQueue:    app.config.Temporal.TaskQueue,
-		CronSchedule: "0 0 * * *",
-	}
-	app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, app.CleanupJob)
-
-	workflowOptions = client.StartWorkflowOptions{
-		ID:           "restore_limits",
-		TaskQueue:    app.config.Temporal.TaskQueue,
-		CronSchedule: "*/10 * * * *",
-	}
-	app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, app.RestoreLimits)
+	app.registerPeriodicJobs()
 
 	return app
 }
@@ -171,16 +152,16 @@ func (a *App) Github() *repo.GithubClient {
 	return a.github
 }
 
-func (a *App) EventHandler() interfaces.JobHandler {
-	return a.jobHandler
+func (a *App) Events() *bus.Bus {
+	return a.events
 }
 
-func (a *App) Temporal() client.Client {
-	return a.temporalClient
+func (a *App) Jobs() *jobs.Client {
+	return a.jobs
 }
 
-func (a *App) Worker() worker.Worker {
-	return a.temporalWorker
+func (a *App) Workers() *river.Workers {
+	return a.workers
 }
 
 func (a *App) CommandMention(c string) string {

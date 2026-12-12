@@ -12,8 +12,8 @@ import (
 	"github.com/yyewolf/rwbyadv3/ent/auction"
 	"github.com/yyewolf/rwbyadv3/ent/auctionbid"
 	"github.com/yyewolf/rwbyadv3/ent/listing"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
-	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -36,13 +36,13 @@ func HandleErrorJson(c *echo.Context, err error, userMessage string) error {
 func RegisterAPIRoutes(app interfaces.App, g *echo.Group) {
 	handler := MarketApiHandler{app: app}
 
-	app.EventHandler().OnEvent(jobs.EventNewListing, handler.OnAddListing)
-	app.EventHandler().OnEvent(jobs.EventRemoveListing, handler.OnRemoveListing)
+	app.Events().On(events.NewListing, handler.OnAddListing)
+	app.Events().On(events.RemoveListing, handler.OnRemoveListing)
 
-	app.EventHandler().OnEvent(jobs.EventNewAuction, handler.OnAddAuction)
-	app.EventHandler().OnEvent(jobs.EventUpdateAuction, handler.OnUpdateAuction)
-	app.EventHandler().OnEvent(jobs.EventRemoveAuction, handler.OnRemoveAuction)
-	app.EventHandler().OnEvent(jobs.EventBidAuction, handler.OnNewBid)
+	app.Events().On(events.NewAuction, handler.OnAddAuction)
+	app.Events().On(events.UpdateAuction, handler.OnUpdateAuction)
+	app.Events().On(events.RemoveAuction, handler.OnRemoveAuction)
+	app.Events().On(events.BidAuction, handler.OnNewBid)
 
 	handler.ReloadListings()
 	handler.ReloadAuctions()

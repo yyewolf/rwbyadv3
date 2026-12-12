@@ -12,15 +12,6 @@ data:
   DISCORD_APP_BASE_URI: {{ printf "%s/auth/discord" (trimSuffix "/" .) | quote }}
   GITHUB_APP_BASE_URI: {{ printf "%s/auth/github" (trimSuffix "/" .) | quote }}
   {{- end }}
-  RBMQ_HOST: {{ required "rabbitmq.host is required" .Values.rabbitmq.host | quote }}
-  RBMQ_PORT: {{ .Values.rabbitmq.port | quote }}
-  RBMQ_USER: {{ .Values.rabbitmq.user | quote }}
-  RBMQ_JOBS_EXCHANGE: {{ .Values.rabbitmq.exchange | quote }}
-  RBMQ_JOBS_DLEXCHANGE: {{ .Values.rabbitmq.exchange | quote }}
-  RBMQ_JOBS_QUEUE: {{ .Values.rabbitmq.queue | quote }}
-  TEMPORAL_HOST: {{ required "temporal.host is required" .Values.temporal.host | quote }}
-  TEMPORAL_PORT: {{ .Values.temporal.port | quote }}
-  TEMPORAL_TASK_QUEUE: {{ .Values.temporal.taskQueue | quote }}
   {{- range $key, $value := .Values.config }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}

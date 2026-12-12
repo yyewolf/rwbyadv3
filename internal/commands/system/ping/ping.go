@@ -7,12 +7,11 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/snowflake/v2"
+	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/workflow"
 )
 
 const (
@@ -28,7 +27,7 @@ func PingCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 	var cmd pingCommand
 
 	cmd.app = app
-	app.Worker().RegisterWorkflow(cmd.DelayedPongWorkflow)
+	river.AddWorker(app.Workers(), &delayedPongWorker{cmd: &cmd})
 
 	return builder.NewCommand(
 		builder.WithCommandName(commandName),
@@ -48,14 +47,10 @@ func PingCommand(menus *builder.MenuStore, app interfaces.App) *builder.Command 
 }
 
 func (cmd *pingCommand) HandleCommand(logger *logrus.Entry, event *handler.CommandEvent) error {
-	// Create delayed pong in 10 seconds
-	workflowOptions := client.StartWorkflowOptions{
-		ID:         "delayed_pong_" + event.ID().String(),
-		TaskQueue:  cmd.app.Config().Temporal.TaskQueue,
-		StartDelay: 5 * time.Second,
-	}
-
-	_, err := cmd.app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, cmd.DelayedPongWorkflow, event.User().ID.String())
+	// Create delayed pong in 5 seconds
+	_, err := cmd.app.Jobs().Insert(context.Background(), DelayedPongArgs{UserID: event.User().ID.String()}, &river.InsertOpts{
+		ScheduledAt: time.Now().Add(5 * time.Second),
+	})
 	if err != nil {
 		return utils.CommandError(logger, event, err)
 	}
@@ -68,20 +63,28 @@ func (cmd *pingCommand) HandleCommand(logger *logrus.Entry, event *handler.Comma
 	)
 }
 
-func (cmd *pingCommand) DelayedPongWorkflow(ctx workflow.Context, userID string) (bool, error) {
-	workflow.GetLogger(ctx).Info("delayed pong has been triggered", "StartTime", workflow.Now(ctx))
+// DelayedPongArgs DMs a pong to the user a few seconds after /ping.
+type DelayedPongArgs struct {
+	UserID string `json:"user_id"`
+}
 
+func (DelayedPongArgs) Kind() string { return "delayed_pong" }
+
+type delayedPongWorker struct {
+	river.WorkerDefaults[DelayedPongArgs]
+	cmd *pingCommand
+}
+
+func (w *delayedPongWorker) Work(ctx context.Context, job *river.Job[DelayedPongArgs]) error {
+	cmd := w.cmd
 	c := cmd.app.Client()
 
-	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(userID))
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(job.Args.UserID))
 	if err != nil {
-		return false, err
+		return err
 	}
 
 	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContentf("Delayed Pong ! (you used %s)", cmd.app.CommandMention("ping")))
-	if err != nil {
-		return false, err
-	}
 
-	return true, nil
+	return err
 }

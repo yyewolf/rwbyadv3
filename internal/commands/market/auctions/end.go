@@ -2,88 +2,50 @@ package auctions
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/google/uuid"
+	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/auction"
 	"github.com/yyewolf/rwbyadv3/ent/auctionbid"
-	"github.com/yyewolf/rwbyadv3/internal/temporal"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/workflow"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 )
 
-func (cmd *auctionsCommand) AuctionEndWorkflow(ctx workflow.Context, params *temporal.AuctionEndParams) (*temporal.AuctionEndStatus, error) {
-	future := workflow.NewTimer(ctx, params.EndsAt.Sub(workflow.Now(ctx)))
-
-	err := future.Get(ctx, nil)
-	if err != nil {
-		return &temporal.AuctionEndStatus{
-			Status: "error waiting for timer",
-		}, err
-	}
-
-	newCtx := context.Background()
-
-	auction, err := cmd.app.Db().Auction.Query().
-		Where(auction.ID(uuid.MustParse(params.AuctionID))).
-		Only(newCtx)
-	if err != nil {
-		return &temporal.AuctionEndStatus{
-			Status: "error querying auction",
-		}, err
-	}
-
-	if auction.EndsAt.After(time.Now()) {
-		// reset current workflow
-		workflowOptions := client.StartWorkflowOptions{
-			ID:        fmt.Sprintf("end_auction_%s_%d", auction.ID, auction.TimeExtensions),
-			TaskQueue: cmd.app.Config().Temporal.TaskQueue,
-		}
-
-		params = &temporal.AuctionEndParams{
-			AuctionID: params.AuctionID,
-			EndsAt:    auction.EndsAt,
-		}
-
-		_, err = cmd.app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, cmd.AuctionEndWorkflow, params)
-		if err != nil {
-			return &temporal.AuctionEndStatus{
-				Status: "error restarting workflow",
-			}, err
-		}
-
-		return &temporal.AuctionEndStatus{
-			Ok: true,
-		}, nil
-	}
-
-	activityOptions := workflow.ActivityOptions{
-		StartToCloseTimeout: 5 * time.Second,
-	}
-	ctx = workflow.WithActivityOptions(ctx, activityOptions)
-	var activityResult temporal.AuctionEndStatus
-	err = workflow.ExecuteActivity(ctx, cmd.AuctionEndActivity, params.AuctionID).Get(ctx, &activityResult)
-	if err != nil {
-		return &temporal.AuctionEndStatus{
-			Status: "error executing activity",
-		}, err
-	}
-
-	return &temporal.AuctionEndStatus{
-		Ok: true,
-	}, nil
+// AuctionEndArgs closes an auction. The job is scheduled for the end time;
+// a bid that extends the auction makes the job snooze until the new end.
+type AuctionEndArgs struct {
+	AuctionID uuid.UUID `json:"auction_id"`
 }
 
-func (cmd *auctionsCommand) AuctionEndActivity(ctx context.Context, auctionID string) (*temporal.AuctionEndStatus, error) {
-	newCtx := context.Background()
+func (AuctionEndArgs) Kind() string { return "auction_end" }
+
+type auctionEndWorker struct {
+	river.WorkerDefaults[AuctionEndArgs]
+	cmd *auctionsCommand
+}
+
+func (w *auctionEndWorker) Work(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
+	return w.cmd.endAuction(ctx, job)
+}
+
+// scheduleAuctionEnd queues the end of an auction; inserting it twice is a no-op.
+func (cmd *auctionsCommand) scheduleAuctionEnd(ctx context.Context, id uuid.UUID, endsAt time.Time) error {
+	opts := jobs.Unique()
+	opts.ScheduledAt = endsAt
+
+	_, err := cmd.app.Jobs().Insert(ctx, AuctionEndArgs{AuctionID: id}, opts)
+
+	return err
+}
+
+func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
 	auction, err := cmd.app.Db().Auction.Query().
-		Where(auction.ID(uuid.MustParse(auctionID))).
+		Where(auction.ID(job.Args.AuctionID)).
 		WithOwnedBy().
 		WithBids(func(abq *ent.AuctionBidQuery) {
 			abq.WithPlayer()
@@ -92,16 +54,21 @@ func (cmd *auctionsCommand) AuctionEndActivity(ctx context.Context, auctionID st
 		WithCard(func(cq *ent.CardQuery) {
 			cq.WithStats()
 		}).
-		Only(newCtx)
+		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return &temporal.AuctionEndStatus{Ok: true}, nil
+			return nil
 		}
-		return &temporal.AuctionEndStatus{Ok: false}, err
+		return err
+	}
+
+	// A late bid pushed the end back: wait for the new end time
+	if auction.EndsAt.After(time.Now()) {
+		return river.JobSnooze(time.Until(auction.EndsAt))
 	}
 
 	logger := logrus.
-		WithField("worklow", "end_auction").
+		WithField("job", "auction_end").
 		WithField("user_id", auction.PlayerID).
 		WithField("auction_id", auction.ID)
 
@@ -111,10 +78,10 @@ func (cmd *auctionsCommand) AuctionEndActivity(ctx context.Context, auctionID st
 		err = cmd.auctionEndNoBid(auction)
 		if err != nil {
 			logger.WithError(err).Error("failed to end auction")
-			return &temporal.AuctionEndStatus{Ok: false}, err
+			return err
 		}
 
-		return &temporal.AuctionEndStatus{Ok: true}, nil
+		return nil
 	}
 
 	// Check if the auction has any bids
@@ -125,10 +92,10 @@ func (cmd *auctionsCommand) AuctionEndActivity(ctx context.Context, auctionID st
 	err = cmd.auctionEndBidder(auction, latestBid)
 	if err != nil {
 		logger.WithError(err).Error("failed to end auction")
-		return &temporal.AuctionEndStatus{Ok: false}, err
+		return err
 	}
 
-	return &temporal.AuctionEndStatus{Ok: true}, nil
+	return nil
 }
 
 func (cmd *auctionsCommand) auctionEndNoBid(auction *ent.Auction) error {

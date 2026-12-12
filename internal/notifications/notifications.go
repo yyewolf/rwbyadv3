@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 )
 
@@ -17,13 +18,9 @@ func NewNotificationsRepository(app interfaces.App) *NotificationsRepository {
 
 	Repository = n
 
-	// Possible notifications
-	app.Worker().RegisterWorkflow(n.SendDmWorkflow)            // Some component needs to send a DM
-	app.Worker().RegisterActivity(n.SendDmActivity)            // Some component needs to send a DM
-	app.Worker().RegisterWorkflow(n.NotifyCardLevelUpWorkflow) // A card just leveled up
-
-	app.Worker().RegisterWorkflow(n.NotifyPlayerLevelUpWorkflow) // A player just leveled up
-	app.Worker().RegisterActivity(n.NotifyCardLevelUpActivity)
+	river.AddWorker(app.Workers(), &sendDmWorker{n: n})        // Some component needs to send a DM
+	river.AddWorker(app.Workers(), &cardLevelUpWorker{n: n})   // A card just leveled up
+	river.AddWorker(app.Workers(), &playerLevelUpWorker{n: n}) // A player just leveled up
 
 	return n
 }

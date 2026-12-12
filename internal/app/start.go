@@ -6,7 +6,6 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/internal/values"
-	"go.temporal.io/sdk/worker"
 )
 
 func (a *App) Start() {
@@ -32,9 +31,9 @@ func (a *App) Start() {
 			a.webApp.Stop()
 		}
 
-		a.temporalWorker.Stop()
-		a.temporalClient.Close()
-		a.jobHandler.Shutdown()
+		if err := a.jobs.Stop(context.TODO()); err != nil {
+			logrus.WithError(err).Error("could not stop job queue")
+		}
 	case err := <-a.errorChannel:
 		logrus.WithField("error", err).Error("An error stopped execution")
 	}
@@ -43,24 +42,13 @@ func (a *App) Start() {
 }
 
 func (a *App) StartLater() {
-	// Begin job handler here
-	go func() {
-		for {
-			a.jobHandler.Start()
-		}
-	}()
-
-	go func() {
-		err := a.temporalWorker.Run(worker.InterruptCh())
-		if err == nil {
-			return
-		}
-
+	// Every worker is registered by now (commands register theirs on ready)
+	if err := a.jobs.Start(context.Background()); err != nil {
 		select {
 		case a.errorChannel <- err:
 		default:
 		}
-	}()
+	}
 
 	if a.enableWeb {
 		go func() {

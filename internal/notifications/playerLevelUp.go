@@ -2,35 +2,40 @@ package notifications
 
 import (
 	"context"
-	"fmt"
 	"math"
 	"math/rand"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/snowflake/v2"
+	"github.com/riverqueue/river"
+	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/schema/enums"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/workflow"
 )
 
-type PlayerLevelUpParams struct {
-	Player      *ent.Player
-	LevelBefore int64
+// PlayerLevelUpArgs grants the rewards of the levels a player just gained,
+// then queues the DM that tells them. It is unique per player and level,
+// so the rewards are never granted twice.
+type PlayerLevelUpArgs struct {
+	PlayerID    string `json:"player_id"`
+	LevelBefore int64  `json:"level_before"`
+	Level       int64  `json:"level"`
 }
 
+func (PlayerLevelUpArgs) Kind() string { return "notify_player_level_up" }
+
 func DispatchPlayerLevelUp(app interfaces.App, p *ent.Player, levelBefore int64) {
-	workflowOptions := client.StartWorkflowOptions{
-		ID:        fmt.Sprintf("player_level_up_%s_%d", p.ID, p.Level),
-		TaskQueue: app.Config().Temporal.TaskQueue,
-	}
-	app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, Repository.NotifyPlayerLevelUpWorkflow, &PlayerLevelUpParams{
-		Player:      p,
+	_, err := app.Jobs().Insert(context.Background(), PlayerLevelUpArgs{
+		PlayerID:    p.ID,
 		LevelBefore: levelBefore,
-	})
+		Level:       p.Level,
+	}, jobs.Unique())
+	if err != nil {
+		logrus.WithError(err).WithField("player_id", p.ID).Error("could not queue player level up")
+	}
 }
 
 type PlayerLevelUpRewards struct {
@@ -41,31 +46,28 @@ type PlayerLevelUpRewards struct {
 	Backpacks int
 }
 
-func (n *NotificationsRepository) NotifyPlayerLevelUpWorkflow(ctx workflow.Context, params *PlayerLevelUpParams) error {
-	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
-
-	// Do rewards
+func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 	var rewards PlayerLevelUpRewards
 
-	levelEarned := params.Player.Level - params.LevelBefore
+	levelEarned := level - levelBefore
 	for i := int64(0); i < levelEarned; i++ {
 		// 12.5% chance of getting lootboxes
 		if stats.HasChance(12.5) {
-			amount := rand.Intn(int(math.Sqrt(float64(params.Player.Level)))) + 1
+			amount := rand.Intn(int(math.Sqrt(float64(level)))) + 1
 			rewards.Boxes += amount
 		}
 
 		// 6.5% chance of getting rare lootboxes
 		if stats.HasChance(6.5) {
-			amount := rand.Intn(int(math.Sqrt(float64(params.Player.Level)))) + 1
-			rewards.Boxes += amount
+			amount := rand.Intn(int(math.Sqrt(float64(level)))) + 1
+			rewards.RareBoxes += amount
 		}
 
 		// Get liens every level
-		rewards.Liens += rand.Int63n(153+(params.Player.Level-i+1)*6) + 54
+		rewards.Liens += rand.Int63n(153+(level-i+1)*6) + 54
 
 		// Every 10 levels
-		if (params.Player.Level-i+1)%10 == 0 {
+		if (level-i+1)%10 == 0 {
 			// 17.5% chance
 			if stats.HasChance(17.5) {
 				rewards.GoldStars++
@@ -78,51 +80,55 @@ func (n *NotificationsRepository) NotifyPlayerLevelUpWorkflow(ctx workflow.Conte
 		}
 	}
 
-	var newCtx = context.Background()
+	return rewards
+}
 
-	err := ent.WithTx(newCtx, n.app.Db(), func(tx *ent.Tx) error {
+type playerLevelUpWorker struct {
+	river.WorkerDefaults[PlayerLevelUpArgs]
+	n *NotificationsRepository
+}
+
+func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {
+	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
+	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore)
+
+	var player *ent.Player
+	err := ent.WithTx(ctx, w.n.app.Db(), func(tx *ent.Tx) error {
 		for range rewards.Boxes {
 			_, err := tx.LootBox.Create().
-				SetPlayerID(params.Player.ID).
+				SetPlayerID(job.Args.PlayerID).
 				SetType(enums.LootBoxClassic).
-				Save(newCtx)
+				Save(ctx)
 			if err != nil {
 				return err
 			}
 		}
 		for range rewards.RareBoxes {
 			_, err := tx.LootBox.Create().
-				SetPlayerID(params.Player.ID).
+				SetPlayerID(job.Args.PlayerID).
 				SetType(enums.LootBoxRare).
-				Save(newCtx)
+				Save(ctx)
 			if err != nil {
 				return err
 			}
 		}
 
 		// TODO : Add gold stars
-		_, err := tx.Player.UpdateOne(params.Player).
+		var err error
+		player, err = tx.Player.UpdateOneID(job.Args.PlayerID).
 			AddLiens(rewards.Liens).
 			AddBackpackLevel(int64(rewards.Backpacks)).
-			Save(newCtx)
+			Save(ctx)
 
-		if err != nil {
-			return err
-		}
-
-		return nil
+		return err
 	})
 	if err != nil {
 		return err
 	}
 
-	c := n.app.Client()
-	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(params.Player.ID))
-	if err != nil {
-		return err
-	}
-
-	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().
+	// The rewards are committed: from here on, never fail the job, or a retry
+	// would grant them again.
+	dispatchDm(ctx, w.n.app, job.Args.PlayerID, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
@@ -139,17 +145,18 @@ func (n *NotificationsRepository) NotifyPlayerLevelUpWorkflow(ctx workflow.Conte
 						"%d Backpack(s)",
 						"%d Gold Star(s)",
 					),
-					params.Player.ID,
-					params.Player.Level,
-					params.Player.ExperiencePoints, params.Player.ExperiencePointsThreshold,
+					job.Args.PlayerID,
+					player.Level,
+					player.ExperiencePoints, player.ExperiencePointsThreshold,
 					rewards.Boxes,
 					rewards.RareBoxes,
 					rewards.Liens,
 					rewards.Backpacks,
 					rewards.GoldStars,
 				).
-				WithColor(n.app.Config().App.BotColor),
+				WithColor(w.n.app.Config().App.BotColor),
 		),
 	)
-	return err
+
+	return nil
 }

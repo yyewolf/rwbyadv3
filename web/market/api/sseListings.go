@@ -10,9 +10,8 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (h *MarketApiHandler) OnAddListing(params map[string]interface{}) error {
+func (h *MarketApiHandler) OnAddListing(id uuid.UUID) error {
 	time.Sleep(100 * time.Millisecond) // Wait for the listing to be inserted into the database
-	id := uuid.MustParse(params["id"].(string))
 
 	listing, err := h.app.Db().Listing.Query().
 		Where(listing.ID(id)).
@@ -31,9 +30,8 @@ func (h *MarketApiHandler) OnAddListing(params map[string]interface{}) error {
 	return h.SendLatestListings()
 }
 
-func (h *MarketApiHandler) OnRemoveListing(params map[string]interface{}) error {
+func (h *MarketApiHandler) OnRemoveListing(id uuid.UUID) error {
 	time.Sleep(100 * time.Millisecond) // Wait for the listing to be deleted from the database
-	id := uuid.MustParse(params["id"].(string))
 
 	h.listeners.Broadcast(&utils.Event{
 		Event: []byte("listing_remove"),

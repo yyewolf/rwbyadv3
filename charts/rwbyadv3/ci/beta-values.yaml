@@ -8,13 +8,6 @@ database:
   name: rwbyadv3_beta
   user: rwbyadv3_beta
   existingSecret: rwbyadv3-beta-db
-rabbitmq:
-  host: rabbitmq.rabbitmq.svc.cluster.local
-  user: rwbyadv3_beta
-  existingSecret: rwbyadv3-beta-rabbitmq
-temporal:
-  host: temporal-frontend.temporal.svc.cluster.local
-  taskQueue: rwbyadv3-beta
 config:
   TOPGG_URL: https://top.gg/bot/602105650968920094/vote
 httpRoute:

@@ -2,60 +2,55 @@ package notifications
 
 import (
 	"context"
-	"fmt"
-	"time"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/snowflake/v2"
+	"github.com/google/uuid"
+	"github.com/riverqueue/river"
+	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
-	"github.com/yyewolf/rwbyadv3/internal/temporal"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/workflow"
 )
 
-type CardLevelUpParams struct {
-	Player *ent.Player
-	Card   *ent.Card
+// CardLevelUpArgs tells a player that their card reached a new level.
+type CardLevelUpArgs struct {
+	PlayerID string    `json:"player_id"`
+	CardID   uuid.UUID `json:"card_id"`
+	Level    int64     `json:"level"`
 }
+
+func (CardLevelUpArgs) Kind() string { return "notify_card_level_up" }
 
 func DispatchCardLevelUp(app interfaces.App, p *ent.Player, c *ent.Card) {
-	workflowOptions := client.StartWorkflowOptions{
-		ID:        fmt.Sprintf("card_level_up_%s_%d", c.ID, c.Level),
-		TaskQueue: app.Config().Temporal.TaskQueue,
-	}
-	app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, Repository.NotifyCardLevelUpWorkflow, &CardLevelUpParams{
-		Player: p,
-		Card:   c,
-	})
-}
-
-func (n *NotificationsRepository) NotifyCardLevelUpWorkflow(ctx workflow.Context, params *CardLevelUpParams) error {
-
-	activityOptions := workflow.ActivityOptions{
-		StartToCloseTimeout: 5 * time.Second,
-	}
-	ctx = workflow.WithActivityOptions(ctx, activityOptions)
-	var activityResult temporal.AuctionEndStatus
-	err := workflow.ExecuteActivity(ctx, n.NotifyCardLevelUpActivity, params).Get(ctx, &activityResult)
+	_, err := app.Jobs().Insert(context.Background(), CardLevelUpArgs{
+		PlayerID: p.ID,
+		CardID:   c.ID,
+		Level:    c.Level,
+	}, jobs.Unique())
 	if err != nil {
-		return err
+		logrus.WithError(err).WithField("card_id", c.ID).Error("could not queue card level up notification")
 	}
-
-	return nil
 }
 
-func (n *NotificationsRepository) NotifyCardLevelUpActivity(ctx context.Context, params *CardLevelUpParams) error {
+type cardLevelUpWorker struct {
+	river.WorkerDefaults[CardLevelUpArgs]
+	n *NotificationsRepository
+}
+
+func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUpArgs]) error {
 	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
-
-	c := n.app.Client()
-	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(params.Player.ID))
+	card, err := w.n.app.Db().Card.Get(ctx, job.Args.CardID)
 	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil
+		}
 		return err
 	}
-	primitive := params.Card.Primitive()
-	_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().
+
+	primitive := card.Primitive()
+
+	dispatchDm(ctx, w.n.app, job.Args.PlayerID, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
@@ -65,13 +60,14 @@ func (n *NotificationsRepository) NotifyCardLevelUpActivity(ctx context.Context,
 						"Level : **%d**.",
 						"XP : **%d/%d**",
 					),
-					params.Player.ID, primitive.Name,
-					params.Card.Level,
-					params.Card.ExperiencePoints, params.Card.ExperiencePointsThreshold,
+					job.Args.PlayerID, primitive.Name,
+					card.Level,
+					card.ExperiencePoints, card.ExperiencePointsThreshold,
 				).
-				WithThumbnail(utils.Cards.IconURI(params.Card)).
-				WithColor(n.app.Config().App.BotColor),
+				WithThumbnail(utils.Cards.IconURI(card)).
+				WithColor(w.n.app.Config().App.BotColor),
 		),
 	)
-	return err
+
+	return nil
 }

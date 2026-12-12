@@ -1,104 +1,55 @@
+// Package jobs sets up River, the Postgres-backed job queue that runs
+// delayed, retried and periodic work.
 package jobs
 
 import (
 	"context"
-	"fmt"
+	"log/slog"
 
-	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivermigrate"
+	sloglogrus "github.com/samber/slog-logrus/v2"
 	"github.com/sirupsen/logrus"
-	"github.com/yyewolf/rwbyadv3/ent"
-	"github.com/yyewolf/rwbyadv3/internal/interfaces"
 )
 
-func (j *JobHandler) OnEvent(key interfaces.JobKey, f func(params map[string]interface{}) error) {
-	_, found := j.jobTypes[key]
-	if found {
-		logrus.Fatal("a job with this key already exists")
-	}
+type Client = river.Client[pgx.Tx]
 
-	j.jobTypes[key] = f
+// New creates a River client with an empty worker bundle. Workers and
+// periodic jobs are added before Start, as the commands register.
+func New(pool *pgxpool.Pool) (*Client, *river.Workers, error) {
+	workers := river.NewWorkers()
 
-	if j.ch != nil {
-		j.ch.QueueBind(
-			j.config.Rbmq.Jobs.Queue,
-			string(key),
-			j.config.Rbmq.Jobs.Exchange,
-			false,
-			nil,
-		)
-	}
-}
-
-func (j *JobHandler) CancelJob(key interfaces.JobKey, jobID string) error {
-	return j.entClient.Job.DeleteOneID(uuid.MustParse(jobID)).Exec(context.Background())
-}
-
-func (j *JobHandler) handleJob(job *ent.Job) {
-	logrus.WithField("job_key", job.Jobkey).WithField("params", job.Params).Info("job started")
-	job.Errored = true
-
-	savedJob, err := j.entClient.Job.Get(context.Background(), job.ID)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			logrus.WithField("job_key", job.Jobkey).Error("job not found, deleting")
-		} else {
-			logrus.WithField("job_key", job.Jobkey).Error("error checking existance")
-			j.reScheduleQueue = append(j.reScheduleQueue, job)
-		}
-		return
-	}
-
-	f, found := j.jobTypes[interfaces.JobKey(job.Jobkey)]
-	if !found {
-		logrus.WithField("job_key", job.Jobkey).Error("job type not found, deleting")
-		j.entClient.Job.DeleteOne(job).Exec(context.Background())
-		return
-	}
-
-	oldID := job.LastRunID
-
-	ctx := context.TODO()
-
-	err = ent.WithTx(ctx, j.entClient, func(tx *ent.Tx) error {
-		if savedJob.DeltaTime != job.DeltaTime {
-			return fmt.Errorf("job delta time changed")
-		}
-
-		if savedJob.LastRunID != oldID {
-			return fmt.Errorf("job already ran")
-		}
-
-		err = tx.Job.UpdateOne(savedJob).
-			SetLastRunID(jobRunID(savedJob)).
-			Exec(ctx)
-		if err != nil {
-			return err
-		}
-
-		return nil
+	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
+		Logger: slog.New(sloglogrus.Option{Level: slog.LevelWarn, Logger: logrus.StandardLogger()}.NewLogrusHandler()),
+		Queues: map[string]river.QueueConfig{
+			river.QueueDefault: {MaxWorkers: 20},
+		},
+		Workers: workers,
 	})
 	if err != nil {
-		logrus.WithField("job_key", job.Jobkey).Error(err)
-		return
+		return nil, nil, err
 	}
 
-	err = f(job.Params)
+	return client, workers, nil
+}
+
+// Migrate creates or upgrades River's own tables.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	migrator, err := rivermigrate.New(riverpgxv5.New(pool), nil)
 	if err != nil {
-		logrus.WithField("job_key", job.Jobkey).WithField("job_id", job.ID).Error(err)
-		j.reScheduleQueue = append(j.reScheduleQueue, job)
-		return
+		return err
 	}
 
-	// Job has not errored
-	job.Errored = false
+	_, err = migrator.Migrate(ctx, rivermigrate.DirectionUp, nil)
 
-	if job.Recurring {
-		j.reScheduleQueue = append(j.reScheduleQueue, job)
-	} else {
-		// delete job
-		err = j.entClient.Job.DeleteOne(job).Exec(context.Background())
-		if err != nil {
-			logrus.Error(err)
-		}
-	}
+	return err
+}
+
+// Unique makes an insert a no-op while a job with the same kind and
+// arguments is still pending, scheduled, running or completed.
+func Unique() *river.InsertOpts {
+	return &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true}}
 }

@@ -2,24 +2,24 @@ package notifications
 
 import (
 	"context"
-	"fmt"
-	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/google/uuid"
+	"github.com/riverqueue/river"
 	"github.com/sirupsen/logrus"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/workflow"
 )
 
-type SendDmParams struct {
-	Player     *ent.Player
-	Message    discord.MessageCreate
-	Components []discord.UnmarshalComponent
+// SendDmArgs sends a direct message to a player. Components travel apart
+// from the message because they only decode through UnmarshalComponent.
+type SendDmArgs struct {
+	PlayerID   string                       `json:"player_id"`
+	Message    discord.MessageCreate        `json:"message"`
+	Components []discord.UnmarshalComponent `json:"components,omitempty"`
 }
+
+func (SendDmArgs) Kind() string { return "send_dm" }
 
 func UnmarshalComponents(components []discord.UnmarshalComponent) []discord.LayoutComponent {
 	containerComponents := make([]discord.LayoutComponent, len(components))
@@ -40,51 +40,44 @@ func MarshalComponents(components []discord.LayoutComponent) []discord.Unmarshal
 }
 
 func DispatchDm(app interfaces.App, p *ent.Player, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
-	workflowOptions := client.StartWorkflowOptions{
-		ID:        fmt.Sprintf("send_dm_%s_%s", p.ID, uuid.NewString()),
-		TaskQueue: app.Config().Temporal.TaskQueue,
-	}
-
-	app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, Repository.SendDmWorkflow, &SendDmParams{
-		Player:     p,
-		Message:    m,
-		Components: components,
-	})
+	dispatchDm(context.Background(), app, p.ID, m, components...)
 }
 
-func (n *NotificationsRepository) SendDmWorkflow(ctx workflow.Context, params *SendDmParams) error {
-	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
-
-	activityOptions := workflow.ActivityOptions{
-		StartToCloseTimeout: 5 * time.Second,
+func dispatchDm(ctx context.Context, app interfaces.App, playerID string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+	_, err := app.Jobs().Insert(ctx, SendDmArgs{
+		PlayerID:   playerID,
+		Message:    m,
+		Components: components,
+	}, nil)
+	if err != nil {
+		logrus.WithError(err).WithField("player_id", playerID).Error("could not queue DM")
 	}
-	ctx = workflow.WithActivityOptions(ctx, activityOptions)
-	var activityResult bool
-	err := workflow.ExecuteActivity(ctx, n.SendDmActivity, params).Get(ctx, &activityResult)
+}
+
+type sendDmWorker struct {
+	river.WorkerDefaults[SendDmArgs]
+	n *NotificationsRepository
+}
+
+func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) error {
+	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
+	c := w.n.app.Client()
+
+	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(job.Args.PlayerID))
 	if err != nil {
 		return err
 	}
 
-	return err
-}
-
-func (n *NotificationsRepository) SendDmActivity(ctx context.Context, params *SendDmParams) (bool, error) {
-	c := n.app.Client()
-
-	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(params.Player.ID))
-	if err != nil {
-		return false, err
+	msg := job.Args.Message
+	if len(job.Args.Components) > 0 {
+		msg.Components = UnmarshalComponents(job.Args.Components)
 	}
 
-	if len(params.Components) > 0 {
-		params.Message.Components = UnmarshalComponents(params.Components)
-	}
-
-	_, err = c.Rest.CreateMessage(ch.ID(), params.Message)
+	_, err = c.Rest.CreateMessage(ch.ID(), msg)
 	if err != nil {
 		logrus.WithError(err).WithField("channel_id", ch.ID()).Error("Failed to send DM message")
-		return false, err
+		return err
 	}
 
-	return true, nil
+	return nil
 }

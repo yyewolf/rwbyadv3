@@ -4,11 +4,12 @@ import (
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
-	"go.temporal.io/sdk/client"
-	"go.temporal.io/sdk/worker"
 )
 
 type App interface {
@@ -19,12 +20,12 @@ type App interface {
 	Config() *env.Config
 	Handler() *handler.Mux
 	Client() *bot.Client
-	EventHandler() JobHandler
+	Events() *events.Bus
 	Db() *ent.Client
 
-	// Temporal
-	Temporal() client.Client
-	Worker() worker.Worker
+	// Jobs
+	Jobs() *jobs.Client
+	Workers() *river.Workers
 
 	// Commands
 	CommandMention(c string) string

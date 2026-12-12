@@ -1,19 +1,13 @@
 package auctions
 
 import (
-	"context"
-	"fmt"
-	"time"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/sirupsen/logrus"
+	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
-	"github.com/yyewolf/rwbyadv3/internal/temporal"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/internal/utils/confirmation"
-	"go.temporal.io/sdk/client"
 )
 
 const (
@@ -40,9 +34,7 @@ func AuctionsCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comm
 	var cmd auctionsCommand
 
 	cmd.app = app
-	cmd.ReconcileAuctions()
-	app.Worker().RegisterWorkflow(cmd.AuctionEndWorkflow)
-	app.Worker().RegisterActivity(cmd.AuctionEndActivity)
+	river.AddWorker(app.Workers(), &auctionEndWorker{cmd: &cmd})
 
 	cmd.addConfirmation = confirmation.NewHandler(app, addConfirmationId, builder.WithContextD(
 		app,
@@ -132,29 +124,4 @@ func AuctionsCommand(menus *builder.MenuStore, app interfaces.App) *builder.Comm
 			},
 		}),
 	)
-}
-
-func (cmd *auctionsCommand) ReconcileAuctions() {
-	auctions, _ := cmd.app.Db().Auction.Query().All(context.Background())
-
-	for i, auction := range auctions {
-		// Trigger workflow
-		workflowOptions := client.StartWorkflowOptions{
-			ID:         fmt.Sprintf("end_auction_%s", auction.ID),
-			TaskQueue:  cmd.app.Config().Temporal.TaskQueue,
-			StartDelay: time.Duration(i) * time.Second,
-		}
-
-		if auction.TimeExtensions > 0 {
-			workflowOptions.ID = fmt.Sprintf("end_auction_%s_%d", auction.ID, auction.TimeExtensions)
-		}
-
-		_, err := cmd.app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, cmd.AuctionEndWorkflow, &temporal.AuctionEndParams{
-			AuctionID: auction.ID.String(),
-			EndsAt:    auction.EndsAt,
-		})
-		if err != nil {
-			logrus.WithError(err).Error("failed to schedule delayed end auction job")
-		}
-	}
 }

@@ -2,8 +2,8 @@ package utils
 
 import (
 	"github.com/google/uuid"
+	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/interfaces"
-	"github.com/yyewolf/rwbyadv3/internal/jobs"
 )
 
 type app struct{}
@@ -11,54 +11,25 @@ type app struct{}
 var App app
 
 func (app) DispatchNewListing(app interfaces.App, id uuid.UUID) {
-	app.EventHandler().SendEvent(
-		jobs.EventNewListing,
-		map[string]interface{}{
-			"id": id,
-		},
-	)
+	app.Events().Send(events.NewListing, id)
 }
 
 func (app) DispatchRemoveListing(app interfaces.App, id uuid.UUID) {
-	app.EventHandler().SendEvent(
-		jobs.EventRemoveListing,
-		map[string]interface{}{
-			"id": id,
-		},
-	)
+	app.Events().Send(events.RemoveListing, id)
 }
 
 func (app) DispatchNewAuction(app interfaces.App, id uuid.UUID) {
-	app.EventHandler().SendEvent(
-		jobs.EventNewAuction,
-		map[string]interface{}{
-			"id": id,
-		},
-	)
+	app.Events().Send(events.NewAuction, id)
 }
+
 func (app) DispatchUpdateAuction(app interfaces.App, id uuid.UUID) {
-	app.EventHandler().SendEvent(
-		jobs.EventUpdateAuction,
-		map[string]interface{}{
-			"id": id,
-		},
-	)
+	app.Events().Send(events.UpdateAuction, id)
 }
 
 func (app) DispatchRemoveAuction(app interfaces.App, id uuid.UUID) {
-	app.EventHandler().SendEvent(
-		jobs.EventRemoveAuction,
-		map[string]interface{}{
-			"id": id,
-		},
-	)
+	app.Events().Send(events.RemoveAuction, id)
 }
 
 func (app) DispatchNewBid(app interfaces.App, id uuid.UUID) {
-	app.EventHandler().SendEvent(
-		jobs.EventBidAuction,
-		map[string]interface{}{
-			"id": id,
-		},
-	)
+	app.Events().Send(events.BidAuction, id)
 }

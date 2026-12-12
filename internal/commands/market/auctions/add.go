@@ -1,7 +1,6 @@
 package auctions
 
 import (
-	"context"
 	"fmt"
 	"strconv"
 	"time"
@@ -12,9 +11,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/ent"
 	"github.com/yyewolf/rwbyadv3/ent/card"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/temporal"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
-	"go.temporal.io/sdk/client"
 )
 
 func (cmd *auctionsCommand) AddAuction(logger *logrus.Entry, event *handler.CommandEvent) error {
@@ -118,15 +115,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(logger *logrus.Entry, data
 		}
 
 		// Schedule end
-		workflowOptions := client.StartWorkflowOptions{
-			ID:        fmt.Sprintf("end_auction_%s", auction.ID),
-			TaskQueue: cmd.app.Config().Temporal.TaskQueue,
-		}
-
-		_, err = cmd.app.Temporal().ExecuteWorkflow(context.Background(), workflowOptions, cmd.AuctionEndWorkflow, &temporal.AuctionEndParams{
-			AuctionID: auction.ID.String(),
-			EndsAt:    auction.EndsAt,
-		})
+		err = cmd.scheduleAuctionEnd(event.Ctx, auction.ID, auction.EndsAt)
 		if err != nil {
 			return err
 		}
