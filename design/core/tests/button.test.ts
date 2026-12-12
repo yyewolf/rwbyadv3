@@ -74,6 +74,19 @@ describe('Button', () => {
     await tick();
 
     expect(onclick).toHaveBeenCalledTimes(1);
+    expect(onclick.mock.calls[0][0]).toBeInstanceOf(MouseEvent);
+  });
+
+  it('gives disabled buttons a visual state and drops hover feedback', () => {
+    const { getByRole } = render(Button, {
+      props: { children, disabled: true },
+    });
+    const cls = getByRole('button', { name: 'Press me' }).className;
+
+    expect(cls).toContain('disabled:opacity-45');
+    expect(cls).toContain('disabled:cursor-not-allowed');
+    expect(cls).toContain('enabled:hover:brightness-110');
+    expect(cls).not.toMatch(/(^| )hover:brightness-110/);
   });
 
   it('maps sizes to the pinned type-scale utilities', () => {

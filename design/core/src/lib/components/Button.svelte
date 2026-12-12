@@ -8,7 +8,7 @@
     rarity?: number;
     size?: 'sm' | 'md' | 'lg';
     type?: 'button' | 'submit';
-    onclick?: () => void;
+    onclick?: (event: MouseEvent) => void;
     disabled?: boolean;
     children: Snippet;
   }
@@ -55,7 +55,7 @@
       `ra-btn-${variant}`,
       `ra-btn-${size}`,
       SIZE_CLASSES[size],
-      'font-display font-semibold uppercase tracking-wider border rounded-[var(--ra-radius-md)] cursor-pointer select-none transition duration-150 ease-[var(--ra-ease-out)] hover:brightness-110 active:translate-y-px',
+      'font-display font-semibold uppercase tracking-wider border rounded-[var(--ra-radius-md)] cursor-pointer select-none transition duration-150 ease-[var(--ra-ease-out)] enabled:hover:brightness-110 enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50',
     ].join(' '),
   );
 </script>

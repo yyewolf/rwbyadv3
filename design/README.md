@@ -28,6 +28,8 @@ Prerequisites: Node >= 22. Add `@rwby/design-core` to your project as a git depe
 @import '@rwby/design-core/primitives.css';
 ```
 
+`tokens.css` also registers the component sources with Tailwind (`@source`), so the utilities the components use are generated without any extra configuration in your project. Without it, Tailwind skips `node_modules` and the components render unstyled.
+
 `primitives.css` pulls in `css/fonts.css` for the self-hosted webfonts. Components and helpers are all exported from the package root:
 
 ```svelte

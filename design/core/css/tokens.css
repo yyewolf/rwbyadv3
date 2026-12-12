@@ -1,5 +1,12 @@
 /* RWBY Adventures design tokens — spec §5 (colors), §6 (fonts), §7 (radius). */
 
+/* Components are styled with Tailwind utilities. Tailwind's automatic content
+   detection skips node_modules and gitignored folders, so a consumer would never
+   generate the classes the components use. Registering the component sources
+   here (path relative to this file) makes importing tokens.css sufficient.
+   Browsers ignore this at-rule, like @theme below. */
+@source "../src/lib";
+
 :root {
   /* Dungeon canvas (§5.1) */
   --ra-canvas-0: #120A1C;
