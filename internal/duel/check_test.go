@@ -56,6 +56,9 @@ func TestCheckCatchesRuntimeStateBug(t *testing.T) {
 	if !strings.Contains(err.Error(), "stately") {
 		t.Fatalf("error %q does not name the card", err)
 	}
+	if strings.Contains(err.Error(), "card stately: card stately") {
+		t.Fatalf("error %q names the card twice", err)
+	}
 }
 
 func TestCheckRealCards(t *testing.T) {

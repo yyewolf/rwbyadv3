@@ -94,7 +94,12 @@ func Check(cs map[string]*cards.Card, rules Rules) error {
 		for _, side := range [2]Side{SideA, SideB} {
 			for _, seed := range checkSeeds {
 				if err := checkFight(lib, card, stats, side, seed, rules); err != nil {
-					errs = append(errs, fmt.Errorf("card %s: %w", card.ID, err))
+					// A ScriptError already names its card.
+					var se *ScriptError
+					if !errors.As(err, &se) {
+						err = fmt.Errorf("card %s: %w", card.ID, err)
+					}
+					errs = append(errs, err)
 				}
 			}
 		}

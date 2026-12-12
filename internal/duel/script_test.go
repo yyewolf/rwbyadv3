@@ -155,6 +155,26 @@ func TestAdamStoresAndReleases(t *testing.T) {
 	}
 }
 
+func TestOnDamagedSeesPostArmorAmount(t *testing.T) {
+	cs := loadTestCards(t)
+	lib := newScriptLibrary(t, cs)
+	stats := cs["adam"].BaseStats
+	stats.Armor = 100
+	adam, err := lib.Fighter("adam", stats)
+	if err != nil {
+		t.Fatalf("Library.Fighter(adam): %v", err)
+	}
+	f := newFight(t, striker(), adam, 1, scriptRules())
+
+	// 50 through armor 100 deals 25, so taken = 25*6//10 = 15.
+	if _, err := f.Resolve(Choice{Attack: "hit50"}, Choice{Attack: "a"}); err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if got := stateInt(t, f, 1, "taken"); got != 15 {
+		t.Fatalf("taken after a 50 hit through armor 100 = %d, want 15", got)
+	}
+}
+
 func TestUndeclaredStateFails(t *testing.T) {
 	cs := loadTestCards(t)
 	lib := newScriptLibrary(t, cs)

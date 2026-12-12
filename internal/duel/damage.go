@@ -96,6 +96,9 @@ func (f *Fight) applyDamage(src, dst Side, amount int, opts damageOpts, depth in
 	}
 
 	if hit != nil {
+		// on_hit and on_damaged see the damage actually dealt, after armor
+		// and guard.
+		hit.amount = amount
 		hit.writable = false
 		if opts.Source != "burn" && opts.Source != "bleed" && f.scriptErr == nil {
 			f.callHook(src, "on_hit", hit, depth)
