@@ -93,6 +93,10 @@
   --ra-team-black: #121016;
   --ra-team-yellow: #F5C542;
 
+  /* Parchment inset (§8 Panel) */
+  --ra-parchment: #EDE3CE;
+  --ra-parchment-ink: #3A2E1E;
+
   /* Semantic layer (§5.8) */
   --ra-surface: var(--ra-canvas-1);
   --ra-surface-raised: var(--ra-canvas-2);

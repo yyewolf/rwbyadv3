@@ -65,6 +65,11 @@ const teams: Record<string, string> = {
   'team-yellow': '#F5C542',
 };
 
+const parchment: Record<string, string> = {
+  parchment: '#EDE3CE',
+  'parchment-ink': '#3A2E1E',
+};
+
 const motion: Record<string, string> = {
   'duration-fast': '150ms',
   'duration-base': '250ms',
@@ -111,6 +116,12 @@ describe('css/tokens.css', () => {
 
   it('defines the RWBY four team colors (spec §5.6)', () => {
     for (const [name, value] of Object.entries(teams)) {
+      expect(declares(`ra-${name}`, value), `--ra-${name}: ${value}`).toBe(true);
+    }
+  });
+
+  it('defines the parchment inset tokens (spec §8)', () => {
+    for (const [name, value] of Object.entries(parchment)) {
       expect(declares(`ra-${name}`, value), `--ra-${name}: ${value}`).toBe(true);
     }
   });
