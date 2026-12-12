@@ -1,0 +1,12 @@
+apiVersion: v2
+name: rwbyadv3
+description: RWBY Adventures Discord bot and its web front (dungeons, market, trades)
+type: application
+# Both are overwritten at package time by CI with the release tag
+# (helm package --version <tag> --app-version <tag>), so chart version,
+# appVersion and image tag are always the same value.
+version: 0.0.0
+appVersion: 0.0.0
+home: https://github.com/yyewolf/rwbyadv3
+sources:
+- https://github.com/yyewolf/rwbyadv3

@@ -1,0 +1,135 @@
+# MODE of the bot: prod, preprod or dev. preprod enables the /preprod commands.
+mode: prod
+
+image:
+  repository: ghcr.io/yyewolf/rwbyadv3
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Public URL the site is reachable at, without trailing slash. Used for links
+# sent in Discord and as the base for the OAuth callbacks
+# (<publicURL>/auth/discord/callback and <publicURL>/auth/github/callback).
+publicURL: ""
+
+# Secret holding the bot's credentials, loaded whole as environment variables.
+# Expected keys: DISCORD_TOKEN, DISCORD_APP_ID, DISCORD_APP_CLIENT_ID,
+# DISCORD_APP_CLIENT_SECRET, GITHUB_TOKEN, GITHUB_APP_CLIENT_ID,
+# GITHUB_APP_CLIENT_SECRET, TOPGG_TOKEN. Any other variable from
+# internal/env can be put here too.
+existingSecret: ""
+
+database:
+  host: ""
+  port: 5432
+  name: rwby
+  user: rwby
+  # Secret and key holding the password (e.g. the one CNPG generates).
+  # If empty, DB_PASS is expected in existingSecret.
+  existingSecret: ""
+  passwordKey: password
+
+rabbitmq:
+  # Needs the rabbitmq_delayed_message_exchange plugin.
+  host: ""
+  port: 5672
+  user: rwby
+  # If empty, RBMQ_PASS is expected in existingSecret.
+  existingSecret: ""
+  passwordKey: password
+  exchange: jobs
+  queue: jobs
+
+temporal:
+  host: ""
+  port: 7233
+  # Use a distinct queue per environment when they share a Temporal namespace.
+  taskQueue: rwbyadv3
+
+# Extra non-secret environment variables (TOPGG_URL, LOKI_ENABLED, LOKI_URI,
+# GITHUB_USERNAME, GITHUB_REPOSITORY, APP_BOT_COLOR, ...).
+config: {}
+
+migrations:
+  # Runs `atlas migrate apply` as a pre-install/pre-upgrade hook.
+  enabled: true
+  image:
+    repository: ghcr.io/yyewolf/rwbyadv3-migrations
+    # Defaults to the chart's appVersion.
+    tag: ""
+    pullPolicy: IfNotPresent
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# One instance only: the bot holds the Discord gateway connection and would
+# handle every event twice with more replicas.
+replicaCount: 1
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Gateway API route, for clusters fronted by a Gateway (Envoy Gateway, ...).
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs: []
+  # - name: gateway
+  #   namespace: envoy-gateway
+  #   sectionName: https
+  hostnames: []
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  # - host: rwby.example.com
+  tls: []
+
+# Prometheus scraping of /apis/metrics/ (needs the prometheus-operator CRDs).
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+    - ALL
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

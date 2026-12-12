@@ -1,0 +1,28 @@
+# Values used by CI to lint and render the chart with every feature on.
+# They also document what a beta environment needs.
+mode: preprod
+publicURL: https://rwby-beta.example.com
+existingSecret: rwbyadv3-beta
+database:
+  host: postgres-rw.postgres.svc.cluster.local
+  name: rwbyadv3_beta
+  user: rwbyadv3_beta
+  existingSecret: rwbyadv3-beta-db
+rabbitmq:
+  host: rabbitmq.rabbitmq.svc.cluster.local
+  user: rwbyadv3_beta
+  existingSecret: rwbyadv3-beta-rabbitmq
+temporal:
+  host: temporal-frontend.temporal.svc.cluster.local
+  taskQueue: rwbyadv3-beta
+config:
+  TOPGG_URL: https://top.gg/bot/602105650968920094/vote
+httpRoute:
+  enabled: true
+  parentRefs:
+  - name: gateway
+    namespace: envoy-gateway
+  hostnames:
+  - rwby-beta.example.com
+serviceMonitor:
+  enabled: true
