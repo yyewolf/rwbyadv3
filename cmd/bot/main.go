@@ -13,6 +13,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/app"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -65,6 +66,11 @@ func main() {
 	}
 
 	cards.ParseCards(appConfig.App.CardsLocation)
+
+	if err := duel.Check(cards.Cards, duel.DefaultRules()); err != nil {
+		slog.Error("Card check failed", "err", err)
+		os.Exit(1)
+	}
 
 	for _, card := range cards.Cards {
 		_, err := db.CardTypes.Upsert(ctx, &models.CardType{
