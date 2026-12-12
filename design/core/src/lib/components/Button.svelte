@@ -44,7 +44,8 @@
   let rarityStyle = $derived(
     rarity == null
       ? ''
-      : `border-color: var(${tierToken(rarity)}); box-shadow: var(${tierToken(rarity)}-glow);`,
+      : // Idle rarity buttons stay dark; the hover rule lights the wired glow.
+        `border-color: var(${tierToken(rarity)}); --ra-btn-glow: var(${tierToken(rarity)}-glow);`,
   );
 
   let buttonStyle = $derived(VARIANT_STYLES[variant] + rarityStyle);
@@ -53,6 +54,7 @@
     [
       'ra-btn',
       `ra-btn-${variant}`,
+      rarity == null ? '' : 'ra-btn-rarity',
       `ra-btn-${size}`,
       SIZE_CLASSES[size],
       'font-display font-semibold uppercase tracking-wider border rounded-[var(--ra-radius-md)] cursor-pointer select-none transition duration-150 ease-[var(--ra-ease-out)] enabled:hover:brightness-110 enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50',
@@ -63,3 +65,9 @@
 <button {type} {onclick} {disabled} class={buttonClass} style={buttonStyle}>
   {@render children()}
 </button>
+
+<style>
+  .ra-btn-rarity:not(:disabled):hover {
+    box-shadow: var(--ra-btn-glow);
+  }
+</style>

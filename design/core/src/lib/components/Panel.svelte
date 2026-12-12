@@ -30,8 +30,9 @@
     rarity == null
       ? ''
       : // The bot's embed: a solid tier-colored bar on the left edge, with the
-        // other edges tinted toward the tier and the tier's glow behind it.
-        `border-color: color-mix(in oklab, var(${tierToken(rarity)}) 40%, var(--ra-line)); border-left: 4px solid var(${tierToken(rarity)}); box-shadow: var(${tierToken(rarity)}-glow);`,
+        // other edges tinted toward the tier and a faint tier-tinted ambient
+        // shadow behind it. Cards keep the full glow; panels stay quiet.
+        `border-color: color-mix(in oklab, var(${tierToken(rarity)}) 40%, var(--ra-line)); border-left: 4px solid var(${tierToken(rarity)}); box-shadow: 0 0 14px -6px color-mix(in oklab, var(${tierToken(rarity)}-dim) 60%, transparent);`,
   );
 
   let panelStyle = $derived(VARIANT_STYLES[variant] + rarityStyle);

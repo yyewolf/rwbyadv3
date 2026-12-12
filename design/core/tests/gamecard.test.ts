@@ -230,12 +230,14 @@ describe('Panel', () => {
     );
   });
 
-  it('draws an embed-style rarity bar with glow when rarity is set', () => {
+  it('draws an embed-style rarity bar with a soft tier-tinted shadow when rarity is set', () => {
     const { container } = render(Panel, { props: { rarity: 2, children } });
 
     const style = container.querySelector('.ra-panel')!.getAttribute('style') ?? '';
     expect(style).toContain('border-left: 4px solid var(--ra-rarity-rare)');
-    expect(style).toContain('box-shadow: var(--ra-rarity-rare-glow)');
+    // Panels keep the embed identity but never the full card glow.
+    expect(style).toContain('color-mix(in oklab, var(--ra-rarity-rare-dim)');
+    expect(style).not.toContain('var(--ra-rarity-rare-glow)');
   });
 
   it('renders the header snippet above children', () => {

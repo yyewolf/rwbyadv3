@@ -8,7 +8,7 @@ import { Button, RarityBadge } from '../src/lib';
 const children = createRawSnippet(() => ({ render: () => 'Press me' }));
 
 describe('Button', () => {
-  it('renders a danger button with rarity-lit border and glow', () => {
+  it('keeps rarity buttons dark at rest and wires glow for hover', () => {
     const { getByRole } = render(Button, {
       props: { variant: 'danger', rarity: 4, children },
     });
@@ -16,13 +16,12 @@ describe('Button', () => {
     const button = getByRole('button', { name: 'Press me' });
 
     expect(button.className).toContain('ra-btn-danger');
-    expect(button.getAttribute('style')).toContain('--ra-rarity-legendary');
-    expect(button.getAttribute('style')).toContain(
-      'border-color: var(--ra-rarity-legendary)',
-    );
-    expect(button.getAttribute('style')).toContain(
-      'box-shadow: var(--ra-rarity-legendary-glow)',
-    );
+    expect(button.className).toContain('ra-btn-rarity');
+    const style = button.getAttribute('style') ?? '';
+    expect(style).toContain('border-color: var(--ra-rarity-legendary)');
+    expect(style).toContain('--ra-btn-glow: var(--ra-rarity-legendary-glow)');
+    // Idle buttons never glow; only the hover rule applies the wired glow.
+    expect(style).not.toContain('box-shadow');
   });
 
   it('defaults to a primary md button of type button', () => {
@@ -50,6 +49,7 @@ describe('Button', () => {
     // Ghost sits on the canvas surface with a quiet ink/line palette.
     expect(style).toContain('--ra-surface');
     expect(style).toContain('--ra-line');
+    expect(style).not.toContain('--ra-btn-glow');
   });
 
   it('submits forms when type=submit', () => {
@@ -114,6 +114,8 @@ describe('RarityBadge', () => {
     expect(style).toContain(
       'color-mix(in oklab, var(--ra-rarity-very-rare-dim) 60%, transparent)',
     );
+    // Badges carry identity through tier color, not blur.
+    expect(style).not.toContain('-glow');
   });
 
   it('labels Grimm tiers through the grimm namespace', () => {
