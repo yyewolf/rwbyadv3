@@ -1,0 +1,64 @@
+# Improvement Brief — read this before changing anything
+
+You are taking over the RWBY Design System after a full design → spec → plan → implement → review cycle. This file orients you; the authoritative documents are:
+
+- `docs/superpowers/specs/2026-12-12-rwby-design-system-design.md` — the design spec (color tables §5, type §6, shape/motion §7, components §8, docs §9, handoff contract §10). **Binding authority.**
+- `docs/superpowers/plans/2026-12-12-rwby-design-system.md` — the implementation plan (task structure, interfaces, exact test values).
+- `README.md` — the consumer-facing handoff contract for integrating into `rwbyadv3`.
+
+## State of the world
+
+- Branch `feat/design-system` (main holds only docs). 31 commits, all reviewed: per-task gates, a whole-branch review, one 6-fix wave, and a scoped re-review — all clean.
+- Verified green on HEAD: `npm run build`, `npm run check` (0 errors, both workspaces), `npm run test` (151 tests).
+- **Never done: a visual pass in a real browser.** The host had no browser. Structure was verified in prerendered HTML only. First thing worth doing: `npm run dev -w apps/docs`, walk every route, judge the *feel* — that was the whole point of the project.
+
+## What this is (design intent — do not drift from it)
+
+A standalone design system so any RWBY Adventures web surface feels like a **continuation of the game**: collector card warmth, dungeon-canvas atmosphere, Discord-bot familiarity, RWBY four-color identity. Dark-first. Explicitly **not pompous, not minimalist**. Concretely:
+
+- **Rarity is the loudest voice.** Game-canonical embed colors are kept byte-exact as `core` values (`common #808080 … collector #FF0000`; Grimm `normal #808080 … bloody #121212`) — players recognize them; never "improve" them. Each tier has `dim`/`bright` ramps plus `-glow`/`-frame` treatment tokens. Collector = red→gold sweep, legendary = gold, bloody = crimson rim on near-black (bloody's identity lives in its treatment, not its fill).
+- **The canvas is the game's dungeon purple** (`#392258` family, 7-step ramp down to `#120A1C`). Torchlight amber (`--ra-torch`) is the interactive accent.
+- **RWBY four-color** (red/white/black/yellow) is a working section/accent system, always subordinate to rarity.
+- **Type:** Chakra Petch (display/HUD) over Sora (body) over JetBrains Mono (stats). All OFL, vendored woff2, incl. latin-ext for the Lien glyph `Ⱡ` (U+2C60).
+- **Motion:** snappy 150–350 ms ease-out for interactions; springy overshoot (`back.out(1.4)` / `--ra-ease-spring`) reserved for legendary/pack moments. Keyframes: `holo-shimmer`, `glow-pulse`, `tile-step`.
+
+## Architecture (decisions + why)
+
+1. **npm-workspace monorepo**: `packages/core` (`@rwby/design-core`) + `apps/docs`. Core has **zero runtime dependencies** (svelte is a peer) — the whole kit travels with a git dependency.
+2. **Dual token consumption from one file**: `css/tokens.css` is plain `:root { --ra-* }` vars + a `@theme { --color-*: var(--ra-*); --font-*: var(--ra-font-*) }` alias block. Tailwind 4 consumers get utilities (`bg-rarity-legendary`); everyone else gets `var(--ra-*)`. Proven by a compile test (`tests/tailwind.test.ts`). Browsers ignore the unknown `@theme` at-rule. Known residual: Tailwind's documented pattern for var-referencing aliases is `@theme inline` — current form works (compile-proven); switch only if you hit opacity-modifier/shadow quirks, and note `color-mix()` browser baseline.
+3. **Build**: `@sveltejs/package` (svelte-package, input `src` → `dist`). Exports: `.`, `./tokens.css`, `./primitives.css`, `./fonts/*`. `primitives.css` line 1 imports `./fonts.css`, so consumers import exactly two stylesheets.
+4. **Helpers are the single rarity authority**: `tierToken(rarity, grimm=false)` returns `--ra-`-prefixed names, clamps out-of-range/negative/undefined/NaN to index 0 at runtime. Components consume treatments via `var(${tierToken(rarity)}-glow)` etc. Never duplicate the tier maps.
+5. **SvelteKit 3 quirk**: it rejects `svelte.config.js` (`config_file_unsupported`) — kit options live in `vite.config.ts`'s `sveltekit({...})`. Don't "fix" this back.
+6. **Docs are prerendered** (`prerender = true`, adapter-static), read live tokens (no hex in page styling; spec hex only as caption text). The docs are the regression surface: `/components` playground, `/kitchen-sink`, `/patterns`.
+
+## Improvement surface (triaged, in rough priority order)
+
+**1. Judge and tune the feel (highest value, needs eyes).** The palette/type/treatments are faithful to the game's *data*, but nobody has seen the shimmer breathe. Candidates to evaluate: holo sweep speed/opacity, legendary glow intensity, stone texture strength, spacing rhythm. The token system makes this cheap — it's all in `tokens.css`/`primitives.css`.
+
+**2. Motion depth.** The spec reserves springy overshoot for pack/legendary moments; it's barely used. The obvious evolution: a pack-opening/loot-reveal pattern (GameCard flip + shimmer + scale spring) as a composed docs pattern + component. GSAP easings already exist in `src/lib/motion.ts` for www parity.
+
+**3. A11y (deferred deliberately, scoped):** Modal full focus-trap (focus-in/restore done, trap not); Tabs `aria-controls`/tabpanel linkage; a uniform rest-props (`...rest` → `{...rest}`) pass so consumers can pass `id`/`data-*`/`aria-*` — ProgressBar can't be labeled without it.
+
+**4. API ergonomics:** `Button.onclick?: () => void` should be `(event: MouseEvent) => void`; `disabled` has no visual treatment (still shows hover brightness); only Button forwards events.
+
+**5. Token hygiene:** type scale (§6 rem values) is data in the docs page, not tokens; motion-page long-sweep duration (1.5 s) is untokenized; consider `@theme inline`.
+
+**6. Font economics:** `sora-400` and `sora-600` woff2 are byte-identical (Google serves Sora as a variable font) — one file could serve both faces; `fetch-fonts.mjs` emits `fonts.css` in response order (not byte-stable across upstream reordering).
+
+**7. Test strictness nits** (all small): `tokens.test.ts` `themeBlock!` null guards + brace-flat `@theme` extraction assumption; `glow-pulse`/`tile-step` stop-ordering unasserted; primitives first-line test tolerates BOM; tailwind test `stdio: 'pipe'` would silence CLI noise, its `--ra-canvas-0` assertion checks name not value, 120 s timeout is generous; fractional-rarity clamp (`2.5` → index 0) implemented but untested.
+
+**8. Docs polish:** duplicated `head`/section-header snippets across pages (file-scoped by design — a shared snippet needs a docs-components decision); Toaster demo shows only triggers (fixed-position target at page bottom); patterns `buyListing()` can go negative (copy-safety for exemplars); docs nav/motion use raw `--ra-canvas-*` where semantic names exist (§5.8 says page code should use the semantic layer; `/foundations/color` is exempt by design).
+
+**9. Spec non-goals you may want to revisit:** light mode (dark-first was v1 scope), npm publishing (git dep was the contract).
+
+## Gotchas
+
+- Node `>=22` engines; host runs v24.14.1 which trips jsdom's `^24.15.0` floor — EBADENGINE warnings on install are harmless noise.
+- Run workspace commands with `-w packages/core` / `-w apps/docs` from the repo root.
+- `scripts/fetch-fonts.mjs` needs network (Google Fonts css2 with a woff2 UA); vendored artifacts are canonical, the script is the regenerator, idempotent, fails loudly on shape change.
+- `Ⱡ` is U+2C60 (LATIN CAPITAL LETTER L WITH DOUBLE BAR) — covered only by the JetBrains Mono latin-ext subset.
+- Consumer import order is load-bearing: `@import 'tailwindcss';` → `@import '@rwby/design-core/tokens.css';` → `@import '@rwby/design-core/primitives.css';`.
+
+## Integration into rwbyadv3 (someone else's job — fully specified)
+
+`README.md` carries the §10 handoff contract: git-dep install, import order, `www/src/lib/card.ts` `rarityToColor()` → `tierToken(rarity)` (behavior-compatible, tier order 0–5), migration order (landing → market → trade → dungeons shell), www keeps GSAP with `motion.ts` easings.
