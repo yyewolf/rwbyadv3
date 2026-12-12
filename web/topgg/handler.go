@@ -103,7 +103,7 @@ func HandleTopGg(app interfaces.App) func(c echo.Context) error {
 				discord.NewEmbedBuilder().
 					SetTitle("Daily Reward :").
 					SetColor(app.Config().App.BotColor).
-					SetDescriptionf(
+					SetDescription(
 						utils.Joinln(
 							"Thank you for your vote !",
 							fmt.Sprintf("You can claim your reward with %s !", app.CommandMention("daily")),

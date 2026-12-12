@@ -114,7 +114,7 @@ func (cmd *dailyCommand) HandleCommand(logger *logrus.Entry, event *handler.Comm
 				discord.NewEmbedBuilder().
 					SetTitlef("Daily Reward : (%d 🔥)", daily.Streak).
 					SetColor(cmd.app.Config().App.BotColor).
-					SetDescriptionf(
+					SetDescription(
 						utils.Joinln(
 							"Thank you for your vote!",
 							"Here's what you got :",

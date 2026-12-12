@@ -28,7 +28,13 @@ func main() {
 	env.Load()
 	appConfig := env.Get()
 
-	databaseURL, _ := url.Parse(fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable", appConfig.Database.User, appConfig.Database.Pass, appConfig.Database.Host, appConfig.Database.Port, appConfig.Database.Database))
+	databaseURL := &url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(appConfig.Database.User, appConfig.Database.Pass),
+		Host:     appConfig.Database.Host + ":" + appConfig.Database.Port,
+		Path:     "/" + appConfig.Database.Database,
+		RawQuery: "sslmode=disable",
+	}
 
 	entClient, err := ent.Open("postgres", databaseURL.String())
 	if err != nil {

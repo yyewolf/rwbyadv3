@@ -130,7 +130,7 @@ func EndDungeon(app interfaces.App) echo.HandlerFunc {
 				discord.NewEmbedBuilder().
 					SetTitle("Dungeon End").
 					SetColor(app.Config().App.BotColor).
-					SetDescriptionf(
+					SetDescription(
 						utils.Joinln(
 							"Congratulations! You have completed the dungeon. Here are your rewards:",
 							"",
