@@ -3,8 +3,8 @@
   "workspaces": ["packages/*", "apps/*"],
   "engines": { "node": ">=22" },
   "scripts": {
-    "build": "npm run build -w packages/core",
-    "check": "npm run check -w packages/core",
+    "build": "npm run build -w packages/core && npm run build -w apps/docs",
+    "check": "npm run check -w packages/core && npm run check -w apps/docs",
     "test": "npm run test -w packages/core"
   }
 }
