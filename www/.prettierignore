@@ -4,3 +4,7 @@ pnpm-lock.yaml
 yarn.lock
 bun.lock
 bun.lockb
+
+# Screenshot harness: fixtures are commented JSON, shots are binary output
+scripts/fixtures
+scripts/shots

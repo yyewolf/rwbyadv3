@@ -1,0 +1,63 @@
+// Latest listings: web/api Response[[]views.Listing] (role Public).
+// Values: {{-<duration>}} timestamps resolved by shots.mjs,
+// {"$ref": "<key>"} resolved against cards.json.
+{
+	"meta": { "success": true },
+	"data": [
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000001",
+			"card_id": "c0a10000-0000-4000-8000-000000000001",
+			"price": 150,
+			"create_time": "{{-2h}}",
+			"update_time": "{{-2h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000001", "edges": {} },
+				"card": { "$ref": "jaune" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000002",
+			"card_id": "c0a10000-0000-4000-8000-000000000003",
+			"price": 750,
+			"create_time": "{{-5h}}",
+			"update_time": "{{-5h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000002", "edges": {} },
+				"card": { "$ref": "penny" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000003",
+			"card_id": "c0a10000-0000-4000-8000-000000000005",
+			"price": 2400,
+			"create_time": "{{-1h}}",
+			"update_time": "{{-1h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000003", "edges": {} },
+				"card": { "$ref": "blake" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000004",
+			"card_id": "c0a10000-0000-4000-8000-000000000007",
+			"price": 8500,
+			"create_time": "{{-26h}}",
+			"update_time": "{{-26h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000004", "edges": {} },
+				"card": { "$ref": "weiss" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000005",
+			"card_id": "c0a10000-0000-4000-8000-000000000011",
+			"price": 95000,
+			"create_time": "{{-30m}}",
+			"update_time": "{{-30m}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000005", "edges": {} },
+				"card": { "$ref": "ruby/summer" }
+			}
+		}
+	]
+}

@@ -1,0 +1,118 @@
+// Fixture card catalog, matching web/views Card (role Public): snake_case,
+// relations under "edges", zero values left out. Rarities span every tier 0-5.
+// card_type doubles as the CDN slug: /cdn/cards/<card_type>/icon.webp.
+// Market and trade fixtures point at these cards with {"$ref": "<key>"}.
+{
+	"jaune": {
+		"id": "c0a10000-0000-4000-8000-000000000001",
+		"card_type": "jaune",
+		"level": 3,
+		"rarity": 0,
+		"individual_value": 41.21,
+		"edges": { "type": { "id": "jaune", "name": "Jaune Arc", "categories": ["Team JNPR"] } }
+	},
+	"nora": {
+		"id": "c0a10000-0000-4000-8000-000000000002",
+		"card_type": "nora",
+		"level": 2,
+		"rarity": 0,
+		"individual_value": 57.83,
+		"edges": { "type": { "id": "nora", "name": "Nora Valkyrie", "categories": ["Team JNPR"] } }
+	},
+	"penny": {
+		"id": "c0a10000-0000-4000-8000-000000000003",
+		"card_type": "penny",
+		"level": 5,
+		"rarity": 1,
+		"individual_value": 63.47,
+		"edges": { "type": { "id": "penny", "name": "Penny Polendina", "categories": ["Atlas"] } }
+	},
+	"beowolf": {
+		"id": "c0a10000-0000-4000-8000-000000000004",
+		"card_type": "beowolf",
+		"level": 4,
+		"rarity": 1,
+		"individual_value": 72.09,
+		"edges": { "type": { "id": "beowolf", "name": "Beowolf", "categories": ["Grimm"] } }
+	},
+	"blake": {
+		"id": "c0a10000-0000-4000-8000-000000000005",
+		"card_type": "blake",
+		"level": 7,
+		"rarity": 2,
+		"individual_value": 78.55,
+		"edges": { "type": { "id": "blake", "name": "Blake Belladonna", "categories": ["Team RWBY"] } }
+	},
+	"nevermore": {
+		"id": "c0a10000-0000-4000-8000-000000000006",
+		"card_type": "nevermore",
+		"level": 8,
+		"rarity": 2,
+		"individual_value": 69.14,
+		"edges": { "type": { "id": "nevermore", "name": "Nevermore", "categories": ["Grimm"] } }
+	},
+	"weiss": {
+		"id": "c0a10000-0000-4000-8000-000000000007",
+		"card_type": "weiss",
+		"level": 9,
+		"rarity": 3,
+		"individual_value": 84.92,
+		"edges": { "type": { "id": "weiss", "name": "Weiss Schnee", "categories": ["Team RWBY"] } }
+	},
+	"queen-lancer": {
+		"id": "c0a10000-0000-4000-8000-000000000008",
+		"card_type": "queen-lancer",
+		"level": 11,
+		"rarity": 3,
+		"individual_value": 81.66,
+		"edges": { "type": { "id": "queen-lancer", "name": "Queen Lancer", "categories": ["Grimm"] } }
+	},
+	"pyrrha": {
+		"id": "c0a10000-0000-4000-8000-000000000013",
+		"card_type": "pyrrha",
+		"level": 10,
+		"rarity": 3,
+		"individual_value": 87.31,
+		"edges": { "type": { "id": "pyrrha", "name": "Pyrrha Nikos", "categories": ["Team JNPR"] } }
+	},
+	"ruby": {
+		"id": "c0a10000-0000-4000-8000-000000000009",
+		"card_type": "ruby",
+		"level": 12,
+		"rarity": 4,
+		"individual_value": 92.4,
+		"edges": { "type": { "id": "ruby", "name": "Ruby Rose", "categories": ["Team RWBY"] } }
+	},
+	"qrow": {
+		"id": "c0a10000-0000-4000-8000-000000000010",
+		"card_type": "qrow",
+		"level": 14,
+		"rarity": 4,
+		"individual_value": 96.02,
+		"edges": { "type": { "id": "qrow", "name": "Qrow Branwen", "categories": ["Misfits"] } }
+	},
+	"adam": {
+		"id": "c0a10000-0000-4000-8000-000000000014",
+		"card_type": "adam",
+		"level": 13,
+		"rarity": 4,
+		"individual_value": 90.75,
+		"edges": { "type": { "id": "adam", "name": "Adam Taurus", "categories": ["White Fang"] } }
+	},
+	"ruby/summer": {
+		"id": "c0a10000-0000-4000-8000-000000000011",
+		"card_type": "ruby/summer",
+		"level": 20,
+		"rarity": 5,
+		"individual_value": 99.18,
+		"edges": { "type": { "id": "ruby/summer", "name": "Ruby Rose Summer Edition", "categories": ["Team RWBY", "Summer"] } }
+	},
+	"yang": {
+		"id": "c0a10000-0000-4000-8000-000000000012",
+		"card_type": "yang",
+		"level": 22,
+		"rarity": 5,
+		"individual_value": 98.41,
+		"edges": { "type": { "id": "yang", "name": "Yang Xiao Long", "categories": ["Team RWBY"] } }
+	}
+}

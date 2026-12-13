@@ -1,0 +1,18 @@
+// Logged-in player fixture, matching web/views Player (role Self).
+// Kept for endpoints that will expose the session player; the trade page
+// reads the partner's id from the URL instead.
+{
+	"id": "144472011924570113",
+	"username": "yewolf",
+	"liens": 48250,
+	"liens_in_auction": 12000,
+	"level": 42,
+	"experience_points": 3400,
+	"experience_points_threshold": 5000,
+	"backpack_level": 4,
+	"backpack_reserved_slots": 2,
+	"selected_card_id": "c0a10000-0000-4000-8000-000000000011",
+	"edges": {
+		"selected_card": null
+	}
+}

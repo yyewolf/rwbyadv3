@@ -1,0 +1,480 @@
+// Screenshot harness: serves the built www/ (run `npm run build -w www`
+// first), opens every page in headless Chromium at desktop and mobile sizes,
+// answers /apis/** from scripts/fixtures/ and /cdn/cards/** from the real
+// card art, and writes PNGs into scripts/shots/ (gitignored).
+//
+// Usage: npm run shots -w www
+import { createRequire } from 'node:module';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const WWW = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const BUILD = path.join(WWW, 'build');
+const FIXTURES = path.join(WWW, 'scripts', 'fixtures');
+const SHOTS = path.join(WWW, 'scripts', 'shots');
+const REPO = path.resolve(WWW, '..');
+const ART = path.join(REPO, 'design', 'docs', 'static', 'art', 'cards');
+const CARD_IMGS = path.join(REPO, 'cards', 'img');
+
+const PAGES = [
+	{ name: 'home', url: '/', migrated: true },
+	{ name: 'landing-discord', url: '/landing/discord/', migrated: true },
+	{ name: 'landing-error', url: '/landing/error/?error=market_error', migrated: true },
+	{ name: 'market', url: '/market/' },
+	{ name: 'market-listings', url: '/market/listings/' },
+	{ name: 'market-auctions', url: '/market/auctions/' },
+	{ name: 'trade', url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan' },
+	{ name: 'dungeons', url: '/dungeons/' }
+];
+
+const VIEWPORTS = [
+	{ name: '1440x900', width: 1440, height: 900, deviceScaleFactor: 2 },
+	{ name: '390x844', width: 390, height: 844, deviceScaleFactor: 1 }
+];
+
+// design/docs art for card types the repo has no generated icon for.
+const ART_ALIASES = {
+	yang: 'yang-xiao-long',
+	weiss: 'weiss-schnee',
+	blake: 'blake-belladonna',
+	jaune: 'jaune-arc',
+	pyrrha: 'pyrrha-nikos',
+	penny: 'penny-polendina',
+	qrow: 'qrow-branwen',
+	beowolf: 'beowolf',
+	nevermore: 'nevermore',
+	'queen-lancer': 'queen-lancer'
+};
+
+// ---------------------------------------------------------------------------
+// Playwright: use the package from node_modules when present, else one from
+// the npx cache whose Chromium build is already installed. Never downloads.
+async function loadPlaywright() {
+	const require = createRequire(import.meta.url);
+	try {
+		return await import('playwright');
+	} catch {}
+
+	const home = process.env.HOME ?? process.env.USERPROFILE;
+	const cache = path.join(home, '.npm', '_npx');
+	const browsers = path.join(home, '.cache', 'ms-playwright');
+	for (const dir of existsSync(cache) ? readdirSync(cache) : []) {
+		const pkg = path.join(cache, dir, 'node_modules', 'playwright');
+		if (!existsSync(path.join(pkg, 'package.json'))) continue;
+		let revision;
+		try {
+			const spec = JSON.parse(
+				await readFile(path.join(pkg, '..', 'playwright-core', 'browsers.json'))
+			);
+			revision = spec.browsers.find((b) => b.name === 'chromium')?.revision;
+		} catch {
+			continue;
+		}
+		if (revision && existsSync(path.join(browsers, `chromium-${revision}`))) {
+			return await import(pathToFileURL(path.join(pkg, 'index.mjs')).href);
+		}
+	}
+	throw new Error('No playwright found in node_modules or npx cache with an installed Chromium');
+}
+
+// ---------------------------------------------------------------------------
+// Fixture loading: resolve {"$ref": "<key>"} against cards.json and expand
+// {{±<n><s|m|h|d>}} timestamp templates.
+const cards = parseFixture(await readFile(path.join(FIXTURES, 'cards.json'), 'utf8'));
+
+// Fixtures are JSON with leading // documentation comments, which JSON.parse
+// rejects: drop comment-only lines before parsing.
+function parseFixture(text) {
+	const stripped = text
+		.split('\n')
+		.filter((line) => !line.trim().startsWith('//'))
+		.join('\n');
+	return JSON.parse(stripped);
+}
+
+function resolveRefs(value, seen = new Set()) {
+	if (Array.isArray(value)) return value.map((v) => resolveRefs(v, seen));
+	if (value && typeof value === 'object') {
+		const keys = Object.keys(value);
+		if (keys.length === 1 && keys[0] === '$ref') {
+			const ref = value.$ref;
+			if (seen.has(ref)) throw new Error(`circular $ref ${ref}`);
+			return resolveRefs(cards[ref], new Set([...seen, ref]));
+		}
+		return Object.fromEntries(keys.map((k) => [k, resolveRefs(value[k], seen)]));
+	}
+	return value;
+}
+
+function expandTimestamps(value) {
+	if (typeof value === 'string') {
+		return value.replace(/\{\{([+-])(\d+)([smhd])\}\}/g, (_, sign, n, unit) => {
+			const ms = Number(n) * { s: 1e3, m: 6e4, h: 36e5, d: 864e5 }[unit];
+			return new Date(Date.now() + (sign === '+' ? ms : -ms)).toISOString();
+		});
+	}
+	if (Array.isArray(value)) return value.map(expandTimestamps);
+	if (value && typeof value === 'object') {
+		return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, expandTimestamps(v)]));
+	}
+	return value;
+}
+
+async function fixture(name) {
+	const raw = parseFixture(await readFile(path.join(FIXTURES, name), 'utf8'));
+	return expandTimestamps(resolveRefs(raw));
+}
+
+const json = (body, status = 200) => ({
+	status,
+	contentType: 'application/json',
+	body: JSON.stringify(body)
+});
+
+const notFound = (url) =>
+	json(
+		{ meta: { success: false }, error: { code: 'NOT_FOUND', message: `No fixture for ${url}` } },
+		404
+	);
+
+function cardArtFile(cardType) {
+	// Real generated art from the repo first: cards/img/<type>/icon.webp.
+	const real = path.join(CARD_IMGS, cardType, 'icon.webp');
+	if (existsSync(real)) return real;
+	const alias = ART_ALIASES[cardType.split('/')[0]];
+	if (alias) {
+		const file = path.join(ART, `${alias}.webp`);
+		if (existsSync(file)) return file;
+	}
+	return null;
+}
+
+async function routeApi(route, url) {
+	const { pathname, searchParams } = new URL(url);
+	if (pathname === '/apis/market/sse') {
+		// Keep the client happy and quiet: reconnect no sooner than a minute.
+		return route.fulfill({
+			status: 200,
+			contentType: 'text/event-stream',
+			body: 'retry: 60000\n\n'
+		});
+	}
+	if (pathname === '/apis/market/latest/listings') {
+		return route.fulfill(json(await fixture('latest-listings.json')));
+	}
+	if (pathname === '/apis/market/latest/auctions') {
+		return route.fulfill(json(await fixture('latest-auctions.json')));
+	}
+	if (pathname === '/apis/market/listings') {
+		const page = searchParams.get('p') === '2' ? 'listings-p2.json' : 'listings-p1.json';
+		return route.fulfill(json(await fixture(page)));
+	}
+	if (pathname === '/apis/market/auctions') {
+		return route.fulfill(json(await fixture('auctions-p1.json')));
+	}
+	if (pathname === '/apis/trades/self/cards') {
+		return route.fulfill(json(await fixture('self-cards.json')));
+	}
+	const tradeCards = pathname.match(/^\/apis\/trades\/[^/]+\/cards$/);
+	if (tradeCards) {
+		return route.fulfill(json(await fixture('player-cards.json')));
+	}
+	const tradePost = pathname.match(/^\/apis\/trades\/[^/]+$/);
+	if (tradePost) {
+		return route.fulfill(json(await fixture('trade-created.json')));
+	}
+	console.warn(`[shots] no fixture for ${pathname}${searchParams}`);
+	return route.fulfill(notFound(pathname));
+}
+
+async function routeCdn(route, url) {
+	const { pathname } = new URL(url);
+	const match = pathname.match(/^\/cdn\/cards\/(.+)\/icon\.webp$/);
+	if (match) {
+		const file = cardArtFile(decodeURIComponent(match[1]));
+		if (file) {
+			return route.fulfill({
+				status: 200,
+				contentType: 'image/webp',
+				body: await readFile(file)
+			});
+		}
+	}
+	console.warn(`[shots] no art for ${pathname}`);
+	return route.fulfill({ status: 404, body: '' });
+}
+
+// ---------------------------------------------------------------------------
+// Tiny static server for the adapter-static output. trailingSlash is "always",
+// so directory URLs end in "/" and map to <dir>/index.html.
+const MIME = {
+	'.html': 'text/html; charset=utf-8',
+	'.js': 'text/javascript',
+	'.mjs': 'text/javascript',
+	'.css': 'text/css',
+	'.json': 'application/json',
+	'.webp': 'image/webp',
+	'.png': 'image/png',
+	'.svg': 'image/svg+xml',
+	'.woff2': 'font/woff2',
+	'.ico': 'image/x-icon',
+	'.txt': 'text/plain'
+};
+
+function serveStatic(root) {
+	const server = http.createServer(async (req, res) => {
+		try {
+			const { pathname } = new URL(req.url, 'http://localhost');
+			let file = path.normalize(path.join(root, decodeURIComponent(pathname)));
+			if (!file.startsWith(root)) {
+				res.writeHead(403).end();
+				return;
+			}
+			if (statSyncSafe(file)?.isDirectory()) {
+				if (!pathname.endsWith('/')) {
+					res.writeHead(308, { Location: `${pathname}/` }).end();
+					return;
+				}
+				file = path.join(file, 'index.html');
+			}
+			if (!existsSync(file) || !statSync(file).isFile()) {
+				res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found');
+				return;
+			}
+			res.writeHead(200, {
+				'Content-Type': MIME[path.extname(file)] ?? 'application/octet-stream'
+			});
+			res.end(await readFile(file));
+		} catch (err) {
+			res.writeHead(500, { 'Content-Type': 'text/plain' }).end(String(err));
+		}
+	});
+	return new Promise((resolve) => {
+		server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+	});
+}
+
+function statSyncSafe(file) {
+	try {
+		return statSync(file);
+	} catch {
+		return null;
+	}
+}
+
+// Per-page structural expectations, so the harness "looks" beyond colors:
+// the kit components a page must render and the behaviour it must keep.
+const EXPECTATIONS = {
+	home: async (page) => {
+		const facts = await page.evaluate(() => ({
+			cards: document.querySelectorAll('.ra-card').length,
+			cardArt: [...document.querySelectorAll('.ra-card img')].every(
+				(img) => img.complete && img.naturalWidth > 0
+			),
+			lienGlyph: document.body.innerText.includes('Ⱡ'),
+			invite: document.querySelector(`a[href*="oauth2/authorize"]`)?.getAttribute('href') ?? null,
+			marketCta: [...document.querySelectorAll('a')].some((a) =>
+				a.getAttribute('href')?.startsWith('/market/listings')
+			),
+			dungeonCta: [...document.querySelectorAll('a')].some((a) =>
+				a.getAttribute('href')?.startsWith('/dungeons')
+			),
+			featurePanels: document.querySelectorAll('.ra-panel').length
+		}));
+		if (facts.cards !== 4) throw new Error(`expected 4 hero GameCards, got ${facts.cards}`);
+		if (!facts.cardArt) throw new Error('a hero card is missing its art');
+		if (!facts.lienGlyph) throw new Error('Lien glyph Ⱡ missing');
+		if (!facts.invite?.startsWith('https://discord.com/oauth2/authorize')) {
+			throw new Error(`invite link wrong: ${facts.invite}`);
+		}
+		if (!facts.marketCta) throw new Error('no market CTA');
+		if (!facts.dungeonCta) throw new Error('no dungeons CTA');
+		if (facts.featurePanels !== 6)
+			throw new Error(`expected 6 feature panels, got ${facts.featurePanels}`);
+	},
+	'landing-discord': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		for (const needle of ['return to discord', 'open discord', 'close window']) {
+			if (!text.includes(needle)) throw new Error(`missing text: ${needle}`);
+		}
+	},
+	'landing-error': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		for (const needle of ['404', 'market item not found', 'return to home']) {
+			if (!text.includes(needle)) throw new Error(`missing text: ${needle}`);
+		}
+	}
+};
+
+// ---------------------------------------------------------------------------
+if (!existsSync(BUILD) || !existsSync(path.join(BUILD, 'index.html'))) {
+	console.error('www/build is missing — run `npm run build -w www` first.');
+	process.exit(1);
+}
+
+const { chromium } = await loadPlaywright();
+const { server, port } = await serveStatic(BUILD);
+const base = `http://127.0.0.1:${port}`;
+
+mkdirSync(SHOTS, { recursive: true });
+for (const file of readdirSync(SHOTS)) rmSync(path.join(SHOTS, file));
+
+const browser = await chromium.launch({ headless: true });
+
+const INK = [
+	'rgb(242, 236, 250)', // --ra-ink-hi
+	'rgb(207, 195, 224)', // --ra-ink
+	'rgb(156, 143, 181)', // --ra-ink-lo
+	'rgb(110, 98, 136)' // --ra-ink-faint
+];
+const ACCENTS = [
+	'rgb(242, 169, 59)', // --ra-torch
+	'rgb(227, 55, 74)', // --ra-danger / team red
+	'rgb(124, 252, 0)', // --ra-success
+	'rgb(18, 10, 28)', // --ra-canvas-0 (text on torch buttons)
+	'rgb(180, 180, 191)', // --ra-rarity-common-bright (IV tints)
+	'rgb(168, 255, 87)', // --ra-rarity-uncommon-bright
+	'rgb(180, 227, 247)', // --ra-rarity-rare-bright
+	'rgb(209, 139, 232)', // --ra-rarity-very-rare-bright
+	'rgb(255, 229, 102)', // --ra-rarity-legendary-bright
+	'rgb(255, 102, 102)' // --ra-rarity-collector-bright
+];
+const CANVAS0 = 'rgb(18, 10, 28)';
+
+let failed = 0;
+for (const viewport of VIEWPORTS) {
+	const context = await browser.newContext({
+		viewport: { width: viewport.width, height: viewport.height },
+		deviceScaleFactor: viewport.deviceScaleFactor
+	});
+
+	const problems = [];
+	page_loop: for (const shot of PAGES) {
+		const page = await context.newPage();
+		page.on('console', (msg) => {
+			if (msg.type() === 'error' && !msg.text().includes('SSE connection error')) {
+				problems.push(`console: ${msg.text().slice(0, 160)}`);
+			}
+		});
+		page.on('pageerror', (err) => problems.push(`pageerror: ${String(err).slice(0, 160)}`));
+		page.on('response', (res) => {
+			const url = res.url();
+			if (res.status() >= 400 && !url.includes('/apis/') && !url.includes('/dungeons/static/')) {
+				problems.push(`http ${res.status()}: ${new URL(url).pathname}`);
+			}
+		});
+
+		await page.route('**/apis/**', (route) => routeApi(route, route.request().url()));
+		await page.route('**/cdn/**', (route) => routeCdn(route, route.request().url()));
+		await page.route('**/dungeons/static/*', (route) =>
+			route.fulfill({
+				status: 200,
+				contentType: 'text/javascript',
+				body: '/* the game is served by the bot at runtime */'
+			})
+		);
+
+		try {
+			await page.goto(base + shot.url, { waitUntil: 'load' });
+			await page.evaluate(() => document.fonts.ready);
+			// Let mount fetches and GSAP sequences settle.
+			await page.waitForTimeout(2500);
+			const file = path.join(SHOTS, `${shot.name}-${viewport.name}.png`);
+			await page.screenshot({ path: file, fullPage: true });
+			console.log(
+				`[shots] ${shot.name} @ ${viewport.name} -> ${path.relative(process.cwd(), file)}`
+			);
+
+			// Automated look pass: overflow, broken art, fonts and text colors.
+			// Expected colors cross the boundary as arrays; Sets would not.
+			const audit = await page.evaluate(
+				([canvas0, ink, accents]) => {
+					const doc = document.documentElement;
+					const broken = [...document.images]
+						.filter((img) => !img.complete || img.naturalWidth === 0)
+						.map((img) => new URL(img.src).pathname);
+					const root = document.querySelector('main, .ra-backdrop');
+					const heading = document.querySelector('h1, h2');
+					const firstFamily = (value) => value.split(',')[0].replace(/["']/g, '');
+					const headingFont = heading ? firstFamily(getComputedStyle(heading).fontFamily) : null;
+					const bodyFont = firstFamily(getComputedStyle(root ?? document.body).fontFamily);
+					const colors = new Set();
+					for (const el of document.querySelectorAll('h1, h2, h3, p, a, span, button')) {
+						const style = getComputedStyle(el);
+						if (Number(style.opacity) === 0) continue;
+						colors.add(style.color);
+					}
+					const offPalette = [...colors].filter(
+						(c) =>
+							!ink.includes(c) && !accents.includes(c) && c !== canvas0 && !c.startsWith('rgba')
+					);
+					// GSAP leaves from-states behind when it defers a tween whose
+					// target has a CSS transition: interactive elements must be visible.
+					const invisible = [...document.querySelectorAll('a, button, h1')]
+						.filter((el) => Number(getComputedStyle(el).opacity) < 0.5)
+						.map(
+							(el) => el.tagName.toLowerCase() + ':' + (el.textContent ?? '').trim().slice(0, 24)
+						);
+					return {
+						overflowX: doc.scrollWidth - doc.clientWidth,
+						broken,
+						backdrop: root ? getComputedStyle(root).backgroundColor : null,
+						headingFont,
+						bodyFont,
+						offPalette,
+						invisible
+					};
+				},
+				[CANVAS0, INK, ACCENTS]
+			);
+
+			if (audit.overflowX > 0) problems.push(`horizontal overflow: ${audit.overflowX}px`);
+			if (audit.broken.length) problems.push(`broken images: ${audit.broken.join(', ')}`);
+			if (!shot.migrated) continue page_loop; // style checks scope to the migrated pages
+			if (audit.backdrop !== CANVAS0) {
+				problems.push(`backdrop not canvas-0: ${audit.backdrop}`);
+			}
+			if (audit.headingFont && audit.headingFont !== 'Chakra Petch') {
+				problems.push(`heading font: ${audit.headingFont}`);
+			}
+			if (audit.bodyFont && audit.bodyFont !== 'Sora') {
+				problems.push(`body font: ${audit.bodyFont}`);
+			}
+			if (audit.offPalette.length) {
+				problems.push(`off-palette text: ${[...new Set(audit.offPalette)].join(', ')}`);
+			}
+			if (audit.invisible.length) {
+				problems.push(`invisible elements: ${[...new Set(audit.invisible)].join(', ')}`);
+			}
+
+			if (EXPECTATIONS[shot.name]) {
+				try {
+					await EXPECTATIONS[shot.name](page);
+				} catch (err) {
+					problems.push(`${shot.name}: ${err.message}`);
+				}
+			}
+		} catch (err) {
+			failed += 1;
+			console.error(
+				`[shots] FAILED ${shot.name} @ ${viewport.name}: ${err.message.split('\n')[0]}`
+			);
+		} finally {
+			await page.close();
+		}
+	}
+
+	await context.close();
+
+	if (problems.length) {
+		console.warn(`[shots] audit @ ${viewport.name}:`);
+		for (const problem of new Set(problems)) console.warn(`  - ${problem}`);
+	}
+}
+
+await browser.close();
+server.close();
+process.exit(failed ? 1 : 0);

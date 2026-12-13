@@ -1,0 +1,70 @@
+// Market search: web/api PaginatedResponse[[]views.Listing], 5 per page
+// (listingsPerPage in web/market/api/listings.go). Page 2 completes the set.
+{
+	"meta": { "success": true },
+	"data": [
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000006",
+			"card_id": "c0a10000-0000-4000-8000-000000000002",
+			"price": 200,
+			"create_time": "{{-4h}}",
+			"update_time": "{{-4h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000002", "edges": {} },
+				"card": { "$ref": "nora" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000007",
+			"card_id": "c0a10000-0000-4000-8000-000000000004",
+			"price": 600,
+			"create_time": "{{-8h}}",
+			"update_time": "{{-8h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000003", "edges": {} },
+				"card": { "$ref": "beowolf" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000008",
+			"card_id": "c0a10000-0000-4000-8000-000000000006",
+			"price": 2100,
+			"create_time": "{{-14h}}",
+			"update_time": "{{-14h}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000010", "edges": {} },
+				"card": { "$ref": "nevermore" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000009",
+			"card_id": "c0a10000-0000-4000-8000-000000000013",
+			"price": 9200,
+			"create_time": "{{-1d}}",
+			"update_time": "{{-1d}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000011", "edges": {} },
+				"card": { "$ref": "pyrrha" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000010",
+			"card_id": "c0a10000-0000-4000-8000-000000000009",
+			"price": 32000,
+			"create_time": "{{-2d}}",
+			"update_time": "{{-2d}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000001", "edges": {} },
+				"card": { "$ref": "ruby" }
+			}
+		}
+	],
+	"pagination": {
+		"current_page": 1,
+		"total_pages": 2,
+		"per_page": 5,
+		"total_items": 7,
+		"has_next": true,
+		"has_prev": false
+	}
+}

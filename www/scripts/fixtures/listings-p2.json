@@ -1,0 +1,36 @@
+// Market search, page 2: two more listings of the 7 total.
+{
+	"meta": { "success": true },
+	"data": [
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000011",
+			"card_id": "c0a10000-0000-4000-8000-000000000010",
+			"price": 30500,
+			"create_time": "{{-2d}}",
+			"update_time": "{{-2d}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000008", "edges": {} },
+				"card": { "$ref": "qrow" }
+			}
+		},
+		{
+			"id": "6f1e0001-0000-4000-8000-000000000012",
+			"card_id": "c0a10000-0000-4000-8000-000000000012",
+			"price": 88000,
+			"create_time": "{{-3d}}",
+			"update_time": "{{-3d}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000007", "edges": {} },
+				"card": { "$ref": "yang" }
+			}
+		}
+	],
+	"pagination": {
+		"current_page": 2,
+		"total_pages": 2,
+		"per_page": 5,
+		"total_items": 7,
+		"has_next": false,
+		"has_prev": true
+	}
+}

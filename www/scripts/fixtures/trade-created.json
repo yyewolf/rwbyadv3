@@ -1,0 +1,13 @@
+// POST /apis/trades/{playerId} success: the created trade offer, as
+// web/trades returns it (the frontend only checks meta.success).
+{
+	"meta": { "success": true },
+	"data": {
+		"id": "8c9f0001-0000-4000-8000-000000000001",
+		"offer": ["c0a10000-0000-4000-8000-000000000003"],
+		"receive": ["c0a10000-0000-4000-8000-000000000012"],
+		"create_time": "{{+0s}}",
+		"update_time": "{{+0s}}",
+		"edges": {}
+	}
+}

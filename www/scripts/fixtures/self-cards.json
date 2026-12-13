@@ -1,0 +1,19 @@
+// Trade page: the logged-in player's tradable cards.
+// GET /apis/trades/self/cards -> web/api Response[[]views.Card] (role Self).
+{
+	"meta": { "success": true },
+	"data": [
+		{ "$ref": "jaune" },
+		{ "$ref": "nora" },
+		{ "$ref": "penny" },
+		{ "$ref": "beowolf" },
+		{ "$ref": "blake" },
+		{ "$ref": "nevermore" },
+		{ "$ref": "weiss" },
+		{ "$ref": "pyrrha" },
+		{ "$ref": "ruby" },
+		{ "$ref": "qrow" },
+		{ "$ref": "adam" },
+		{ "$ref": "ruby/summer" }
+	]
+}

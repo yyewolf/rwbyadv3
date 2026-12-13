@@ -1,0 +1,140 @@
+// Market search: PaginatedResponse[[]views.Auction], one page.
+{
+	"meta": { "success": true },
+	"data": [
+		{
+			"id": "aa0d0001-0000-4000-8000-000000000001",
+			"card_id": "c0a10000-0000-4000-8000-000000000009",
+			"ends_at": "{{+3h}}",
+			"time_extensions": 1,
+			"create_time": "{{-21h}}",
+			"update_time": "{{-10m}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000006", "username": "petal_bay" },
+				"card": { "$ref": "ruby" },
+				"bids": [
+					{
+						"id": "ab0d0001-0000-4000-8000-000000000003",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000001",
+						"price": 12000,
+						"create_time": "{{-10m}}",
+						"edges": { "player": { "id": "220000000000000001", "username": "petal_bay" } }
+					},
+					{
+						"id": "ab0d0001-0000-4000-8000-000000000002",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000001",
+						"price": 11500,
+						"create_time": "{{-1h}}",
+						"edges": { "player": { "id": "220000000000000002", "username": "hammerfall" } }
+					},
+					{
+						"id": "ab0d0001-0000-4000-8000-000000000001",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000001",
+						"price": 10000,
+						"create_time": "{{-3h}}",
+						"edges": { "player": { "id": "220000000000000003", "username": "night_watch" } }
+					}
+				]
+			}
+		},
+		{
+			"id": "aa0d0001-0000-4000-8000-000000000002",
+			"card_id": "c0a10000-0000-4000-8000-000000000012",
+			"ends_at": "{{+2d}}",
+			"time_extensions": 0,
+			"create_time": "{{-2d}}",
+			"update_time": "{{-40m}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000007", "username": "burning_clover" },
+				"card": { "$ref": "yang" },
+				"bids": [
+					{
+						"id": "ab0d0002-0000-4000-8000-000000000004",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000002",
+						"price": 54000,
+						"create_time": "{{-40m}}",
+						"edges": { "player": { "id": "220000000000000004", "username": "glyphs" } }
+					},
+					{
+						"id": "ab0d0002-0000-4000-8000-000000000003",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000002",
+						"price": 51000,
+						"create_time": "{{-2h}}",
+						"edges": { "player": { "id": "220000000000000005", "username": "summer_rose" } }
+					},
+					{
+						"id": "ab0d0002-0000-4000-8000-000000000002",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000002",
+						"price": 48000,
+						"create_time": "{{-5h}}",
+						"edges": { "player": { "id": "220000000000000006", "username": "petal_bay" } }
+					},
+					{
+						"id": "ab0d0002-0000-4000-8000-000000000001",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000002",
+						"price": 45000,
+						"create_time": "{{-9h}}",
+						"edges": { "player": { "id": "220000000000000002", "username": "hammerfall" } }
+					}
+				]
+			}
+		},
+		{
+			"id": "aa0d0001-0000-4000-8000-000000000003",
+			"card_id": "c0a10000-0000-4000-8000-000000000010",
+			"ends_at": "{{+45m}}",
+			"time_extensions": 2,
+			"create_time": "{{-23h}}",
+			"update_time": "{{-2m}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000008", "username": "misfit_raven" },
+				"card": { "$ref": "qrow" },
+				"bids": [
+					{
+						"id": "ab0d0003-0000-4000-8000-000000000002",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000003",
+						"price": 9200,
+						"create_time": "{{-2m}}",
+						"edges": { "player": { "id": "220000000000000003", "username": "night_watch" } }
+					},
+					{
+						"id": "ab0d0003-0000-4000-8000-000000000001",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000003",
+						"price": 8700,
+						"create_time": "{{-30m}}",
+						"edges": { "player": { "id": "220000000000000001", "username": "petal_bay" } }
+					}
+				]
+			}
+		},
+		{
+			"id": "aa0d0001-0000-4000-8000-000000000005",
+			"card_id": "c0a10000-0000-4000-8000-000000000008",
+			"ends_at": "{{+6h}}",
+			"time_extensions": 0,
+			"create_time": "{{-18h}}",
+			"update_time": "{{-20m}}",
+			"edges": {
+				"owned_by": { "id": "220000000000000010", "username": "grimmslayer" },
+				"card": { "$ref": "queen-lancer" },
+				"bids": [
+					{
+						"id": "ab0d0005-0000-4000-8000-000000000001",
+						"auction_id": "aa0d0001-0000-4000-8000-000000000005",
+						"price": 4100,
+						"create_time": "{{-20m}}",
+						"edges": { "player": { "id": "220000000000000007", "username": "burning_clover" } }
+					}
+				]
+			}
+		}
+	],
+	"pagination": {
+		"current_page": 1,
+		"total_pages": 1,
+		"per_page": 5,
+		"total_items": 4,
+		"has_next": false,
+		"has_prev": false
+	}
+}

@@ -1,0 +1,19 @@
+// Trade page: the trading partner's tradable cards.
+// GET /apis/trades/{playerId}/cards -> web/api Response[[]views.Card].
+{
+	"meta": { "success": true },
+	"data": [
+		{ "$ref": "nora" },
+		{ "$ref": "beowolf" },
+		{ "$ref": "nevermore" },
+		{ "$ref": "queen-lancer" },
+		{ "$ref": "weiss" },
+		{ "$ref": "pyrrha" },
+		{ "$ref": "qrow" },
+		{ "$ref": "adam" },
+		{ "$ref": "yang" },
+		{ "$ref": "ruby/summer" },
+		{ "$ref": "blake" },
+		{ "$ref": "penny" }
+	]
+}
