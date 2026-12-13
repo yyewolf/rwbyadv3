@@ -1,6 +1,6 @@
 ### Build the www web assets
 ###
-FROM node:24-alpine AS web-builder-www
+FROM node:26-alpine AS web-builder-www
 WORKDIR /app
 # Install NodeJS dependencies for www and the design system it links to (npm workspaces)
 COPY ./package.json ./package-lock.json ./
@@ -14,7 +14,7 @@ RUN npm run build -w www
 
 ### Build the dungeons assets
 ###
-FROM node:24-alpine AS web-builder-dungeons
+FROM node:26-alpine AS web-builder-dungeons
 # Install make 
 RUN apk add --no-cache make
 WORKDIR /app/dungeons
