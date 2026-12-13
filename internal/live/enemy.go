@@ -72,7 +72,7 @@ func (w *World) stepEnemy(e *enemy, dt float64) {
 	case "boss":
 		w.stepBoss(e, dt)
 	default:
-		// The dungeon's beast, flyer and giant behaviours come with the
-		// dungeon mode.
+		// The dungeon's beast, flyer and giant behaviours (run_enemies.go).
+		w.stepGrimm(e, dt)
 	}
 }
