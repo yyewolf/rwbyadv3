@@ -1,35 +1,90 @@
-<!-- filepath: /home/yewolf/workspace/rwbyadv3/www/src/routes/+page.svelte -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
+	import { GameCard, Panel, LienAmount, EASE_OUT } from '@rwby/design-core';
 
-	// Hero section animation
+	// The bot's OAuth invite (app id is the one the daily vote link uses).
+	const INVITE_URL =
+		'https://discord.com/oauth2/authorize?client_id=375700234120200194&scope=bot%20applications.commands';
+
+	// Hero cards use card types the CDN really serves (cards/img): one card per
+	// tier, Common to Collector.
+	const HERO_CARDS = [
+		{ icon: '/cdn/cards/nora/icon.webp', name: 'Nora Valkyrie', rarity: 0, level: 2, iv: 57 },
+		{ icon: '/cdn/cards/adam/icon.webp', name: 'Adam Taurus', rarity: 2, level: 13, iv: 90 },
+		{ icon: '/cdn/cards/ruby/icon.webp', name: 'Ruby Rose', rarity: 4, level: 12, iv: 92 },
+		{
+			icon: '/cdn/cards/ruby/summer/icon.webp',
+			name: 'Ruby Rose Summer Edition',
+			rarity: 5,
+			level: 20,
+			iv: 99
+		}
+	];
+
+	const FEATURES = [
+		{
+			title: 'Collect cards',
+			body: 'Open boxes and pull your favorite characters, from Common to Collector.',
+			icon: 'M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3'
+		},
+		{
+			title: 'Crack loot boxes',
+			body: 'Every box is a chance at Legendary and Collector pulls.',
+			icon: 'M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z'
+		},
+		{
+			title: 'Trade with players',
+			body: 'Swap duplicates with other players to complete your set.',
+			icon: 'M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5'
+		},
+		{
+			title: 'Shop the market',
+			body: 'Buy and sell on RWBYzon, or bid in live auctions.',
+			icon: 'M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z'
+		},
+		{
+			title: 'Run dungeons',
+			body: 'Dive into dungeons, fight the Grimm, and bring the loot home.',
+			icon: 'M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21'
+		}
+	];
+
 	onMount(() => {
-		// Animate the hero section
+		// Skip entrance animations when the player prefers reduced motion.
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
 		gsap.from('.hero-content', {
 			opacity: 0,
 			y: -30,
 			duration: 0.8,
-			ease: 'power2.out'
+			ease: EASE_OUT
 		});
 
-		// Animate the feature cards with stagger
+		gsap.from('.hero-card', {
+			opacity: 0,
+			y: 40,
+			stagger: 0.15,
+			duration: 0.7,
+			delay: 0.3,
+			ease: EASE_OUT
+		});
+
 		gsap.from('.feature-card', {
 			opacity: 0,
 			y: 50,
-			stagger: 0.2,
+			stagger: 0.15,
 			duration: 0.7,
-			delay: 0.3,
-			ease: 'power2.out'
+			delay: 0.5,
+			ease: EASE_OUT
 		});
 
-		// Animate the call to action
 		gsap.from('.cta-section', {
 			opacity: 0,
 			y: 30,
 			duration: 0.8,
 			delay: 0.9,
-			ease: 'power3.out'
+			ease: EASE_OUT
 		});
 	});
 </script>
@@ -42,145 +97,143 @@
 	/>
 </svelte:head>
 
-<main class="min-h-screen bg-gradient-to-b from-slate-900 to-slate-800 text-white">
-	<!-- Hero Section -->
-	<section class="hero-section w-full px-4 py-16 sm:py-24 md:py-32">
-		<div class="hero-content container mx-auto text-center">
-			<h1 class="mb-6 text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
-				<span class="bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent"
-					>RWBY</span
-				> Adventures
-			</h1>
-			<p class="mx-auto mb-8 max-w-3xl text-lg text-slate-300 sm:text-xl">
-				Collect cards, explore dungeons, and trade with other players in the world of RWBY
-			</p>
-			<div class="flex flex-wrap justify-center gap-4">
-				<a
-					href="/dungeons"
-					class="rounded-lg bg-red-600 px-6 py-3 font-medium text-white transition-colors duration-200 hover:bg-red-700"
-				>
-					Enter Dungeon
-				</a>
-				<a
-					href="/market/listings"
-					class="rounded-lg bg-slate-700 px-6 py-3 font-medium text-white transition-colors duration-200 hover:bg-slate-600"
-				>
-					Visit Market
-				</a>
-			</div>
-		</div>
-	</section>
+{#snippet ctaButton(href: string, label: string, kind: 'primary' | 'ghost' = 'primary')}
+	<a
+		{href}
+		class="font-display inline-flex items-center justify-center rounded-[var(--ra-radius-md)] border font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] select-none hover:brightness-110 active:translate-y-px {kind ===
+		'primary'
+			? 'border-torch-dim text-canvas-0 bg-[linear-gradient(180deg,var(--ra-torch-bright),var(--ra-torch)_55%,var(--ra-torch-dim))] px-6 py-2.5 text-base'
+			: 'border-line bg-surface text-ink px-5 py-2.5 text-sm'}"
+	>
+		{label}
+	</a>
+{/snippet}
 
-	<!-- Features Section -->
-	<section class="features-section w-full bg-slate-800/50 px-4 py-16">
-		<div class="container mx-auto">
-			<h2 class="mb-12 text-center text-3xl font-bold">Game Features</h2>
-			<div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-				<!-- Card Collection Feature -->
-				<div class="feature-card rounded-xl bg-slate-700 p-6 shadow-lg">
-					<div
-						class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/20 text-red-500"
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 24 24"
-							stroke-width="1.5"
-							stroke="currentColor"
-							class="h-6 w-6"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3"
-							/>
-						</svg>
-					</div>
-					<h3 class="mb-2 text-xl font-bold">Card Collection</h3>
-					<p class="text-slate-300">
-						Collect rare and powerful cards featuring your favorite RWBY characters with unique
-						abilities and stats.
-					</p>
-				</div>
-
-				<!-- Dungeons Feature -->
-				<div class="feature-card rounded-xl bg-slate-700 p-6 shadow-lg">
-					<div
-						class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-500/20 text-orange-500"
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 24 24"
-							stroke-width="1.5"
-							stroke="currentColor"
-							class="h-6 w-6"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M9 12.75l3 3m0 0l3-3m-3 3v-7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-							/>
-						</svg>
-					</div>
-					<h3 class="mb-2 text-xl font-bold">Explore Dungeons</h3>
-					<p class="text-slate-300">
-						Venture into dangerous dungeons, face challenging enemies, and earn valuable loot and
-						experience.
-					</p>
-				</div>
-
-				<!-- Trading Feature -->
-				<div class="feature-card rounded-xl bg-slate-700 p-6 shadow-lg">
-					<div
-						class="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-indigo-500/20 text-indigo-500"
-					>
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							fill="none"
-							viewBox="0 0 24 24"
-							stroke-width="1.5"
-							stroke="currentColor"
-							class="h-6 w-6"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"
-							/>
-						</svg>
-					</div>
-					<h3 class="mb-2 text-xl font-bold">Player Trading</h3>
-					<p class="text-slate-300">
-						Trade cards with other players in the marketplace to complete your collection or sell
-						rare finds.
-					</p>
-				</div>
-			</div>
-		</div>
-	</section>
-
-	<!-- Call to Action Section -->
-	<section class="cta-section w-full px-4 py-16">
-		<div class="container mx-auto text-center">
-			<h2 class="mb-6 text-3xl font-bold">Ready to Start Your Adventure?</h2>
-			<p class="mx-auto mb-8 max-w-2xl text-lg text-slate-300">
-				Join thousands of players in the world of RWBY. Collect cards, build powerful decks, and
-				challenge other players!
-			</p>
-			<a
-				href="/dungeons"
-				class="inline-block rounded-lg bg-gradient-to-r from-red-500 to-orange-500 px-8 py-4 font-bold text-white transition-colors duration-200 hover:from-red-600 hover:to-orange-600"
+<main class="ra-backdrop font-body min-h-screen">
+	<!-- Hero: name, pitch and a tier ramp of real cards -->
+	<section class="w-full px-4 pt-20 pb-16 sm:pt-28">
+		<div class="hero-content mx-auto max-w-5xl text-center">
+			<h1
+				class="font-display text-ink-hi text-5xl font-bold tracking-tight sm:text-6xl md:text-7xl"
 			>
-				Start Playing Now
-			</a>
+				RWBY <span class="text-torch">Adventures</span>
+			</h1>
+			<p class="text-ink mx-auto mt-6 max-w-2xl text-lg sm:text-xl">
+				A Discord card game set in Remnant. Collect your favorite huntsmen, crack boxes, trade with
+				other players and dive into dungeons.
+			</p>
+			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+				{@render ctaButton(INVITE_URL, 'Add to Discord')}
+				{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
+			</div>
+			<div class="mt-14 flex flex-wrap items-start justify-center gap-4 sm:gap-6">
+				{#each HERO_CARDS as card, i (card.name)}
+					<div class="hero-card">
+						<GameCard
+							icon={card.icon}
+							name={card.name}
+							rarity={card.rarity}
+							level={card.level}
+							iv={card.iv}
+							size={i === HERO_CARDS.length - 1 ? 'lg' : 'md'}
+						/>
+					</div>
+				{/each}
+			</div>
 		</div>
 	</section>
 
-	<!-- Footer -->
-	<footer class="w-full bg-slate-900 px-4 py-8">
-		<div class="container mx-auto text-center text-sm text-slate-400">
-			<p>© {new Date().getFullYear()} RWBY Adventures. All rights reserved.</p>
+	<!-- Features: what the bot does -->
+	<section class="w-full px-4 py-16">
+		<div class="mx-auto max-w-6xl">
+			<h2 class="font-display text-ink-hi text-center text-3xl font-bold tracking-tight">
+				Your adventure, in five moves
+			</h2>
+			<div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+				{#each FEATURES as feature (feature.title)}
+					<div class="feature-card">
+						<Panel variant="stone">
+							<div
+								class="text-torch mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--ra-radius-md)] bg-[color-mix(in_oklab,var(--ra-torch)_14%,transparent)]"
+							>
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke-width="1.5"
+									stroke="currentColor"
+									class="h-6 w-6"
+								>
+									<path stroke-linecap="round" stroke-linejoin="round" d={feature.icon} />
+								</svg>
+							</div>
+							<h3 class="font-display text-ink-hi text-lg font-semibold">{feature.title}</h3>
+							<p class="text-ink mt-2 text-sm leading-relaxed">{feature.body}</p>
+						</Panel>
+					</div>
+				{/each}
+				<!-- The sixth tile is the invitation: prices move in real Lien. -->
+				<div class="feature-card">
+					<Panel variant="void">
+						<p
+							class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase"
+						>
+							The market runs on
+						</p>
+						<div class="mt-2">
+							<LienAmount amount={12500} size="lg" />
+						</div>
+						<p class="text-ink mt-3 text-sm leading-relaxed">
+							Listings and auctions move in Lien — the currency you earn playing the bot.
+						</p>
+						<div class="mt-4">
+							{@render ctaButton('/market/', 'Browse RWBYzon', 'ghost')}
+						</div>
+					</Panel>
+				</div>
+			</div>
 		</div>
+	</section>
+
+	<!-- Closing call to action -->
+	<section class="cta-section w-full px-4 py-16">
+		<div class="mx-auto max-w-3xl text-center">
+			<h2 class="font-display text-ink-hi text-3xl font-bold tracking-tight">
+				Ready to start your adventure?
+			</h2>
+			<p class="text-ink mx-auto mt-4 max-w-xl text-lg">
+				Add the bot to your server and your first cards are waiting.
+			</p>
+			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+				{@render ctaButton(INVITE_URL, 'Add to Discord')}
+				{@render ctaButton('/dungeons/', 'Enter the dungeons', 'ghost')}
+			</div>
+		</div>
+	</section>
+
+	<footer class="border-line w-full border-t px-4 py-8">
+		<p class="text-ink-faint text-center text-sm">
+			© {new Date().getFullYear()} RWBY Adventures · Made by Yewolf ·
+			<a
+				href="https://discord.gg/adJGyVxv7H"
+				target="_blank"
+				rel="noreferrer"
+				class="text-ink-lo hover:text-torch underline-offset-2 hover:underline"
+			>
+				Support server
+			</a>
+		</p>
 	</footer>
 </main>
+
+<style>
+	/* Panels do not take a class yet (rest-props are a design-system follow-up),
+	   so the feature tiles stretch to equal heights through their wrappers. */
+	.feature-card {
+		height: 100%;
+	}
+
+	.feature-card :global(.ra-panel) {
+		height: 100%;
+	}
+</style>
