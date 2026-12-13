@@ -94,7 +94,7 @@
 				<TradeGrid
 					cards={myCards}
 					loading={loadingMyCards}
-					maxHeight="40vh"
+					maxHeight="70vh"
 					cardSelect={handleMyCardSelect}
 				/>
 			</Panel>
@@ -110,7 +110,7 @@
 					<TradeGrid
 						cards={playerCards}
 						loading={loadingPlayerCards}
-						maxHeight="40vh"
+						maxHeight="70vh"
 						cardSelect={handlePlayerCardSelect}
 					/>
 				</Panel>

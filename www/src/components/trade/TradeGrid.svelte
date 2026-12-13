@@ -84,7 +84,7 @@
 
 	.grid-layout {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 		gap: 12px;
 		padding: 8px;
 		width: 100%;
@@ -93,12 +93,5 @@
 	.grid-item {
 		display: flex;
 		justify-content: center;
-	}
-
-	@media (max-width: 640px) {
-		.grid-layout {
-			grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-			gap: 8px;
-		}
 	}
 </style>
