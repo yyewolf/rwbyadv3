@@ -41,7 +41,8 @@ type Attack struct {
 	AuraGain int `yaml:"aura_gain"`
 	Cooldown int
 	Effects  []Effect
-	Script   string // name of a function in the card's script
+	Script   string    // name of a function in the card's script
+	Kind     SkillKind `yaml:"kind"` // melee, ranged or dash; how it behaves in the arena
 }
 
 type Semblance struct {
@@ -59,6 +60,14 @@ type Semblance struct {
 	Effects []Effect
 }
 
+// Look is a card's optional arena appearance: one of the shared pixel bodies
+// and the four hex colours (hair, outfit, accent, skin) the client recolours.
+// Variants inherit their parent's look unless they set one.
+type Look struct {
+	Body    string   `yaml:"body"`
+	Palette []string `yaml:"palette"`
+}
+
 type Card struct {
 	ID         string   `yaml:"id"`
 	Name       string   `yaml:"name"`
@@ -69,6 +78,7 @@ type Card struct {
 	BaseStats BaseStats  `yaml:"base_stats"`
 	Attacks   []Attack   `yaml:"attacks"`
 	Semblance *Semblance `yaml:"semblance"`
+	Look      *Look      `yaml:"look"`
 
 	Script       string         `yaml:"script"`   // path relative to the card file, as written in YAML
 	ScriptSource string         `yaml:"-"`        // file contents, read at load
@@ -108,6 +118,9 @@ func (a *Card) doVariants() []*Card {
 		c.BaseStats = mergeBaseStats(a.BaseStats, variant.BaseStats)
 		c.Attacks = mergeAttacks(a.Attacks, variant.Attacks)
 		c.Semblance = mergeSemblance(a.Semblance, variant.Semblance)
+		if variant.Look != nil {
+			c.Look = variant.Look
+		}
 		if variant.Script != "" {
 			c.Script = variant.Script
 			c.ScriptSource = ""
@@ -220,6 +233,9 @@ func mergeAttack(parent, variant Attack) Attack {
 	}
 	if variant.Script != "" {
 		merged.Script = variant.Script
+	}
+	if variant.Kind != "" {
+		merged.Kind = variant.Kind
 	}
 
 	return merged

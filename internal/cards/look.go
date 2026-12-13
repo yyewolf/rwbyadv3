@@ -5,6 +5,7 @@ import (
 	"image"
 	_ "image/png"
 	"math"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -40,9 +41,19 @@ func classify(name string) SkillKind {
 	return SkillMelee
 }
 
-// AttackKind classifies an attack by name; the card YAML's kind field, when it
-// lands, overrides this.
+// skillKinds are the kinds the card data may declare.
+var skillKinds = map[SkillKind]bool{
+	SkillMelee:  true,
+	SkillRanged: true,
+	SkillDash:   true,
+}
+
+// AttackKind classifies an attack: the card data's kind when valid, else the
+// heuristic from its name.
 func AttackKind(a *Attack) SkillKind {
+	if skillKinds[a.Kind] {
+		return a.Kind
+	}
 	return classify(a.Name)
 }
 
@@ -88,9 +99,25 @@ func grimmBody(id string) string {
 	return "beast"
 }
 
-// BodyOf picks a card's arena body: the hand-picked override, else the
-// heuristic from its attacks and stats (characters) or its id (Grimm).
+// charBodies and grimmBodies are the bodies the card data may declare per type.
+var (
+	charBodies  = map[string]bool{"light": true, "heavy": true, "caster": true, "ranged": true}
+	grimmBodies = map[string]bool{"beast": true, "flyer": true, "giant": true}
+)
+
+// BodyOf picks a card's arena body: the card data's body when valid for its
+// type, else the hand-picked override, else the heuristic from its attacks and
+// stats (characters) or its id (Grimm).
 func BodyOf(def *Card) string {
+	if def.Look != nil {
+		bodies := charBodies
+		if def.Type == CardTypeGrimm {
+			bodies = grimmBodies
+		}
+		if bodies[def.Look.Body] {
+			return def.Look.Body
+		}
+	}
 	if def.Type == CardTypeGrimm {
 		return grimmBody(def.ID)
 	}
@@ -217,8 +244,28 @@ func hue(r, g, b, mx, mn float64) float64 {
 	return h
 }
 
-// PaletteOf returns a card's four hex colours (hair, outfit, accent, skin),
-// cached and safe for concurrent use.
+// paletteRe matches one #rrggbb colour.
+var paletteRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+func validPalette(p []string) bool {
+	if len(p) != 4 {
+		return false
+	}
+	for _, c := range p {
+		if !paletteRe.MatchString(c) {
+			return false
+		}
+	}
+	return true
+}
+
+// PaletteOf returns a card's four hex colours (hair, outfit, accent, skin):
+// the card data's palette when valid, else the hand-picked ones for the main
+// cast, else the two most common saturated colours of its battle art. Cached
+// and safe for concurrent use.
 func PaletteOf(def *Card) []string {
+	if def.Look != nil && validPalette(def.Look.Palette) {
+		return def.Look.Palette
+	}
 	return paletteFor(def.ID)
 }
