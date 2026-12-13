@@ -81,6 +81,11 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	files, embed, component := infoCard.Message()
 
+	// Grimm cards are labelled as such wherever they show up.
+	if infoCard.IsGrimm() {
+		embed.Title = "🐺 " + embed.Title
+	}
+
 	message := discord.NewMessageCreate().
 		WithFiles(files).
 		AddEmbeds(embed)

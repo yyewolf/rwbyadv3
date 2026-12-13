@@ -58,7 +58,7 @@ func (cmd *openCommand) HandleCommand(event *handler.CommandEvent) error {
 	components := cmd.generator(currentPlayer)
 
 	return event.CreateMessage(discord.NewMessageCreate().
-		WithComponents(components),
+		WithComponents(components...),
 	)
 }
 
@@ -129,8 +129,12 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 		switch currentLootbox.Type {
 		case models.LootBoxClassic:
 			newCard = lootbox.NormalLootBox.PickFrom(currentLootbox, cards.Cards)
+		case models.LootBoxClassicGrimm:
+			newCard = lootbox.ClassicGrimmLootBox.PickFrom(currentLootbox, cards.Cards)
 		case models.LootBoxRare:
 			newCard = lootbox.RareLootBox.PickFrom(currentLootbox, cards.Cards)
+		case models.LootBoxRareGrimm:
+			newCard = lootbox.RareGrimmLootBox.PickFrom(currentLootbox, cards.Cards)
 		case models.LootBoxLimited:
 			newCard = lootbox.LimitedLootBox.PickFrom(currentLootbox, cards.Cards)
 		case models.LootBoxSpecial:
@@ -194,7 +198,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 	if err == nil {
 		event.UpdateInteractionResponse(
 			discord.NewMessageUpdate().
-				AddComponents(cmd.generator(currentPlayer)),
+				AddComponents(cmd.generator(currentPlayer)...),
 		)
 	}
 

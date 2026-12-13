@@ -16,6 +16,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -111,6 +112,12 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 			return err
 		}
 
+		// Hunts send a Grimm, missions a character: refuse the wrong kind
+		// before anything else.
+		if !cardAllowed(kind, card.Primitive()) {
+			return event.CreateMessage(ephemeral(wrongKindMessage(kind)))
+		}
+
 		// The selected card stays duelable: refuse it instead of
 		// unselecting it.
 		if currentPlayer.IsSelected(card.ID) {
@@ -189,6 +196,26 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 
 		return event.CreateMessage(ephemeral(fmt.Sprintf("Your card left on a **%s** %s, it will be back <t:%d:R>.", flavor.Title, kind, expedition.EndsAt.Unix())))
 	}
+}
+
+// cardAllowed reports whether def may go on that kind of expedition: hunts
+// send a Grimm, missions a character. A card the library does not know, or
+// that was written before the type field existed, counts as a character.
+func cardAllowed(kind models.ExpeditionKind, def *cards.Card) bool {
+	isGrimm := def != nil && def.Type == cards.CardTypeGrimm
+	if kind == models.ExpeditionHunt {
+		return isGrimm
+	}
+	return !isGrimm
+}
+
+// wrongKindMessage is the refusal a start gets when the card is the wrong
+// kind, pointing at the expedition that does take it.
+func wrongKindMessage(kind models.ExpeditionKind) string {
+	if kind == models.ExpeditionHunt {
+		return "Hunts are for Grimm, send a character on /mission."
+	}
+	return "Missions are for characters, send a Grimm on /hunt."
 }
 
 // status shows the active mission and hunt, with when they come back.

@@ -67,6 +67,14 @@ func InventoryCommand(deps *deps.Deps) builder.Command {
 					Name:        "name",
 					Description: "Only show cards whose name contains this",
 				},
+				discord.ApplicationCommandOptionString{
+					Name:        "type",
+					Description: "Only show cards of this kind",
+					Choices: []discord.ApplicationCommandOptionChoiceString{
+						{Name: "Characters", Value: string(KindCharacters)},
+						{Name: "Grimm", Value: string(KindGrimm)},
+					},
+				},
 				discord.ApplicationCommandOptionInt{
 					Name:        "rarity",
 					Description: "Only show cards of this rarity",

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00012_pve_fights",
+  "latest": "00013_starter_grimm_boxes",
   "tables": [
     {
       "name": "arenas",

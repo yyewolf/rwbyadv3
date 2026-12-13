@@ -17,10 +17,21 @@ import (
 // filter applies.
 const filterTokenNone = "-"
 
+// CardKind narrows a card listing to one card type.
+type CardKind string
+
+const (
+	// KindCharacters shows the cards that are not Grimm, KindGrimm only
+	// the Grimm ones.
+	KindCharacters CardKind = "characters"
+	KindGrimm      CardKind = "grimm"
+)
+
 // Filters narrows the cards an /inventory page shows. A nil *Filters means no
 // filtering at all.
 type Filters struct {
-	Name      string // substring of the card type name, case-insensitive
+	Name      string   // substring of the card type name, case-insensitive
+	Kind      CardKind // characters or grimm
 	Rarity    *int
 	MinLevel  *int
 	Favorites bool
@@ -28,7 +39,7 @@ type Filters struct {
 
 // Empty reports whether the filters select everything.
 func (f *Filters) Empty() bool {
-	return f == nil || (f.Name == "" && f.Rarity == nil && f.MinLevel == nil && !f.Favorites)
+	return f == nil || (f.Name == "" && f.Kind == "" && f.Rarity == nil && f.MinLevel == nil && !f.Favorites)
 }
 
 // Match reports whether a card passes the filters. favorites is the player's
@@ -48,6 +59,17 @@ func (f *Filters) Match(card *models.Card, favorites map[uuid.UUID]bool) bool {
 
 	if f.MinLevel != nil && card.Level < int64(*f.MinLevel) {
 		return false
+	}
+
+	switch f.Kind {
+	case KindGrimm:
+		if !card.IsGrimm() {
+			return false
+		}
+	case KindCharacters:
+		if card.IsGrimm() {
+			return false
+		}
 	}
 
 	if f.Name != "" {
@@ -74,6 +96,9 @@ func (f *Filters) Encode() string {
 
 	if f.Name != "" {
 		parts = append(parts, "n="+url.QueryEscape(f.Name))
+	}
+	if f.Kind != "" {
+		parts = append(parts, "t="+string(f.Kind))
 	}
 	if f.Rarity != nil {
 		parts = append(parts, "r="+strconv.Itoa(*f.Rarity))
@@ -119,6 +144,13 @@ func DecodeFilters(token string, store *FiltersStore) (*Filters, bool) {
 				return nil, false
 			}
 			filters.Name = name
+		case "t":
+			switch CardKind(value) {
+			case KindCharacters, KindGrimm:
+				filters.Kind = CardKind(value)
+			default:
+				return nil, false
+			}
 		case "r":
 			rarity, err := strconv.Atoi(value)
 			if err != nil {

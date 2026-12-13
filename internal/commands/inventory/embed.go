@@ -99,6 +99,9 @@ func generateCards(deps *deps.Deps, username string, currentPlayer *models.Playe
 
 	for _, shown := range cards[bottom:top] {
 		line := fmt.Sprintf("`N°%d | %s`", shown.number, shown.card.FullString())
+		if shown.card.IsGrimm() {
+			line = "🐺 " + line
+		}
 		if favorites[shown.card.ID] {
 			line = "⭐ " + line
 		}
@@ -108,7 +111,7 @@ func generateCards(deps *deps.Deps, username string, currentPlayer *models.Playe
 	if count == 0 {
 		field.Name = "Cards :"
 		field.Value = v.emptyMessage
-		if filters != nil && (filters.Name != "" || filters.Rarity != nil || filters.MinLevel != nil) {
+		if filters != nil && (filters.Name != "" || filters.Kind != "" || filters.Rarity != nil || filters.MinLevel != nil) {
 			field.Value = "No card matches your filters."
 		}
 	}
@@ -153,6 +156,14 @@ func filtersFromOptions(data discord.SlashCommandInteractionData) *Filters {
 
 	if name, ok := data.OptString("name"); ok && name != "" {
 		filters.Name = name
+	}
+	if kind, ok := data.OptString("type"); ok {
+		switch CardKind(kind) {
+		case KindCharacters:
+			filters.Kind = KindCharacters
+		case KindGrimm:
+			filters.Kind = KindGrimm
+		}
 	}
 	if rarity, ok := data.OptInt("rarity"); ok {
 		filters.Rarity = &rarity

@@ -5,6 +5,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -17,7 +18,7 @@ func sameFilters(a, b *Filters) bool {
 		return true
 	case a == nil || b == nil:
 		return false
-	case a.Name != b.Name || a.Favorites != b.Favorites:
+	case a.Name != b.Name || a.Kind != b.Kind || a.Favorites != b.Favorites:
 		return false
 	case (a.Rarity == nil) != (b.Rarity == nil):
 		return false
@@ -241,5 +242,101 @@ func TestFiltersMatch(t *testing.T) {
 				t.Fatalf("Match(%+v) = %v, want %v", tt.filters, got, tt.want)
 			}
 		})
+	}
+}
+
+// TestFiltersMatchKind: the type filter picks only Grimm cards, or only
+// cards that are not Grimm. A card the card library does not know counts as
+// a character, as all cards were before Grimm.
+func TestFiltersMatchKind(t *testing.T) {
+	cards.Cards = map[string]*cards.Card{
+		"ruby":    {ID: "ruby", Name: "Ruby Rose", Type: cards.CardTypeCharacter},
+		"beowolf": {ID: "beowolf", Name: "Beowolf", Type: cards.CardTypeGrimm},
+	}
+	t.Cleanup(func() { cards.Cards = nil })
+
+	ruby := &models.Card{ID: uuid.MustParse("11111111-1111-1111-1111-111111111111"), CardType: "ruby"}
+	grimm := &models.Card{ID: uuid.MustParse("22222222-2222-2222-2222-222222222222"), CardType: "beowolf"}
+	orphan := &models.Card{ID: uuid.MustParse("33333333-3333-3333-3333-333333333333"), CardType: "vanished"}
+
+	tests := []struct {
+		name string
+		card *models.Card
+		kind CardKind
+		want bool
+	}{
+		{name: "grimm filter takes a grimm", card: grimm, kind: KindGrimm, want: true},
+		{name: "grimm filter drops a character", card: ruby, kind: KindGrimm, want: false},
+		{name: "character filter takes a character", card: ruby, kind: KindCharacters, want: true},
+		{name: "character filter drops a grimm", card: grimm, kind: KindCharacters, want: false},
+		{name: "unknown card counts as a character", card: orphan, kind: KindCharacters, want: true},
+		{name: "unknown card is not a grimm", card: orphan, kind: KindGrimm, want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			filters := &Filters{Kind: tt.kind}
+			if got := filters.Match(tt.card, nil); got != tt.want {
+				t.Fatalf("Match(%s filter, %s) = %v, want %v", tt.kind, tt.card.CardType, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestFiltersKindEncodeDecode: the type filter rides in component custom ids
+// like the other filters, and an unknown kind is refused.
+func TestFiltersKindEncodeDecode(t *testing.T) {
+	tests := []struct {
+		name  string
+		token string
+		want  *Filters
+		ok    bool
+	}{
+		{
+			name:  "grimm kind",
+			token: "t=grimm",
+			want:  &Filters{Kind: KindGrimm},
+			ok:    true,
+		},
+		{
+			name:  "characters kind",
+			token: "t=characters",
+			want:  &Filters{Kind: KindCharacters},
+			ok:    true,
+		},
+		{
+			name:  "unknown kind",
+			token: "t=dungeons",
+			ok:    false,
+		},
+		{
+			name:  "kind combined with name",
+			token: (&Filters{Kind: KindGrimm, Name: "beo"}).Encode(),
+			want:  &Filters{Kind: KindGrimm, Name: "beo"},
+			ok:    true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := DecodeFilters(tt.token, nil)
+
+			if ok != tt.ok {
+				t.Fatalf("DecodeFilters(%q) ok = %v, want %v", tt.token, ok, tt.ok)
+			}
+			if !sameFilters(got, tt.want) {
+				t.Fatalf("DecodeFilters(%q) = %+v, want %+v", tt.token, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestKindFiltersNotEmpty: a kind filter alone must not count as empty, or
+// it would be dropped instead of applied.
+func TestKindFiltersNotEmpty(t *testing.T) {
+	for _, kind := range []CardKind{KindGrimm, KindCharacters} {
+		if f := (&Filters{Kind: kind}); f.Empty() {
+			t.Errorf("a %s filter must not be empty", kind)
+		}
 	}
 }

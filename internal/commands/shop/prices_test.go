@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 func TestPrice(t *testing.T) {
@@ -26,6 +28,10 @@ func TestPrice(t *testing.T) {
 		{name: "backpack ignores amount", item: ItemBackpack, amount: 7, backpackLevel: 3, want: 41000},
 		{name: "special box", item: ItemSpecialBox, amount: 1, want: 5},
 		{name: "three special boxes", item: ItemSpecialBox, amount: 3, want: 15},
+		{name: "grimm boxes one pack", item: ItemGrimmBoxes, amount: 1, want: 1750},
+		{name: "grimm boxes two packs", item: ItemGrimmBoxes, amount: 2, want: 3500},
+		{name: "rare grimm box", item: ItemRareGrimmBox, amount: 1, want: 5},
+		{name: "three rare grimm boxes", item: ItemRareGrimmBox, amount: 3, want: 15},
 		{name: "unknown item", item: Item("grimm_box"), amount: 1, wantErr: errUnknownItem},
 		{name: "zero amount", item: ItemBoxes, amount: 0, wantErr: ErrBadAmount},
 		{name: "negative amount", item: ItemRareBoxes, amount: -2, wantErr: ErrBadAmount},
@@ -52,14 +58,42 @@ func TestCurrencyOf(t *testing.T) {
 		{ItemXPBoost, CurrencyLiens},
 		{ItemBoxes, CurrencyLiens},
 		{ItemRareBoxes, CurrencyLiens},
+		{ItemGrimmBoxes, CurrencyLiens},
 		{ItemBackpack, CurrencyLiens},
 		{ItemSpecialBox, CurrencyGoldStars},
+		{ItemRareGrimmBox, CurrencyGoldStars},
 		{ItemBoxExchange, CurrencyNone},
 	}
 
 	for _, tt := range tests {
 		if got := CurrencyOf(tt.item); got != tt.want {
 			t.Errorf("CurrencyOf(%q) = %d, want %d", tt.item, got, tt.want)
+		}
+	}
+}
+
+func TestBoxTypeOf(t *testing.T) {
+	tests := []struct {
+		item    Item
+		want    models.LootBoxType
+		wantErr error
+	}{
+		{ItemBoxes, models.LootBoxClassic, nil},
+		{ItemGrimmBoxes, models.LootBoxClassicGrimm, nil},
+		{ItemRareBoxes, models.LootBoxRare, nil},
+		{ItemRareGrimmBox, models.LootBoxRareGrimm, nil},
+		{ItemSpecialBox, models.LootBoxSpecial, nil},
+		{ItemXPBoost, "", errUnknownItem},
+	}
+
+	for _, tt := range tests {
+		got, err := BoxTypeOf(tt.item)
+		if !errors.Is(err, tt.wantErr) {
+			t.Errorf("BoxTypeOf(%q) err = %v, want %v", tt.item, err, tt.wantErr)
+			continue
+		}
+		if got != tt.want {
+			t.Errorf("BoxTypeOf(%q) = %q, want %q", tt.item, got, tt.want)
 		}
 	}
 }
@@ -72,6 +106,8 @@ func TestBoxesGained(t *testing.T) {
 		{ItemBoxes, 2},
 		{ItemRareBoxes, 3},
 		{ItemSpecialBox, 1},
+		{ItemGrimmBoxes, 2},
+		{ItemRareGrimmBox, 1},
 		{ItemXPBoost, 0},
 		{ItemBoxExchange, 0},
 		{ItemBackpack, 0},

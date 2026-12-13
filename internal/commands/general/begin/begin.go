@@ -72,7 +72,12 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 			return err
 		}
 
-		return tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons})
+		if err := tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons}); err != nil {
+			return err
+		}
+
+		// One free Grimm box, so a new player can go on a hunt too.
+		return tx.LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: playerID, Type: models.LootBoxClassicGrimm})
 	})
 	if err != nil {
 		return err

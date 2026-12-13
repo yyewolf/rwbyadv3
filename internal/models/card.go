@@ -43,6 +43,14 @@ func (c *Card) RarityString() (x string) {
 	return x
 }
 
+// IsGrimm reports whether the card's definition is a Grimm card. A
+// definition the card library does not know, or one written before the type
+// field existed, is a character.
+func (c *Card) IsGrimm() bool {
+	def := c.Primitive()
+	return def != nil && def.Type == cards.CardTypeGrimm
+}
+
 func (c *Card) RarityToColor() int {
 	EmbedColor := 0
 	switch c.Rarity {

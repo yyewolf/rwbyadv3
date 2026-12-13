@@ -29,7 +29,9 @@ const maxAmount = 100
 var itemChoices = []discord.ApplicationCommandOptionChoiceString{
 	{Name: "XP boost (1 hour)", Value: string(ItemXPBoost)},
 	{Name: "Classic boxes (x2)", Value: string(ItemBoxes)},
+	{Name: "Classic Grimm boxes (x2)", Value: string(ItemGrimmBoxes)},
 	{Name: "Rare boxes (x3)", Value: string(ItemRareBoxes)},
+	{Name: "Rare Grimm box", Value: string(ItemRareGrimmBox)},
 	{Name: "Box exchange (10 classic for 1 rare)", Value: string(ItemBoxExchange)},
 	{Name: "Backpack extension", Value: string(ItemBackpack)},
 	{Name: "Special box", Value: string(ItemSpecialBox)},
@@ -142,7 +144,9 @@ func (cmd *shopCommand) generator(currentPlayer *models.Player) discord.Embed {
 		utils.Joinln(
 			fmt.Sprintf("XP boost (1 hour) : **%d**Ⱡ", XPBoostPricePerHour),
 			fmt.Sprintf("Classic boxes (x2) : **%d**Ⱡ", BoxesPackPrice),
+			fmt.Sprintf("Classic Grimm boxes (x2) : **%d**Ⱡ", BoxesPackPrice),
 			fmt.Sprintf("Rare boxes (x3) : **%d**Ⱡ", RareBoxesPackPrice),
+			fmt.Sprintf("Rare Grimm box : **%d** gold stars", SpecialBoxPrice),
 			fmt.Sprintf("Box exchange : 10 classic boxes for 1 rare box"),
 			fmt.Sprintf("Backpack extension (+1 box slot) : **%d**Ⱡ", backpackPrice),
 			fmt.Sprintf("Special box : **%d** gold stars", SpecialBoxPrice),
@@ -154,7 +158,9 @@ func (cmd *shopCommand) generator(currentPlayer *models.Player) discord.Embed {
 		"Your boxes :",
 		utils.Joinln(
 			fmt.Sprintf("Classic boxes : **%d**", counts[models.LootBoxClassic]),
+			fmt.Sprintf("Classic Grimm boxes : **%d**", counts[models.LootBoxClassicGrimm]),
 			fmt.Sprintf("Rare boxes : **%d**", counts[models.LootBoxRare]),
+			fmt.Sprintf("Rare Grimm boxes : **%d**", counts[models.LootBoxRareGrimm]),
 			fmt.Sprintf("Special boxes : **%d**", counts[models.LootBoxSpecial]),
 		),
 		true,
@@ -324,7 +330,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 			}
 			text = fmt.Sprintf("Your XP boost lasts until <t:%d:t> !", end.Unix())
 
-		case ItemBoxes, ItemRareBoxes, ItemSpecialBox:
+		case ItemBoxes, ItemGrimmBoxes, ItemRareBoxes, ItemRareGrimmBox, ItemSpecialBox:
 			boxCount, err := tx.LootBoxes.
 				Where(ant.Eq(&models.LootBoxes.PlayerID, p.ID)).
 				Count(event.Ctx)
@@ -337,11 +343,9 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 				return errBackpackFull
 			}
 
-			boxType := models.LootBoxClassic
-			if item == ItemRareBoxes {
-				boxType = models.LootBoxRare
-			} else if item == ItemSpecialBox {
-				boxType = models.LootBoxSpecial
+			boxType, boxTypeError := BoxTypeOf(item)
+			if boxTypeError != nil {
+				return boxTypeError
 			}
 
 			boxes := make([]*models.LootBox, 0, gained)
@@ -361,7 +365,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 			if boxType == models.LootBoxSpecial && cardTypeID != "" {
 				text = fmt.Sprintf("You bought %d special %s for **%s** !", amount, boxesWord(amount), cards.Cards[cardTypeID].Name)
 			} else {
-				text = fmt.Sprintf("You bought %d %s %s !", gained, boxType, boxesWord(gained))
+				text = fmt.Sprintf("You bought %d %s %s !", gained, boxType.Label(), boxesWord(gained))
 			}
 
 		case ItemBoxExchange:
