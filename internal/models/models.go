@@ -84,6 +84,23 @@ type CardMetadata struct {
 	Location string
 }
 
+// CardFavorite marks a player's favorite card. The pair (PlayerID, CardID) is
+// the key: a card is favorited at most once, and deleting the card drops the
+// row.
+type CardFavorite struct {
+	PlayerID string
+	CardID   uuid.UUID
+
+	Card *Card
+}
+
+func (CardFavorite) Configure(b *ant.ModelBuilder[CardFavorite]) {
+	b.Table("player_card_favorites")
+	b.NoTimestamps()
+	b.CompositeKey(ant.F(&CardFavorites.PlayerID), ant.F(&CardFavorites.CardID))
+	b.BelongsTo(&CardFavorites.Card).ForeignKey(&CardFavorites.CardID).OnDelete(ant.Cascade)
+}
+
 type Card struct {
 	ID        uuid.UUID
 	CreatedAt time.Time

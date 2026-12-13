@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00002_drop_card_stats",
+  "latest": "00003_add_player_card_favorites",
   "tables": [
     {
       "name": "auction_bids",
@@ -712,6 +712,49 @@
           "refColumns": [
             "id"
           ]
+        }
+      ]
+    },
+    {
+      "name": "player_card_favorites",
+      "columns": [
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        }
+      ],
+      "primaryKey": {
+        "name": "player_card_favorites_pkey",
+        "columns": [
+          "player_id",
+          "card_id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "player_card_favorites_card_id_idx",
+          "parts": [
+            {
+              "column": "card_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "player_card_favorites_card_id_fkey",
+          "columns": [
+            "card_id"
+          ],
+          "refTable": "cards",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
         }
       ]
     },

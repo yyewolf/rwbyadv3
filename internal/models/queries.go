@@ -58,6 +58,39 @@ func (db *DB) AvailableCard(ctx context.Context, playerID string, n int) (*Card,
 		First(ctx)
 }
 
+// PlayerFavoriteCardIDs is the set of ids of the cards a player favorited.
+func (db *DB) PlayerFavoriteCardIDs(ctx context.Context, playerID string) (map[uuid.UUID]bool, error) {
+	favorites, err := db.CardFavorites.
+		Where(ant.Eq(&CardFavorites.PlayerID, playerID)).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := make(map[uuid.UUID]bool, len(favorites))
+	for _, favorite := range favorites {
+		ids[favorite.CardID] = true
+	}
+
+	return ids, nil
+}
+
+// IsCardFavorite reports whether a player favorited a card.
+func (db *DB) IsCardFavorite(ctx context.Context, playerID string, cardID uuid.UUID) (bool, error) {
+	_, err := db.CardFavorites.Where(
+		ant.Eq(&CardFavorites.PlayerID, playerID),
+		ant.Eq(&CardFavorites.CardID, cardID),
+	).Single(ctx)
+	if IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+
+	return true, nil
+}
+
 // IsSelected reports whether a card is the player's selected card.
 func (p *Player) IsSelected(cardID uuid.UUID) bool {
 	return p.SelectedCardID != nil && *p.SelectedCardID == cardID
