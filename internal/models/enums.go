@@ -1,5 +1,8 @@
 package models
 
+// MaxDungeons is how many dungeons a player gets back at every reset.
+const MaxDungeons = 3
+
 type AuthStateType string
 
 const (

@@ -57,7 +57,7 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 		Where(ant.Lt(&models.PlayerLimits.DungeonsResetAt, time.Now())).
 		Update(ctx,
 			ant.Set(&models.PlayerLimits.DungeonsResetAt, time.Time{}),
-			ant.Set(&models.PlayerLimits.DungeonsLeft, 3),
+			ant.Set(&models.PlayerLimits.DungeonsLeft, models.MaxDungeons),
 		)
 
 	return err

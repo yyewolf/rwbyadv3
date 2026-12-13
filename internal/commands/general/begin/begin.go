@@ -72,7 +72,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 			return err
 		}
 
-		return tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: 3})
+		return tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons})
 	})
 	if err != nil {
 		return err

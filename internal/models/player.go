@@ -17,8 +17,7 @@ func (p *Player) GetDungeonState() *PlayerDungeonState {
 		Left:  p.Limits.DungeonsLeft,
 		Reset: t,
 
-		// TODO: Don't hardcode this...
-		Max: 3,
+		Max: MaxDungeons,
 	}
 }
 
