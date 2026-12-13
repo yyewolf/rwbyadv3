@@ -26,7 +26,7 @@ func TestComputeStatsMatchesLegacy(t *testing.T) {
 
 	got := ComputeStats(def, level, iv, rarity, buffs)
 
-	// Legacy formula copied from models.Card.GenerateStats.
+	// Legacy formula copied from the old models.Card.GenerateStats.
 	wantHealth := int(float64(def.BaseStats.Health) + float64(18*level)*float64(iv/100.0)*math.Pow(2, float64(rarity)/4.6)*math.Pow(3, float64(buffs)/7.0))
 	wantArmor := int(float64(def.BaseStats.Armor) + float64(8*level)*float64(iv/100.0)*math.Pow(2, float64(rarity)/11.8)*math.Pow(3, float64(buffs)/14.0))
 	wantDamage := int(float64(def.BaseStats.Damage) + float64(9*level)*float64(iv/100.0)*math.Pow(2, float64(rarity)/4.6)*math.Pow(3, float64(buffs)/7.0))

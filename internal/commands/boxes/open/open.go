@@ -146,13 +146,6 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 			return err
 		}
 
-		newCard.Stats = newCard.GenerateStats()
-
-		err = tx.CardStats.Insert(event.Ctx, newCard.Stats)
-		if err != nil {
-			return err
-		}
-
 		// If user does not have a selected card, this is it :
 		if currentPlayer.SelectedCard == nil {
 			err = tx.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &newCard.ID))

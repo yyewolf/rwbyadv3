@@ -22,7 +22,6 @@ func WithGithubStars(q *ant.Query[Player]) *ant.Query[Player] {
 func WithCards(q *ant.Query[Player]) *ant.Query[Player] {
 	return q.Include(&Players.Cards, func(q *ant.Query[Card]) *ant.Query[Card] {
 		return q.OrderBy(&Cards.Position).
-			IncludeOne(&Cards.Stats).
 			IncludeOne(&Cards.Type)
 	})
 }
@@ -53,9 +52,9 @@ func WithDaily(q *ant.Query[Player]) *ant.Query[Player] {
 	return q.IncludeOne(&Players.Daily)
 }
 
-// cardDetails loads what a card needs to be shown: its type and stats.
+// cardDetails loads what a card needs to be shown: its type.
 func cardDetails(q *ant.Query[Card]) *ant.Query[Card] {
-	return q.IncludeOne(&Cards.Type).IncludeOne(&Cards.Stats)
+	return q.IncludeOne(&Cards.Type)
 }
 
 // LoadPlayer loads the player of a Discord user, shaped by the options.

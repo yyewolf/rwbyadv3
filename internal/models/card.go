@@ -105,21 +105,10 @@ func (c *Card) Primitive() *cards.Card {
 	return cards.Cards[c.CardType]
 }
 
+// ComputedStats derives the card's stats from its type, level, IV, rarity
+// and buffs. Nothing is stored: a level-up changes them by itself.
 func (c *Card) ComputedStats() cards.Stats {
 	return cards.ComputeStats(c.Primitive(), c.Level, c.IndividualValue, c.Rarity, c.Buffs)
-}
-
-func (c *Card) GenerateStats() *CardStats {
-	stats := c.ComputedStats()
-
-	return &CardStats{
-		CardID:  c.ID,
-		Health:  int64(stats.Health),
-		Armor:   int64(stats.Armor),
-		Damage:  int64(stats.Damage),
-		Healing: int64(stats.Healing),
-		Speed:   int64(stats.Speed),
-	}
 }
 
 func (c *Card) GetNextLevelXP() int64 {
@@ -147,7 +136,6 @@ func (c *Card) GiveXP(XP int64) (levelUp bool) {
 		c.Level++
 		c.ExperiencePoints = 0
 		c.ExperiencePointsThreshold = c.GetNextLevelXP()
-		c.GenerateStats()
 	}
 	c.ExperiencePoints += XP
 	c.ExperiencePointsThreshold = c.GetNextLevelXP()

@@ -23,7 +23,6 @@ type DB struct {
 	Players      ant.Table[Player]
 	PlayerLimits ant.Table[PlayerLimit]
 	Cards        ant.Table[Card]
-	CardStats    ant.Table[CardStats]
 	CardTypes    ant.Table[CardType]
 	Cookies      ant.Table[Cookie]
 	AuthStates   ant.Table[AuthState]
@@ -42,7 +41,6 @@ var (
 	Players      = ant.Fields[Player]()
 	PlayerLimits = ant.Fields[PlayerLimit]()
 	Cards        = ant.Fields[Card]()
-	CardStatses  = ant.Fields[CardStats]()
 	CardTypes    = ant.Fields[CardType]()
 	Cookies      = ant.Fields[Cookie]()
 	AuthStates   = ant.Fields[AuthState]()

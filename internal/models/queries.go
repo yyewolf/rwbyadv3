@@ -15,9 +15,9 @@ func (db *DB) PlayerCards(playerID string) *ant.Query[Card] {
 	return db.Cards.Where(ant.Eq(&Cards.PlayerID, playerID)).OrderBy(&Cards.Position)
 }
 
-// WithCardDetails loads what a card needs to be shown: its type and stats.
+// WithCardDetails loads what a card needs to be shown: its type.
 func WithCardDetails(q *ant.Query[Card]) *ant.Query[Card] {
-	return q.IncludeOne(&Cards.Type).IncludeOne(&Cards.Stats)
+	return q.IncludeOne(&Cards.Type)
 }
 
 // UpdatePlayer writes assignments to one player.

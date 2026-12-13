@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00001_init",
+  "latest": "00002_drop_card_stats",
   "tables": [
     {
       "name": "auction_bids",
@@ -218,74 +218,6 @@
             "id"
           ],
           "onDelete": "SET NULL"
-        }
-      ]
-    },
-    {
-      "name": "card_stats",
-      "columns": [
-        {
-          "name": "id",
-          "type": "bigint",
-          "identity": true
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz"
-        },
-        {
-          "name": "updated_at",
-          "type": "timestamptz"
-        },
-        {
-          "name": "card_id",
-          "type": "uuid"
-        },
-        {
-          "name": "health",
-          "type": "bigint"
-        },
-        {
-          "name": "armor",
-          "type": "bigint"
-        },
-        {
-          "name": "damage",
-          "type": "bigint"
-        },
-        {
-          "name": "healing",
-          "type": "bigint"
-        },
-        {
-          "name": "speed",
-          "type": "bigint"
-        }
-      ],
-      "primaryKey": {
-        "name": "card_stats_pkey",
-        "columns": [
-          "id"
-        ]
-      },
-      "uniques": [
-        {
-          "name": "card_stats_card_id_key",
-          "columns": [
-            "card_id"
-          ]
-        }
-      ],
-      "foreignKeys": [
-        {
-          "name": "card_stats_card_id_fkey",
-          "columns": [
-            "card_id"
-          ],
-          "refTable": "cards",
-          "refColumns": [
-            "id"
-          ]
         }
       ]
     },

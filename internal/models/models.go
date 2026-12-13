@@ -108,7 +108,6 @@ type Card struct {
 
 	OwnedBy *Player
 	Type    *CardType
-	Stats   *CardStats
 }
 
 func (Card) Configure(b *ant.ModelBuilder[Card]) {
@@ -117,24 +116,6 @@ func (Card) Configure(b *ant.ModelBuilder[Card]) {
 	ant.GenerateKey(b, &Cards.ID, uuid.New)
 	b.BelongsTo(&Cards.OwnedBy).ForeignKey(&Cards.PlayerID)
 	b.BelongsTo(&Cards.Type).ForeignKey(&Cards.CardType)
-	b.HasOne(&Cards.Stats).ForeignKey(&CardStatses.CardID)
-}
-
-type CardStats struct {
-	ID        int64
-	CreatedAt time.Time
-	UpdatedAt time.Time
-
-	CardID  uuid.UUID `ant:"unique"`
-	Health  int64
-	Armor   int64
-	Damage  int64
-	Healing int64
-	Speed   int64
-}
-
-func (CardStats) Configure(b *ant.ModelBuilder[CardStats]) {
-	b.Table("card_stats")
 }
 
 type CardType struct {
