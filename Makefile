@@ -9,7 +9,10 @@ build_dungeons:
 	cd dungeons && npm run build
 
 build_www:
-	cd www && npm run build
+	npm run build -w www
+
+build_design_docs:
+	npm run design:build
 
 generate:
 	go generate ./...

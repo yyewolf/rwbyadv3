@@ -2,9 +2,13 @@
   "name": "@rwby/design-core",
   "version": "0.1.0",
   "type": "module",
-  "svelte": "./dist/index.js",
+  "svelte": "./src/lib/index.ts",
   "exports": {
-    ".": "./dist/index.js",
+    ".": {
+      "types": "./src/lib/index.ts",
+      "svelte": "./src/lib/index.ts",
+      "default": "./src/lib/index.ts"
+    },
     "./tokens.css": "./css/tokens.css",
     "./primitives.css": "./css/primitives.css",
     "./fonts/*": "./fonts/*"
@@ -28,5 +32,6 @@
     "typescript": "^6",
     "vite": "^8",
     "vitest": "^5.1.2"
-  }
+  },
+  "types": "./src/lib/index.ts"
 }

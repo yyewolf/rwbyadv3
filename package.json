@@ -1,0 +1,13 @@
+{
+  "name": "rwbyadv3",
+  "private": true,
+  "workspaces": ["www", "design/core", "design/docs"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "npm run build -w www",
+    "check": "npm run check -w @rwby/design-core && npm run check -w @rwby/docs && npm run check -w www",
+    "test": "npm run test -w @rwby/design-core",
+    "design:dev": "npm run dev -w @rwby/docs",
+    "design:build": "npm run build -w @rwby/docs"
+  }
+}

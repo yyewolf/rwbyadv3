@@ -32,4 +32,8 @@ db_data
 www/.svelte-kit
 www/build
 www/build-dev
+design/core/dist
+design/core/.svelte-kit
+design/docs/.svelte-kit
+design/docs/build
 dungeons/dist

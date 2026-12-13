@@ -1,14 +1,16 @@
 ### Build the www web assets
 ###
 FROM node:24-alpine AS web-builder-www
-# Install make 
-RUN apk add --no-cache make
-WORKDIR /app/www
-# Install NodeJS dependencies
-COPY ./www/package.json ./www/package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY ./www .
-RUN npm run build
+WORKDIR /app
+# Install NodeJS dependencies for www and the design system it links to (npm workspaces)
+COPY ./package.json ./package-lock.json ./
+COPY ./www/package.json ./www/
+COPY ./design/core/package.json ./design/core/
+COPY ./design/docs/package.json ./design/docs/
+RUN npm ci --no-audit --no-fund -w www
+COPY ./design/core ./design/core
+COPY ./www ./www
+RUN npm run build -w www
 
 ### Build the dungeons assets
 ###
