@@ -67,6 +67,11 @@ func main() {
 
 	cards.ParseCards(appConfig.App.CardsLocation)
 
+	if err := cards.CheckImages(cards.Cards); err != nil {
+		slog.Error("Card images missing", "err", err)
+		os.Exit(1)
+	}
+
 	if err := duel.Check(cards.Cards, duel.DefaultRules()); err != nil {
 		slog.Error("Card check failed", "err", err)
 		os.Exit(1)
