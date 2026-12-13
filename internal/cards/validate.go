@@ -24,25 +24,16 @@ func validate(card *Card) error {
 
 	for _, attack := range card.Attacks {
 		for _, effect := range attack.Effects {
-			if !isStatus(effect.Status) {
-				return fmt.Errorf("attack %q: unknown status %q", attack.ID, effect.Status)
+			if err := validateEffect(fmt.Sprintf("attack %q", attack.ID), effect); err != nil {
+				return err
 			}
+		}
+	}
 
-			switch effect.Status {
-			case "buff", "debuff":
-				switch effect.Stat {
-				case "damage", "armor", "speed", "healing":
-				default:
-					return fmt.Errorf("attack %q: status %q requires a stat among damage, armor, speed, healing, got %q", attack.ID, effect.Status, effect.Stat)
-				}
-			default:
-				if effect.Stat != "" {
-					return fmt.Errorf("attack %q: status %q must not set a stat, got %q", attack.ID, effect.Status, effect.Stat)
-				}
-			}
-
-			if effect.Target != "self" && effect.Target != "foe" {
-				return fmt.Errorf("attack %q: effect target must be self or foe, got %q", attack.ID, effect.Target)
+	if card.Semblance != nil {
+		for _, effect := range card.Semblance.Effects {
+			if err := validateEffect("semblance", effect); err != nil {
+				return err
 			}
 		}
 	}
@@ -76,4 +67,30 @@ func isStatus(status string) bool {
 		}
 	}
 	return false
+}
+
+// validateEffect checks one YAML effect (an attack's or the semblance's).
+// owner names the field in the error, e.g. `attack "rend"`.
+func validateEffect(owner string, effect Effect) error {
+	if !isStatus(effect.Status) {
+		return fmt.Errorf("%s: unknown status %q", owner, effect.Status)
+	}
+
+	switch effect.Status {
+	case "buff", "debuff":
+		switch effect.Stat {
+		case "damage", "armor", "speed", "healing":
+		default:
+			return fmt.Errorf("%s: status %q requires a stat among damage, armor, speed, healing, got %q", owner, effect.Status, effect.Stat)
+		}
+	default:
+		if effect.Stat != "" {
+			return fmt.Errorf("%s: status %q must not set a stat, got %q", owner, effect.Status, effect.Stat)
+		}
+	}
+
+	if effect.Target != "self" && effect.Target != "foe" {
+		return fmt.Errorf("%s: effect target must be self or foe, got %q", owner, effect.Target)
+	}
+	return nil
 }

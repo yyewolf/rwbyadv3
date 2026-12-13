@@ -35,6 +35,19 @@ func TestCheckPassesValidCards(t *testing.T) {
 	}
 }
 
+func TestCheckYAMLSemblance(t *testing.T) {
+	card := &cards.Card{
+		ID:        "yamlsemb",
+		Name:      "YAML Semblance",
+		BaseStats: mkStats(300, 100, 0, 10, 0, 0),
+		Attacks:   plainAttacks(),
+		Semblance: &cards.Semblance{Name: "Burst", AuraCost: 20, Power: 60},
+	}
+	if err := Check(map[string]*cards.Card{"yamlsemb": card}, scriptRules()); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+}
+
 func TestCheckCatchesRuntimeStateBug(t *testing.T) {
 	card := &cards.Card{
 		ID:        "stately",

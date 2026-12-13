@@ -68,8 +68,10 @@ func NewLibrary(cs map[string]*cards.Card, rules Rules) (*Library, error) {
 	for _, id := range ids {
 		card := cs[id]
 		if card.ScriptSource == "" {
-			if card.Semblance != nil {
-				return nil, fmt.Errorf("card %s: card has a semblance but the card has no script to implement it", id)
+			// Without a script the semblance can only resolve through its
+			// YAML fields.
+			if card.Semblance != nil && !hasYAMLFields(card.Semblance) {
+				return nil, fmt.Errorf("card %s: semblance has no script and none of power, heal, stun or effects", id)
 			}
 			// An attack cannot call a script the card does not have.
 			for _, atk := range card.Attacks {
@@ -150,8 +152,19 @@ func compileCard(card *cards.Card) (*cardScript, error) {
 			return nil, fmt.Errorf("card %s: unknown hook %q", card.ID, name)
 		}
 	}
-	if card.Semblance != nil && !defs["semblance"] {
-		return nil, fmt.Errorf("card %s: card has a semblance but the script does not define semblance", card.ID)
+	if card.Semblance != nil {
+		switch {
+		case defs["semblance"]:
+			// One source of truth: the script owns the semblance, the YAML
+			// fields must be absent.
+			if hasYAMLFields(card.Semblance) {
+				return nil, fmt.Errorf("card %s: semblance has a script, so the fields power, heal, stun and effects must be absent", card.ID)
+			}
+		default:
+			if !hasYAMLFields(card.Semblance) {
+				return nil, fmt.Errorf("card %s: semblance has no script and none of power, heal, stun or effects", card.ID)
+			}
+		}
 	}
 	for _, atk := range card.Attacks {
 		if atk.Script != "" && !defs[atk.Script] {
@@ -169,6 +182,12 @@ func compileCard(card *cards.Card) (*cardScript, error) {
 	}
 
 	return &cardScript{program: program, state: state}, nil
+}
+
+// hasYAMLFields reports whether a semblance sets any of the fields that
+// resolve without a script.
+func hasYAMLFields(sb *cards.Semblance) bool {
+	return sb.Power != 0 || sb.Heal != 0 || sb.Stun != 0 || len(sb.Effects) > 0
 }
 
 // stateDefault converts one YAML state default to its starlark value.

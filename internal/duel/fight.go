@@ -381,7 +381,17 @@ func (f *Fight) performAction(s Side, c Choice) {
 	if c.Semblance {
 		sb := st.fighter.Card.Semblance
 		f.emit(Event{Kind: EventAction, Actor: s, Attack: "semblance", Source: "semblance"})
-		f.changeAura(s, -sb.AuraCost, "cost", "semblance")
+		if sb.AuraCost > 0 {
+			f.changeAura(s, -sb.AuraCost, "cost", "semblance")
+		}
+		// Without a script the semblance resolves exactly like an attack
+		// with its YAML fields; the hook is a no-op when none is defined.
+		f.resolveStrike(s, "semblance", "semblance", strike{
+			Power:   sb.Power,
+			Stun:    sb.Stun,
+			Heal:    sb.Heal,
+			Effects: sb.Effects,
+		})
 		f.callHook(s, "semblance", nil, 0)
 		return
 	}
@@ -396,45 +406,13 @@ func (f *Fight) performAction(s Side, c Choice) {
 		f.changeAura(s, -atk.AuraCost, "cost", atk.ID)
 	}
 
-	def := other(s)
-	dodged := false
-	if atk.Power > 0 {
-		chance := f.rules.DodgeBase + f.rules.DodgePerSpeed*(f.stats(def).Speed-f.stats(s).Speed)
-		chance = min(max(chance, 0), f.rules.DodgeCap)
-		if chance > 0 && f.rng.IntN(100) < chance {
-			dodged = true
-			f.emit(Event{Kind: EventDodge, Actor: def, Target: s, Attack: atk.ID, Source: "attack"})
-		}
-	}
-
-	if !dodged {
-		if atk.Power > 0 {
-			raw := atk.Power * f.stats(s).Damage / 100
-			f.applyDamage(s, def, raw, damageOpts{Source: "attack", Attack: atk.ID}, 0)
-		}
-		if atk.Stun > 0 && f.canStun(def) && f.rng.IntN(100) < atk.Stun {
-			f.fighters[def].stunned = true
-		}
-		if heal := atk.Heal * f.stats(s).Healing / 100; heal > 0 {
-			f.heal(s, heal, "attack", atk.ID)
-		}
-		if atk.AuraGain > 0 {
-			f.changeAura(s, atk.AuraGain, "gain", atk.ID)
-		}
-	}
-
-	// YAML effects apply after the hit. A dodge skips the effects aimed at
-	// the defender; the attacker's own effects still land.
-	for _, e := range atk.Effects {
-		target := s
-		if e.Target == "foe" {
-			if dodged {
-				continue
-			}
-			target = def
-		}
-		f.applyStatusFull(target, e.Status, e.Stat, e.Strength, e.Turns)
-	}
+	f.resolveStrike(s, atk.ID, "attack", strike{
+		Power:    atk.Power,
+		Stun:     atk.Stun,
+		Heal:     atk.Heal,
+		AuraGain: atk.AuraGain,
+		Effects:  atk.Effects,
+	})
 
 	if atk.Cooldown > 0 {
 		st.cooldownUntil[atk.ID] = f.turn + atk.Cooldown
@@ -443,6 +421,61 @@ func (f *Fight) performAction(s Side, c Choice) {
 	// The attack's script runs after its YAML resolution, dodged or not.
 	if atk.Script != "" {
 		f.callHook(s, atk.Script, nil, 0)
+	}
+}
+
+// strike is the YAML part of one offensive action, shared by attacks and
+// semblances without a script.
+type strike struct {
+	Power    int
+	Stun     int
+	Heal     int
+	AuraGain int
+	Effects  []cards.Effect
+}
+
+// resolveStrike plays the shared YAML resolution of an attack or a
+// YAML-only semblance, in the order: dodge roll, damage, stun, heal, aura
+// gain, effects. id and source name the action in the events.
+func (f *Fight) resolveStrike(s Side, id, source string, st strike) {
+	def := other(s)
+	dodged := false
+	if st.Power > 0 {
+		chance := f.rules.DodgeBase + f.rules.DodgePerSpeed*(f.stats(def).Speed-f.stats(s).Speed)
+		chance = min(max(chance, 0), f.rules.DodgeCap)
+		if chance > 0 && f.rng.IntN(100) < chance {
+			dodged = true
+			f.emit(Event{Kind: EventDodge, Actor: def, Target: s, Attack: id, Source: source})
+		}
+	}
+
+	if !dodged {
+		if st.Power > 0 {
+			raw := st.Power * f.stats(s).Damage / 100
+			f.applyDamage(s, def, raw, damageOpts{Source: source, Attack: id}, 0)
+		}
+		if st.Stun > 0 && f.canStun(def) && f.rng.IntN(100) < st.Stun {
+			f.fighters[def].stunned = true
+		}
+		if heal := st.Heal * f.stats(s).Healing / 100; heal > 0 {
+			f.heal(s, heal, source, id)
+		}
+		if st.AuraGain > 0 {
+			f.changeAura(s, st.AuraGain, "gain", id)
+		}
+	}
+
+	// YAML effects apply after the hit. A dodge skips the effects aimed at
+	// the defender; the attacker's own effects still land.
+	for _, e := range st.Effects {
+		target := s
+		if e.Target == "foe" {
+			if dodged {
+				continue
+			}
+			target = def
+		}
+		f.applyStatusFull(target, e.Status, e.Stat, e.Strength, e.Turns)
 	}
 }
 

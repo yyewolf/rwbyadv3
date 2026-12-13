@@ -78,6 +78,72 @@ func TestVariantDeepMerge(t *testing.T) {
 	}
 }
 
+func TestSemblanceYAMLFields(t *testing.T) {
+	cards, err := LoadCards("testdata/valid")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	card, ok := cards["sembl"]
+	if !ok {
+		t.Fatal("missing card sembl")
+	}
+
+	sb := card.Semblance
+	if sb == nil {
+		t.Fatal("expected a semblance")
+	}
+	if sb.AuraCost != 20 {
+		t.Fatalf("expected aura_cost 20, got %d", sb.AuraCost)
+	}
+	if sb.Power != 50 {
+		t.Fatalf("expected power 50, got %d", sb.Power)
+	}
+	if sb.Heal != 30 {
+		t.Fatalf("expected heal 30, got %d", sb.Heal)
+	}
+	if sb.Stun != 25 {
+		t.Fatalf("expected stun 25, got %d", sb.Stun)
+	}
+	want := []Effect{{Status: "bleed", Target: "foe", Strength: 5, Turns: 2}}
+	if !reflect.DeepEqual(sb.Effects, want) {
+		t.Fatalf("effects = %+v, want %+v", sb.Effects, want)
+	}
+}
+
+func TestSemblanceVariantMerge(t *testing.T) {
+	cards, err := LoadCards("testdata/valid")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	variant, ok := cards["sembl/alt"]
+	if !ok {
+		t.Fatal("missing card sembl/alt")
+	}
+
+	sb := variant.Semblance
+	if sb == nil {
+		t.Fatal("expected a semblance")
+	}
+	if sb.Name != "Guarded Burst" {
+		t.Fatalf("expected name to be replaced, got %q", sb.Name)
+	}
+	if sb.Power != 70 {
+		t.Fatalf("expected power 70, got %d", sb.Power)
+	}
+	if sb.AuraCost != 20 {
+		t.Fatalf("expected aura_cost 20 from the parent, got %d", sb.AuraCost)
+	}
+	if sb.Heal != 30 || sb.Stun != 25 {
+		t.Fatalf("expected heal 30 and stun 25 from the parent, got %d and %d", sb.Heal, sb.Stun)
+	}
+	want := []Effect{{Status: "guard", Target: "self", Strength: 30, Turns: 1}}
+	if !reflect.DeepEqual(sb.Effects, want) {
+		t.Fatalf("effects = %+v, want the variant's %+v", sb.Effects, want)
+	}
+}
+
 func TestValidateErrors(t *testing.T) {
 	tests := []struct {
 		file string
@@ -89,6 +155,8 @@ func TestValidateErrors(t *testing.T) {
 		{"bad_status.yaml", "unknown status"},
 		{"bad_state.yaml", "state"},
 		{"missing_script_file.yaml", "script"},
+		{"semblance_bad_effect.yaml", "semblance: unknown status"},
+		{"semblance_buff_without_stat.yaml", "semblance: status \"buff\" requires a stat"},
 	}
 
 	for _, tt := range tests {

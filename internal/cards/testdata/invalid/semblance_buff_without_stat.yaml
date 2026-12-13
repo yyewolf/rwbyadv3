@@ -1,0 +1,21 @@
+id: badsembbuff
+name: Bad Semblance Buff
+type: character
+base_stats:
+  health: 100
+  aura: 80
+  armor: 0
+  damage: 30
+  healing: 20
+  speed: 5
+attacks:
+  - { id: a1, name: One, power: 10, speed: 10 }
+  - { id: a2, name: Two, power: 10, speed: 10 }
+  - { id: a3, name: Three, power: 10, speed: 10 }
+  - { id: a4, name: Four, power: 10, speed: 10 }
+semblance:
+  name: Burst
+  aura_cost: 20
+  power: 50
+  effects:
+    - { status: buff, target: self, strength: 10, turns: 2 }

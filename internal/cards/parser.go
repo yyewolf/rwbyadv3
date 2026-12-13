@@ -49,6 +49,14 @@ type Semblance struct {
 	Desc     string
 	AuraCost int `yaml:"aura_cost"`
 	Speed    int
+
+	// YAML-only resolution: without a semblance script the semblance
+	// resolves like an attack carrying these fields. They must be absent
+	// when the card's script defines semblance(ctx).
+	Power   int
+	Heal    int // percentage of the healing stat
+	Stun    int
+	Effects []Effect
 }
 
 type Card struct {
@@ -238,6 +246,18 @@ func mergeSemblance(parent, variant *Semblance) *Semblance {
 	}
 	if variant.Speed != 0 {
 		merged.Speed = variant.Speed
+	}
+	if variant.Power != 0 {
+		merged.Power = variant.Power
+	}
+	if variant.Heal != 0 {
+		merged.Heal = variant.Heal
+	}
+	if variant.Stun != 0 {
+		merged.Stun = variant.Stun
+	}
+	if len(variant.Effects) > 0 {
+		merged.Effects = variant.Effects
 	}
 
 	return &merged
