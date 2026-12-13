@@ -1,7 +1,9 @@
 <script lang="ts">
+  import type { HTMLAttributes } from 'svelte/elements';
+
   import { tierLabelToken, tierToken } from '../rarity.js';
 
-  interface Props {
+  interface Props extends HTMLAttributes<HTMLElement> {
     icon: string;
     name: string;
     rarity: number;
@@ -21,6 +23,9 @@
     level,
     holo = false,
     size = 'md',
+    class: className,
+    style: styleAttr,
+    ...rest
   }: Props = $props();
 
   type Size = NonNullable<Props['size']>;
@@ -74,7 +79,12 @@
 
   // A 2px tier-gradient frame (border-box layer) around the card body.
   let cardStyle = $derived(
-    `border: 2px solid transparent; background: linear-gradient(var(--ra-canvas-1), var(--ra-canvas-1)) padding-box, var(${token}-frame) border-box; box-shadow: var(${token}-glow);`,
+    [
+      `border: 2px solid transparent; background: linear-gradient(var(--ra-canvas-1), var(--ra-canvas-1)) padding-box, var(${token}-frame) border-box; box-shadow: var(${token}-glow); ${holoVarsStyle}`,
+      styleAttr,
+    ]
+      .filter(Boolean)
+      .join(' '),
   );
 
   // Without artwork the window glows in the tier's own dim color, so an
@@ -89,13 +99,17 @@
       `ra-card-${size}`,
       SIZE_CLASSES[size],
       'relative flex flex-col gap-2 rounded-[var(--ra-radius-lg)] font-body text-ink',
-    ].join(' '),
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
   );
 </script>
 
 <article
+  {...rest}
   class={cardClass}
-  style={`${cardStyle} ${holoVarsStyle}`}
+  style={cardStyle}
   onpointermove={showHolo ? onCardPointerMove : undefined}
   onpointerleave={showHolo ? onCardPointerLeave : undefined}
 >

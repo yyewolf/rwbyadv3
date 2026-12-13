@@ -1,12 +1,39 @@
 <script lang="ts">
-  interface Props {
-    items: { id: string; label: string }[];
-    value: string;
+  import type { Snippet } from 'svelte';
+  import type { HTMLAttributes } from 'svelte/elements';
+
+  interface TabItem {
+    id: string;
+    label: string;
   }
 
-  let { items, value = $bindable('') }: Props = $props();
+  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+    items: TabItem[];
+    value: string;
+    /** Optional panel content; rendered inside the selected tab's panel. */
+    children?: Snippet<[TabItem]>;
+  }
+
+  let { items, value = $bindable(''), children, class: className, ...rest }: Props = $props();
+
+  // Per-instance prefix so ids are unique even with several Tabs on a page.
+  const uid = $props.id();
+
+  function tabId(id: string): string {
+    return `${uid}-tab-${id}`;
+  }
+
+  function panelId(id: string): string {
+    return `${uid}-panel-${id}`;
+  }
 
   let buttons = $state<HTMLButtonElement[]>([]);
+
+  let tablistClass = $derived(
+    ['ra-tabs flex items-end gap-1 border-b border-line', className]
+      .filter(Boolean)
+      .join(' '),
+  );
 
   function select(id: string): void {
     value = id;
@@ -32,11 +59,13 @@
   }
 </script>
 
-<div class="ra-tabs flex items-end gap-1 border-b border-line" role="tablist">
+<div {...rest} class={tablistClass} role="tablist">
   {#each items as item, i (item.id)}
     <button
       type="button"
+      id={tabId(item.id)}
       role="tab"
+      aria-controls={panelId(item.id)}
       aria-selected={value === item.id}
       tabindex={value === item.id ? 0 : -1}
       class="ra-tab font-display text-sm font-semibold tracking-wide border-b-2 px-3 pb-2 pt-1.5 cursor-pointer transition-colors duration-150 ease-[var(--ra-ease-out)]"
@@ -53,3 +82,11 @@
     </button>
   {/each}
 </div>
+
+{#each items as item (item.id)}
+  {#if value === item.id}
+    <div id={panelId(item.id)} role="tabpanel" aria-labelledby={tabId(item.id)}>
+      {#if children}{@render children(item)}{/if}
+    </div>
+  {/if}
+{/each}

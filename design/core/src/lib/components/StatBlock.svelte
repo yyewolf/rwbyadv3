@@ -1,14 +1,22 @@
 <script lang="ts">
-  interface Props {
+  import type { HTMLAttributes } from 'svelte/elements';
+
+  interface Props extends HTMLAttributes<HTMLElement> {
     label: string;
     value: string | number;
     icon?: string;
   }
 
-  let { label, value, icon }: Props = $props();
+  let { label, value, icon, class: className, ...rest }: Props = $props();
+
+  let rootClass = $derived(
+    ['ra-statblock flex items-center gap-2.5 font-body', className]
+      .filter(Boolean)
+      .join(' '),
+  );
 </script>
 
-<div class="ra-statblock flex items-center gap-2.5 font-body">
+<div {...rest} class={rootClass}>
   {#if icon}
     <span class="ra-statblock-icon text-lg leading-none" aria-hidden="true">
       {icon}

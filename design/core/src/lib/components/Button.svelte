@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { HTMLButtonAttributes } from 'svelte/elements';
 
   import { tierToken } from '../rarity.js';
 
-  interface Props {
+  interface Props extends HTMLButtonAttributes {
     variant?: 'primary' | 'ghost' | 'danger';
     rarity?: number;
     size?: 'sm' | 'md' | 'lg';
@@ -21,6 +22,9 @@
     onclick,
     disabled,
     children,
+    class: className,
+    style: styleAttr,
+    ...rest
   }: Props = $props();
 
   type Variant = NonNullable<Props['variant']>;
@@ -48,7 +52,9 @@
         `border-color: var(${tierToken(rarity)}); --ra-btn-glow: var(${tierToken(rarity)}-glow);`,
   );
 
-  let buttonStyle = $derived(VARIANT_STYLES[variant] + rarityStyle);
+  let buttonStyle = $derived(
+    [VARIANT_STYLES[variant] + rarityStyle, styleAttr].filter(Boolean).join(' '),
+  );
 
   let buttonClass = $derived(
     [
@@ -58,11 +64,14 @@
       `ra-btn-${size}`,
       SIZE_CLASSES[size],
       'font-display font-semibold uppercase tracking-wider border rounded-[var(--ra-radius-md)] cursor-pointer select-none transition duration-150 ease-[var(--ra-ease-out)] enabled:hover:brightness-110 enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50',
-    ].join(' '),
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
   );
 </script>
 
-<button {type} {onclick} {disabled} class={buttonClass} style={buttonStyle}>
+<button {...rest} {type} {onclick} {disabled} class={buttonClass} style={buttonStyle}>
   {@render children()}
 </button>
 

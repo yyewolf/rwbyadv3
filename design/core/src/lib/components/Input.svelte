@@ -1,12 +1,21 @@
 <script lang="ts">
-  interface Props {
+  import type { HTMLAttributes } from 'svelte/elements';
+
+  interface Props extends HTMLAttributes<HTMLElement> {
     label?: string;
     error?: string;
     type?: string;
     value: string;
   }
 
-  let { label, error, type = 'text', value = $bindable('') }: Props = $props();
+  let {
+    label,
+    error,
+    type = 'text',
+    value = $bindable(''),
+    class: className,
+    ...rest
+  }: Props = $props();
 
   const id = $props.id();
   const errorId = `${id}-error`;
@@ -14,9 +23,15 @@
   function handleInput(event: Event): void {
     value = (event.currentTarget as HTMLInputElement).value;
   }
+
+  let wrapperClass = $derived(
+    ['ra-input flex flex-col gap-1.5', className].filter(Boolean).join(' '),
+  );
 </script>
 
-<div class="ra-input flex flex-col gap-1.5">
+<!-- Rest props land on the wrapper: it is the component's root element. The
+     field keeps its generated id for the label association. -->
+<div {...rest} class={wrapperClass}>
   {#if label}
     <label
       class="ra-input-label font-display text-xs font-semibold uppercase tracking-wider text-ink-lo"

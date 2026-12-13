@@ -11,7 +11,13 @@
     onreveal?: () => void;
   };
 
-  let { revealed = $bindable(false), onreveal, ...card }: Props = $props();
+  let {
+    revealed = $bindable(false),
+    onreveal,
+    class: className,
+    style: styleAttr,
+    ...card
+  }: Props = $props();
 
   let token = $derived(tierToken(card.rarity, card.grimm ?? false));
 
@@ -21,16 +27,23 @@
     onreveal?.();
   }
 
+  let revealStyle = $derived(
+    [`--ra-reveal-color: var(${token});`, styleAttr].filter(Boolean).join(' '),
+  );
+
+  let revealClass = $derived(
+    ['ra-reveal relative inline-grid', className].filter(Boolean).join(' '),
+  );
+
 </script>
 
 <!-- The face-down card is covered by a native button (keys and focus come
      free); the card face itself holds a heading, which a button may not
-     contain. The button goes away once the card is face up. -->
-<div
-  class="ra-reveal relative inline-grid"
-  class:ra-reveal-open={revealed}
-  style="--ra-reveal-color: var({token});"
->
+     contain. The button goes away once the card is face up. class and style
+     dress the reveal wrapper itself; every other prop (id, aria-*, data-*,
+     card data) flows through to the GameCard, which spreads its rest on the
+     article. -->
+<div class={revealClass} class:ra-reveal-open={revealed} style={revealStyle}>
   <div class="ra-reveal-inner">
     <div class="ra-reveal-back rounded-[var(--ra-radius-lg)]" aria-hidden="true">
       <span class="ra-reveal-emblem font-display">◆</span>

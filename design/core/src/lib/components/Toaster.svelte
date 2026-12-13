@@ -1,5 +1,11 @@
 <script lang="ts">
+  import type { HTMLAttributes } from 'svelte/elements';
+
   import { toasts, type ToastFlavor } from '../stores/toasts.js';
+
+  interface Props extends HTMLAttributes<HTMLElement> {}
+
+  let { class: className, ...rest }: Props = $props();
 
   const FLAVOR_EDGE: Record<ToastFlavor, string> = {
     info: 'var(--ra-rarity-rare-bright)',
@@ -10,11 +16,18 @@
   function toastStyle(flavor?: ToastFlavor): string {
     return `border-color: ${flavor ? FLAVOR_EDGE[flavor] : 'var(--ra-line)'};`;
   }
+
+  let rootClass = $derived(
+    [
+      'ra-toaster pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2',
+      className,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
 </script>
 
-<aside
-  class="ra-toaster pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2"
->
+<aside {...rest} class={rootClass}>
   {#each $toasts as toast (toast.id)}
     <div
       class="ra-toast pointer-events-auto rounded-[var(--ra-radius-md)] border bg-surface-raised p-3 shadow-lg"

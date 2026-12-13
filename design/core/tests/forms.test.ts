@@ -1,5 +1,6 @@
 import { render } from '@testing-library/svelte';
 import { tick } from 'svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 
 import { Input, Skeleton, Tabs, TileGrid } from '../src/lib';
@@ -10,6 +11,10 @@ const TAB_ITEMS = [
   { id: 'market', label: 'Market' },
   { id: 'dungeon', label: 'Dungeons' },
 ];
+
+const panelContent = createRawSnippet<[() => { id: string; label: string }]>((item) => ({
+  render: () => `<p data-panel>${item().label} panel</p>`,
+}));
 
 describe('Tabs', () => {
   it('updates the bound value when a tab is clicked', async () => {
@@ -124,6 +129,72 @@ describe('Tabs', () => {
       'border-bottom-color: var(--ra-torch)',
     );
     expect(inactive.getAttribute('style')).not.toContain('var(--ra-torch)');
+  });
+
+  it('wires per-instance ids and aria-controls between tab and panel', () => {
+    const { container } = render(Tabs, {
+      props: { items: TAB_ITEMS, value: 'market' },
+    });
+
+    const tabs = [...container.querySelectorAll<HTMLButtonElement>('.ra-tab')];
+    tabs.forEach((tab) => {
+      expect(tab.id).toMatch(/-tab-(quest|market|dungeon)$/);
+      expect(tab.getAttribute('aria-controls')).toMatch(
+        /-panel-(quest|market|dungeon)$/,
+      );
+    });
+    // Ids are unique within the tablist.
+    expect(new Set(tabs.map((tab) => tab.id)).size).toBe(tabs.length);
+
+    // Only the selected tab's panel exists, and it links back to its tab.
+    const panels = [...container.querySelectorAll('[role="tabpanel"]')];
+    expect(panels).toHaveLength(1);
+    expect(panels[0].id).toBe(tabs[1].getAttribute('aria-controls'));
+    expect(panels[0].getAttribute('aria-labelledby')).toBe(tabs[1].id);
+  });
+
+  it('keeps ids unique across instances', () => {
+    const first = render(Tabs, { props: { items: TAB_ITEMS, value: 'quest' } });
+    const second = render(Tabs, { props: { items: TAB_ITEMS, value: 'quest' } });
+
+    const a = [...first.container.querySelectorAll('.ra-tab')].map(
+      (tab) => tab.id,
+    );
+    const b = [...second.container.querySelectorAll('.ra-tab')].map(
+      (tab) => tab.id,
+    );
+
+    expect(a).toHaveLength(3);
+    expect(b).toHaveLength(3);
+    expect(a.some((id) => b.includes(id))).toBe(false);
+  });
+
+  it('renders the selected tab content inside its panel and follows selection', async () => {
+    const props = bindableProps({ items: TAB_ITEMS, value: 'market' });
+    const { container } = render(Tabs, {
+      props: { ...props, children: panelContent },
+    });
+
+    let panel = () => container.querySelector('[role="tabpanel"]')!;
+    expect(panel().textContent).toContain('Market panel');
+    expect(panel().id).toBe(
+      container
+        .querySelectorAll<HTMLButtonElement>('.ra-tab')[1]
+        .getAttribute('aria-controls'),
+    );
+
+    container
+      .querySelectorAll<HTMLButtonElement>('.ra-tab')[0]
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await tick();
+
+    expect(panel().textContent).toContain('Quests panel');
+    expect(panel().id).toBe(
+      container
+        .querySelectorAll<HTMLButtonElement>('.ra-tab')[0]
+        .getAttribute('aria-controls'),
+    );
+    expect(container.querySelectorAll('[role="tabpanel"]')).toHaveLength(1);
   });
 });
 
