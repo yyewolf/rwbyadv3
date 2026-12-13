@@ -2,15 +2,17 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Panel } from '@rwby/design-core';
 
 	// Define allowed redirect destinations
 	// fullLoad leaves the SvelteKit app: the dungeon game is a page of its own.
-	const allowedRedirects: Record<string, { route: string; params: string[]; fullLoad?: boolean }> = {
-		market: { route: '/market', params: [] },
-		home: { route: '/', params: [] },
-		trades: { route: '/trade', params: ['playerId'] },
-		dungeons: { route: '/dungeons/', params: ['dungeonId'], fullLoad: true }
-	};
+	const allowedRedirects: Record<string, { route: string; params: string[]; fullLoad?: boolean }> =
+		{
+			market: { route: '/market', params: [] },
+			home: { route: '/', params: [] },
+			trades: { route: '/trade', params: ['playerId'] },
+			dungeons: { route: '/dungeons/', params: ['dungeonId'], fullLoad: true }
+		};
 
 	// Loading state
 	let loading = true;
@@ -83,48 +85,54 @@
 	});
 </script>
 
-<div class="flex h-screen w-full items-center justify-center bg-gray-100">
-	<div
-		class="mx-4 w-full max-w-md rounded-lg border border-gray-200 bg-white p-8 text-center shadow-lg"
-	>
-		{#if loading}
-			<div class="mb-4 text-2xl font-semibold text-gray-800">Preparing your redirect...</div>
-			<div
-				class="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-b-blue-700 border-l-blue-600 border-r-blue-600 border-t-blue-500"
-			></div>
-		{:else if error}
-			<div class="mb-6">
-				<div class="mb-2 text-4xl text-red-600">⚠️</div>
-				<div class="mb-4 text-2xl font-semibold text-red-600">{error}</div>
-				<p class="mb-4 text-gray-600">
-					Redirecting to home page in <span class="font-bold text-blue-600">{countdown}</span> seconds...
-				</p>
-				<div class="h-2.5 w-full rounded-full bg-gray-200">
+<div class="ra-backdrop font-body flex h-screen w-full items-center justify-center px-4">
+	<div class="panel-card w-full max-w-md">
+		<Panel variant="stone">
+			<div class="text-center">
+				{#if loading}
+					<div class="font-display text-ink-hi mb-4 text-2xl font-semibold">
+						Preparing your redirect...
+					</div>
 					<div
-						class="h-2.5 rounded-full bg-blue-600 transition-all duration-1000"
-						style="width: {(countdown / 3) * 100}%"
+						class="border-torch mx-auto h-16 w-16 animate-spin rounded-full border-4 border-r-transparent"
 					></div>
-				</div>
-			</div>
-		{:else}
-			<div class="mb-6">
-				<div class="mb-2 text-4xl text-blue-600">✓</div>
-				<div class="mb-4 text-2xl font-semibold text-gray-800">
-					Redirecting you to {destination}
-				</div>
-				<p class="mb-4 text-gray-600">
-					You will be redirected in <span class="font-bold text-blue-600">{countdown}</span> seconds...
-				</p>
-				<div class="h-2.5 w-full rounded-full bg-gray-200">
+				{:else if error}
+					<div class="mb-6">
+						<div class="text-danger mb-2 text-4xl">⚠️</div>
+						<div class="text-danger font-display mb-4 text-2xl font-semibold">{error}</div>
+						<p class="text-ink mb-4">
+							Redirecting to home page in
+							<span class="text-torch font-bold">{countdown}</span> seconds...
+						</p>
+						<div class="bg-canvas-3 h-2.5 w-full rounded-full">
+							<div
+								class="bg-torch h-2.5 rounded-full transition-all duration-1000"
+								style="width: {(countdown / 3) * 100}%"
+							></div>
+						</div>
+					</div>
+				{:else}
+					<div class="mb-6">
+						<div class="text-torch mb-2 text-4xl">✓</div>
+						<div class="font-display text-ink-hi mb-4 text-2xl font-semibold">
+							Redirecting you to {destination}
+						</div>
+						<p class="text-ink mb-4">
+							You will be redirected in
+							<span class="text-torch font-bold">{countdown}</span> seconds...
+						</p>
+						<div class="bg-canvas-3 h-2.5 w-full rounded-full">
+							<div
+								class="bg-torch h-2.5 rounded-full transition-all duration-1000"
+								style="width: {(countdown / 3) * 100}%"
+							></div>
+						</div>
+					</div>
 					<div
-						class="h-2.5 rounded-full bg-blue-600 transition-all duration-1000"
-						style="width: {(countdown / 3) * 100}%"
+						class="border-torch mx-auto h-16 w-16 animate-spin rounded-full border-4 border-r-transparent"
 					></div>
-				</div>
+				{/if}
 			</div>
-			<div
-				class="mx-auto h-16 w-16 animate-spin rounded-full border-4 border-b-blue-700 border-l-blue-600 border-r-blue-600 border-t-blue-500"
-			></div>
-		{/if}
+		</Panel>
 	</div>
 </div>

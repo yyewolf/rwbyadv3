@@ -15,6 +15,8 @@
 			margin: 0;
 			width: 100%;
 			position: fixed;
+			/* Canvas color until the game paints over it. */
+			background: var(--ra-canvas-0);
 		}
 	</style>
 	<script src="/dungeons/static/app.js"></script>
