@@ -160,6 +160,8 @@ func (r *Run) enterRoom(i int, d dungeons.Dir) {
 	r.cur = i
 	r.grid = r.roomGrid(i)
 	r.World.solids = r.grid
+	// The old room's Grimm, telegraphs and shots stay behind.
+	r.enemies, r.teles, r.projs = nil, nil, nil
 	if p := r.playersSorted(); len(p) > 0 {
 		p[0].Pos = r.entryPoint(oppDir(d))
 		p[0].Face = dirVec[d]

@@ -473,3 +473,31 @@ func TestMinimapFog(t *testing.T) {
 		}
 	}
 }
+
+// Leaving a room leaves its enemies, telegraphs and shots behind: nothing
+// follows the player through the door.
+func TestEnterRoomLeavesOldRoomBehind(t *testing.T) {
+	r := newRun(t)
+	ghost := newEnemy(r.id(), randomGrimm(r.rng), 10, 50, 1, "beast")
+	ghost.dead = true
+	r.enemies = append(r.enemies, ghost)
+	r.teles = append(r.teles, &telegraph{Kind: "circle", R: 50, T: 1, Total: 1, src: ghost, mult: 1})
+	r.projs = append(r.projs, &projectile{ID: r.id(), Hostile: true, Life: 4})
+	var next *dungeons.FloorRoom
+	var face dungeons.Dir
+	for d := dungeons.Dir(0); d < 4; d++ {
+		if n := r.floor.Neighbor(0, d); n != nil {
+			next, face = n, d
+			break
+		}
+	}
+	r.enterRoom(next.Index, face)
+	for _, e := range r.enemies {
+		if e == ghost {
+			t.Fatal("the previous room's enemy followed the player")
+		}
+	}
+	if len(r.teles) != 0 || len(r.projs) != 0 {
+		t.Fatalf("telegraphs %d, projectiles %d carried over; want 0", len(r.teles), len(r.projs))
+	}
+}
