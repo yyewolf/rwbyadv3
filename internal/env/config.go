@@ -32,6 +32,11 @@ type Config struct {
 			ClientID     string `env:"CLIENT_ID" envDefault:""`
 			ClientSecret string `env:"CLIENT_SECRET" envDefault:""`
 			BaseURI      string `env:"BASE_URI" envDefault:""`
+
+			// PublicKey is the application's Discord public key (hex),
+			// which signs every request of the Discord proxy: the Activity
+			// API verifies it.
+			PublicKey string `env:"PUBLIC_KEY" envDefault:""`
 		} `envPrefix:"APP_"`
 	} `envPrefix:"DISCORD_"`
 
