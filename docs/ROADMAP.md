@@ -78,8 +78,8 @@ Suggested order: inventory tools (`/info`, `/compare`, `/remove`, `/balance`, fi
 
 ## Loose ends (pick up whenever)
 
-- [ ] Special/limited boxes are openable but never granted (`internal/lootbox/utils.go`).
-- [ ] Gold stars on player level-up (`internal/notifications/playerLevelUp.go`).
-- [ ] Notification opt-out / DM checks (`internal/notifications/*`).
-- [ ] Max dungeons hardcoded to 3 (`internal/models/player.go`).
+- [x] Special/limited boxes are openable but never granted (`internal/lootbox/utils.go`).
+- [x] Gold stars on player level-up (`internal/notifications/playerLevelUp.go`).
+- [x] Notification opt-out / DM checks (`internal/notifications/*`).
+- [x] Max dungeons hardcoded to 3 (`internal/models/player.go`).
 - [ ] README and `docs/` are empty.
