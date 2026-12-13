@@ -1,7 +1,7 @@
 # Refactor roadmap
 
-State as of 2026-12-13. Branch `refactor` is 75 commits ahead of `main` (38 of them not pushed).
-`go build`, `go vet` and `go test ./...` pass.
+State as of 2026-12-13. `refactor` was fast-forwarded into `main` and released as `2.0.0-rc.1`.
+Work now happens on `main` directly.
 
 ## Already done on `refactor`
 
@@ -33,16 +33,16 @@ Preprod is the beta channel: it follows every `X.Y.Z-rc.N` and runs the bot in `
 - [x] Flux app: OCIRepository on `>=0.0.0-0`, HelmRelease, HTTPRoute via the chart, network policy.
 - [x] GHCR chart and image are public, so no pull secret.
 - [x] Data: preprod starts empty. No real v3 database exists, so there is no migration to test.
-- [ ] Create a separate Discord application for preprod, plus a test guild.
-- [ ] Fill `flux/apps/rwbyadv3-preprod/secret-sops.yaml` (`sops` it; values are `REPLACE_ME`).
-- [ ] Merge the infra branch **after** 1b's merge: GHCR already holds `1.1.0-rc.1` from the old
+- [x] Create a separate Discord application for preprod, plus a test guild.
+- [x] Fill `flux/apps/rwbyadv3-preprod/secret-sops.yaml`. top.gg uses a v1 (signed) webhook.
+- [x] Merge the infra branch **after** 1b's merge: GHCR already holds `1.1.0-rc.1` from the old
       stack, and preprod would deploy it into the empty database first.
 
 ### 1b. Merge
 
-- [ ] Push `main` of the `cards` and `dungeons` submodules (fast-forwarded locally).
-- [ ] Push `refactor`, open the PR into `main`, CI green, merge: CI tags the next rc.
-- [ ] Merge the infra branch `feat/rwbyadv3-preprod`.
+- [x] Push `main` of the `cards` and `dungeons` submodules (fast-forwarded locally).
+- [x] Fast-forward `main` to `refactor` and push: CI tagged `2.0.0-rc.1`.
+- [x] Merge the infra branch `feat/rwbyadv3-preprod`.
 - [ ] The first rc lands on preprod: migrations apply on the empty DB, River tables created, bot
       online, web pages load, Docker build with the workspace `www` stage works.
 - [ ] Smoke-test the bot in the test guild: `/begin`, daily, boxes, market, trade, dungeons.
