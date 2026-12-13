@@ -546,4 +546,3 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 	}
 	return nil
 }
-

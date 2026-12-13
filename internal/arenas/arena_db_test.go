@@ -183,4 +183,3 @@ func TestArenaDeadlineLoses(t *testing.T) {
 		t.Fatalf("liens = %d, want %d: a lost arena pays nothing", gotLiens, liensBefore)
 	}
 }
-

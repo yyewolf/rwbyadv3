@@ -127,6 +127,9 @@ func (s dbStore) GuildOf(ctx context.Context, instanceID, playerID string) (stri
 	// A dev run names its guild directly: the local browser has no real
 	// Activity instance to ask Discord about.
 	if s.dev {
+		if instanceID == "dev" {
+			return "", nil // a dev browser without ?guild=: practice only
+		}
 		if guild, ok := strings.CutPrefix(instanceID, "dev-"); ok && guild != "" {
 			return guild, nil
 		}
@@ -146,6 +149,10 @@ func (s dbStore) GuildOf(ctx context.Context, instanceID, playerID string) (stri
 }
 
 func (s dbStore) ActiveArena(ctx context.Context, guildID string) (*arenas.ArenaState, *time.Time, error) {
+	// A DM has no guild, hence no arena: never touch a guild setting for "".
+	if guildID == "" {
+		return nil, nil, nil
+	}
 	next, err := arenas.NextArenaAt(ctx, s.db, guildID)
 	if err != nil {
 		return nil, nil, err

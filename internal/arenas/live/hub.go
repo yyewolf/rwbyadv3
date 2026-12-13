@@ -516,17 +516,19 @@ func (rm *room) run() {
 			// ends too: one last flush persists what the row still
 			// accepts, and the store's verdict — or the escape it has not
 			// recorded yet — becomes the end screen.
-			if rm.arena != nil && !rm.arena.done && (rm.fight.Over() || (rm.fight.PoolEmpty() && rm.fight.hasPendingDamage())) {
+			mustFlush := rm.arena != nil && !rm.arena.done && (rm.fight.Over() || (rm.fight.PoolEmpty() && rm.fight.hasPendingDamage()))
+			rm.mu.Unlock()
+			// The flush takes the room's lock itself: never call it with
+			// the lock held.
+			if mustFlush {
 				rm.flushArena()
 				rm.mu.Lock()
-				done := rm.arena.done
-				over := !done && rm.fight.Over()
+				over := !rm.arena.done && rm.fight.Over()
 				rm.mu.Unlock()
 				if over {
 					rm.endArena(nil)
 				}
 			}
-			rm.mu.Unlock()
 
 		case <-stats.C:
 			rm.mu.Lock()

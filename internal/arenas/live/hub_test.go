@@ -988,3 +988,26 @@ func TestArenaRoomRebuildsFromStore(t *testing.T) {
 		t.Errorf("boss hp = %v, want %d", hp, st.MaxHealth-300)
 	}
 }
+
+// TestArenaClockEndsRoomWithoutRegularFlush: the arena's own clock running
+// out ends the room from the tick (not the regular flush), shows the escape
+// and closes with 4010, without the room locking itself up.
+func TestArenaClockEndsRoomWithoutRegularFlush(t *testing.T) {
+	ht := newHubServer(t, HubOptions{FlushEvery: time.Hour, EndScreen: 80 * time.Millisecond})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+	st := arenaState()
+	st.EndsAt = time.Now().Add(300 * time.Millisecond)
+	ht.store.setArena("g1", st, nil)
+	ht.store.setFlush(&arenas.FlushResult{Status: models.ArenaActive, MaxHealth: st.MaxHealth}, nil)
+
+	c := ht.dialArena(t, "i-1", "s1")
+	readWelcome(t, c)
+
+	if end := readEnd(t, c); end.Won {
+		t.Errorf("end message says won, want the boss's escape")
+	}
+	if ce := readClose(t, c); ce.Code != 4010 {
+		t.Errorf("closed with %d (%s), want 4010", ce.Code, ce.Text)
+	}
+}
