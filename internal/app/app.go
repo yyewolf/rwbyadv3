@@ -52,7 +52,7 @@ func New(options ...Option) *App {
 	app.handler.Use(builder.Interaction(app.deps))
 
 	discordClient, err := disgo.New(app.deps.Config.Discord.Token,
-		bot.WithLogger(slog.Default()),
+		bot.WithLogger(discordLogger(slog.Default())),
 		bot.WithGatewayConfigOpts(
 			gateway.WithIntents(gateway.IntentsNonPrivileged),
 		),
