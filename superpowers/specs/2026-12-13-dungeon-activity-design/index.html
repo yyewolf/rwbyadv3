@@ -1,0 +1,1495 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-duels-in-game-design/">
+      
+      
+        <link rel="next" href="../2026-12-13-grimm-arenas-missions-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Dungeon Activity: design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dungeon-activity-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dungeon Activity: design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals-this-round" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals (this round)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Package layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-the-floor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-room-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Room templates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-enemies-and-traps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Enemies and traps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-pickups-and-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Pickups and rewards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-health-and-knockouts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Health and knockouts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-run-lifecycle-and-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Run lifecycle and persistence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-what-goes-away" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. What goes away
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#milestones-each-lands-on-preprod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Milestones (each lands on preprod)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calls-made-without-the-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calls made without the owner
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals-this-round" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals (this round)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Package layout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-the-floor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The floor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-room-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Room templates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-enemies-and-traps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Enemies and traps
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-pickups-and-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Pickups and rewards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-health-and-knockouts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Health and knockouts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-run-lifecycle-and-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Run lifecycle and persistence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-what-goes-away" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. What goes away
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#milestones-each-lands-on-preprod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Milestones (each lands on preprod)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calls-made-without-the-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calls made without the owner
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="dungeon-activity-design">Dungeon Activity: design</h1>
+<p>Date: 2026-12-13
+Status: draft for the owner's review. Builds on the arena Activity
+(<code>2026-12-13-arena-activity-design.md</code>, M1–M4 done and on preprod).</p>
+<h2 id="intent">Intent</h2>
+<p>The arena Activity works and feels right. Dungeons are next: today's v3 dungeon is a separate web
+page (the <code>dungeons</code> submodule) with a 15×15 maze holding only Liens and an exit, and its end call
+pays whatever loot ids the page sends. v2's dungeon had more to find (Liens, enemies, boxes, a
+secret room, Ambrosius's choice) but was a turn-by-turn grid with no real fighting.</p>
+<p>The owner wants dungeons <strong>closer to v2 in content and closer to the arena in feel</strong>: a run is a
+string of rooms in the spirit of The Binding of Isaac, fast-paced and combat-driven, fought with the
+arena's real-time controls, with a minimap under fog of war. It is no longer a maze.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Launch from Discord:</strong> <code>/dungeons enter</code> opens the Activity in the channel and starts (or
+   resumes) the player's run. Runs still cost one of the player's dungeon uses (3 per reset,
+   <code>player_limits.dungeons_left</code>).</li>
+<li><strong>Rooms, not a maze:</strong> a floor of about 8–12 rooms on a grid, connected by doors. Fight rooms
+   lock their doors until every Grimm in them is dead.</li>
+<li><strong>Arena combat:</strong> the same controls and rules as the arena (move, card skills, roll, semblance,
+   knockouts), against packs of small Grimm with their own short telegraphed attacks.</li>
+<li><strong>v2's loot, minus buffs:</strong> Liens (from Grimm and cleared rooms), classic boxes (treasure room),
+   Ambrosius's room (pick one of 2–3 offers), a secret room behind a wall with better loot. No arms
+   or minions: v3 has no buffs yet.</li>
+<li><strong>Scenery and traps:</strong> rooms have pillars, pits, spike traps and decoration that change how
+   fights play.</li>
+<li><strong>Minimap with fog of war:</strong> rooms appear once the player is next to them; special rooms show
+   their icon once seen.</li>
+<li><strong>Stakes:</strong> a knockout ends the run and the player keeps <strong>half</strong> of what they picked up; beating
+   the boss room pays everything plus a <strong>completion bonus</strong>.</li>
+<li><strong>Server-authoritative:</strong> the server simulates the run and records every pickup; the client only
+   sends inputs. Nothing the page claims is paid.</li>
+<li><strong>Party-ready, solo for now:</strong> the run is built as a party (a room with players), but only
+   parties of one are allowed this round.</li>
+</ol>
+<h2 id="non-goals-this-round">Non-goals (this round)</h2>
+<ul>
+<li>Parties of more than one (the model allows it; joining someone's run is not built).</li>
+<li>Arms, minions or any buff loot.</li>
+<li>Several floors per run, shops, keys, items that change the player's stats mid-run.</li>
+<li>Hand-drawn art: the procedural pixel bodies and simple tile drawing stay, as in the arena.</li>
+<li>Dungeons outside the Activity (the old web page goes away).</li>
+</ul>
+<h2 id="anti-goals">Anti-goals</h2>
+<ul>
+<li>A run a client can cheat: no client-reported pickups, kills, damage or positions are trusted.</li>
+<li>Two copies of the combat rules: arena and dungeon must share one engine, so a balance fix lands in
+  both.</li>
+<li>Losing a run's loot on a bot restart: pickups are saved as they happen.</li>
+<li>Long, slow runs: a room is 20–40 s, a run under 10 minutes.</li>
+<li>Rooms that feel samey: layouts are hand-made, not noise.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>Everything the arena design lists still holds: Discord's proxy and CSP, bearer sessions, no
+  cookies, the proxy signature headers being optional (preprod's proxy sends none), trunk on <code>main</code>,
+  rc → preprod, never prod without the owner.</li>
+<li>Same stack: Go monolith, <code>internal/arenas/live</code> hub and fight, SvelteKit <code>www</code> with the canvas
+  client in <code>www/src/lib/arena/</code>, ant ORM, goose migrations.</li>
+<li>The current <code>dungeons</code> table (<code>id</code>, <code>player_id</code>, <code>seed</code>) and <code>player_limits.dungeons_left /
+  dungeons_reset_at</code> exist; the limit logic (3 per reset) stays as it is.</li>
+<li>Box rewards use the existing <code>loot_boxes</code> rows (<code>LootBoxClassic</code>, <code>LootBoxClassicGrimm</code>).</li>
+</ul>
+<h2 id="approaches">Approaches</h2>
+<p><strong>The fight engine</strong></p>
+<ul>
+<li><strong>A. A shared core with arena and dungeon as modes (chosen).</strong> Split <code>internal/arenas/live</code> into
+  a combat core (players, skills, roll, semblance, projectiles, telegraphs, knockouts, collisions,
+  the hub's rooms, clients and websocket plumbing) and per-mode rules: the arena mode keeps its boss,
+  pool, flushes and end screen; the dungeon mode adds rooms, doors, enemy packs, traps and pickups.
+  Costs a refactor first; the arena's existing tests guard it.</li>
+<li><strong>B. Copy the arena package and fork it.</strong> Faster to start, but the combat rules drift and every
+  fix is made twice. Rejected.</li>
+<li>Running the run in the browser and checking it afterwards was dropped: it reopens the "page
+  claims its loot" hole.</li>
+</ul>
+<p><strong>Where room layouts come from</strong></p>
+<ul>
+<li><strong>A. Hand-made room templates, procedural floor (chosen).</strong> Each room is a small text grid in the
+  repo (walls, pillars, pits, spikes, scenery, enemy spawns); the generator lays out the floor and
+  picks which template fills each room. Easy to add rooms and tune each one.</li>
+<li><strong>B. Fully procedural rooms.</strong> Endless, but samey and hard to make fun. Rejected.</li>
+</ul>
+<p>The owner picked A and A.</p>
+<h2 id="design">Design</h2>
+<h3 id="1-package-layout">1. Package layout</h3>
+<ul>
+<li><code>internal/live</code> (new): the combat core moved out of <code>internal/arenas/live</code>. A <code>World</code> holds the
+  players, enemies, projectiles, telegraphs, events and the room's solid geometry; it steps the
+  players' movement, rolls, skills, semblance, knockouts and projectile hits, and calls a <code>Mode</code> for
+  everything else. The hub (rooms, clients, websocket, reconnect, protocol version) moves here too,
+  parameterised by mode.</li>
+<li><code>internal/arenas/live</code> keeps only the arena mode: the boss, its patterns, the pool, flushes and the
+  end screen, built on the core. Its behaviour and wire protocol stay as they are; its tests move
+  with the code they test and keep passing.</li>
+<li><code>internal/dungeons</code> is rewritten: floor generation, room templates, the dungeon mode (doors,
+  enemies, traps, pickups, run end) and persistence. The old maze and <code>internal/maze</code> usage go.</li>
+<li>Enemies generalise the boss: an enemy has a card (a Grimm), stats from <code>ComputeStats</code>, a radius, a
+  body, and a behaviour. The arena boss becomes one enemy with the boss behaviour; dungeon Grimm get
+  lighter behaviours (§4).</li>
+<li>Collision moves from the arena's rectangle bounds to a tile grid of solids, so pillars, walls and
+  pits block movement (pits block walking, not projectiles; rolls do not cross pits).</li>
+</ul>
+<h3 id="2-the-floor">2. The floor</h3>
+<ul>
+<li>A floor is a grid of rooms, laid out by a seeded random walk from the start room, as Isaac does:
+  <strong>8–12 rooms</strong>, each room linked to its grid neighbours by doors where both exist.</li>
+<li>Room roles, placed after the walk:</li>
+<li><strong>start</strong>: empty, no enemies, doors open.</li>
+<li><strong>fight</strong>: most rooms; enemies spawn when the player enters, doors lock until they are dead.</li>
+<li><strong>treasure</strong> (1): no enemies, a chest with classic boxes.</li>
+<li><strong>Ambrosius</strong> (1): no enemies, an NPC offering 2–3 choices; picking one takes it, the others
+    vanish.</li>
+<li><strong>boss</strong> (1): the dead-end room farthest from the start; a bigger Grimm (arena boss behaviour,
+    scaled down) and its pack. Beating it ends the run as a win.</li>
+<li><strong>secret</strong> (0–1, ~50% of floors): placed next to at least two rooms with no visible door; a
+    cracked-wall tile on a neighbour's side opens when the player rolls into it or hits it with a
+    skill. Better loot than treasure (more Liens, a chance of a rare box).</li>
+<li>The seed is the <code>dungeons.seed</code> column: the same seed always yields the same floor, rooms,
+  enemies and loot amounts, so a run can be rebuilt after a restart.</li>
+</ul>
+<h3 id="3-room-templates">3. Room templates</h3>
+<ul>
+<li>Text files under <code>internal/dungeons/rooms/</code> (embedded with <code>go:embed</code>), one room per file, a
+  fixed room size (e.g. 15×9 tiles; the exact size is the builder's call, it must fit the arena
+  canvas's world size). Legend, at least:
+  <code>#</code> wall, <code>.</code> floor, <code>P</code> pillar, <code>~</code> pit, <code>^</code> spike trap, <code>d</code> decoration (no collision),
+  <code>g</code> small Grimm spawn, <code>G</code> heavy Grimm spawn, <code>f</code> flyer spawn, <code>B</code> boss spawn, <code>$</code> Liens spot,
+  <code>C</code> chest, <code>A</code> Ambrosius. Doors are not drawn: the four wall midpoints become doors when the floor
+  has a neighbour there.</li>
+<li>A header line tags each template with the roles it can fill (<code>fight</code>, <code>boss</code>, <code>treasure</code>, …) and
+  an optional difficulty. Fight templates are picked by distance from the start (farther = harder).</li>
+<li>A test parses every template and checks it: closed walls, the door cells free, every spawn on
+  floor, at least one path from every door to every other door.</li>
+<li>Start with about 12 fight templates, 2 boss, and one each of start, treasure, Ambrosius and
+  secret. The owner adds more later.</li>
+</ul>
+<h3 id="4-enemies-and-traps">4. Enemies and traps</h3>
+<ul>
+<li><strong>Grimm</strong> come from the cards library (<code>cards.CardTypeGrimm</code>), stats from <code>ComputeStats</code> at a
+  level derived from the player's card level (±2, the builder tunes it), body from the card's <code>look</code>
+  (<code>beast | flyer | giant</code>).</li>
+<li>Behaviours by body (all telegraphed, shorter than the arena boss's, tuned in playtests):</li>
+<li><strong>beast</strong>: walks at the player, a short lunge after a ~0.5 s wind-up.</li>
+<li><strong>flyer</strong>: keeps its distance, fires a slow projectile after a wind-up; ignores pits.</li>
+<li><strong>giant</strong>: slow, a ground slam circle after a ~0.8 s wind-up.</li>
+<li><strong>boss</strong>: the arena boss's patterns, on a smaller health pool.</li>
+<li>A room's enemies all spawn when the player crosses the door; they wait ~0.6 s (spawn animation)
+  before acting, so entering is never an instant hit.</li>
+<li><strong>Spike traps</strong> cycle up and down on a fixed rhythm shown on the tile; up spikes hurt whoever
+  stands on them, players and walking Grimm alike. Rolling over them is safe.</li>
+<li><strong>Pits</strong> block walking; flyers cross them.</li>
+</ul>
+<h3 id="5-pickups-and-rewards">5. Pickups and rewards</h3>
+<ul>
+<li><strong>Liens</strong>: each Grimm killed drops a Liens pickup (amount from the seed, scaled by room
+  difficulty); <code>$</code> spots in templates hold Liens too. Walking over a pickup takes it.</li>
+<li><strong>Chest</strong> (treasure room): 1–3 classic boxes (<code>LootBoxClassic</code> or <code>LootBoxClassicGrimm</code>, even
+  odds), as v2's Ambrosius and character boxes did.</li>
+<li><strong>Ambrosius</strong>: 2–3 offers from {Liens 100–450, 1–3 classic boxes}, as v2. The player walks to an
+  offer's pedestal and confirms; the others vanish.</li>
+<li><strong>Secret room</strong>: Liens ×2 compared with a fight room, and a small chance (builder's call, ~10%) of
+  a rare box.</li>
+<li><strong>Completion bonus</strong> on beating the boss: a fixed Liens bonus plus one classic box (tuned in
+  playtests).</li>
+<li><strong>Every pickup is recorded server-side</strong> in a <code>dungeon_pickups</code>-style record (or JSONB on the run
+  row, builder's call) as it happens, in the run's own table, not paid yet.</li>
+<li><strong>Paying out</strong> happens once, when the run ends, in one transaction: on a win, all pickups and the
+  bonus; on a knockout, half of each Liens total (rounded down) and half of the boxes (rounded
+  down); on abandoning (§7), as a knockout. Then the run row is marked finished. The end screen shows
+  what was kept.</li>
+<li>XP for the card: the builder reuses the arena's XP helper with an amount per room cleared.</li>
+</ul>
+<h3 id="6-health-and-knockouts">6. Health and knockouts</h3>
+<ul>
+<li>The player keeps their health between rooms (no full heal), aura regenerates as in the arena.
+  Clearing a room heals a small fixed share (builder tunes, ~15% of max).</li>
+<li>A knockout <strong>ends the run</strong> (no respawn): the end screen shows the halved loot. This differs from
+  the arena, where a knockout respawns; it is a mode rule.</li>
+</ul>
+<h3 id="7-run-lifecycle-and-persistence">7. Run lifecycle and persistence</h3>
+<ul>
+<li><strong>Start:</strong> <code>/dungeons enter</code> checks the limit as today, consumes one use, creates the run row
+  (seed, player, status <code>active</code>) and answers with <code>LaunchActivity()</code>. If the player already has an
+  active run, it launches the Activity on that run without consuming a use.</li>
+<li><strong>Activity routing:</strong> when the Activity opens, the page asks the server what the player has: an
+  active dungeon run takes priority over the guild's arena; otherwise the arena lobby shows as today,
+  with a "Dungeon (N left)" line that tells the player to use <code>/dungeons enter</code>. (The Activity
+  cannot receive launch parameters from the command, so the server's state decides.)</li>
+<li><strong>Card:</strong> the run uses the player's selected card at start, recorded on the run row; changing
+  <code>/select</code> mid-run does not change it. No selected card → <code>/dungeons enter</code> asks to pick one first.</li>
+<li><strong>Websocket:</strong> a dungeon mode on the same hub: <code>mode=dungeon&amp;run=&lt;id&gt;</code>. The room is keyed by the
+  run id; only the run's player may connect (party of one), a second tab replaces the first, as in
+  the arena.</li>
+<li><strong>Saving progress:</strong> the run row stores which rooms are cleared, which pickups are taken (with
+  amounts) and the player's health, saved on every room clear and pickup. On a restart, the first
+  reconnect rebuilds the floor from the seed and puts the player at the start of the room they were
+  in, that room reset if it was not cleared.</li>
+<li><strong>Abandon:</strong> a run with nobody connected for 30 minutes, or still active at the next limit reset,
+  ends as a knockout (half loot) by a River job.</li>
+<li><strong>End:</strong> the run row is marked <code>won</code> or <code>lost</code>, the payout is written, and the bot posts a short
+  result in the channel the run was launched from (rooms cleared, loot kept). The run row is kept
+  for history; the old "delete the dungeon row on end" goes.</li>
+<li>A migration evolves the <code>dungeons</code> table (status, guild and channel ids, progress columns,
+  <code>ended_at</code>, <code>card_id</code>) rather than a new table. Old-format rows still open at migration time are
+  deleted and their players get one use back.</li>
+</ul>
+<h3 id="8-client">8. Client</h3>
+<ul>
+<li>The canvas client in <code>www/src/lib/arena/</code> becomes shared: input, prediction, net, sprites and the
+  HUD are mode-agnostic; a dungeon view adds tile drawing (walls, pillars, pits, spikes,
+  decoration), doors (open/locked), pickups, chests, Ambrosius and his offers, and the minimap.</li>
+<li><strong>Room transitions:</strong> walking through a door slides the camera to the next room; the server sends
+  the new room's tiles and entities in the snapshot.</li>
+<li><strong>Minimap:</strong> top corner, rooms as small squares: the current room highlighted, cleared rooms
+  filled, seen-but-unvisited rooms outlined, unseen rooms hidden. Special rooms show their icon once
+  seen. The secret room shows only once found.</li>
+<li><strong>HUD:</strong> health, aura, semblance and skill cooldowns as in the arena, plus the run's Liens and
+  boxes picked so far.</li>
+<li><strong>End screen:</strong> win or knockout, loot kept, a button closing the Activity.</li>
+<li>Touch controls carry over unchanged; phones stay first-class.</li>
+</ul>
+<h3 id="9-what-goes-away">9. What goes away</h3>
+<ul>
+<li>The <code>dungeons</code> submodule (the old canvas page) and <code>web/dungeons</code> (its API and page).</li>
+<li><code>internal/maze</code> if nothing else uses it.</li>
+<li>The client-trusting <code>EndDungeon</code> endpoint.</li>
+</ul>
+<h2 id="milestones-each-lands-on-preprod">Milestones (each lands on preprod)</h2>
+<ol>
+<li><strong>Shared core:</strong> <code>internal/live</code> split out of the arena, tile collision; the arena plays exactly
+   as before (its tests pass, a preprod smoke test).</li>
+<li><strong>Floor and rooms:</strong> generator, templates and their validation test, dungeon mode with doors,
+   Grimm behaviours, traps; a dungeon practice room (no rewards) reachable from the Activity lobby
+   for playtesting.</li>
+<li><strong>Real runs:</strong> <code>/dungeons enter</code> launches the Activity, run rows, pickups saved, payout rules,
+   knockout ends the run, abandon job, result message; old dungeon page and submodule removed.</li>
+<li><strong>Content and polish:</strong> treasure, Ambrosius and secret rooms, minimap polish, more templates,
+   balance from playtests.</li>
+</ol>
+<h2 id="calls-made-without-the-owner">Calls made without the owner</h2>
+<ul>
+<li>Ambrosius's offers are taken by walking onto them, not with a confirm button.</li>
+<li>The run locks the card selected at start.</li>
+<li>An active run takes priority over the arena when the Activity opens.</li>
+<li>Halving rounds down, so a lone box is lost on a knockout.</li>
+<li>An abandoned run (30 min without a connection, or at the next limit reset) pays like a knockout.</li>
+<li>Old unfinished dungeons are deleted at migration and refunded.</li>
+</ul>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<p>Exact room size, tuning numbers (enemy stats, wind-ups, heal on clear, bonus amounts, rare-box
+odds), whether pickups are rows or JSONB, and the names of new types and packages beyond those
+fixed above.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
