@@ -1,0 +1,1565 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-duel-engine/">
+      
+      
+        <link rel="next" href="../2026-12-13-grimm-arenas-missions/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Dungeon Activity Implementation Plan - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#dungeon-activity-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dungeon Activity Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-move-the-engine-to-internallive-done-by-the-supervisor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Move the engine to internal/live (done by the supervisor)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-shared-combat-core-world-enemies-solids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Shared combat core (World, enemies, Solids)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-tile-grid-collision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Tile grid collision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-room-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Room templates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-floor-generator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Floor generator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-dungeon-run-rooms-doors-grimm-traps-win-and-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Dungeon run — rooms, doors, Grimm, traps, win and loss
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-dungeon-run-pickups-chest-ambrosius-secret-room-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Dungeon run — pickups, chest, Ambrosius, secret room, restore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-hub-dungeon-practice-client-dungeon-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 8: Hub dungeon practice + client dungeon view
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-9-run-rows-and-payout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 9: Run rows and payout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-10-real-runs-end-to-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 10: Real runs end to end
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-11-abandon-job-and-removing-the-old-dungeon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 11: Abandon job and removing the old dungeon
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-12-content-and-balance-supervisor-one-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 12: Content and balance (supervisor + one agent)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-dungeon-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-move-the-engine-to-internallive-done-by-the-supervisor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Move the engine to internal/live (done by the supervisor)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-shared-combat-core-world-enemies-solids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Shared combat core (World, enemies, Solids)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-tile-grid-collision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Tile grid collision
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-room-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Room templates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-floor-generator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Floor generator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-dungeon-run-rooms-doors-grimm-traps-win-and-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Dungeon run — rooms, doors, Grimm, traps, win and loss
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-dungeon-run-pickups-chest-ambrosius-secret-room-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Dungeon run — pickups, chest, Ambrosius, secret room, restore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-hub-dungeon-practice-client-dungeon-view" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 8: Hub dungeon practice + client dungeon view
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-9-run-rows-and-payout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 9: Run rows and payout
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-10-real-runs-end-to-end" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 10: Real runs end to end
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-11-abandon-job-and-removing-the-old-dungeon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 11: Abandon job and removing the old dungeon
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-12-content-and-balance-supervisor-one-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 12: Content and balance (supervisor + one agent)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="dungeon-activity-implementation-plan">Dungeon Activity Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Dungeons become Isaac-style runs of rooms in the Discord Activity, fought with the arena's real-time combat, with v2's loot and server-side payout.</p>
+<p><strong>Architecture:</strong> The arena's live engine (<code>internal/arenas/live</code>) moves to <code>internal/live</code> and is split into a shared combat <code>World</code> (players, enemies, projectiles, telegraphs, collision through a <code>Solids</code> interface) with two modes on top: the arena <code>Fight</code> and the dungeon <code>Run</code>. Floors and room templates live in <code>internal/dungeons</code> (pure, seeded). The hub serves both modes over the same websocket; the SvelteKit client gets a dungeon view reusing the arena's input, sprites and prediction.</p>
+<p><strong>Tech Stack:</strong> Go (ant ORM, goose migrations via <code>go run ./cmd/migrate diff</code>, River jobs, disgo), SvelteKit 2 / Svelte 5 canvas client in <code>www</code>.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-13-dungeon-activity-design.md</code></p>
+<p><strong>Deviation from the spec, recorded for the owner:</strong> spec §1 puts the arena mode in <code>internal/arenas/live</code> and the core in <code>internal/live</code>. Here both modes live in the one package <code>internal/live</code> (files <code>fight.go</code> for the arena, <code>run*.go</code> for dungeons) so the modes can share the core's unexported types without exporting the whole engine. The goal behind §1 (one engine, two modes, a fix lands in both) is unchanged.</p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>Work on <code>main</code>; each task is a separate commit; commits are GPG-signed (<code>git commit -S</code>) and end with <code>Claude-Session: https://claude.ai/code/session_01TrgPsaTNxWNeytvPmHu2en</code>.</li>
+<li>Build/test with <code>GOFLAGS=-p=2 GOMAXPROCS=4 GOTMPDIR=$HOME/.cache/gotmp nice -n 10</code>. Never clear Go caches.</li>
+<li>DB tests use <code>TEST_DATABASE_URL</code> on a fresh database each run.</li>
+<li>Never import <code>web/*</code> from <code>internal/*</code>.</li>
+<li>The arena's behaviour and wire protocol (<code>welcome</code>, <code>roster</code>, snapshot <code>s</code> with <code>b</code>, <code>end</code>) do not change.</li>
+<li>Room size: <strong>15×9 tiles of 64 px</strong> (960×576 world), walls included.</li>
+<li>Party size is exactly 1 this round.</li>
+<li>Floors have <strong>8–12 rooms</strong>; a secret room on ~50% of floors.</li>
+<li>Knockout ends the run and pays <strong>half of each pickup kind, rounded down</strong>; the boss win pays all plus a completion bonus (start: 500 Liens + 1 classic box).</li>
+<li>Room clear heals ~15% of max HP; enemies wait ~0.6 s after spawning before acting.</li>
+<li>No arms, minions or other buff loot.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<ol>
+<li>A player who disconnects mid-fight and reconnects (or the bot restarts) finds the room reset to its start, enemies respawned, health and taken pickups kept, and no pickup offered twice → tests in Task 7 (<code>TestRunRestoreSkipsTaken</code>, <code>TestRunRestoreResetsUnclearedRoom</code>).</li>
+<li><code>/dungeons enter</code> pressed twice quickly consumes one use and creates one run → test in Task 10 (<code>TestEnterTwiceOneRun</code>).</li>
+<li>A run finished twice (end of fight racing the abandon job) pays once → test in Task 9 (<code>TestFinishTwicePaysOnce</code>).</li>
+<li>A player standing in a door gap when doors lock is not trapped inside a wall → test in Task 6 (<code>TestEnterRoomPlacesPlayerInside</code>).</li>
+<li>A floor where the seed produces no dead end far from the start still gets a boss room → test in Task 5 (<code>TestGenerateAlwaysHasBoss</code> over 500 seeds).</li>
+</ol>
+<hr />
+<h3 id="task-1-move-the-engine-to-internallive-done-by-the-supervisor">Task 1: Move the engine to <code>internal/live</code> (done by the supervisor)</h3>
+<p><strong>Files:</strong> <code>git mv internal/arenas/live internal/live</code>; update imports in <code>internal/app/app.go</code>, <code>internal/app/modules_test.go</code>, <code>web/routes.go</code>.</p>
+<ul>
+<li>[ ] <code>git mv</code>, fix imports, <code>go build ./... &amp;&amp; go test ./internal/live/ ./internal/app/</code> pass, commit <code>refactor(live): move the arena engine to internal/live</code>.</li>
+</ul>
+<hr />
+<h3 id="task-2-shared-combat-core-world-enemies-solids">Task 2: Shared combat core (<code>World</code>, enemies, <code>Solids</code>)</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/live/world.go</code>, <code>internal/live/enemy.go</code>, <code>internal/live/solids.go</code>, <code>internal/live/world_test.go</code>
+- Modify: <code>internal/live/fight.go</code>, <code>internal/live/boss.go</code> (becomes the boss behaviour), <code>internal/live/snapshot.go</code>, <code>internal/live/hub.go</code> (only where it touches renamed fields)
+- Tests: existing <code>fight_test.go</code>, <code>hub_test.go</code> must pass; update them only for renamed unexported identifiers, never by weakening an assertion.</p>
+<p><strong>Interfaces (produces):</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// solids.go</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Solids</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Collide pushes a circle at p with radius r out of everything solid and</span>
+<span class="w">    </span><span class="c1">// back inside the world. flying circles ignore pits.</span>
+<span class="w">    </span><span class="nx">Collide</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="nx">vec</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="kt">float64</span><span class="p">,</span><span class="w"> </span><span class="nx">flying</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="nx">vec</span>
+<span class="w">    </span><span class="c1">// Blocks reports whether a shot at p hits something solid.</span>
+<span class="w">    </span><span class="nx">Blocks</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="nx">vec</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span>
+<span class="w">    </span><span class="nx">Size</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">h</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span>
+<span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">arenaFloor</span><span class="w"> </span><span class="kd">struct</span><span class="p">{}</span><span class="w"> </span><span class="c1">// pillars + clampToWorld, exactly today&#39;s behaviour</span>
+
+<span class="c1">// enemy.go — today&#39;s boss struct renamed, plus:</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">enemy</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">Name</span><span class="p">,</span><span class="w"> </span><span class="nx">Body</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Palette</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">Pos</span><span class="p">,</span><span class="w"> </span><span class="nx">Face</span><span class="w"> </span><span class="nx">vec</span><span class="p">;</span><span class="w"> </span><span class="nx">R</span><span class="p">,</span><span class="w"> </span><span class="nx">HP</span><span class="p">,</span><span class="w"> </span><span class="nx">MaxHP</span><span class="p">,</span><span class="w"> </span><span class="nx">damage</span><span class="p">,</span><span class="w"> </span><span class="nx">armor</span><span class="w"> </span><span class="kt">float64</span>
+<span class="w">    </span><span class="nx">Behavior</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="c1">// &quot;boss&quot;, &quot;beast&quot;, &quot;flyer&quot;, &quot;giant&quot;</span>
+<span class="w">    </span><span class="nx">Flying</span><span class="w"> </span><span class="kt">bool</span>
+<span class="w">    </span><span class="nx">wake</span><span class="w"> </span><span class="kt">float64</span><span class="w"> </span><span class="c1">// seconds before it may act (spawn delay)</span>
+<span class="w">    </span><span class="nx">state</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">timer</span><span class="w"> </span><span class="kt">float64</span><span class="p">;</span><span class="w"> </span><span class="nx">target</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">charge</span><span class="w"> </span><span class="o">*</span><span class="nx">motion</span><span class="p">;</span><span class="w"> </span><span class="nx">flash</span><span class="w"> </span><span class="kt">float64</span><span class="p">;</span><span class="w"> </span><span class="nx">rot</span><span class="w"> </span><span class="kt">int</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">newEnemy</span><span class="p">(</span><span class="nx">id</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">def</span><span class="w"> </span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">level</span><span class="w"> </span><span class="kt">int64</span><span class="p">,</span><span class="w"> </span><span class="nx">iv</span><span class="w"> </span><span class="kt">float64</span><span class="p">,</span><span class="w"> </span><span class="nx">rarity</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">behavior</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">enemy</span>
+
+<span class="c1">// world.go</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">rules</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">fighting</span><span class="p">()</span><span class="w"> </span><span class="kt">bool</span><span class="w">                           </span><span class="c1">// inputs and damage land only while true</span>
+<span class="w">    </span><span class="nx">beforeHit</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">player</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">enemy</span><span class="p">)</span><span class="w">            </span><span class="c1">// arena: pool growth</span>
+<span class="w">    </span><span class="nx">afterHit</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">player</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">enemy</span><span class="p">,</span><span class="w"> </span><span class="nx">dmg</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span><span class="w"> </span><span class="c1">// arena: dealtSince, charge; dungeon: kills/drops</span>
+<span class="w">    </span><span class="nx">playerDown</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">player</span><span class="p">)</span><span class="w">                     </span><span class="c1">// arena: nothing; dungeon: run lost</span>
+<span class="w">    </span><span class="nx">spawnPoint</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">player</span><span class="p">)</span><span class="w"> </span><span class="nx">vec</span><span class="w">                 </span><span class="c1">// where (re)spawns put the player</span>
+<span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">World</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">rng</span><span class="w"> </span><span class="o">*</span><span class="nx">rand</span><span class="p">.</span><span class="nx">Rand</span>
+<span class="w">    </span><span class="nx">solids</span><span class="w"> </span><span class="nx">Solids</span>
+<span class="w">    </span><span class="nx">rules</span><span class="w"> </span><span class="nx">rules</span>
+<span class="w">    </span><span class="nx">players</span><span class="p">,</span><span class="w"> </span><span class="nx">gone</span><span class="w"> </span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">player</span>
+<span class="w">    </span><span class="nx">byID</span><span class="w"> </span><span class="kd">map</span><span class="p">[</span><span class="kt">int</span><span class="p">]</span><span class="o">*</span><span class="nx">player</span>
+<span class="w">    </span><span class="nx">enemies</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">enemy</span>
+<span class="w">    </span><span class="nx">teles</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">telegraph</span>
+<span class="w">    </span><span class="nx">projs</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">projectile</span>
+<span class="w">    </span><span class="nx">events</span><span class="w"> </span><span class="p">[]</span><span class="nx">event</span>
+<span class="w">    </span><span class="nx">sent</span><span class="p">,</span><span class="w"> </span><span class="nx">nextID</span><span class="w"> </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">ticks</span><span class="w"> </span><span class="kt">int64</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">newWorld</span><span class="p">(</span><span class="nx">seed</span><span class="w"> </span><span class="kt">int64</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="nx">Solids</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="nx">rules</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">Join</span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="nx">Fighter</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">rejoined</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">Leave</span><span class="p">(</span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">Players</span><span class="p">()</span><span class="w"> </span><span class="kt">int</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">Input</span><span class="p">(</span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">in</span><span class="w"> </span><span class="nx">Input</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">stepCombat</span><span class="p">(</span><span class="nx">dt</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span><span class="w"> </span><span class="c1">// players, projectiles, enemies, telegraphs, in that order</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">hitEnemy</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">player</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">enemy</span><span class="p">,</span><span class="w"> </span><span class="nx">raw</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">hurtPlayer</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="o">*</span><span class="nx">player</span><span class="p">,</span><span class="w"> </span><span class="nx">raw</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="w"> </span><span class="o">*</span><span class="nx">World</span><span class="p">)</span><span class="w"> </span><span class="nx">liveEnemies</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">enemy</span><span class="w"> </span><span class="c1">// HP &gt; 0, id order</span>
+</code></pre></div>
+- <code>telegraph</code> gains <code>src *enemy</code>; its damage is <code>src.damage * mult</code>.
+- <code>projectile</code> gains <code>Hostile bool</code>: hostile projectiles hurt players, others hit enemies; both stop on <code>solids.Blocks</code>.
+- Melee hits <strong>every</strong> live enemy inside the arc; a dash hits each enemy once; a semblance hits every enemy in range; a player projectile hits the first enemy it touches.
+- Players are pushed out of every live enemy's circle (today: the boss's).
+- Enemy AI: <code>stepEnemy(e, dt)</code> dispatches on <code>Behavior</code>; <code>"boss"</code> is today's <code>stepBoss</code>/<code>bossAttack</code>, unchanged. Other behaviours come in Task 6.
+- <code>Fight</code> (arena) = <code>*World</code> + its arena fields (<code>pool</code>, <code>phase</code>, <code>timeLeft</code>, <code>hitOnce</code>, <code>growths</code>, <code>dealtSince</code>, <code>remainder</code>, <code>rounds</code>, <code>practice</code>, <code>bossFighter</code>) + <code>boss *enemy</code> (== <code>enemies[0]</code>). <code>Fight</code> implements <code>rules</code>. Its exported API (<code>NewFight</code>, <code>Join</code>, <code>Leave</code>, <code>Input</code>, <code>Step</code>, <code>Snapshot</code>, <code>Welcome</code>, <code>Roster</code>, <code>DamageSince</code>, <code>TakeGrowth</code>, <code>SetPool</code>, <code>End</code>, <code>Over</code>, <code>PoolEmpty</code>, <code>Players</code>) keeps its signatures.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write failing tests in <code>world_test.go</code></strong> (use a tiny test <code>rules</code> that records calls and an <code>arenaFloor</code>):</li>
+<li><code>TestMeleeHitsEveryEnemyInArc</code>: two enemies 40 px in front of the player, one behind; skill 0 (melee) hurts exactly the two in front.</li>
+<li><code>TestProjectileHitsFirstEnemyOnly</code>: two enemies in a line; a ranged skill reduces only the nearer one's HP.</li>
+<li><code>TestTelegraphUsesItsEnemysDamage</code>: two enemies with damage 10 and 40; a circle telegraph from the second hurts the player by the 40-based amount (compare against <code>hurtPlayer</code> math).</li>
+<li><code>TestHostileProjectileHurtsPlayer</code>: a <code>Hostile</code> projectile moving into the player lowers HP and is removed.</li>
+<li><code>TestPlayerDownCallsRules</code>: lethal damage calls <code>rules.playerDown</code> once.</li>
+<li>[ ] <strong>Step 2:</strong> <code>go test ./internal/live/ -run 'TestMelee|TestProjectile|TestTelegraph|TestHostile|TestPlayerDown'</code> → FAIL (undefined).</li>
+<li>[ ] <strong>Step 3:</strong> Implement the split as specified above.</li>
+<li>[ ] <strong>Step 4:</strong> <code>go test ./internal/live/ ./internal/app/ &amp;&amp; go vet ./internal/live/</code> → PASS, including every pre-existing arena test.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>refactor(live): split the combat core out of the arena fight</code>.</li>
+</ul>
+<hr />
+<h3 id="task-3-tile-grid-collision">Task 3: Tile grid collision</h3>
+<p><strong>Files:</strong> Create <code>internal/live/grid.go</code>, <code>internal/live/grid_test.go</code>.</p>
+<p><strong>Interfaces (produces):</strong>
+<div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Tile</span><span class="w"> </span><span class="kt">byte</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="nx">TileFloor</span><span class="w"> </span><span class="nx">Tile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="kc">iota</span>
+<span class="w">    </span><span class="nx">TileWall</span>
+<span class="w">    </span><span class="nx">TilePillar</span>
+<span class="w">    </span><span class="nx">TilePit</span>
+<span class="w">    </span><span class="nx">TileSpikes</span>
+<span class="w">    </span><span class="nx">TileDecor</span><span class="w">   </span><span class="c1">// drawn, no collision</span>
+<span class="w">    </span><span class="nx">TileDoor</span><span class="w">    </span><span class="c1">// solid while the grid is locked, floor otherwise</span>
+<span class="w">    </span><span class="nx">TileCracked</span><span class="w"> </span><span class="c1">// solid until opened (becomes TileDoor)</span>
+<span class="p">)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">TileSize</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mf">64.0</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Grid</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">W</span><span class="p">,</span><span class="w"> </span><span class="nx">H</span><span class="w">   </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Tiles</span><span class="w">  </span><span class="p">[]</span><span class="nx">Tile</span><span class="w"> </span><span class="c1">// row-major, len W*H</span>
+<span class="w">    </span><span class="nx">Locked</span><span class="w"> </span><span class="kt">bool</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">NewGrid</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">h</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">At</span><span class="p">(</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">ty</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="nx">Tile</span><span class="w">      </span><span class="c1">// out of range → TileWall</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">Set</span><span class="p">(</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">ty</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="nx">Tile</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">TileAt</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="nx">vec</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">tx</span><span class="p">,</span><span class="w"> </span><span class="nx">ty</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">solid</span><span class="p">(</span><span class="nx">t</span><span class="w"> </span><span class="nx">Tile</span><span class="p">,</span><span class="w"> </span><span class="nx">flying</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="c1">// wall, pillar, cracked, locked door; pit unless flying</span>
+<span class="c1">// Grid implements Solids:</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">Collide</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="nx">vec</span><span class="p">,</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="kt">float64</span><span class="p">,</span><span class="w"> </span><span class="nx">flying</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="nx">vec</span><span class="w"> </span><span class="c1">// circle vs solid tiles (closest-point push-out, 2 passes), then clamp inside W*TileSize × H*TileSize</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">Blocks</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="nx">vec</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span><span class="w">    </span><span class="c1">// wall, pillar, cracked, locked door (pits never block shots)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">g</span><span class="w"> </span><span class="o">*</span><span class="nx">Grid</span><span class="p">)</span><span class="w"> </span><span class="nx">Size</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nx">w</span><span class="p">,</span><span class="w"> </span><span class="nx">h</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span>
+</code></pre></div>
+- [ ] <strong>Step 1: Failing tests:</strong> <code>TestGridCollideWall</code> (circle overlapping a wall tile ends tangent to it, ±0.5 px), <code>TestGridPitBlocksWalkersNotFlyers</code>, <code>TestGridLockedDoorIsSolid</code> (solid when <code>Locked</code>, passable when not), <code>TestGridBlocksShots</code> (pit false, pillar true), <code>TestGridCornerNoTunnel</code> (a circle moving 20 px/step diagonally into an inner corner never ends inside a solid tile over 100 steps).
+- [ ] <strong>Step 2:</strong> run → FAIL. <strong>Step 3:</strong> implement. <strong>Step 4:</strong> <code>go test ./internal/live/ -run TestGrid</code> → PASS.
+- [ ] <strong>Step 5:</strong> Commit <code>feat(live): tile grid collision</code>.</p>
+<hr />
+<h3 id="task-4-room-templates">Task 4: Room templates</h3>
+<p><strong>Files:</strong> Create <code>internal/dungeons/rooms.go</code>, <code>internal/dungeons/rooms_test.go</code>, <code>internal/dungeons/rooms/*.txt</code> (embedded with <code>//go:embed rooms/*.txt</code>). Do not touch the old <code>internal/dungeons/dungeons.go</code> (removed in Task 11).</p>
+<p><strong>Format</strong> (one room per file):
+<div class="highlight"><pre><span></span><code>roles: fight
+difficulty: 2
+###############
+#.............#
+#..P.......P..#
+#......g......#
+...9 rows of 15 characters...
+</code></pre></div>
+Legend: <code>#</code> wall, <code>.</code> floor, <code>P</code> pillar, <code>~</code> pit, <code>^</code> spikes, <code>d</code> decoration, <code>g</code> beast spawn, <code>G</code> giant spawn, <code>f</code> flyer spawn, <code>B</code> boss spawn, <code>$</code> Liens spot, <code>C</code> chest, <code>A</code> Ambrosius, <code>o</code> offer pedestal, <code>x</code> cracked-wall marker is NOT used in templates (the floor places cracked walls). Door cells are the wall midpoints <code>(7,0)</code>, <code>(14,4)</code>, <code>(7,8)</code>, <code>(0,4)</code> and must be <code>#</code> in the file.</p>
+<p><strong>Interfaces (produces):</strong>
+<div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Role</span><span class="w"> </span><span class="kt">string</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">RoleStart</span><span class="w"> </span><span class="nx">Role</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;start&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">RoleFight</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;fight&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">RoleTreasure</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;treasure&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">RoleAmbrosius</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;ambrosius&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">RoleBoss</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;boss&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">RoleSecret</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;secret&quot;</span><span class="p">)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">RoomW</span><span class="p">,</span><span class="w"> </span><span class="nx">RoomH</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Dir</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="c1">// 0 N, 1 E, 2 S, 3 W</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">DoorCells</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="mi">4</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span><span class="kt">int</span><span class="p">{{</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">14</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">}}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Room</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">Name</span><span class="w">       </span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">Roles</span><span class="w">      </span><span class="p">[]</span><span class="nx">Role</span>
+<span class="w">    </span><span class="nx">Difficulty</span><span class="w"> </span><span class="kt">int</span><span class="w">      </span><span class="c1">// 1..3, fight rooms</span>
+<span class="w">    </span><span class="nx">Rows</span><span class="w">       </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="c1">// RoomH rows of RoomW bytes, legend above</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">ParseRoom</span><span class="p">(</span><span class="nx">name</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Room</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Room</span><span class="p">)</span><span class="w"> </span><span class="nx">Validate</span><span class="p">()</span><span class="w"> </span><span class="kt">error</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Room</span><span class="p">)</span><span class="w"> </span><span class="nx">Has</span><span class="p">(</span><span class="nx">role</span><span class="w"> </span><span class="nx">Role</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Rooms</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">Room</span><span class="w">          </span><span class="c1">// all embedded rooms, parsed once, sorted by Name</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">RoomsFor</span><span class="p">(</span><span class="nx">role</span><span class="w"> </span><span class="nx">Role</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">Room</span>
+</code></pre></div>
+<code>Validate</code>: exact size; every border cell <code>#</code>; the four inward door neighbours (<code>(7,1)</code>, <code>(13,4)</code>, <code>(7,7)</code>, <code>(1,4)</code>) walkable; all four connected by a BFS over walkable cells (everything except <code>#</code>, <code>P</code>, <code>~</code>); role needs: fight ≥1 of <code>gGf</code>, boss exactly one <code>B</code>, treasure ≥1 <code>C</code>, ambrosius one <code>A</code> and 2–3 <code>o</code>, secret ≥2 <code>$</code>, start no spawns.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests:</strong> <code>TestParseRoomOK</code>, <code>TestValidateRejects</code> (table: wrong width, open border, blocked door neighbour, unreachable door, boss without <code>B</code>), <code>TestEmbeddedRoomsValid</code> (every <code>Rooms()</code> entry validates; counts: ≥12 fight across difficulties 1–3 with ≥3 each, ≥2 boss, ≥1 each of start, treasure, ambrosius, secret).</li>
+<li>[ ] <strong>Step 2:</strong> run → FAIL. <strong>Step 3:</strong> implement parser and write the 18+ templates: vary pillars, pits, spikes and decoration so fights differ (open rooms, pillar mazes, pit islands, spike corridors). <strong>Step 4:</strong> <code>go test ./internal/dungeons/ -run 'TestParse|TestValidate|TestEmbedded'</code> → PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(dungeons): room templates</code>.</li>
+</ul>
+<hr />
+<h3 id="task-5-floor-generator">Task 5: Floor generator</h3>
+<p><strong>Files:</strong> Create <code>internal/dungeons/floor.go</code>, <code>internal/dungeons/floor_test.go</code>.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 4 (<code>Room</code>, <code>Role</code>, <code>Dir</code>, <code>RoomsFor</code>).
+- Produces:
+<div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Pos</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">X</span><span class="p">,</span><span class="w"> </span><span class="nx">Y</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">FloorRoom</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">Index</span><span class="w">    </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Pos</span><span class="w">      </span><span class="nx">Pos</span>
+<span class="w">    </span><span class="nx">Role</span><span class="w">     </span><span class="nx">Role</span>
+<span class="w">    </span><span class="nx">Template</span><span class="w"> </span><span class="o">*</span><span class="nx">Room</span>
+<span class="w">    </span><span class="nx">Doors</span><span class="w">    </span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="kt">bool</span><span class="w"> </span><span class="c1">// a visible door toward that direction</span>
+<span class="w">    </span><span class="nx">Cracked</span><span class="w">  </span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="kt">bool</span><span class="w"> </span><span class="c1">// a cracked wall toward the secret room</span>
+<span class="w">    </span><span class="nx">Depth</span><span class="w">    </span><span class="kt">int</span><span class="w">     </span><span class="c1">// BFS distance from the start through doors</span>
+<span class="w">    </span><span class="nx">Seed</span><span class="w">     </span><span class="kt">int64</span><span class="w">   </span><span class="c1">// per-room seed for enemies and loot</span>
+<span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Floor</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">Seed</span><span class="w">   </span><span class="kt">int64</span>
+<span class="w">    </span><span class="nx">Rooms</span><span class="w">  </span><span class="p">[]</span><span class="o">*</span><span class="nx">FloorRoom</span><span class="w"> </span><span class="c1">// Rooms[0] is the start</span>
+<span class="w">    </span><span class="nx">Boss</span><span class="w">   </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Secret</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="c1">// -1 when none</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Generate</span><span class="p">(</span><span class="nx">seed</span><span class="w"> </span><span class="kt">int64</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Floor</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Floor</span><span class="p">)</span><span class="w"> </span><span class="nx">At</span><span class="p">(</span><span class="nx">p</span><span class="w"> </span><span class="nx">Pos</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">FloorRoom</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Floor</span><span class="p">)</span><span class="w"> </span><span class="nx">Neighbor</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="nx">Dir</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">FloorRoom</span>
+</code></pre></div>
+Algorithm: <code>rng := rand.New(rand.NewSource(seed))</code>; target <code>n = 8 + rng.Intn(5)</code> rooms (start included, secret excluded); random walk/branching from (0,0) adding cells with ≤1 existing neighbour (Isaac rule) until n; doors between every pair of adjacent non-secret rooms; boss = dead end (exactly one neighbour) with greatest depth, start excluded; if no dead end, retry with the next rng draws (bounded, then fall back to the deepest room). Treasure and Ambrosius: other dead ends first, else random non-start non-boss rooms. Remaining rooms: fight. Secret (<code>rng.Float64() &lt; 0.5</code>): an empty cell with ≥2 neighbours, none the boss; it gets no <code>Doors</code>; each neighbour gets <code>Cracked</code> toward it. Templates: fight rooms pick among <code>RoomsFor(RoleFight)</code> with <code>Difficulty &lt;= 1 + Depth/2</code> (capped at 3); other roles pick from their list. <code>Seed</code> per room = <code>rng.Int63()</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests:</strong> <code>TestGenerateDeterministic</code> (same seed → deep-equal floors), <code>TestGenerateRoomCount</code> (500 seeds: non-secret rooms in 8..12), <code>TestGenerateAlwaysHasBoss</code> (500 seeds: exactly one boss, not the start, exactly one door), <code>TestGenerateSpecialRooms</code> (exactly one treasure, one ambrosius), <code>TestGenerateSecret</code> (when present: no doors, ≥2 neighbours with <code>Cracked</code> toward it, not next to the boss; present in 35–65% of 500 seeds), <code>TestGenerateDoorsSymmetric</code>, <code>TestGenerateConnected</code> (every non-secret room reachable from the start through doors).</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement → <code>go test ./internal/dungeons/ -run TestGenerate</code> PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(dungeons): floor generator</code>.</li>
+</ul>
+<hr />
+<h3 id="task-6-dungeon-run-rooms-doors-grimm-traps-win-and-loss">Task 6: Dungeon run — rooms, doors, Grimm, traps, win and loss</h3>
+<p><strong>Files:</strong> Create <code>internal/live/run.go</code>, <code>internal/live/run_enemies.go</code>, <code>internal/live/run_tuning.go</code>, <code>internal/live/run_snapshot.go</code>, <code>internal/live/run_test.go</code>.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 2 (<code>World</code>, <code>rules</code>, <code>enemy</code>, <code>newEnemy</code>), Task 3 (<code>Grid</code>, tiles), Task 5 (<code>dungeons.Floor</code>, <code>FloorRoom</code>, <code>Dir</code>, <code>DoorCells</code>).
+- Produces:
+<div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Run</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="o">*</span><span class="nx">World</span>
+<span class="w">    </span><span class="nx">floor</span><span class="w">   </span><span class="o">*</span><span class="nx">dungeons</span><span class="p">.</span><span class="nx">Floor</span>
+<span class="w">    </span><span class="nx">grid</span><span class="w">    </span><span class="o">*</span><span class="nx">Grid</span>
+<span class="w">    </span><span class="nx">cur</span><span class="w">     </span><span class="kt">int</span><span class="w">            </span><span class="c1">// current room index</span>
+<span class="w">    </span><span class="nx">cleared</span><span class="w"> </span><span class="kd">map</span><span class="p">[</span><span class="kt">int</span><span class="p">]</span><span class="kt">bool</span>
+<span class="w">    </span><span class="nx">seen</span><span class="w">    </span><span class="kd">map</span><span class="p">[</span><span class="kt">int</span><span class="p">]</span><span class="kt">bool</span>
+<span class="w">    </span><span class="nx">phase</span><span class="w">   </span><span class="kt">string</span><span class="w">         </span><span class="c1">// fight, won, lost</span>
+<span class="w">    </span><span class="nx">level</span><span class="w">   </span><span class="kt">int64</span><span class="w">          </span><span class="c1">// the player&#39;s card level, sets the Grimm&#39;s level</span>
+<span class="w">    </span><span class="nx">spikeT</span><span class="w">  </span><span class="kt">float64</span><span class="w">        </span><span class="c1">// spike cycle clock</span>
+<span class="w">    </span><span class="nx">changed</span><span class="w"> </span><span class="kt">bool</span><span class="w">           </span><span class="c1">// progress worth saving happened</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">NewRun</span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="nx">Fighter</span><span class="p">,</span><span class="w"> </span><span class="nx">floor</span><span class="w"> </span><span class="o">*</span><span class="nx">dungeons</span><span class="p">.</span><span class="nx">Floor</span><span class="p">,</span><span class="w"> </span><span class="nx">saved</span><span class="w"> </span><span class="o">*</span><span class="nx">RunState</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">Step</span><span class="p">(</span><span class="nx">dt</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">Over</span><span class="p">()</span><span class="w"> </span><span class="kt">bool</span><span class="w">  </span><span class="c1">// phase != fight</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">Won</span><span class="p">()</span><span class="w"> </span><span class="kt">bool</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">Snapshot</span><span class="p">(</span><span class="nx">viewer</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">Welcome</span><span class="p">(</span><span class="nx">viewer</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">Roster</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">RunState</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// persisted; Task 7 fills Taken</span>
+<span class="w">    </span><span class="nx">Room</span><span class="w">    </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Cleared</span><span class="w"> </span><span class="p">[]</span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">HP</span><span class="w">      </span><span class="kt">float64</span>
+<span class="w">    </span><span class="nx">Taken</span><span class="w">   </span><span class="p">[]</span><span class="nx">models</span><span class="p">.</span><span class="nx">DungeonPickup</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">State</span><span class="p">()</span><span class="w"> </span><span class="nx">RunState</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="o">*</span><span class="nx">Run</span><span class="p">)</span><span class="w"> </span><span class="nx">TakeChanged</span><span class="p">()</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="c1">// true once after progress changed</span>
+</code></pre></div>
+(<code>models.DungeonPickup{ID string; Kind string; Amount int}</code> is added to <code>internal/models/models.go</code> in this task as a plain struct, no table.)</p>
+<p>Rules:
+- Entering a room builds its <code>Grid</code> from the template (<code>#</code>→Wall, <code>P</code>→Pillar, <code>~</code>→Pit, <code>^</code>→Spikes, <code>d</code>→Decor, else Floor); door cells with <code>Doors[d]</code> → <code>TileDoor</code>, with <code>Cracked[d]</code> → <code>TileCracked</code>; the player is placed 1.5 tiles inside the door they came through (start room: centre); every neighbour becomes <code>seen</code>.
+- A fight or boss room not yet <code>cleared</code>: <code>grid.Locked = true</code>, enemies spawn on their markers with <code>wake = 0.6</code>; enemies' cards are Grimm chosen with <code>rand.New(rand.NewSource(room.Seed))</code> from Grimm cards whose body matches the marker (<code>g</code> beast, <code>G</code> giant, <code>f</code> flyer, <code>B</code> any Grimm, behaviour <code>"boss"</code>); stats via <code>cards.ComputeStats(def, r.level, 50, 1, 0)</code> (boss: rarity 2); HP = stats Health × <code>enemyHPScale</code> (boss × <code>bossHPScale</code>). Starting values in <code>run_tuning.go</code>: <code>enemyHPScale = 1.0</code>, <code>bossHPScale = 6.0</code>, <code>enemyDamageScale = 0.6</code>, <code>clearHeal = 0.15</code>, <code>spikePeriod = 2.0</code>, <code>spikeUp = 0.7</code>, <code>spikeDamage = 0.12</code> (of max HP).
+- Last enemy dead → room <code>cleared</code>, <code>Locked = false</code>, heal <code>clearHeal × MaxHP</code>, event <code>{k:"clear"}</code>, <code>changed = true</code>. Boss dead → <code>phase = "won"</code>.
+- Player walking into an open door tile (centre within the door cell) → go to the neighbour room in that direction.
+- Behaviours (<code>run_enemies.go</code>): beast — walks at the nearest player at 110 px/s, within 90 px winds up 0.5 s (<code>cone</code> telegraph, R 90, arc 70°, mult 1.0) then lunges 0.2 s; flyer — <code>Flying</code>, keeps 220–320 px away, every 2.2 s winds up 0.6 s (<code>line</code> telegraph) then fires a hostile projectile at 260 px/s, dmg <code>damage × 0.8</code>; giant — 60 px/s, within 120 px winds up 0.8 s (<code>circle</code> R 110 on itself, mult 1.5); boss — Task 2's boss behaviour. No enemy acts while <code>wake &gt; 0</code>. Enemies collide with the grid (<code>flying</code> for flyers).
+- Spikes: up while <code>mod(spikeT, spikePeriod) &lt; spikeUp</code>; an actor on a spike tile when they rise takes <code>spikeDamage × its MaxHP</code> once per cycle; rolling/invulnerable players and flyers are immune.
+- <code>playerDown</code> → <code>phase = "lost"</code>. No respawn.
+- Snapshot <code>{"t":"s","ph","p":[pSnap],"en":[{id,card,name,body,pal,x,y,fx,fy,r,hp,mhp,st,fl}],"tg","pr":[[x,y,owner,hostile01]],"ev","room":{"i","rows":[...9 strings using the template legend after door/cracked substitution: D door, X cracked],"locked","spk":bool},"map":[{"x","y","s":"here|cleared|seen","r":role-or-empty}]}</code>. <code>r</code> is the role only for non-fight roles once seen; the secret room is listed only once its cracked wall is open (Task 7). Welcome: <code>{"t":"welcome","v":1,"mode":"dungeon","id","tile":64,"w":960,"h":576,"skills","speed","r","roster","rollCd","semFull"}</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests</strong> (fixed seed, a test Fighter with a real card from <code>cards.LoadCards("../../cards/yml")</code>):</li>
+<li><code>TestRunStartsInStartRoom</code> (room 0, unlocked, no enemies).</li>
+<li><code>TestEnterFightRoomLocksAndSpawns</code> (move the player through a door into a fight room: <code>Locked</code>, enemies = template spawn count, none acts during the first 0.6 s).</li>
+<li><code>TestEnterRoomPlacesPlayerInside</code> (after the transition the player's tile is Floor and not a door cell).</li>
+<li><code>TestClearUnlocksAndHeals</code> (kill all enemies via <code>hitEnemy</code>: unlocked, HP +15% of max capped, <code>TakeChanged()</code> true once).</li>
+<li><code>TestKnockoutLosesRun</code>, <code>TestBossKillWinsRun</code>.</li>
+<li><code>TestSpikesHurtOncePerCycle</code>, <code>TestRollingOverSpikesIsSafe</code>.</li>
+<li><code>TestFlyerCrossesPits</code> (a flyer's <code>Collide</code> path over a pit is not pushed back).</li>
+<li><code>TestMinimapFog</code> (start: only start + its neighbours listed; neighbours <code>seen</code>).</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement → <code>go test ./internal/live/</code> PASS (arena tests included).</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(live): dungeon runs with rooms, Grimm and traps</code>.</li>
+</ul>
+<hr />
+<h3 id="task-7-dungeon-run-pickups-chest-ambrosius-secret-room-restore">Task 7: Dungeon run — pickups, chest, Ambrosius, secret room, restore</h3>
+<p><strong>Files:</strong> Create <code>internal/live/run_loot.go</code>, <code>internal/live/run_loot_test.go</code>; modify <code>run.go</code>, <code>run_snapshot.go</code>, <code>run_tuning.go</code>.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 6.
+- Produces: <code>RunState.Taken</code> filled; snapshot field <code>"pk":[{"id","k","x","y","n"}]</code>; <code>Run.Loot() (liens int, boxes map[string]int)</code> (totals taken so far, for the HUD and payout).</p>
+<p>Pickup kinds (<code>models.DungeonPickup.Kind</code>): <code>"liens"</code>, <code>"box:classic"</code>, <code>"box:classic_grimm"</code>, <code>"box:rare"</code>. IDs are deterministic: <code>r&lt;room&gt;-s&lt;n&gt;</code> for <code>$</code> spots, <code>r&lt;room&gt;-k&lt;n&gt;</code> for the n-th spawn marker's kill drop, <code>r&lt;room&gt;-c</code> chest, <code>r&lt;room&gt;-o&lt;n&gt;</code> offers. Amounts from <code>rand.New(rand.NewSource(room.Seed ^ 0x5eed))</code>, drawn in marker order when the room is built, so a rebuild yields the same amounts.
+- Kill drop: Liens <code>10 + rng.Intn(31)</code> × (1 + 0.25 × Difficulty), dropped where the Grimm died.
+- <code>$</code> spot: Liens <code>30 + rng.Intn(91)</code> × (1 + 0.25 × Difficulty); secret room × 2.
+- Chest: 1–3 boxes, each <code>box:classic</code> or <code>box:classic_grimm</code> (even odds); one pickup per box kind with its count.
+- Ambrosius: one offer per <code>o</code>: 50% Liens <code>100 + rng.Intn(351)</code>, 50% <code>1 + rng.Intn(3)</code> × <code>box:classic</code>; taking one removes the others (they are recorded as gone, never paid).
+- Secret room: its <code>$</code> spots, plus <code>box:rare</code> with probability <code>rareBoxChance = 0.1</code>.
+- Taking: a player whose circle overlaps a pickup's 20 px radius takes it; it goes into <code>Taken</code>, <code>changed = true</code>, event <code>{k:"pick",n:amount}</code>.
+- Cracked wall: a melee arc, a player projectile blocked by it, or a roll into it opens it: tile → <code>TileDoor</code> (open), the secret room becomes visible on the minimap, <code>changed = true</code>. Opened cracked walls are part of <code>RunState</code> (add <code>Opened []string</code> of <code>"&lt;room&gt;-&lt;dir&gt;"</code>).
+- Restore (<code>NewRun(..., saved)</code>): place the player in <code>saved.Room</code> at its centre, HP <code>saved.HP</code>, mark <code>Cleared</code>; a non-cleared current room spawns its enemies fresh; taken pickups and the declined Ambrosius offers never reappear.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests:</strong> <code>TestKillDropsLiens</code>, <code>TestPickupTakenOnce</code>, <code>TestChestGivesBoxes</code>, <code>TestAmbrosiusTakingOneRemovesOthers</code>, <code>TestCrackedWallOpensOnHit</code> (and the minimap then lists the secret room), <code>TestSecretRoomDoublesLiens</code>, <code>TestRunRestoreSkipsTaken</code>, <code>TestRunRestoreResetsUnclearedRoom</code> (enemies back at full HP, player HP as saved), <code>TestPickupAmountsDeterministic</code> (two runs from one seed offer equal amounts).</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement → <code>go test ./internal/live/</code> PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(live): dungeon loot, special rooms and restore</code>.</li>
+</ul>
+<hr />
+<h3 id="task-8-hub-dungeon-practice-client-dungeon-view">Task 8: Hub dungeon practice + client dungeon view</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/live/hub.go</code> (room holds a <code>game</code> interface), <code>internal/live/hub_test.go</code>
+- Create: <code>www/src/lib/dungeon/Dungeon.svelte</code>, <code>www/src/lib/dungeon/drawRoom.ts</code>, <code>www/src/lib/dungeon/minimap.ts</code>, <code>www/src/lib/dungeon/types.ts</code>
+- Modify: <code>www/src/lib/arena/net.ts</code> (generic connect params), <code>www/src/lib/arena/predict.ts</code> (collision callback), <code>www/src/routes/activity/+page.svelte</code> (lobby button "Dungeon practice")</p>
+<p><strong>Interfaces:</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// hub.go</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">game</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">Join</span><span class="p">(</span><span class="nx">Fighter</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">Leave</span><span class="p">(</span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">Input</span><span class="p">(</span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">in</span><span class="w"> </span><span class="nx">Input</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">Step</span><span class="p">(</span><span class="nx">dt</span><span class="w"> </span><span class="kt">float64</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">Snapshot</span><span class="p">(</span><span class="nx">viewer</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="w">    </span><span class="nx">Welcome</span><span class="p">(</span><span class="nx">viewer</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="w">    </span><span class="nx">Roster</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span>
+<span class="p">}</span>
+</code></pre></div>
+- <code>room.game game</code> replaces <code>room.fight</code> for the generic paths; arena code keeps a typed <code>room.fight *Fight</code> (nil in dungeon rooms) for flushes.
+- <code>mode=dungeon-practice</code>: room id <code>dungeon-practice:&lt;playerID&gt;</code>, a <code>Run</code> from <code>dungeons.Generate(time.Now().UnixNano())</code> and the player's <code>Fighter</code>, no persistence. When the run is over the room sends <code>{"t":"end","mode":"dungeon","won":bool,"liens":n,"boxes":{kind:n},"practice":true}</code>, holds it <code>EndScreen</code>, then closes with <code>4011 "run_over"</code>.
+- Client: <code>ArenaNet</code> accepts <code>params: Record&lt;string,string&gt;</code> instead of arena-only options (arena call sites updated); <code>predict.ts</code> takes <code>collide(x, y, r): {x, y}</code> (arena passes today's pillar/boss/walls logic, dungeon passes tile collision mirroring <code>Grid.Collide</code>). <code>Dungeon.svelte</code> reuses <code>InputController</code>, sprites and the HUD pieces; draws tiles from <code>room.rows</code> (walls, pillars, pits, spikes up/down, decoration, doors open/locked, cracked), enemies with <code>drawGrimm</code>, pickups, chest, Ambrosius, offers; the minimap top-right (here = bright, cleared = filled, seen = outlined, role icons for treasure/ambrosius/boss/secret); room change = camera slide 0.25 s; HUD adds Liens and boxes so far; end screen with loot kept and a Close button (<code>sdk.close</code> when inside Discord).</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing Go test</strong> <code>TestHubDungeonPractice</code> in <code>hub_test.go</code>: connect with <code>mode=dungeon-practice</code>, read <code>welcome</code> with <code>"mode":"dungeon"</code>, then a snapshot with a <code>room</code> and <code>map</code>.</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement hub → <code>go test ./internal/live/</code> PASS.</li>
+<li>[ ] <strong>Step 5: Client:</strong> implement; <code>npm run check -w www</code> and <code>npm run lint -w www</code> and <code>npm run build -w www</code> pass; <code>npm run shots -w www</code> if it covers the activity route (the supervisor checks screenshots).</li>
+<li>[ ] <strong>Step 6:</strong> Commit <code>feat: dungeon practice in the Activity</code>.</li>
+</ul>
+<hr />
+<h3 id="task-9-run-rows-and-payout">Task 9: Run rows and payout</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/models.go</code> (<code>Dungeon</code> fields), <code>internal/models/enums.go</code> (<code>DungeonStatus</code>)
+- Create: migration via <code>go run ./cmd/migrate diff dungeon_runs</code> (check the generated SQL), <code>internal/dungeons/payout.go</code>, <code>internal/dungeons/payout_test.go</code>, <code>internal/dungeons/run_db.go</code>, <code>internal/dungeons/run_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// models</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">DungeonStatus</span><span class="w"> </span><span class="kt">string</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">DungeonActive</span><span class="w"> </span><span class="nx">DungeonStatus</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;active&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">DungeonWon</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;won&quot;</span><span class="p">;</span><span class="w"> </span><span class="nx">DungeonLost</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;lost&quot;</span><span class="p">)</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Dungeon</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">CreatedAt</span><span class="p">,</span><span class="w"> </span><span class="nx">UpdatedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">PlayerID</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Seed</span><span class="w"> </span><span class="kt">int64</span>
+<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">DungeonStatus</span><span class="w">        </span><span class="c1">// default active</span>
+<span class="w">    </span><span class="nx">GuildID</span><span class="p">,</span><span class="w"> </span><span class="nx">ChannelID</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">CardID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span>
+<span class="w">    </span><span class="nx">Room</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">HP</span><span class="w"> </span><span class="kt">float64</span>
+<span class="w">    </span><span class="nx">Cleared</span><span class="w"> </span><span class="p">[]</span><span class="kt">int</span><span class="w">               </span><span class="c1">// jsonb</span>
+<span class="w">    </span><span class="nx">Opened</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w">             </span><span class="c1">// jsonb</span>
+<span class="w">    </span><span class="nx">Taken</span><span class="w"> </span><span class="p">[]</span><span class="nx">DungeonPickup</span><span class="w">       </span><span class="c1">// jsonb</span>
+<span class="w">    </span><span class="nx">LastSeenAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">EndedAt</span><span class="w"> </span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="p">}</span>
+<span class="c1">// internal/dungeons</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Reward</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Liens</span><span class="w"> </span><span class="kt">int64</span><span class="p">;</span><span class="w"> </span><span class="nx">Boxes</span><span class="w"> </span><span class="kd">map</span><span class="p">[</span><span class="nx">models</span><span class="p">.</span><span class="nx">LootBoxType</span><span class="p">]</span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Won</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">BonusLiens</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">500</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Payout</span><span class="p">(</span><span class="nx">taken</span><span class="w"> </span><span class="p">[]</span><span class="nx">models</span><span class="p">.</span><span class="nx">DungeonPickup</span><span class="p">,</span><span class="w"> </span><span class="nx">won</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="nx">Reward</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Save</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">room</span><span class="w"> </span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">hp</span><span class="w"> </span><span class="kt">float64</span><span class="p">,</span><span class="w"> </span><span class="nx">cleared</span><span class="w"> </span><span class="p">[]</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="nx">opened</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">taken</span><span class="w"> </span><span class="p">[]</span><span class="nx">models</span><span class="p">.</span><span class="nx">DungeonPickup</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="c1">// also LastSeenAt = now; no-op on non-active rows</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Finish</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">won</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Reward</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// nil, nil when the row is not active</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">ActiveRun</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Dungeon</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// nil when none</span>
+</code></pre></div>
+- <code>Payout</code>: sum per kind; lost → each kind halved, rounded down; won → all, plus <code>BonusLiens</code> and one <code>LootBoxClassic</code>. Kinds map <code>box:classic</code>→<code>LootBoxClassic</code>, <code>box:classic_grimm</code>→<code>LootBoxClassicGrimm</code>, <code>box:rare</code>→<code>LootBoxRare</code>.
+- <code>Finish</code>: one transaction, row <code>FOR UPDATE</code>, only if <code>Status == active</code>: set status and <code>EndedAt</code>, add Liens (<code>tx.UpdatePlayer(... ant.Inc(&amp;models.Players.Liens, n))</code>), insert one <code>LootBox</code> row per box, card XP <code>20 × len(Cleared)</code> through the same helper the arena uses (export a thin wrapper in <code>internal/arenas</code> if it is unexported).
+- Migration: old rows (no status) are deleted and each owner gets <code>dungeons_left + 1</code> (capped at <code>MaxDungeons</code>) — hand-edit the generated migration for this.
+- A partial unique index: one <code>active</code> run per player.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests:</strong> <code>TestPayoutWin</code>, <code>TestPayoutLossHalvesRoundingDown</code> (3 Liens pickups 101+50+0 → 75; 1 classic box → 0; 3 grimm boxes → 1), DB tests <code>TestFinishPaysOnce</code>, <code>TestFinishTwicePaysOnce</code>, <code>TestSaveIgnoresFinished</code>, <code>TestOneActiveRunPerPlayer</code> (second insert violates the index).</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement → <code>go test ./internal/dungeons/ ./internal/models/</code> with <code>TEST_DATABASE_URL</code> PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(dungeons): run rows and payout</code>.</li>
+</ul>
+<hr />
+<h3 id="task-10-real-runs-end-to-end">Task 10: Real runs end to end</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/commands/dungeons/create.go</code>, <code>internal/live/hub.go</code>, <code>internal/live/store.go</code>, <code>internal/live/hub_test.go</code>, <code>internal/app/app.go</code>, <code>internal/app/modules_test.go</code> (fake store), <code>www/src/routes/activity/+page.svelte</code>, <code>www/src/lib/dungeon/Dungeon.svelte</code>
+- Create: <code>internal/dungeons/result.go</code> (River job), <code>internal/commands/dungeons/create_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// live.Store gains</span>
+<span class="nx">ActiveRun</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Dungeon</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="nx">RunFighter</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">run</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Dungeon</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">Fighter</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// the run&#39;s card, ErrNoSelectedCard if it no longer belongs to the player</span>
+<span class="nx">SaveRun</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">st</span><span class="w"> </span><span class="nx">RunState</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
+<span class="nx">FinishRun</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">won</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">dungeons</span><span class="p">.</span><span class="nx">Reward</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="c1">// internal/dungeons</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">DungeonResultArgs</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">RunID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="w"> </span><span class="s">`json:&quot;run_id&quot;`</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// Kind &quot;dungeon_result&quot;</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">RegisterWorkers</span><span class="p">(</span><span class="nx">d</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="p">)</span><span class="w">                                  </span><span class="c1">// bot module</span>
+</code></pre></div>
+- <code>/dungeons enter</code>: in one transaction with the player's limits row <code>FOR UPDATE</code>: an active run → answer <code>LaunchActivity()</code> (no use consumed); no selected card → ephemeral "pick a card with /select first"; no uses left → today's message; else decrement, insert the run (seed <code>rand.Int63()</code>, guild, channel, selected card id, <code>LastSeenAt</code> now), answer <code>LaunchActivity()</code>.
+- Hub <code>mode=dungeon</code>: <code>ActiveRun</code> for the session's player (none → close <code>4012 "no_run"</code>); room id <code>dungeon:&lt;run id&gt;</code>; <code>NewRun</code> from <code>dungeons.Generate(run.Seed)</code> and the saved state; each tick after <code>Step</code>, outside the room lock, <code>TakeChanged()</code> → <code>SaveRun</code>; when <code>Over()</code>: <code>FinishRun</code>, end message <code>{"t":"end","mode":"dungeon","won","liens","boxes"}</code>, <code>EndScreen</code>, close <code>4011 "run_over"</code>; a connect also refreshes <code>LastSeenAt</code> via <code>SaveRun</code>.
+- <code>FinishRun</code> (dbStore) calls <code>dungeons.Finish</code>, then inserts <code>DungeonResultArgs</code> with the River client passed to <code>NewDBStore</code> (new parameter <code>jobs *river.Client[pgx.Tx]</code>; nil in tests skips it). The worker posts in the run's channel: "<strong>{name}</strong> cleared {n} rooms and {won? "beat the boss" : "was knocked out"}: {liens} Liens, {boxes}." Skip silently when there is no Discord client.
+- <code>/apis/arena/state</code> adds <code>"dungeon": {"id","left"} | null</code> (the player's active run and dungeons left). The Activity page: an active run → open <code>Dungeon</code> with <code>mode=dungeon</code> straight away (priority over the arena); otherwise the lobby as today plus a line "Dungeons: N left — use /dungeons enter".</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests:</strong> <code>TestEnterTwiceOneRun</code> (two concurrent enter handlers through the DB helper: one run, one use consumed), <code>TestEnterResumesActiveRun</code>, <code>TestHubDungeonRunSavesAndFinishes</code> (fake store: a won run calls <code>FinishRun</code> once and closes with 4011), <code>TestHubDungeonNoRun</code> (4012).</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement → <code>go test ./internal/live/ ./internal/commands/dungeons/ ./internal/app/ ./internal/dungeons/</code> PASS; <code>npm run check -w www &amp;&amp; npm run build -w www</code> PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat: dungeon runs launch the Activity</code>.</li>
+</ul>
+<hr />
+<h3 id="task-11-abandon-job-and-removing-the-old-dungeon">Task 11: Abandon job and removing the old dungeon</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/dungeons/abandon.go</code>, <code>internal/dungeons/abandon_db_test.go</code>
+- Modify: <code>internal/app/cleanup.go</code> or the dungeons worker registration (periodic every 10 min), <code>.gitmodules</code>, <code>Dockerfile</code>, <code>web/routes.go</code>, CI workflows if they mention <code>dungeons</code>
+- Delete: <code>dungeons</code> submodule (<code>git submodule deinit -f dungeons &amp;&amp; git rm -f dungeons</code>), <code>web/dungeons/</code>, <code>internal/dungeons/dungeons.go</code>, <code>internal/maze/</code> (if unused), the dungeon-only loots in <code>internal/loots</code> (<code>exit.go</code>; keep what <code>daily</code> uses)</p>
+<ul>
+<li><code>AbandonArgs</code> (Kind <code>dungeon_abandon</code>), periodic 10 min: every <code>active</code> run with <code>LastSeenAt &lt; now − 30 min</code> → <code>Finish(lost)</code> + result job. (The spec's "still active at the next limit reset" is covered: a run idle that long is idle ≥ 30 min.)</li>
+<li>[ ] <strong>Step 1: Failing test</strong> <code>TestAbandonFinishesIdleRuns</code> (one idle 31 min → lost and paid half; one seen 5 min ago → untouched).</li>
+<li>[ ] <strong>Step 2–4:</strong> FAIL → implement → PASS; <code>go build ./... &amp;&amp; go vet ./...</code> PASS; <code>docker build</code> is not run locally (CI builds it), but <code>grep -rn dungeons Dockerfile .github</code> shows no reference to the removed submodule.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(dungeons): abandon idle runs, remove the old dungeon page</code>.</li>
+</ul>
+<hr />
+<h3 id="task-12-content-and-balance-supervisor-one-agent">Task 12: Content and balance (supervisor + one agent)</h3>
+<ul>
+<li>[ ] More fight templates (≥ 20 total, ≥ 5 per difficulty), a third boss room.</li>
+<li>[ ] <code>TestRunBalance</code> in <code>internal/live/run_test.go</code>: with a level-20 Ruby-like card, a level-matched beast dies in 3–8 uses of skill 0; a beast's lunge takes 5–15% of the player's max HP. Tune <code>run_tuning.go</code> until it passes.</li>
+<li>[ ] Commit <code>feat(dungeons): more rooms and first balance pass</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
