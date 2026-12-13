@@ -203,7 +203,7 @@
   <span class="md-ellipsis">
     
   
-    Welcome to RWBY Adventures
+    RWBY Adventures
   
 
     
@@ -589,6 +589,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../superpowers/specs/2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -743,6 +771,8 @@
 
 <h1 id="refactor-roadmap">Refactor roadmap</h1>
 <p>State as of 2026-12-13. <code>refactor</code> was fast-forwarded into <code>main</code> and released as <code>2.0.0-rc.1</code>.
+Phases 2 to 4 and the loose ends are done on <code>main</code>; what's left needs a person (smoke tests in
+Discord, card balance) or is marked "Later".
 Work now happens on <code>main</code> directly.</p>
 <h2 id="already-done-on-refactor">Already done on <code>refactor</code></h2>
 <ul>
@@ -760,8 +790,8 @@ Work now happens on <code>main</code> directly.</p>
 <ul>
 <li>[x] Fast-forward <code>main</code> of the <code>cards</code> (<code>duel-engine</code>) and <code>dungeons</code> (<code>refactor</code>) submodules
       onto the commits <code>refactor</code> points to (local; pushed in 1b).</li>
-<li>[ ] Rebase <code>feat/import-characters</code> (1 commit, off <code>1d97b16</code>) onto <code>refactor</code>, or leave it for
-      Phase 3.</li>
+<li>[x] Rebase <code>feat/import-characters</code> (1 commit, off <code>1d97b16</code>) onto <code>refactor</code>, or leave it for
+      Phase 3. Landed in Phase 3 with the roster port.</li>
 </ul>
 <h3 id="1a-preprod-in-the-homelab">1a. Preprod in the homelab</h3>
 <p>Preprod is the beta channel: it follows every <code>X.Y.Z-rc.N</code> and runs the bot in <code>Preprod</code> mode at
@@ -793,32 +823,50 @@ Work now happens on <code>main</code> directly.</p>
 </ul>
 <h2 id="phase-2-web-onto-the-design-system-own-branch">Phase 2: web onto the design system (own branch)</h2>
 <ul>
-<li>[ ] Migrate pages in order: landing → market → trade → dungeons shell.</li>
-<li>[ ] Drop <code>basecoat-css</code> once no page uses it.</li>
-<li>[ ] Judge it visually (Playwright screenshots), against v1 art.</li>
-<li>[ ] Design-system follow-ups from <code>design/IMPROVEMENT-BRIEF.md</code> as they come up: Modal focus
+<li>[x] Migrate pages in order: landing → market → trade → dungeons shell.</li>
+<li>[x] Drop <code>basecoat-css</code> once no page uses it.</li>
+<li>[x] Judge it visually (Playwright screenshots), against v1 art. <code>npm run shots -w www</code> renders
+      every page from API fixtures into <code>www/scripts/shots/</code>.</li>
+<li>[x] Design-system follow-ups from <code>design/IMPROVEMENT-BRIEF.md</code> as they come up: Modal focus
       trap, Tabs <code>aria-controls</code>, rest-props pass.</li>
 </ul>
 <h2 id="phase-3-duels-in-the-game-own-branch-needs-a-spec">Phase 3: duels in the game (own branch, needs a spec)</h2>
 <p>The engine's non-goals are this phase's scope.</p>
 <ul>
-<li>[ ] <code>/duel</code> command: challenge, Discord buttons and embeds that render engine events.</li>
-<li>[ ] Fight persistence and resume after restart (script state is already plain values).</li>
-<li>[ ] Rewards / XP.</li>
-<li>[ ] Port v2 characters into the new card format (<code>feat/import-characters</code>), balance with
-      <code>duelsim matrix</code>.</li>
+<li>[x] <code>/duel</code> command: challenge, Discord buttons and embeds that render engine events.</li>
+<li>[x] Fight persistence and resume after restart (script state is already plain values).</li>
+<li>[x] Rewards / XP.</li>
+<li>[x] Port v2 characters into the new card format (<code>feat/import-characters</code>), balance with
+      <code>duelsim matrix</code>. 184 cards (<code>scripts/port_attacks.py</code>, semblances can be plain YAML). The
+      matrix outliers and the 11 semblances simplified from v2 (<code>TODO(script)</code>) are listed in
+      <code>cards/PORT_REPORT.md</code> for the owner to balance and script.</li>
 <li>[ ] Later: Grimm/PvE, arenas.</li>
 </ul>
 <h2 id="phase-4-feature-parity-with-v2">Phase 4: feature parity with v2</h2>
-<p>Suggested order: inventory tools (<code>/info</code>, <code>/compare</code>, <code>/remove</code>, <code>/balance</code>, filters, favorites)
-→ trade/shop → missions/hunts → guild config, <code>/admin</code>, <code>/stats</code>.</p>
+<ul>
+<li>[x] Inventory tools: <code>/compare</code>, <code>/remove</code>, <code>/balance</code>, <code>/favorite</code>, <code>/inventory</code> filters,
+      <code>latest</code> as a card reference (<code>/info</code> already existed).</li>
+<li>[x] Shop (trades already existed): <code>/shop</code> sells XP boosts, boxes, box exchanges, backpack
+      slots, and special boxes for gold stars.</li>
+<li>[x] Guild config (<code>/config channel|toggle</code>), <code>/admin</code> (gated by <code>ADMIN_IDS</code>), <code>/stats</code>,
+      <code>/invite</code>. The announcement channel is stored, but nothing posts to it yet.</li>
+</ul>
+<p>Missions and hunts:</p>
+<ul>
+<li>[x] <code>/mission start</code> (1h) and <code>/hunt start</code> (4h, riskier), one of each per player, card
+      unavailable for the duration (<code>internal/commands/missions</code>).</li>
+<li>[x] End jobs through River, restart-safe, rewards in one transaction, DM through the
+      <code>missions</code> notification category.</li>
+<li>[x] <code>/mission status</code> with remaining time.</li>
+<li>[ ] Later: v2-style mission flavors, Grimm hunts once Grimm cards exist.</li>
+</ul>
 <h2 id="loose-ends-pick-up-whenever">Loose ends (pick up whenever)</h2>
 <ul>
-<li>[ ] Special/limited boxes are openable but never granted (<code>internal/lootbox/utils.go</code>).</li>
-<li>[ ] Gold stars on player level-up (<code>internal/notifications/playerLevelUp.go</code>).</li>
-<li>[ ] Notification opt-out / DM checks (<code>internal/notifications/*</code>).</li>
-<li>[ ] Max dungeons hardcoded to 3 (<code>internal/models/player.go</code>).</li>
-<li>[ ] README and <code>docs/</code> are empty.</li>
+<li>[x] Special/limited boxes are openable but never granted (<code>internal/lootbox/utils.go</code>).</li>
+<li>[x] Gold stars on player level-up (<code>internal/notifications/playerLevelUp.go</code>).</li>
+<li>[x] Notification opt-out / DM checks (<code>internal/notifications/*</code>).</li>
+<li>[x] Max dungeons hardcoded to 3 (<code>internal/models/player.go</code>).</li>
+<li>[x] README and <code>docs/</code> are empty.</li>
 </ul>
 
 

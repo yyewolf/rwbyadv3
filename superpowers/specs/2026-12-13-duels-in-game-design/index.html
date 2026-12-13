@@ -1,0 +1,1201 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-12-duel-engine-design/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Duels in the game: design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#duels-in-the-game-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Duels in the game: design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-roster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Roster
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Roster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#engine-yaml-only-semblances" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine: YAML-only semblances
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Import
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-duel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. /duel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. /duel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fight-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fight message
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-persistence-and-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Persistence and resume
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Persistence and resume">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#timeouts-river-jobs-so-they-survive-restarts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts (River jobs, so they survive restarts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Rewards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#order-of-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order of work
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-roster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Roster
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Roster">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#engine-yaml-only-semblances" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine: YAML-only semblances
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Import
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-duel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. /duel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. /duel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fight-message" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fight message
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-persistence-and-resume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Persistence and resume
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Persistence and resume">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#timeouts-river-jobs-so-they-survive-restarts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Timeouts (River jobs, so they survive restarts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Rewards
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#order-of-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order of work
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="duels-in-the-game-design">Duels in the game: design</h1>
+<p>Date: 2026-12-13
+Status: written autonomously while working through the roadmap; the owner can revise any decision
+below. Phase 3 of <a href="../../../ROADMAP/">docs/ROADMAP.md</a>.</p>
+<h2 id="intent">Intent</h2>
+<p>The duel engine (<code>internal/duel</code>, see <code>2026-12-12-duel-engine-design.md</code>) runs fights in tests and
+in <code>cmd/duelsim</code> only. This phase puts it in front of players: a <code>/duel</code> command, fights played
+with Discord buttons, fights that survive a bot restart, rewards, and the full v2 roster ported to
+the new card format.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Roster:</strong> every v2 character playable, with attacks, Aura and a semblance.</li>
+<li><strong><code>/duel</code>:</strong> challenge another player, fight with your selected card, see each turn rendered.</li>
+<li><strong>Persistence:</strong> a fight is stored as its inputs (fighters, seed, choices). Resuming means
+   replaying, so no engine state is ever serialised.</li>
+<li><strong>Timeouts:</strong> a player who stops answering can't block the other forever.</li>
+<li><strong>Rewards:</strong> XP for both cards, liens and player XP for the winner, capped per day.</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<p>Grimm/PvE, arenas, ranked ladders or ELO, team fights, spectator betting, duels against yourself
+or bots.</p>
+<h2 id="1-roster">1. Roster</h2>
+<h3 id="engine-yaml-only-semblances">Engine: YAML-only semblances</h3>
+<p>The engine design required a script for every semblance. Most v2 semblances only set a fixed
+damage, heal or stun value, and 180 one-line scripts would be ceremony, which the engine design
+names as an anti-goal. So <code>cards.Semblance</code> gains the same optional fields as an attack:
+<code>power</code>, <code>heal</code>, <code>stun</code> and <code>effects</code>. Resolution rules:</p>
+<ul>
+<li>If the card's script defines <code>semblance(ctx)</code>, the script runs (as today) and the new fields
+  must be absent (load error otherwise, so one source of truth).</li>
+<li>Otherwise the semblance resolves exactly like an attack with those fields, with id <code>semblance</code>
+  in events. A semblance with no script and none of the fields is a load error.</li>
+<li><code>aura_cost</code> stays required for semblances.</li>
+</ul>
+<h3 id="import">Import</h3>
+<p><code>scripts/import_characters.py</code> on <code>feat/import-characters</code> (and the matching branch of the cards
+repo) produced 201 YAML files with base stats only. Extend it to also emit, from
+<code>RWBY-Adventuresv2/characters/*.go</code>:</p>
+<table>
+<thead>
+<tr>
+<th>v2</th>
+<th>v3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Damages</code> (already a % of the damage stat in v2)</td>
+<td><code>power</code> = round(1.6 × Damages), clamped 20..150 (v2 also added <code>damage − armor</code> to every hit, so its raw percentages ran low; 1.6 brings them to the hand-made cards' range)</td>
+</tr>
+<tr>
+<td><code>Speed</code></td>
+<td><code>speed</code></td>
+</tr>
+<tr>
+<td><code>StunChance</code></td>
+<td><code>stun</code></td>
+</tr>
+<tr>
+<td><code>Heal</code> (already a % of the healing stat in v2)</td>
+<td><code>heal</code> = Heal</td>
+</tr>
+<tr>
+<td><code>Every</code> (cooldown)</td>
+<td><code>cooldown</code> = Every − 1 when Every ≥ 3, else none</td>
+</tr>
+<tr>
+<td><code>DodgeChance</code></td>
+<td>dropped (dodge comes from speed)</td>
+</tr>
+<tr>
+<td>semblance <code>d.Damage</code>/<code>d.Heal</code>/<code>d.StunChance</code> constants</td>
+<td>YAML semblance <code>power</code> (same 1.6 scaling) / <code>heal</code> / <code>stun</code></td>
+</tr>
+<tr>
+<td>semblance <code>Every</code></td>
+<td><code>aura_cost</code> = 15 × Every, clamped 20..60</td>
+</tr>
+<tr>
+<td><code>Desc</code></td>
+<td>semblance <code>desc</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>aura</code> base stat: <code>round(0.5 × health)</code> until balance says otherwise.</li>
+<li>The ~17 semblances whose <code>Main</code> does more than return constants: emit the closest constant
+  version plus a <code># TODO(script)</code> comment naming the v2 behaviour, and list them in the import
+  report. Hand-written scripts for them are a follow-up, done by the owner or later.</li>
+<li>Wiki-only characters with zeroed stats are not emitted (they'd fail validation). The importer
+  prints them.</li>
+<li>Existing hand-written cards (<code>ruby</code>, <code>nora</code>, <code>adam</code>) win over imported ones with the same id.</li>
+<li>Rarity: v2 <code>Rarity</code> is a per-character drop weight; keep it as a new optional <code>weight</code> field
+  (default 1) only if the lootbox filters can use it cheaply, otherwise drop it.</li>
+</ul>
+<p>After import, <code>duelsim check</code> must pass on the full set, and <code>duelsim matrix --policy greedy</code> is
+run once; outliers (win rate &gt; 80 % or &lt; 20 % across the matrix) are listed in the cards repo
+README for the owner to balance, not auto-tuned.</p>
+<h2 id="2-duel">2. <code>/duel</code></h2>
+<p>Subcommands (Menu "Duels"):</p>
+<ul>
+<li><code>/duel challenge @player</code>: both players need a selected card (<code>/select</code>). The challenger's
+  card is fixed when challenging, the opponent's when accepting. Posts a public message with
+  Accept and Decline buttons, usable only by the challenged player. Expires after 5 minutes.</li>
+<li><code>/duel forfeit</code>: forfeits your active duel.</li>
+<li><code>/duel status</code>: re-posts your active duel's message (useful when it scrolled away).</li>
+</ul>
+<p>Constraints: one pending or active duel per player, no self-challenge, no bots, the cards stay
+usable elsewhere (duels don't lock cards: the fighter's stats are snapshotted at start).</p>
+<h3 id="fight-message">Fight message</h3>
+<p>One public message per duel, edited each turn:</p>
+<ul>
+<li>Embed: both fighters (name, level, rarity), Health and Aura bars, active statuses, turn number,
+  and the last turn's events rendered as short lines.</li>
+<li>Components: a single <strong>Choose move</strong> button. Pressing it gives the pressing player (if they are
+  a fighter in this duel) an ephemeral message with one button per legal choice
+  (<code>fight.Choices</code>), the semblance labelled with its Aura cost. Picking locks the choice
+  ("Locked in: Petal Dash. Waiting for your opponent."). This keeps each player's legal moves
+  private and avoids a shared row of buttons that only half applies to the clicker.</li>
+<li>When both choices are in, the turn resolves, the public message is edited with the new events,
+  and the choices are appended to the stored list.</li>
+<li>A finished duel shows the winner, the reason and the rewards, with no buttons.</li>
+</ul>
+<p>Event rendering is a pure function <code>render(events, names) []string</code> in the duel command package,
+unit-tested with the engine's events.</p>
+<h2 id="3-persistence-and-resume">3. Persistence and resume</h2>
+<p>New table <code>duels</code>:</p>
+<table>
+<thead>
+<tr>
+<th>column</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>uuid</td>
+</tr>
+<tr>
+<td>challenger_id, opponent_id</td>
+<td>players</td>
+</tr>
+<tr>
+<td>challenger_card_id, opponent_card_id</td>
+<td>nullable until accepted</td>
+</tr>
+<tr>
+<td>fighters</td>
+<td>jsonb: per side <code>{card_type, level, iv, rarity, buffs}</code> snapshot taken at accept time</td>
+</tr>
+<tr>
+<td>seed</td>
+<td>bigint</td>
+</tr>
+<tr>
+<td>choices</td>
+<td>jsonb: <code>[[a, b], ...]</code> resolved turns</td>
+</tr>
+<tr>
+<td>pending_a, pending_b</td>
+<td>jsonb nullable: choice made this turn</td>
+</tr>
+<tr>
+<td>missed_a, missed_b</td>
+<td>consecutive timeouts</td>
+</tr>
+<tr>
+<td>status</td>
+<td><code>pending</code>, <code>active</code>, <code>finished</code>, <code>declined</code>, <code>expired</code></td>
+</tr>
+<tr>
+<td>winner_id</td>
+<td>nullable; null + finished = draw</td>
+</tr>
+<tr>
+<td>end_reason</td>
+<td>knockout, turn_cap, forfeit, timeout, script_error</td>
+</tr>
+<tr>
+<td>channel_id, message_id</td>
+<td>the public message</td>
+</tr>
+<tr>
+<td>turn_deadline</td>
+<td>timestamp</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>An in-memory cache maps duel id → <code>*duel.Fight</code>. On a miss (restart, eviction), the fight is
+  rebuilt from <code>fighters</code> + <code>seed</code> through the card library and the stored <code>choices</code> are
+  replayed. Same seed and choices give identical state, which the engine already guarantees and
+  tests.</li>
+<li>If a card in the snapshot no longer exists (removed from the cards repo), the duel ends as a
+  draw with reason <code>script_error</code> and no rewards.</li>
+<li>Choice writes use a row lock (<code>SELECT … FOR UPDATE</code>) so two simultaneous clicks can't both
+  resolve the turn.</li>
+</ul>
+<h3 id="timeouts-river-jobs-so-they-survive-restarts">Timeouts (River jobs, so they survive restarts)</h3>
+<ul>
+<li>Challenge: a job at +5 min marks a still-pending duel <code>expired</code> and edits the message.</li>
+<li>Turn: each turn schedules a job at <code>turn_deadline</code> (2 minutes), unique per duel and turn. If a
+  side hasn't chosen, it gets its first legal choice and its <code>missed</code> counter increases; a choice
+  made in time resets it. Two consecutive misses forfeit. If neither side chose, both get the
+  default and both counters increase.</li>
+</ul>
+<h2 id="4-rewards">4. Rewards</h2>
+<p>On a finished duel that wasn't a draw or a script error:</p>
+<ul>
+<li>Winner card: card XP like a dungeon win; loser card: half of it.</li>
+<li>Winner player: player XP via <code>GetXPReward(difficulty=1, false)</code> and <code>50 + 10 × winner level</code>
+  liens.</li>
+<li>Rewards are granted at most <strong>10 times per player per day</strong> (counter in <code>player_limits</code>, reset
+  with the existing daily cleanup). Beyond that the duel is still played and recorded, without
+  rewards, and the result says so. This limits alt-account farming without blocking play.</li>
+<li>Level-ups go through the existing level-up notifications.</li>
+</ul>
+<h2 id="testing">Testing</h2>
+<ul>
+<li>Card parsing: YAML semblance fields, script/YAML exclusivity, the importer's mapping (Python
+  unit tests next to the script).</li>
+<li>Engine: a YAML-only semblance resolves like an attack.</li>
+<li>Duel command logic kept out of Discord handlers where possible: state transitions
+  (pending → active → finished, timeouts, missed counters, reward cap) as pure functions with
+  table tests, and a replay test: build a fight, play N turns, rebuild from the stored row,
+  compare snapshots.</li>
+<li>With <code>TEST_DATABASE_URL</code>, the repository functions (create, lock and append choice, finish).</li>
+</ul>
+<h2 id="order-of-work">Order of work</h2>
+<ol>
+<li>Engine: YAML-only semblances (this repo).</li>
+<li>Importer + cards repo branch: full roster, <code>duelsim check</code> green, matrix report.</li>
+<li>Model + migration + repository for <code>duels</code>.</li>
+<li><code>/duel</code> command, rendering, timeouts.</li>
+<li>Rewards.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
