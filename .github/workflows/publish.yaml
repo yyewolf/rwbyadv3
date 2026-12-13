@@ -59,7 +59,7 @@ jobs:
         tags: type=raw,value=${{ inputs.version }}
 
     - name: Build and push bot image
-      uses: docker/build-push-action@v6
+      uses: docker/build-push-action@v7
       with:
         context: .
         push: true
