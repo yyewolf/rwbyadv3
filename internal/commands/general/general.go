@@ -4,8 +4,10 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/begin"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/help"
+	"github.com/yyewolf/rwbyadv3/internal/commands/general/invite"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/profile"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/settings"
+	"github.com/yyewolf/rwbyadv3/internal/commands/general/stats"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
@@ -18,5 +20,7 @@ func Commands(deps *deps.Deps, commands func() []builder.Command, menus func() [
 		profile.ProfileCommand(deps),
 		begin.BeginCommand(deps),
 		settings.SettingsCommand(deps),
+		stats.StatsCommand(deps),
+		invite.InviteCommand(deps),
 	}
 }

@@ -1,12 +1,18 @@
 package env
 
 import (
+	"strings"
+
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 type Config struct {
 	Mode values.Mode `env:"MODE" envDefault:"unset"`
+
+	// AdminIDs is the comma-separated list of Discord user ids allowed to
+	// use /admin.
+	AdminIDs []string `env:"ADMIN_IDS" envSeparator:"," envDefault:""`
 
 	// Database
 	Database struct {
@@ -65,4 +71,21 @@ type Config struct {
 
 func Get() *Config {
 	return &cfg
+}
+
+// IsAdmin reports whether a Discord user id is a bot administrator, as
+// configured through the ADMIN_IDS environment variable. Surrounding spaces
+// around ids are ignored, and empty entries never match.
+func (c *Config) IsAdmin(userID string) bool {
+	if userID == "" {
+		return false
+	}
+
+	for _, id := range c.AdminIDs {
+		if strings.TrimSpace(id) == userID {
+			return true
+		}
+	}
+
+	return false
 }

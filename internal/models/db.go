@@ -23,6 +23,7 @@ type DB struct {
 	Players        ant.Table[Player]
 	PlayerLimits   ant.Table[PlayerLimit]
 	PlayerSettings ant.Table[PlayerSetting]
+	GuildSettings  ant.Table[GuildSetting]
 	Cards          ant.Table[Card]
 	CardTypes      ant.Table[CardType]
 	CardFavorites  ant.Table[CardFavorite]
@@ -45,6 +46,7 @@ var (
 	Players        = ant.Fields[Player]()
 	PlayerLimits   = ant.Fields[PlayerLimit]()
 	PlayerSettings = ant.Fields[PlayerSetting]()
+	GuildSettings  = ant.Fields[GuildSetting]()
 	Cards          = ant.Fields[Card]()
 	CardTypes      = ant.Fields[CardType]()
 	CardFavorites  = ant.Fields[CardFavorite]()

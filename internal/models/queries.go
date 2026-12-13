@@ -32,6 +32,27 @@ func (db *DB) UpdateCard(ctx context.Context, id uuid.UUID, set ...ant.Assignmen
 	return err
 }
 
+// GuildSettingFor loads a server's configuration, or the defaults when it has
+// no row yet.
+func (db *DB) GuildSettingFor(ctx context.Context, guildID string) (*GuildSetting, error) {
+	setting, err := db.GuildSettings.Where(ant.Eq(&GuildSettings.GuildID, guildID)).First(ctx)
+	if err != nil {
+		if IsNotFound(err) {
+			return DefaultGuildSetting(guildID), nil
+		}
+		return nil, err
+	}
+
+	return setting, nil
+}
+
+// SaveGuildSetting writes a server's configuration, creating its row when
+// missing.
+func (db *DB) SaveGuildSetting(ctx context.Context, setting *GuildSetting) error {
+	_, err := db.GuildSettings.Upsert(ctx, setting, ant.OnConflict(&GuildSettings.GuildID))
+	return err
+}
+
 // GetOrCreateDaily is a player's daily reward state, created when missing:
 // players begun before /begin made one still vote and claim.
 func (db *DB) GetOrCreateDaily(ctx context.Context, playerID string) (*Daily, error) {

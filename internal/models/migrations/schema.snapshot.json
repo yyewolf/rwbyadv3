@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00009_add_expeditions",
+  "latest": "00010_add_guild_settings",
   "tables": [
     {
       "name": "auction_bids",
@@ -798,6 +798,55 @@
           "refTable": "players",
           "refColumns": [
             "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "guild_settings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "guild_id",
+          "type": "text"
+        },
+        {
+          "name": "notification_channel_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "duels_enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "market_announcements",
+          "type": "boolean"
+        }
+      ],
+      "primaryKey": {
+        "name": "guild_settings_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": [
+        {
+          "name": "guild_settings_guild_id_key",
+          "columns": [
+            "guild_id"
           ]
         }
       ]

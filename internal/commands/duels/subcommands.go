@@ -13,6 +13,16 @@ func (cmd *duelsCommand) Challenge(event *handler.CommandEvent) error {
 	target := event.SlashCommandInteractionData().User("player")
 	user := event.User().ID.String()
 
+	if guildID := event.GuildID(); guildID != nil {
+		setting, err := cmd.deps.DB.GuildSettingFor(event.Ctx, guildID.String())
+		if err != nil {
+			return err
+		}
+		if !setting.DuelsEnabled {
+			return event.CreateMessage(ephemeral("Duels are disabled in this server."))
+		}
+	}
+
 	if target.ID.String() == user {
 		return event.CreateMessage(ephemeral("You cannot challenge yourself."))
 	}

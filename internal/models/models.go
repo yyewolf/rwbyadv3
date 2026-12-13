@@ -120,6 +120,37 @@ func DefaultPlayerSettings(playerID string) *PlayerSetting {
 	}
 }
 
+// GuildSetting holds a server's configuration, edited through /config. Created
+// lazily: an absent row means the defaults (see DefaultGuildSetting).
+type GuildSetting struct {
+	ID        int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	GuildID string `ant:"unique"`
+
+	// NotificationChannelID is the channel the bot posts guild-visible
+	// announcements to. Nil means none was set.
+	NotificationChannelID *string
+
+	DuelsEnabled        bool
+	MarketAnnouncements bool
+}
+
+func (GuildSetting) Configure(b *ant.ModelBuilder[GuildSetting]) {
+	b.Table("guild_settings")
+}
+
+// DefaultGuildSetting is the configuration of a server with no row yet: duels
+// on, market announcements off, no channel.
+func DefaultGuildSetting(guildID string) *GuildSetting {
+	return &GuildSetting{
+		GuildID:             guildID,
+		DuelsEnabled:        true,
+		MarketAnnouncements: false,
+	}
+}
+
 type CardMetadata struct {
 	Location string
 }
