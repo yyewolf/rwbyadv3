@@ -23,7 +23,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
-	"github.com/yyewolf/rwbyadv3/web/dungeons"
 	"github.com/yyewolf/rwbyadv3/web/market"
 	"github.com/yyewolf/rwbyadv3/web/metrics"
 	"github.com/yyewolf/rwbyadv3/web/topgg"
@@ -120,7 +119,6 @@ func (w *WebApp) RegisterRoutes() {
 	auth.NewAuthHandler(w.deps, w.Mux)
 	metrics.NewMetricsHandler(w.deps, w.Mux, "/apis/metrics")
 	market.NewMarketHandler(w.deps, w.API, w.Mux, "/apis/market")
-	dungeons.NewDungeonsHandler(w.deps, w.API, w.Mux, "/dungeons")
 	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")
 
 	cdn.NewCDNHandler(w.deps, w.Mux, "/cdn")

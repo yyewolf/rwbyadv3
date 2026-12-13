@@ -9,15 +9,14 @@ import (
 
 // Predefined error types
 const (
-	ErrorNotFound        = "404"
-	ErrorForbidden       = "403"
-	ErrorUnauthorized    = "401"
-	ErrorInternal        = "500"
-	ErrorDungeonNotFound = "dungeon_not_found"
-	ErrorAuthentication  = "auth_error"
-	ErrorGithubStar      = "github_star_error"
-	ErrorTrade           = "trade_error"
-	ErrorMarket          = "market_error"
+	ErrorNotFound       = "404"
+	ErrorForbidden      = "403"
+	ErrorUnauthorized   = "401"
+	ErrorInternal       = "500"
+	ErrorAuthentication = "auth_error"
+	ErrorGithubStar     = "github_star_error"
+	ErrorTrade          = "trade_error"
+	ErrorMarket         = "market_error"
 )
 
 func errorPageURL(errorType string) string {

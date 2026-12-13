@@ -214,7 +214,6 @@
 			</p>
 			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
 				{@render ctaButton(INVITE_URL, 'Add to Discord')}
-				{@render ctaButton('/dungeons/', 'Enter the dungeons', 'ghost')}
 			</div>
 		</div>
 	</section>

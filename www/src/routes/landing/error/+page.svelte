@@ -37,13 +37,6 @@
 			hint: 'Please try again in a few seconds or contact support.',
 			icon: 'server'
 		},
-		dungeon_not_found: {
-			code: '404',
-			title: 'Dungeon Not Found',
-			message: 'The dungeon you requested could not be found.',
-			hint: 'Check if the dungeon ID is correct or try accessing your dungeons list.',
-			icon: 'dungeon'
-		},
 		auth_error: {
 			code: '403',
 			title: 'Authentication Error',

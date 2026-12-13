@@ -10,6 +10,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -78,6 +79,7 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &cleanupWorker{deps: a.deps})
 	river.AddWorker(a.deps.Workers, &restoreLimitsWorker{deps: a.deps})
+	river.AddWorker(a.deps.Workers, &dungeons.AbandonWorker{Deps: a.deps})
 
 	midnight, err := cron.ParseStandard("0 0 * * *")
 	if err != nil {
@@ -92,5 +94,8 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(river.PeriodicInterval(10*time.Minute), func() (river.JobArgs, *river.InsertOpts) {
 			return RestoreLimitsArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "restore_limits", RunOnStart: true}),
+		river.NewPeriodicJob(river.PeriodicInterval(10*time.Minute), func() (river.JobArgs, *river.InsertOpts) {
+			return dungeons.AbandonArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "dungeon_abandon", RunOnStart: true}),
 	})
 }

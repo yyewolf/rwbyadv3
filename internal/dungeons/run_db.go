@@ -46,48 +46,12 @@ func Finish(ctx context.Context, db *models.DB, id uuid.UUID, won bool) (*Reward
 		if err != nil {
 			return err
 		}
-		if run.Status != models.DungeonActive {
-			return nil
-		}
 
-		r := Payout(run.Taken.V, won)
-
-		status := models.DungeonLost
-		if won {
-			status = models.DungeonWon
-		}
-		now := time.Now()
-		run.Status = status
-		run.EndedAt = &now
-		if _, err := tx.Dungeons.UpdateMany(ctx, []*models.Dungeon{run},
-			ant.F(&models.Dungeons.Status),
-			ant.F(&models.Dungeons.EndedAt),
-		); err != nil {
+		r, err := finishActiveTx(ctx, tx, run, won)
+		if err != nil {
 			return err
 		}
-
-		if r.Liens > 0 {
-			if err := tx.UpdatePlayer(ctx, run.PlayerID, ant.Inc(&models.Players.Liens, r.Liens)); err != nil {
-				return err
-			}
-		}
-
-		for kind, n := range r.Boxes {
-			for range n {
-				if err := tx.LootBoxes.Insert(ctx, &models.LootBox{
-					PlayerID: run.PlayerID,
-					Type:     kind,
-				}); err != nil {
-					return err
-				}
-			}
-		}
-
-		if err := arenas.GiveCardXPTx(ctx, tx, run.CardID, run.PlayerID, CardXPRoom*int64(len(run.Cleared.V))); err != nil {
-			return err
-		}
-
-		reward = &r
+		reward = r
 		return nil
 	})
 	if err != nil {
@@ -95,6 +59,54 @@ func Finish(ctx context.Context, db *models.DB, id uuid.UUID, won bool) (*Reward
 	}
 
 	return reward, nil
+}
+
+// finishActiveTx pays an active run inside the caller's transaction and
+// marks it ended. A run that already ended pays nothing: it returns a nil
+// reward and changes nothing.
+func finishActiveTx(ctx context.Context, tx *models.DB, run *models.Dungeon, won bool) (*Reward, error) {
+	if run.Status != models.DungeonActive {
+		return nil, nil
+	}
+
+	r := Payout(run.Taken.V, won)
+
+	status := models.DungeonLost
+	if won {
+		status = models.DungeonWon
+	}
+	now := time.Now()
+	run.Status = status
+	run.EndedAt = &now
+	if _, err := tx.Dungeons.UpdateMany(ctx, []*models.Dungeon{run},
+		ant.F(&models.Dungeons.Status),
+		ant.F(&models.Dungeons.EndedAt),
+	); err != nil {
+		return nil, err
+	}
+
+	if r.Liens > 0 {
+		if err := tx.UpdatePlayer(ctx, run.PlayerID, ant.Inc(&models.Players.Liens, r.Liens)); err != nil {
+			return nil, err
+		}
+	}
+
+	for kind, n := range r.Boxes {
+		for range n {
+			if err := tx.LootBoxes.Insert(ctx, &models.LootBox{
+				PlayerID: run.PlayerID,
+				Type:     kind,
+			}); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if err := arenas.GiveCardXPTx(ctx, tx, run.CardID, run.PlayerID, CardXPRoom*int64(len(run.Cleared.V))); err != nil {
+		return nil, err
+	}
+
+	return &r, nil
 }
 
 // ActiveRun is a player's one active run, nil when they have none.

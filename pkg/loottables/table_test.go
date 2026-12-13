@@ -34,7 +34,7 @@ func TestAdvancedTable(t *testing.T) {
 			AlwaysDrop(),
 			Drop(2),
 			WithEntries(
-				item.New(&loots.Exit{}, 1).
+				item.New(item.Nothing{}, 1).
 					AlwaysDrop(),
 				item.New(&loots.Liens{}, 1).
 					WithAmountRange(160, 250, 1).

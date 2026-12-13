@@ -5,13 +5,11 @@
 	import { Panel } from '@rwby/design-core';
 
 	// Define allowed redirect destinations
-	// fullLoad leaves the SvelteKit app: the dungeon game is a page of its own.
 	const allowedRedirects: Record<string, { route: string; params: string[]; fullLoad?: boolean }> =
 		{
 			market: { route: '/market', params: [] },
 			home: { route: '/', params: [] },
-			trades: { route: '/trade', params: ['playerId'] },
-			dungeons: { route: '/dungeons/', params: ['dungeonId'], fullLoad: true }
+			trades: { route: '/trade', params: ['playerId'] }
 		};
 
 	// Loading state

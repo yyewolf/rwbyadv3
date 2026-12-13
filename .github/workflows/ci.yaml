@@ -38,11 +38,11 @@ jobs:
       with:
         go-version-file: go.mod
 
-    # fs.go embeds the built frontends; the Go checks do not need the real ones.
-    - name: Stub embedded frontend builds
+    # fs.go embeds the built frontend; the Go checks do not need the real one.
+    - name: Stub embedded frontend build
       run: |
-        mkdir -p www/build dungeons/dist
-        touch www/build/placeholder dungeons/dist/placeholder
+        mkdir -p www/build
+        touch www/build/placeholder
 
     - name: Vet
       run: go vet ./...
