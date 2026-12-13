@@ -381,3 +381,22 @@ func TestActiveForGuildAndNext(t *testing.T) {
 		t.Fatalf("NextArenaAt = %v, %v, want nil while arenas are off", next, err)
 	}
 }
+
+// TestFlushSkipsPlayersWithoutRow: damage from a player who never entered
+// the arena reaches neither a row nor the pool.
+func TestFlushSkipsPlayersWithoutRow(t *testing.T) {
+	d := testDeps(t)
+	ctx := t.Context()
+
+	arena := insertArena(t, d, time.Now().Add(Duration))
+	pa := startPlayer(t, d, true)
+	enterPlayers(t, d.DB, arena, pa)
+
+	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 100, "nobody": 500}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.DamageDealt != 100 {
+		t.Fatalf("dealt %d, want 100: a stranger's damage counted", res.DamageDealt)
+	}
+}

@@ -180,12 +180,15 @@ func Flush(ctx context.Context, db *models.DB, arenaID uuid.UUID, damage map[str
 			if dmg <= 0 {
 				continue
 			}
-			if _, err := tx.PveFights.
+			n, err := tx.PveFights.
 				Where(ant.Eq(&models.PveFights.ArenaID, &arenaID), ant.Eq(&models.PveFights.PlayerID, playerID)).
-				Update(ctx, ant.Inc(&models.PveFights.BossDamage, dmg)); err != nil {
+				Update(ctx, ant.Inc(&models.PveFights.BossDamage, dmg))
+			if err != nil {
 				return err
 			}
-			sum += dmg
+			if n > 0 {
+				sum += dmg
+			}
 		}
 
 		if sum == 0 && grow == 0 {
