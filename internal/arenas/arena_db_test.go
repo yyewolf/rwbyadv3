@@ -120,7 +120,7 @@ func insertArena(t *testing.T, d *deps.Deps, endsAt time.Time) *models.Arena {
 		GuildID:   snowflake.New(time.Now()).String(),
 		BossType:  "beowolf",
 		BossLevel: BossLevel,
-		MaxHealth: MaxHealth(ExpectedPlayers),
+		MaxHealth: MaxHealth(),
 		Status:    models.ArenaActive,
 		EndsAt:    endsAt,
 	}
@@ -176,7 +176,7 @@ func TestArenaConcurrentHits(t *testing.T) {
 
 	liensA, liensB := liensOf(t, d, pa.ID), liensOf(t, d, pb.ID)
 
-	const hits = 10
+	const hits = 23
 	errCh := make(chan error, hits)
 	var wg sync.WaitGroup
 	for i := 0; i < hits; i++ {
@@ -214,12 +214,12 @@ func TestArenaConcurrentHits(t *testing.T) {
 	}
 
 	// Every participant with a share is paid exactly once: a dealt 2000
-	// (671 Liens), b dealt 1400 (500 Liens).
-	if got := liensOf(t, d, pa.ID); got != liensA+671 {
-		t.Fatalf("player a liens = %d, want %d", got, liensA+671)
+	// (322 Liens), b dealt 1400 (255 Liens).
+	if got := liensOf(t, d, pa.ID); got != liensA+322 {
+		t.Fatalf("player a liens = %d, want %d", got, liensA+322)
 	}
-	if got := liensOf(t, d, pb.ID); got != liensB+500 {
-		t.Fatalf("player b liens = %d, want %d", got, liensB+500)
+	if got := liensOf(t, d, pb.ID); got != liensB+255 {
+		t.Fatalf("player b liens = %d, want %d", got, liensB+255)
 	}
 
 	// The open fights ended with the arena, as wins.

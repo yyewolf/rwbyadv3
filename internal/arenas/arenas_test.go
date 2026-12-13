@@ -8,11 +8,8 @@ import (
 )
 
 func TestMaxHealth(t *testing.T) {
-	if got := MaxHealth(5); got != 3500 {
-		t.Fatalf("MaxHealth(5) = %d, want 3500", got)
-	}
-	if got := MaxHealth(1); got != 1900 {
-		t.Fatalf("MaxHealth(1) = %d, want 1900", got)
+	if got := MaxHealth(); got != PoolBase {
+		t.Fatalf("MaxHealth() = %d, want %d", got, PoolBase)
 	}
 }
 

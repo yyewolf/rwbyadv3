@@ -10,7 +10,6 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
 // ArenaDeadlineArgs ends an arena whose deadline has passed, unique per
@@ -60,10 +59,8 @@ func Deadline(ctx context.Context, d *deps.Deps, arenaID uuid.UUID) error {
 			return err
 		}
 
-		if e := pve.Current(); e != nil {
-			if _, err := e.EndForArena(ctx, tx, arenaID, models.PveResultTimeout); err != nil {
-				return err
-			}
+		if err := finishArenaFightsTx(ctx, tx, arenaID, models.PveResultTimeout); err != nil {
+			return err
 		}
 
 		lost = a

@@ -29,10 +29,15 @@ const (
 	SpawnChancePct = 2
 	// BossLevel is the level of the boss Grimm.
 	BossLevel = 20
-	// ExpectedPlayers sizes the pool until the real turnout is known.
-	ExpectedPlayers = 5
 	// MinSharePct is the smallest share of the pool that earns loot.
 	MinSharePct = 2
+
+	// PoolBase is the boss health an arena's pool starts with, before any
+	// player has dealt damage: the Activity's damage scale.
+	PoolBase = 9000
+	// PoolPerPlayer is how much the pool grows the first time a player
+	// deals damage.
+	PoolPerPlayer = 5000
 )
 
 var (
@@ -44,10 +49,9 @@ var (
 	ErrNotReady = errors.New("arenas: the fights are not ready yet")
 )
 
-// MaxHealth is the shared pool an arena starts with: 1500 + 400 per
-// expected player.
-func MaxHealth(expectedPlayers int) int {
-	return 1500 + 400*expectedPlayers
+// MaxHealth is the shared pool an arena starts with.
+func MaxHealth() int {
+	return PoolBase
 }
 
 // ShouldSpawn says whether a message activity may spawn an arena: the
