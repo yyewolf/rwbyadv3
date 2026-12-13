@@ -98,7 +98,8 @@
       'ra-card',
       `ra-card-${size}`,
       SIZE_CLASSES[size],
-      'relative flex flex-col gap-2 rounded-[var(--ra-radius-lg)] font-body text-ink',
+      // A fixed-size card: it never shrinks below its width inside flex rows.
+      'relative flex shrink-0 flex-col gap-2 rounded-[var(--ra-radius-lg)] font-body text-ink',
       className,
     ]
       .filter(Boolean)
@@ -138,7 +139,7 @@
     </h3>
     {#if iv != null || level != null}
       <div
-        class="ra-card-stats flex items-baseline justify-between gap-2 font-mono text-xs tabular-nums text-ink-lo"
+        class="ra-card-stats flex items-baseline justify-between gap-2 whitespace-nowrap font-mono text-xs tabular-nums text-ink-lo"
       >
         {#if level != null}<span>LV {level}</span>{/if}
         {#if iv != null}<span style="color: var({tierLabelToken(rarity, grimm)});">IV {iv}%</span>{/if}

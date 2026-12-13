@@ -84,7 +84,7 @@
 
 	.grid-layout {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
 		gap: 12px;
 		padding: 8px;
 		width: 100%;
