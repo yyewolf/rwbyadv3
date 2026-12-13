@@ -34,7 +34,7 @@ database:
   passwordKey: password
 
 # Extra non-secret environment variables (TOPGG_URL, LOKI_ENABLED, LOKI_URI,
-# GITHUB_USERNAME, GITHUB_REPOSITORY, APP_BOT_COLOR, ...).
+# GITHUB_USERNAME, GITHUB_REPOSITORY, APP_BOT_COLOR, ADMIN_IDS for /admin, ...).
 config: {}
 
 # One instance only: the bot holds the Discord gateway connection and would
