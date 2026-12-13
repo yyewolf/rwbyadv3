@@ -632,8 +632,8 @@
 
 
 <h1 id="refactor-roadmap">Refactor roadmap</h1>
-<p>State as of 2026-12-13. Branch <code>refactor</code> is 75 commits ahead of <code>main</code> (38 of them not pushed).
-<code>go build</code>, <code>go vet</code> and <code>go test ./...</code> pass.</p>
+<p>State as of 2026-12-13. <code>refactor</code> was fast-forwarded into <code>main</code> and released as <code>2.0.0-rc.1</code>.
+Work now happens on <code>main</code> directly.</p>
 <h2 id="already-done-on-refactor">Already done on <code>refactor</code></h2>
 <ul>
 <li><strong>Infra:</strong> Temporal + RabbitMQ → River + in-process event bus (single replica). ent/atlas → ant +
@@ -662,16 +662,16 @@
 <li>[x] Flux app: OCIRepository on <code>&gt;=0.0.0-0</code>, HelmRelease, HTTPRoute via the chart, network policy.</li>
 <li>[x] GHCR chart and image are public, so no pull secret.</li>
 <li>[x] Data: preprod starts empty. No real v3 database exists, so there is no migration to test.</li>
-<li>[ ] Create a separate Discord application for preprod, plus a test guild.</li>
-<li>[ ] Fill <code>flux/apps/rwbyadv3-preprod/secret-sops.yaml</code> (<code>sops</code> it; values are <code>REPLACE_ME</code>).</li>
-<li>[ ] Merge the infra branch <strong>after</strong> 1b's merge: GHCR already holds <code>1.1.0-rc.1</code> from the old
+<li>[x] Create a separate Discord application for preprod, plus a test guild.</li>
+<li>[x] Fill <code>flux/apps/rwbyadv3-preprod/secret-sops.yaml</code>. top.gg uses a v1 (signed) webhook.</li>
+<li>[x] Merge the infra branch <strong>after</strong> 1b's merge: GHCR already holds <code>1.1.0-rc.1</code> from the old
       stack, and preprod would deploy it into the empty database first.</li>
 </ul>
 <h3 id="1b-merge">1b. Merge</h3>
 <ul>
-<li>[ ] Push <code>main</code> of the <code>cards</code> and <code>dungeons</code> submodules (fast-forwarded locally).</li>
-<li>[ ] Push <code>refactor</code>, open the PR into <code>main</code>, CI green, merge: CI tags the next rc.</li>
-<li>[ ] Merge the infra branch <code>feat/rwbyadv3-preprod</code>.</li>
+<li>[x] Push <code>main</code> of the <code>cards</code> and <code>dungeons</code> submodules (fast-forwarded locally).</li>
+<li>[x] Fast-forward <code>main</code> to <code>refactor</code> and push: CI tagged <code>2.0.0-rc.1</code>.</li>
+<li>[x] Merge the infra branch <code>feat/rwbyadv3-preprod</code>.</li>
 <li>[ ] The first rc lands on preprod: migrations apply on the empty DB, River tables created, bot
       online, web pages load, Docker build with the workspace <code>www</code> stage works.</li>
 <li>[ ] Smoke-test the bot in the test guild: <code>/begin</code>, daily, boxes, market, trade, dungeons.</li>
