@@ -169,3 +169,24 @@ func TestRequireProxyProdWithoutHeaders(t *testing.T) {
 		t.Fatalf("status = %d, want 401", rw.Code)
 	}
 }
+
+func TestRequireProxyDevLocalBrowser(t *testing.T) {
+	pub, _, _ := ed25519.GenerateKey(nil)
+	cfg := &env.Config{Mode: values.Dev}
+	cfg.Discord.App.PublicKey = hex.EncodeToString(pub)
+	h := RequireProxy(cfg)(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusTeapot) }))
+
+	for host, want := range map[string]int{
+		"localhost:8080":             http.StatusTeapot,
+		"127.0.0.1:8080":             http.StatusTeapot,
+		"home2.goby-beaufort.ts.net": http.StatusUnauthorized,
+	} {
+		r := httptest.NewRequest(http.MethodGet, "/apis/activity/config", nil)
+		r.Host = host
+		rw := httptest.NewRecorder()
+		h.ServeHTTP(rw, r)
+		if rw.Code != want {
+			t.Errorf("host %s: got %d, want %d", host, rw.Code, want)
+		}
+	}
+}

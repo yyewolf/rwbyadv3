@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"strconv"
 	"time"
@@ -128,6 +129,12 @@ func RequireProxy(cfg *env.Config) func(http.Handler) http.Handler {
 			}
 
 			if _, err := VerifyProxy(pub, r.Header, time.Now()); err != nil {
+				// A dev browser on this machine sends no proxy headers;
+				// requests through the Funnel always carry their public host.
+				if cfg.Mode == values.Dev && errors.Is(err, ErrProxyMissing) && isLocalHost(r.Host) {
+					next.ServeHTTP(rw, r)
+					return
+				}
 				slog.Warn("Refused a request that did not come through Discord's proxy.", "err", err)
 				unauthorized(rw)
 				return
@@ -140,4 +147,12 @@ func RequireProxy(cfg *env.Config) func(http.Handler) http.Handler {
 
 func unauthorized(rw http.ResponseWriter) {
 	http.Error(rw, "unauthorized", http.StatusUnauthorized)
+}
+
+// isLocalHost tells whether a request was addressed to this machine itself.
+func isLocalHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
