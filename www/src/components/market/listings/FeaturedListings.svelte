@@ -47,7 +47,7 @@
 			style="min-width: min-content;"
 		>
 			{#each listings as listing (listing.id)}
-				<div class="featured-card w-56 flex-shrink-0 md:w-auto">
+				<div class="featured-card h-full w-56 flex-shrink-0 md:w-auto">
 					<ListingCard {listing} on:purchase={handleSelect} />
 				</div>
 			{/each}

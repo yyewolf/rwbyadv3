@@ -72,12 +72,14 @@
 	<div
 		bind:this={cardElement}
 		id="listing-card-{listing.id}"
-		class="relative transition-transform duration-300 hover:-translate-y-1"
+		class="card-root relative flex h-full flex-col transition-transform duration-300 hover:-translate-y-1"
 	>
 		<Panel variant="stone" rarity={listing.edges.card.rarity ?? 0}>
-			<div class="flex flex-col">
+			<div class="flex h-full flex-col">
 				<div class="flex items-start justify-between gap-2">
-					<RarityBadge rarity={listing.edges.card.rarity ?? 0} />
+					<span class="whitespace-nowrap">
+						<RarityBadge rarity={listing.edges.card.rarity ?? 0} />
+					</span>
 				</div>
 				<div class="mt-3 flex justify-center">
 					<GameCard
@@ -95,7 +97,7 @@
 					</p>
 					<LienAmount amount={listing.price} />
 				</div>
-				<div class="mt-4 flex flex-col">
+				<div class="mt-auto flex flex-col pt-4">
 					{#if !isRemoved}
 						<Button size="sm" onclick={openPurchaseModal}>Purchase</Button>
 					{:else}
@@ -132,3 +134,10 @@
 		{/if}
 	</div>
 {/if}
+
+<style>
+	/* Cards in a row share one height: the panel stretches with its wrapper. */
+	.card-root :global(.ra-panel) {
+		height: 100%;
+	}
+</style>

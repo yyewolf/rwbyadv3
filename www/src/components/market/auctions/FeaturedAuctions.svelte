@@ -47,7 +47,7 @@
 			style="min-width: min-content;"
 		>
 			{#each auctions as auction (auction.id)}
-				<div class="featured-card w-56 flex-shrink-0 md:w-auto">
+				<div class="featured-card h-full w-56 flex-shrink-0 md:w-auto">
 					<AuctionCard {auction} on:bid={handleBid} />
 				</div>
 			{/each}
