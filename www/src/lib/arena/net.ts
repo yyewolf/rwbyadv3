@@ -131,7 +131,7 @@ export type InputMsg = {
 	sq?: number;
 };
 
-/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance, arenaOver and runOver are terminal; retry reconnects on its own. */
+/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance, arenaOver, runOver and noRun are terminal; retry reconnects on its own. */
 export type CloseReason =
 	| { kind: 'replaced' }
 	| { kind: 'noCard' }
@@ -140,6 +140,7 @@ export type CloseReason =
 	| { kind: 'foreignInstance' }
 	| { kind: 'arenaOver' }
 	| { kind: 'runOver' }
+	| { kind: 'noRun' }
 	| { kind: 'retry' }
 	| { kind: 'stopped' };
 
@@ -161,6 +162,7 @@ const CLOSE_NO_ARENA = 4005;
 const CLOSE_FOREIGN_INSTANCE = 4006;
 const CLOSE_ARENA_OVER = 4010;
 const CLOSE_RUN_OVER = 4011;
+const CLOSE_NO_RUN = 4012;
 
 /** One fight-hub connection, with its own retries. The message type is the mode's: the arena's ServerMessage, the dungeon's from $lib/dungeon/types. */
 export class ArenaNet<M = ServerMessage> {
@@ -251,6 +253,10 @@ export class ArenaNet<M = ServerMessage> {
 		}
 		if (code === CLOSE_RUN_OVER) {
 			this.opts.onClose({ kind: 'runOver' });
+			return;
+		}
+		if (code === CLOSE_NO_RUN) {
+			this.opts.onClose({ kind: 'noRun' });
 			return;
 		}
 		this.opts.onClose({ kind: 'retry' });

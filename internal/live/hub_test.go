@@ -20,6 +20,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
@@ -27,7 +28,8 @@ import (
 // memStore answers the hub from maps: one session per player, a Ruby
 // fighter for everyone, and a set of players stripped of their card. The
 // arena side carries one fake instance map, at most one running arena, and
-// records what the hub asked of it.
+// records what the hub asked of it. The dungeon side carries at most one
+// active run per player and records the saves and finishes too.
 type memStore struct {
 	mu       sync.Mutex
 	sessions map[string]string
@@ -43,6 +45,12 @@ type memStore struct {
 	flushErr   error
 	flushes    []flushCall
 	names      map[string]string
+
+	runs         map[string]*models.Dungeon // the player's active run
+	left         map[string]int             // dungeons left per player
+	saves        []saveCall
+	finishCalls  []finishCall
+	finishReward *dungeons.Reward
 }
 
 // fakeInstance is one Activity instance: its guild and who is in it.
@@ -63,6 +71,8 @@ func newMemStore() *memStore {
 		sessions:  map[string]string{},
 		noCard:    map[string]bool{},
 		instances: map[string]fakeInstance{},
+		runs:      map[string]*models.Dungeon{},
+		left:      map[string]int{},
 	}
 }
 
@@ -217,6 +227,96 @@ func (s *memStore) PlayerNames(ctx context.Context, ids []string) (map[string]st
 	return out, nil
 }
 
+// setActiveRun makes the store answer ActiveRun with the player's run (nil
+// clears it).
+func (s *memStore) setActiveRun(playerID string, run *models.Dungeon) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if run == nil {
+		delete(s.runs, playerID)
+		return
+	}
+	s.runs[playerID] = run
+}
+
+// setDungeonsLeft makes the store answer DungeonsLeft with the count.
+func (s *memStore) setDungeonsLeft(playerID string, left int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.left[playerID] = left
+}
+
+// setFinishReward fixes what FinishRun answers.
+func (s *memStore) setFinishReward(r *dungeons.Reward) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.finishReward = r
+}
+
+func (s *memStore) ActiveRun(ctx context.Context, playerID string) (*models.Dungeon, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.runs[playerID], nil
+}
+
+func (s *memStore) RunFighter(ctx context.Context, run *models.Dungeon) (Fighter, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.noCard[run.PlayerID] {
+		return Fighter{}, ErrNoSelectedCard
+	}
+	return fighter(run.PlayerID, "ruby"), nil
+}
+
+// saveCall is one SaveRun the hub made.
+type saveCall struct {
+	runID uuid.UUID
+	st    RunState
+}
+
+// finishCall is one FinishRun the hub made.
+type finishCall struct {
+	runID uuid.UUID
+	won   bool
+}
+
+func (s *memStore) SaveRun(ctx context.Context, id uuid.UUID, st RunState) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.saves = append(s.saves, saveCall{runID: id, st: st})
+	return nil
+}
+
+func (s *memStore) FinishRun(ctx context.Context, id uuid.UUID, won bool) (*dungeons.Reward, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.finishCalls = append(s.finishCalls, finishCall{runID: id, won: won})
+	if s.finishReward != nil {
+		r := *s.finishReward
+		r.Won = won
+		return &r, nil
+	}
+	return nil, nil
+}
+
+func (s *memStore) DungeonsLeft(ctx context.Context, playerID string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.left[playerID], nil
+}
+
+func (s *memStore) saveCalls() []saveCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]saveCall(nil), s.saves...)
+}
+
+func (s *memStore) finishCallsMade() []finishCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]finishCall(nil), s.finishCalls...)
+}
+
 // hubTest is a hub with its in-memory store served over httptest.
 type hubTest struct {
 	hub    *Hub
@@ -279,11 +379,25 @@ func (ht *hubTest) dungeonPracticeURL(session string) string {
 	return "ws" + strings.TrimPrefix(ht.server.URL, "http") + "/apis/arena/ws?mode=dungeon-practice&session=" + session
 }
 
+func (ht *hubTest) dungeonRunURL(session string) string {
+	return "ws" + strings.TrimPrefix(ht.server.URL, "http") + "/apis/arena/ws?mode=dungeon&session=" + session
+}
+
 func (ht *hubTest) dialDungeonPractice(t *testing.T, session string) *websocket.Conn {
 	t.Helper()
 	conn, _, err := websocket.DefaultDialer.Dial(ht.dungeonPracticeURL(session), nil)
 	if err != nil {
 		t.Fatalf("dial dungeon practice: %v", err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return conn
+}
+
+func (ht *hubTest) dialDungeonRun(t *testing.T, session string) *websocket.Conn {
+	t.Helper()
+	conn, _, err := websocket.DefaultDialer.Dial(ht.dungeonRunURL(session), nil)
+	if err != nil {
+		t.Fatalf("dial dungeon run: %v", err)
 	}
 	t.Cleanup(func() { conn.Close() })
 	return conn
@@ -314,9 +428,16 @@ type hubStateArena struct {
 	EndsAt   int64  `json:"endsAt"`
 }
 
+type hubStateDungeon struct {
+	ID   string `json:"id"`
+	Left int    `json:"left"`
+}
+
 type hubStateResponse struct {
-	Arena  *hubStateArena `json:"arena"`
-	NextAt *int64         `json:"nextAt"`
+	Arena        *hubStateArena   `json:"arena"`
+	NextAt       *int64           `json:"nextAt"`
+	Dungeon      *hubStateDungeon `json:"dungeon"`
+	DungeonsLeft int              `json:"dungeonsLeft"`
 }
 
 func (ht *hubTest) getState(t *testing.T, instance, session string) (int, hubStateResponse) {
@@ -639,7 +760,7 @@ func TestDBStoreFighterAndSession(t *testing.T) {
 	}
 
 	loadCards(t)
-	store := NewDBStore(db, nil, false)
+	store := NewDBStore(db, nil, false, nil)
 
 	if _, err := store.SessionPlayer(ctx, "no-such-session"); !errors.Is(err, ErrBadSession) {
 		t.Fatalf("unknown session: got %v, want ErrBadSession", err)
@@ -741,6 +862,9 @@ func TestStateNoArena(t *testing.T) {
 	if body.Arena != nil {
 		t.Errorf("arena = %+v, want null", body.Arena)
 	}
+	if body.Dungeon != nil {
+		t.Errorf("dungeon = %+v, want null with no active run", body.Dungeon)
+	}
 	if body.NextAt == nil || *body.NextAt != next.Unix() {
 		t.Errorf("nextAt = %v, want %d", body.NextAt, next.Unix())
 	}
@@ -768,6 +892,41 @@ func TestStateActiveArena(t *testing.T) {
 	}
 	if body.Arena.EndsAt != st.EndsAt.Unix() {
 		t.Errorf("endsAt = %d, want %d", body.Arena.EndsAt, st.EndsAt.Unix())
+	}
+}
+
+// TestStateDungeon: the state endpoint answers with the player's active
+// run and their dungeons left, or a null dungeon when they have none.
+func TestStateDungeon(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+
+	// No active run: null dungeon, but the uses still show for the lobby.
+	ht.store.setDungeonsLeft("a", 2)
+	status, body := ht.getState(t, "i-1", "s1")
+	if status != http.StatusOK {
+		t.Fatalf("status %d, want 200", status)
+	}
+	if body.Dungeon != nil {
+		t.Errorf("dungeon = %+v, want null with no active run", body.Dungeon)
+	}
+	if body.DungeonsLeft != 2 {
+		t.Errorf("dungeonsLeft = %d, want 2", body.DungeonsLeft)
+	}
+
+	// An active run: its id and the uses left.
+	run := &models.Dungeon{ID: uuid.New(), PlayerID: "a", Seed: 1, GuildID: "g1", ChannelID: "c1"}
+	ht.store.setActiveRun("a", run)
+	status, body = ht.getState(t, "i-1", "s1")
+	if status != http.StatusOK {
+		t.Fatalf("status %d, want 200", status)
+	}
+	if body.Dungeon == nil {
+		t.Fatal("dungeon = null, want the active run")
+	}
+	if body.Dungeon.ID != run.ID.String() || body.Dungeon.Left != 2 {
+		t.Errorf("dungeon = %+v, want id %s and left 2", body.Dungeon, run.ID)
 	}
 }
 
@@ -1208,5 +1367,144 @@ func TestHubDungeonPracticeEnds(t *testing.T) {
 
 	if ce := readClose(t, c); ce.Code != 4011 || ce.Text != "run_over" {
 		t.Errorf("closed with %d (%s), want 4011 run_over", ce.Code, ce.Text)
+	}
+}
+
+// --- real dungeon runs ---------------------------------------------------------
+
+// startRun is the common real-run fixture: a player with an active run row
+// and a payout the fake store answers every FinishRun with.
+func startRun(t *testing.T, ht *hubTest) *models.Dungeon {
+	t.Helper()
+	ht.store.addPlayer("s1", "a", "ruby")
+	run := &models.Dungeon{
+		ID:         uuid.New(),
+		PlayerID:   "a",
+		Seed:       42,
+		GuildID:    "g1",
+		ChannelID:  "c1",
+		LastSeenAt: time.Now(),
+	}
+	ht.store.setActiveRun("a", run)
+	return run
+}
+
+// runRoom returns the run's live room, failing when none runs.
+func runRoom(t *testing.T, ht *hubTest, runID uuid.UUID) *room {
+	t.Helper()
+	ht.hub.mu.Lock()
+	defer ht.hub.mu.Unlock()
+	rm := ht.hub.rooms["dungeon:"+runID.String()]
+	if rm == nil {
+		t.Fatalf("no room runs for dungeon run %s", runID)
+	}
+	return rm
+}
+
+// waitFor polls until check passes or the deadline passes.
+func waitFor(check func() bool) bool {
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		if check() {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// TestHubDungeonRunSavesAndFinishes: mode=dungeon rebuilds the player's run
+// from its row, saves the progress when it changes, and — when the run ends
+// — finishes it once, shows the payout, then closes with 4011.
+func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
+	ht := newHubServer(t, HubOptions{EndScreen: 80 * time.Millisecond})
+	run := startRun(t, ht)
+	ht.store.setFinishReward(&dungeons.Reward{
+		Liens: 123,
+		Boxes: map[models.LootBoxType]int{models.LootBoxClassic: 1},
+		Won:   true,
+	})
+
+	c := ht.dialDungeonRun(t, "s1")
+	readWelcome(t, c)
+	s := readDungeonSnapshot(t, c)
+	if s.Room == nil || len(s.Map) == 0 {
+		t.Fatal("the run's first snapshot carries no room or map")
+	}
+
+	// The connect refreshed the row through SaveRun before the run was
+	// even joined.
+	if !waitFor(func() bool {
+		for _, sc := range ht.store.saveCalls() {
+			if sc.runID == run.ID {
+				return true
+			}
+		}
+		return false
+	}) {
+		t.Fatalf("no SaveRun for the run %s after the connect: %+v", run.ID, ht.store.saveCalls())
+	}
+
+	// Progress worth saving reaches the store through the tick.
+	rm := runRoom(t, ht, run.ID)
+	rm.mu.Lock()
+	rm.dungeon.run.changed = true
+	rm.mu.Unlock()
+	if !waitFor(func() bool {
+		n := 0
+		for _, sc := range ht.store.saveCalls() {
+			if sc.runID == run.ID {
+				n++
+			}
+		}
+		return n >= 2
+	}) {
+		t.Fatalf("no second SaveRun after progress: %+v", ht.store.saveCalls())
+	}
+
+	// The boss room falls: the store finishes the run exactly once.
+	rm.mu.Lock()
+	rm.dungeon.run.phase = "won"
+	rm.mu.Unlock()
+
+	end := readDungeonEnd(t, c)
+	if !end.Won {
+		t.Error("end message says lost, want won")
+	}
+	if end.Practice {
+		t.Error("end message says practice, want a real run")
+	}
+	if end.Liens != 123 {
+		t.Errorf("end message liens = %d, want 123: the payout's", end.Liens)
+	}
+	if end.Boxes["classic"] != 1 || len(end.Boxes) != 1 {
+		t.Errorf("end message boxes = %v, want {classic: 1}", end.Boxes)
+	}
+
+	calls := ht.store.finishCallsMade()
+	if len(calls) != 1 || calls[0].runID != run.ID || !calls[0].won {
+		t.Fatalf("FinishRun calls = %+v, want one for run %s won", calls, run.ID)
+	}
+
+	if ce := readClose(t, c); ce.Code != 4011 || ce.Text != "run_over" {
+		t.Errorf("closed with %d (%s), want 4011 run_over", ce.Code, ce.Text)
+	}
+}
+
+// TestHubDungeonNoRun: a player without an active run is closed with 4012
+// before anything else happens.
+func TestHubDungeonNoRun(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+
+	c := ht.dialDungeonRun(t, "s1")
+	ce := readClose(t, c)
+	if ce.Code != 4012 || ce.Text != "no_run" {
+		t.Errorf("closed with %d (%s), want 4012 no_run", ce.Code, ce.Text)
+	}
+	if calls := ht.store.saveCalls(); len(calls) != 0 {
+		t.Errorf("SaveRun calls = %+v, want none", calls)
 	}
 }

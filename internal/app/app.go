@@ -19,6 +19,7 @@ import (
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -127,6 +128,9 @@ func New(options ...Option) *App {
 
 			// Arenas extend PvE fights with the shared boss pool.
 			arenas.Install(app.deps)
+
+			// Dungeon runs post their result message through a River job.
+			dungeons.RegisterWorkers(app.deps)
 		}
 
 		app.registerPeriodicJobs()
@@ -143,7 +147,7 @@ func New(options ...Option) *App {
 			AppID: cfg.Discord.AppID.String(),
 			Token: cfg.Discord.Token,
 		}
-		store := live.NewDBStore(app.deps.DB, instances, cfg.Mode == values.Dev)
+		store := live.NewDBStore(app.deps.DB, instances, cfg.Mode == values.Dev, app.deps.Jobs)
 		app.hub = live.NewHub(store, live.HubOptions{Logger: slog.Default()})
 	}
 

@@ -24,7 +24,17 @@
 		RoomSnap
 	} from './types';
 
-	let { session, onLeave }: { session: ActivitySession; onLeave: () => void } = $props();
+	let {
+		session,
+		// dungeon-practice plays a fresh floor with nothing persisted; dungeon
+		// reconnects to the player's real run through the server's state.
+		mode = 'dungeon-practice',
+		onLeave
+	}: {
+		session: ActivitySession;
+		mode?: 'dungeon-practice' | 'dungeon';
+		onLeave: () => void;
+	} = $props();
 
 	// ---------------------------------------------------------------- HUD
 	type MeHud = {
@@ -929,7 +939,7 @@
 		});
 		net = new ArenaNet<DungeonMessage>({
 			session: session.session,
-			params: { mode: 'dungeon-practice' },
+			params: { mode },
 			onMessage,
 			onClose: (reason) => {
 				if (reason.kind === 'retry') {
@@ -949,6 +959,12 @@
 					};
 				} else if (reason.kind === 'badSession') {
 					overlay = { title: 'Could not sign in', body: 'Reopen the Activity to log in again.' };
+				} else if (reason.kind === 'noRun') {
+					overlay = {
+						title: 'You have no dungeon run.',
+						body: 'Use /dungeons enter in Discord to start one.',
+						back: true
+					};
 				} else if (reason.kind === 'runOver') {
 					// The end screen stays up; Close ends the Activity. Before the
 					// run was even joined, the same Close shows on an overlay.

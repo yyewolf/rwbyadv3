@@ -16,13 +16,21 @@
 	};
 
 	// GET /apis/arena/state: the guild's active arena (null when none is
-	// running) and when the next one may appear, in unix seconds.
+	// running) and when the next one may appear, in unix seconds — plus the
+	// player's active dungeon run (null when they have none) and the dungeon
+	// uses they have left.
 	type ArenaInfo = { id: string; boss: string; bossName: string; endsAt: number };
-	type ArenaStateResponse = { arena: ArenaInfo | null; nextAt: number | null };
+	type DungeonInfo = { id: string; left: number };
+	type ArenaStateResponse = {
+		arena: ArenaInfo | null;
+		nextAt: number | null;
+		dungeon: DungeonInfo | null;
+		dungeonsLeft: number;
+	};
 
 	// Which view the page shows once the player is logged in: the live
-	// arena, the practice room, a dungeon practice run, the no-arena lobby
-	// or a foreign session.
+	// arena, the practice room, a dungeon (practice or the player's run),
+	// the no-arena lobby or a foreign session.
 	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
@@ -30,6 +38,9 @@
 	let error = $state<'outside' | 'no_player' | 'failed' | null>(null);
 	let view = $state<View>('lobby');
 	let nextAt = $state<number | null>(null);
+	let dungeonsLeft = $state(0);
+	// dungeon plays the player's real run; dungeon-practice the lobby's.
+	let dungeonMode = $state<'dungeon' | 'dungeon-practice'>('dungeon-practice');
 
 	onMount(async () => {
 		try {
@@ -79,6 +90,14 @@
 		}
 		const data = (await res.json()) as ArenaStateResponse;
 		nextAt = data.nextAt;
+		dungeonsLeft = data.dungeonsLeft;
+		// An active run outranks the guild's arena: it is what /dungeons
+		// enter launched this Activity for.
+		if (data.dungeon) {
+			dungeonMode = 'dungeon';
+			view = 'dungeon';
+			return;
+		}
 		view = data.arena ? 'arena' : 'lobby';
 	}
 
@@ -145,7 +164,7 @@
 		{:else if view === 'practice'}
 			<Arena session={session!} mode="practice" onLeave={leaveArena} />
 		{:else if view === 'dungeon'}
-			<Dungeon session={session!} onLeave={leaveDungeon} />
+			<Dungeon session={session!} mode={dungeonMode} onLeave={leaveDungeon} />
 		{:else if view === 'foreign'}
 			<div class="box">
 				<h1>This Activity session is not yours</h1>
@@ -159,10 +178,18 @@
 				{/if}
 				<div class="ctas">
 					<button type="button" class="cta" onclick={() => (view = 'practice')}>Practice</button>
-					<button type="button" class="cta dungeon" onclick={() => (view = 'dungeon')}>
+					<button
+						type="button"
+						class="cta dungeon"
+						onclick={() => {
+							dungeonMode = 'dungeon-practice';
+							view = 'dungeon';
+						}}
+					>
 						Dungeon practice
 					</button>
 				</div>
+				<p class="dungeons">Dungeons: {dungeonsLeft} left — use /dungeons enter</p>
 			</div>
 		{/if}
 	{:else}
@@ -233,6 +260,12 @@
 		gap: 10px;
 		flex-wrap: wrap;
 		justify-content: center;
+	}
+
+	.dungeons {
+		margin-top: 4px;
+		font-size: 14px;
+		color: #f2c14e;
 	}
 
 	.cta.dungeon {

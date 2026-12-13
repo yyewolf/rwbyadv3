@@ -31,6 +31,7 @@ const (
 	closeForeignInst = 4006 // the player is not in this Activity instance
 	closeArenaOver   = 4010 // the arena ended; sent after the end screen
 	closeRunOver     = 4011 // the dungeon run ended; sent after the end screen
+	closeNoRun       = 4012 // the player has no active dungeon run
 )
 
 const (
@@ -179,6 +180,13 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A real dungeon run: it fights with the card recorded on the run row,
+	// so the player's current selection does not matter here.
+	if r.URL.Query().Get("mode") == "dungeon" {
+		h.serveDungeonRun(c, r, playerID)
+		return
+	}
+
 	fighter, err := h.store.Fighter(r.Context(), playerID)
 	if err != nil {
 		if errors.Is(err, ErrNoSelectedCard) {
@@ -237,6 +245,52 @@ func (h *Hub) serveDungeonPractice(c *client, fighter Fighter) {
 	}
 }
 
+// serveDungeonRun joins the player's real run: the floor is rebuilt from
+// the row's seed, the saved progress restored, and every connect refreshes
+// the row's LastSeenAt so the abandon job leaves live runs alone.
+func (h *Hub) serveDungeonRun(c *client, r *http.Request, playerID string) {
+	run, err := h.store.ActiveRun(r.Context(), playerID)
+	if err != nil {
+		h.log.Error("dungeon hub could not read the active run", "err", err, "player", playerID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+	if run == nil {
+		c.closeWith(closeNoRun, "no_run")
+		return
+	}
+
+	fighter, err := h.store.RunFighter(r.Context(), run)
+	if err != nil {
+		if errors.Is(err, ErrNoSelectedCard) {
+			c.closeWith(closeNoCard, "no_card")
+			return
+		}
+		h.log.Error("dungeon hub could not load the run's fighter", "err", err, "run", run.ID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+	c.player = playerID
+
+	// A connect counts as having been seen, even before anything happens.
+	if err := h.store.SaveRun(r.Context(), run.ID, *runStateOf(run)); err != nil {
+		h.log.Error("dungeon hub could not refresh the run", "err", err, "run", run.ID)
+	}
+
+	for {
+		rm := h.getDungeonRunRoom(run, fighter)
+		if rm == nil {
+			c.closeWith(websocket.CloseGoingAway, "server stopping")
+			return
+		}
+		if rm.addClient(c, fighter) {
+			return
+		}
+		// The room idled out while joining: it is already replaced by a
+		// fresh one, join that instead.
+	}
+}
+
 // getDungeonRoom returns the player's practice run, generating a fresh
 // floor on the first connection. A dead room is replaced; nil means the
 // hub is stopped.
@@ -265,6 +319,48 @@ func (h *Hub) getDungeonRoom(playerID string, fighter Fighter) *room {
 	h.wg.Add(1)
 	go rm.run()
 	return rm
+}
+
+// getDungeonRunRoom returns the real run's room, rebuilding the floor from
+// the row's seed and the saved progress on the first connection. A dead
+// room is replaced; nil means the hub is stopped.
+func (h *Hub) getDungeonRunRoom(run *models.Dungeon, fighter Fighter) *room {
+	id := "dungeon:" + run.ID.String()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.stopped {
+		return nil
+	}
+	if rm := h.rooms[id]; rm != nil && !rm.isDead() {
+		return rm
+	}
+
+	r := NewRun(fighter, dungeons.Generate(run.Seed), runStateOf(run))
+	rm := &room{
+		hub:     h,
+		id:      id,
+		game:    r,
+		dungeon: &dungeonRuntime{run: r, runID: run.ID},
+		clients: map[string]*client{},
+		idle:    time.NewTimer(h.idle),
+		ended:   make(chan struct{}),
+	}
+	h.rooms[id] = rm
+	h.wg.Add(1)
+	go rm.run()
+	return rm
+}
+
+// runStateOf renders a run row's saved progress as the run's state, for
+// rebuilding the floor or refreshing the row.
+func runStateOf(row *models.Dungeon) *RunState {
+	return &RunState{
+		Room:    row.Room,
+		Cleared: row.Cleared.V,
+		HP:      row.HP,
+		Opened:  row.Opened.V,
+		Taken:   row.Taken.V,
+	}
 }
 
 // serveArena joins the arena the Activity instance's guild is fighting:
@@ -521,11 +617,13 @@ func newArenaRuntime(state *arenas.ArenaState) *arenaRuntime {
 }
 
 // dungeonRuntime is what a dungeon room needs besides its run: the typed
-// run for its end and its saves, and whether the end screen was sent, after
-// which the room is dead to new joins.
+// run for its end and its saves, the run row's id (uuid.Nil() for a practice
+// run, which saves and finishes nothing), and whether the end screen was
+// sent, after which the room is dead to new joins.
 type dungeonRuntime struct {
-	run  *Run
-	done bool
+	run   *Run
+	runID uuid.UUID
+	done  bool
 }
 
 func (rm *room) isDead() bool {
@@ -582,7 +680,11 @@ func (rm *room) run() {
 			return
 
 		case <-endedC:
-			rm.stop(closeArenaOver, "arena_over")
+			if rm.dungeon != nil {
+				rm.stop(closeRunOver, "run_over")
+			} else {
+				rm.stop(closeArenaOver, "arena_over")
+			}
 			return
 
 		case <-flushC:
@@ -609,11 +711,18 @@ func (rm *room) run() {
 			mustFlush := rm.arena != nil && !rm.arena.done && (rm.fight.Over() || (rm.fight.PoolEmpty() && rm.fight.hasPendingDamage()))
 			// A dungeon room whose run just ended holds its end screen
 			// once; won is read under the lock, the run cannot change it
-			// again.
+			// again. A real run also saves its progress the moment it
+			// changed — the flag and the state are read under the lock,
+			// the store call happens outside it.
 			var runOver *bool
 			if rm.dungeon != nil && !rm.dungeon.done && rm.dungeon.run.Over() {
 				won := rm.dungeon.run.Won()
 				runOver = &won
+			}
+			var saveRun *RunState
+			if rm.dungeon != nil && rm.dungeon.runID != uuid.Nil() && runOver == nil && !rm.dungeon.done && rm.dungeon.run.TakeChanged() {
+				st := rm.dungeon.run.State()
+				saveRun = &st
 			}
 			rm.mu.Unlock()
 			// The flush takes the room's lock itself: never call it with
@@ -627,8 +736,21 @@ func (rm *room) run() {
 					rm.endArena(nil)
 				}
 			}
+			if saveRun != nil {
+				if err := rm.hub.store.SaveRun(context.Background(), rm.dungeon.runID, *saveRun); err != nil {
+					rm.hub.log.Error("dungeon save failed", "err", err, "run", rm.dungeon.runID)
+				}
+			}
 			if runOver != nil {
-				rm.endDungeon(*runOver)
+				var reward *dungeons.Reward
+				if rm.dungeon.runID != uuid.Nil() {
+					r, err := rm.hub.store.FinishRun(context.Background(), rm.dungeon.runID, *runOver)
+					if err != nil {
+						rm.hub.log.Error("dungeon finish failed", "err", err, "run", rm.dungeon.runID)
+					}
+					reward = r
+				}
+				rm.endDungeon(*runOver, reward)
 			}
 
 		case <-stats.C:
@@ -854,9 +976,11 @@ func (rm *room) endMessage(won bool, res *arenas.FlushResult) []byte {
 
 // endDungeon sends the run's end screen once and closes the room with 4011
 // after EndScreen. The room's own stop path never runs first: the run is
-// over, the room has nothing left to step.
-func (rm *room) endDungeon(won bool) {
-	msg := rm.dungeonEndMessage(won)
+// over, the room has nothing left to step. reward is what FinishRun paid
+// for a real run; nil means a practice run, or a finish that failed, and
+// the screen falls back to what the run's state holds.
+func (rm *room) endDungeon(won bool, reward *dungeons.Reward) {
+	msg := rm.dungeonEndMessage(won, reward)
 
 	rm.mu.Lock()
 	if rm.dungeon.done {
@@ -884,23 +1008,33 @@ func (rm *room) endDungeon(won bool) {
 }
 
 // dungeonEndMessage renders the dungeon's end screen: the outcome and the
-// loot taken so far. Boxes are keyed by their kind without the box:
-// prefix, the shape the payout reports too. A practice run has nothing
-// banked yet, so its totals are what the run's state has taken.
-func (rm *room) dungeonEndMessage(won bool) []byte {
+// loot kept. A real run shows what its payout paid; a practice run has
+// nothing banked yet, so its totals are what the run's state has taken.
+// Boxes are keyed by their kind without the box: prefix, the shape the
+// payout reports too.
+func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 	liens := 0
 	boxes := map[string]int{}
-	for _, pk := range rm.dungeon.run.State().Taken {
-		switch {
-		case pk.Kind == "liens":
-			liens += pk.Amount
-		case strings.HasPrefix(pk.Kind, "box:"):
-			boxes[strings.TrimPrefix(pk.Kind, "box:")] += pk.Amount
+	if reward != nil {
+		liens = int(reward.Liens)
+		for kind, n := range reward.Boxes {
+			if n > 0 {
+				boxes[string(kind)] += n
+			}
+		}
+	} else {
+		for _, pk := range rm.dungeon.run.State().Taken {
+			switch {
+			case pk.Kind == "liens":
+				liens += pk.Amount
+			case strings.HasPrefix(pk.Kind, "box:"):
+				boxes[strings.TrimPrefix(pk.Kind, "box:")] += pk.Amount
+			}
 		}
 	}
 	return mustJSON(map[string]any{
 		"t": "end", "mode": "dungeon", "won": won,
-		"liens": liens, "boxes": boxes, "practice": true,
+		"liens": liens, "boxes": boxes, "practice": reward == nil,
 	})
 }
 
@@ -915,9 +1049,20 @@ type stateArena struct {
 	EndsAt   int64  `json:"endsAt"`
 }
 
+// stateDungeon is the player's active run the state endpoint shows: which
+// one, and how many dungeon uses they have left.
+type stateDungeon struct {
+	ID   string `json:"id"`
+	Left int    `json:"left"`
+}
+
 type stateResponse struct {
 	Arena  *stateArena `json:"arena"`
 	NextAt *int64      `json:"nextAt"`
+	// Dungeon is the player's active run, null when they have none.
+	Dungeon *stateDungeon `json:"dungeon"`
+	// DungeonsLeft is the player's dungeon uses, for the lobby's hint.
+	DungeonsLeft int `json:"dungeonsLeft"`
 }
 
 // serveState answers the Activity page's first question: is there an arena
@@ -989,6 +1134,25 @@ func (h *Hub) serveState(rw http.ResponseWriter, r *http.Request) {
 			EndsAt:   state.EndsAt.Unix(),
 		}
 	}
+
+	left, err := h.store.DungeonsLeft(r.Context(), playerID)
+	if err != nil {
+		h.log.Error("arena state could not read the dungeon uses", "err", err, "player", playerID)
+		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+		return
+	}
+	resp.DungeonsLeft = left
+
+	run, err := h.store.ActiveRun(r.Context(), playerID)
+	if err != nil {
+		h.log.Error("arena state could not read the active run", "err", err, "player", playerID)
+		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+		return
+	}
+	if run != nil {
+		resp.Dungeon = &stateDungeon{ID: run.ID.String(), Left: left}
+	}
+
 	writeStateJSON(rw, http.StatusOK, resp)
 }
 

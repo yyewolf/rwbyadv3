@@ -14,6 +14,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -98,6 +99,24 @@ func (gameStore) LoadArena(context.Context, uuid.UUID) (*arenas.ArenaState, erro
 func (gameStore) PlayerNames(context.Context, []string) (map[string]string, error) {
 	return map[string]string{}, nil
 }
+
+// The dungeon half of the Store: the standalone test only opens a practice
+// room, so these never run; they keep the fake a live.Store.
+func (gameStore) ActiveRun(context.Context, string) (*models.Dungeon, error) {
+	return nil, nil
+}
+
+func (gameStore) RunFighter(context.Context, *models.Dungeon) (live.Fighter, error) {
+	return live.Fighter{}, live.ErrNoSelectedCard
+}
+
+func (gameStore) SaveRun(context.Context, uuid.UUID, live.RunState) error { return nil }
+
+func (gameStore) FinishRun(context.Context, uuid.UUID, bool) (*dungeons.Reward, error) {
+	return nil, nil
+}
+
+func (gameStore) DungeonsLeft(context.Context, string) (int, error) { return 0, nil }
 
 // TestStandaloneServesArena serves the standalone game server over
 // httptest: its health check answers, and the arena websocket upgrades and

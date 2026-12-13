@@ -7,12 +7,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"uuid"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -59,23 +62,42 @@ type Store interface {
 	LoadArena(ctx context.Context, arenaID uuid.UUID) (*arenas.ArenaState, error)
 	// PlayerNames resolves player ids to display names, for the end screen.
 	PlayerNames(ctx context.Context, ids []string) (map[string]string, error)
+	// ActiveRun is the player's one active dungeon run, nil when they have
+	// none.
+	ActiveRun(ctx context.Context, playerID string) (*models.Dungeon, error)
+	// RunFighter is the player as their run fights: the card the run was
+	// started with, not their current selection. ErrNoSelectedCard when
+	// that card no longer belongs to the player.
+	RunFighter(ctx context.Context, run *models.Dungeon) (Fighter, error)
+	// SaveRun keeps a run's progress and refreshes its LastSeenAt. A run
+	// that already ended is left alone.
+	SaveRun(ctx context.Context, id uuid.UUID, st RunState) error
+	// FinishRun ends a run once, pays its loot and queues the channel's
+	// result message. nil when the run already ended: nothing new to pay
+	// or announce.
+	FinishRun(ctx context.Context, id uuid.UUID, won bool) (*dungeons.Reward, error)
+	// DungeonsLeft is how many dungeon uses the player has left this reset.
+	DungeonsLeft(ctx context.Context, playerID string) (int, error)
 }
 
 // dbStore is the Store backed by the database: the session rows are the
 // same models.Cookie rows the web login creates, so a token from the web
 // module works here too. The Activity instances come from Discord's API
-// through the activities client.
+// through the activities client. jobs queues the run's result message; nil
+// (tests, or a game module without a bot) skips that queueing.
 type dbStore struct {
 	db        *models.DB
 	instances *activities.Client
 	dev       bool
+	jobs      *river.Client[pgx.Tx]
 }
 
 // NewDBStore builds the database-backed Store. instances asks Discord about
 // the Activity instances; dev lets a local browser name a guild with an
-// instance id of the shape dev-<guildID>.
-func NewDBStore(db *models.DB, instances *activities.Client, dev bool) Store {
-	return dbStore{db: db, instances: instances, dev: dev}
+// instance id of the shape dev-<guildID>. jobs is the River client the run
+// results are queued through; nil skips it.
+func NewDBStore(db *models.DB, instances *activities.Client, dev bool, jobs *river.Client[pgx.Tx]) Store {
+	return dbStore{db: db, instances: instances, dev: dev, jobs: jobs}
 }
 
 func (s dbStore) SessionPlayer(ctx context.Context, sessionID string) (string, error) {
@@ -199,4 +221,86 @@ func (s dbStore) PlayerNames(ctx context.Context, ids []string) (map[string]stri
 		out[id] = player.Username
 	}
 	return out, nil
+}
+
+func (s dbStore) ActiveRun(ctx context.Context, playerID string) (*models.Dungeon, error) {
+	run, err := dungeons.ActiveRun(ctx, s.db, playerID)
+	if err != nil {
+		return nil, fmt.Errorf("live: load the active run: %w", err)
+	}
+	return run, nil
+}
+
+func (s dbStore) RunFighter(ctx context.Context, run *models.Dungeon) (Fighter, error) {
+	card, err := s.db.Cards.Where(ant.Eq(&models.Cards.ID, run.CardID)).Single(ctx)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return Fighter{}, ErrNoSelectedCard
+		}
+		return Fighter{}, fmt.Errorf("live: load the run's card %s: %w", run.CardID, err)
+	}
+	if card.PlayerID != run.PlayerID {
+		// The card moved on: the run fights with nobody's card now.
+		return Fighter{}, ErrNoSelectedCard
+	}
+	def := cards.Cards[card.CardType]
+	if def == nil {
+		return Fighter{}, fmt.Errorf("live: unknown card type %q", card.CardType)
+	}
+
+	name := run.PlayerID
+	if player, err := s.db.Players.Where(ant.Eq(&models.Players.ID, run.PlayerID)).Single(ctx); err == nil {
+		name = player.Username
+	}
+
+	return Fighter{
+		PlayerID: run.PlayerID,
+		Name:     name,
+		Card:     def,
+		Level:    card.Level,
+		IV:       card.IndividualValue,
+		Rarity:   card.Rarity,
+		Buffs:    card.Buffs,
+	}, nil
+}
+
+func (s dbStore) SaveRun(ctx context.Context, id uuid.UUID, st RunState) error {
+	return dungeons.Save(ctx, s.db, id, st.Room, st.HP, st.Cleared, st.Opened, st.Taken)
+}
+
+func (s dbStore) FinishRun(ctx context.Context, id uuid.UUID, won bool) (*dungeons.Reward, error) {
+	reward, err := dungeons.Finish(ctx, s.db, id, won)
+	if err != nil {
+		return nil, fmt.Errorf("live: finish the run: %w", err)
+	}
+	// A nil reward means someone else finished the run first (the abandon
+	// job, or a second tab): it paid once already, so nothing is announced
+	// from here.
+	if reward == nil {
+		return nil, nil
+	}
+	if s.jobs == nil {
+		return reward, nil
+	}
+	if _, err := s.jobs.Insert(ctx, dungeons.DungeonResultArgs{RunID: id}, nil); err != nil {
+		return reward, fmt.Errorf("live: queue the run's result: %w", err)
+	}
+	return reward, nil
+}
+
+func (s dbStore) DungeonsLeft(ctx context.Context, playerID string) (int, error) {
+	player, err := s.db.Players.
+		Where(ant.Eq(&models.Players.ID, playerID)).
+		IncludeOne(&models.Players.Limits).
+		Single(ctx)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return 0, nil
+		}
+		return 0, fmt.Errorf("live: load player %s: %w", playerID, err)
+	}
+	if player.Limits == nil {
+		return 0, nil
+	}
+	return player.Limits.DungeonsLeft, nil
 }
