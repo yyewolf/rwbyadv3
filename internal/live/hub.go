@@ -46,6 +46,10 @@ const (
 	// statsEvery is how often a room logs its size and snapshot bytes.
 	statsEvery = 30 * time.Second
 
+	// heartbeatEvery is how often a dungeon room with someone connected
+	// saves its run, progress or not: it keeps the row's LastSeenAt fresh.
+	heartbeatEvery = 5 * time.Minute
+
 	// flushEvery is how often an arena room saves its damage to the row.
 	flushEvery = 3 * time.Second
 	// endScreen is how long an arena fight's end screen stays up before
@@ -340,7 +344,7 @@ func (h *Hub) getDungeonRunRoom(run *models.Dungeon, fighter Fighter) *room {
 		hub:     h,
 		id:      id,
 		game:    r,
-		dungeon: &dungeonRuntime{run: r, runID: run.ID},
+		dungeon: &dungeonRuntime{run: r, runID: run.ID, saved: time.Now()},
 		clients: map[string]*client{},
 		idle:    time.NewTimer(h.idle),
 		ended:   make(chan struct{}),
@@ -624,6 +628,10 @@ type dungeonRuntime struct {
 	run   *Run
 	runID uuid.UUID
 	done  bool
+	// saved is when the run row was last saved: a connected player who
+	// makes no progress still refreshes LastSeenAt every heartbeatEvery,
+	// so the abandon job never ends a run someone is playing.
+	saved time.Time
 }
 
 func (rm *room) isDead() bool {
@@ -720,9 +728,14 @@ func (rm *room) run() {
 				runOver = &won
 			}
 			var saveRun *RunState
-			if rm.dungeon != nil && rm.dungeon.runID != uuid.Nil() && runOver == nil && !rm.dungeon.done && rm.dungeon.run.TakeChanged() {
-				st := rm.dungeon.run.State()
-				saveRun = &st
+			if rm.dungeon != nil && rm.dungeon.runID != uuid.Nil() && !rm.dungeon.done {
+				changed := rm.dungeon.run.TakeChanged()
+				heartbeat := len(rm.clients) > 0 && time.Since(rm.dungeon.saved) >= heartbeatEvery
+				if changed || heartbeat {
+					st := rm.dungeon.run.State()
+					saveRun = &st
+					rm.dungeon.saved = time.Now()
+				}
 			}
 			rm.mu.Unlock()
 			// The flush takes the room's lock itself: never call it with

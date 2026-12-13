@@ -34,6 +34,13 @@ func (w *AbandonWorker) Work(ctx context.Context, _ *river.Job[AbandonArgs]) err
 	ended, err := AbandonIdle(ctx, w.Deps.DB)
 	for _, run := range ended {
 		slog.Info("abandoned an idle dungeon run", "run_id", run.ID, "player_id", run.PlayerID)
+		// The channel hears about it like about any other finished run.
+		if w.Deps.Jobs == nil {
+			continue
+		}
+		if _, jerr := w.Deps.Jobs.Insert(ctx, DungeonResultArgs{RunID: run.ID}, nil); jerr != nil {
+			slog.Error("could not queue an abandoned run's result", "err", jerr, "run_id", run.ID)
+		}
 	}
 	return err
 }

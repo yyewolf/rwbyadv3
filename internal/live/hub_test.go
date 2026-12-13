@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -278,6 +279,9 @@ type saveCall struct {
 type finishCall struct {
 	runID uuid.UUID
 	won   bool
+	// lastSave is the run's state as last saved before the finish: the
+	// payout reads the row, so it must hold the final tick's progress.
+	lastSave *RunState
 }
 
 func (s *memStore) SaveRun(ctx context.Context, id uuid.UUID, st RunState) error {
@@ -290,7 +294,15 @@ func (s *memStore) SaveRun(ctx context.Context, id uuid.UUID, st RunState) error
 func (s *memStore) FinishRun(ctx context.Context, id uuid.UUID, won bool) (*dungeons.Reward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.finishCalls = append(s.finishCalls, finishCall{runID: id, won: won})
+	fc := finishCall{runID: id, won: won}
+	for i := len(s.saves) - 1; i >= 0; i-- {
+		if s.saves[i].runID == id {
+			st := s.saves[i].st
+			fc.lastSave = &st
+			break
+		}
+	}
+	s.finishCalls = append(s.finishCalls, fc)
 	if s.finishReward != nil {
 		r := *s.finishReward
 		r.Won = won
@@ -1464,9 +1476,13 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 		t.Fatalf("no second SaveRun after progress: %+v", ht.store.saveCalls())
 	}
 
-	// The boss room falls: the store finishes the run exactly once.
+	// The boss room falls: the store finishes the run exactly once, after
+	// saving the tick that cleared it.
 	rm.mu.Lock()
 	rm.dungeon.run.phase = "won"
+	rm.dungeon.run.cleared[rm.dungeon.run.cur] = true
+	rm.dungeon.run.changed = true
+	finalRoom := rm.dungeon.run.cur
 	rm.mu.Unlock()
 
 	end := readDungeonEnd(t, c)
@@ -1486,6 +1502,9 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 	calls := ht.store.finishCallsMade()
 	if len(calls) != 1 || calls[0].runID != run.ID || !calls[0].won {
 		t.Fatalf("FinishRun calls = %+v, want one for run %s won", calls, run.ID)
+	}
+	if ls := calls[0].lastSave; ls == nil || !slices.Contains(ls.Cleared, finalRoom) {
+		t.Errorf("the last save before the finish lacks the final room %d: %+v", finalRoom, ls)
 	}
 
 	if ce := readClose(t, c); ce.Code != 4011 || ce.Text != "run_over" {
