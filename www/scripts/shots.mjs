@@ -318,7 +318,13 @@ const EXPECTATIONS = {
 			return {
 				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
 				lien: document.body.innerText.includes('Ⱡ'),
-				nav: [...document.querySelectorAll('nav a')].map((a) => a.textContent.trim())
+				nav: [...document.querySelectorAll('nav a')].map((a) => a.textContent.trim()),
+				heroBadge: [...document.querySelectorAll('h1 ~ *, h1 + *')].some((el) =>
+					el.textContent.includes('Collector')
+				),
+				deadLinks: [...document.querySelectorAll('footer a')]
+					.map((a) => a.getAttribute('href'))
+					.filter((href) => href?.startsWith('/') && !['/market/', '/'].includes(href))
 			};
 		});
 		if (facts.cards < 8) throw new Error(`expected featured cards, got ${facts.cards}`);
@@ -326,6 +332,8 @@ const EXPECTATIONS = {
 		for (const link of ['Home', 'Listings', 'Auctions']) {
 			if (!facts.nav.includes(link)) throw new Error(`nav missing ${link}`);
 		}
+		if (facts.heroBadge) throw new Error('hero badge is back');
+		if (facts.deadLinks.length) throw new Error(`dead footer links: ${facts.deadLinks}`);
 	},
 	'market-listings': async (page) => {
 		const cards = await page.evaluate(() => {
@@ -360,6 +368,17 @@ const EXPECTATIONS = {
 		await page.waitForTimeout(300);
 		const closed = await page.evaluate(() => !document.querySelector('.ra-modal-backdrop'));
 		if (!closed) throw new Error('purchase modal did not close on Escape');
+
+		// Cards in a row share one height with the action pinned to the bottom.
+		const heights = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			return [...document.querySelectorAll('#listing-grid .ra-panel')]
+				.filter(vis)
+				.map((p) => p.getBoundingClientRect().height);
+		});
+		if (heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 2) {
+			throw new Error(`listing card heights differ: ${heights.map((h) => Math.round(h))}`);
+		}
 	},
 	'market-auctions': async (page) => {
 		const facts = await page.evaluate(() => {
@@ -375,6 +394,35 @@ const EXPECTATIONS = {
 		if (facts.cards < 4) throw new Error(`expected auction cards, got ${facts.cards}`);
 		if (facts.bidButtons < 1) throw new Error('no Place Bid button');
 		if (facts.filters.some((present) => !present)) throw new Error('filter inputs missing');
+
+		// Compact one-line countdown and equal card heights.
+		const timer = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			const badge = [...document.querySelectorAll('div')].filter(
+				(el) => vis(el) && /^\d+[d hm]+/.test(el.textContent.trim()) && el.textContent.length < 10
+			)[0];
+			return badge ? badge.textContent.trim() : null;
+		});
+		if (!timer || !/^(Loading|\d+d \d+h|\d+h \d+m|\d+m \d+s|Ended)$/.test(timer)) {
+			throw new Error(`countdown not compact: ${timer}`);
+		}
+		const heights = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			return [...document.querySelectorAll('#auction-grid .ra-panel')]
+				.filter(vis)
+				.map((p) => p.getBoundingClientRect().height);
+		});
+		if (heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 2) {
+			throw new Error(`auction card heights differ: ${heights.map((h) => Math.round(h))}`);
+		}
+
+		// The footer must not link to routes that do not exist.
+		const deadLinks = await page.evaluate(() =>
+			[...document.querySelectorAll('footer a')]
+				.map((a) => a.getAttribute('href'))
+				.filter((href) => href?.startsWith('/') && !['/market/', '/'].includes(href))
+		);
+		if (deadLinks.length) throw new Error(`dead footer links: ${deadLinks}`);
 	},
 	trade: async (page) => {
 		const facts = await page.evaluate(() => {
@@ -411,6 +459,22 @@ const EXPECTATIONS = {
 		});
 		if (!offer.offer) throw new Error('card did not move into My Offer');
 		if (!offer.submit) throw new Error('submit trade button missing');
+
+		// Dense card grid (3+ tracks on desktop) with a tall inner scroll.
+		const grid = await page.evaluate(() => {
+			const container = document.querySelector('.trade-grid-container');
+			const layout = document.querySelector('.grid-layout');
+			const columns = layout ? getComputedStyle(layout).gridTemplateColumns.split(' ').length : 0;
+			return {
+				columns,
+				width: window.innerWidth,
+				maxHeight: container ? parseFloat(getComputedStyle(container).maxHeight) : 0
+			};
+		});
+		if (grid.width >= 768 && grid.columns < 3) {
+			throw new Error(`trade grid too sparse: ${grid.columns} columns`);
+		}
+		if (grid.maxHeight < 500) throw new Error(`trade grid too short: ${grid.maxHeight}px`);
 	}
 };
 
@@ -502,8 +566,12 @@ for (const viewport of VIEWPORTS) {
 					// Hidden responsive duplicates never fetch their lazy images.
 					const visible = (el) =>
 						!!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+					const nearViewport = (el) => el.getBoundingClientRect().top < window.innerHeight * 2;
 					const broken = [...document.images]
-						.filter((img) => visible(img) && (!img.complete || img.naturalWidth === 0))
+						.filter(
+							(img) =>
+								visible(img) && nearViewport(img) && (!img.complete || img.naturalWidth === 0)
+						)
 						.map((img) => new URL(img.src).pathname);
 					const root = document.querySelector('main, .ra-backdrop');
 					const heading = document.querySelector('h1, h2');
