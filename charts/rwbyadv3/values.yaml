@@ -19,7 +19,7 @@ publicURL: ""
 # Secret holding the bot's credentials, loaded whole as environment variables.
 # Expected keys: DISCORD_TOKEN, DISCORD_APP_ID, DISCORD_APP_CLIENT_ID,
 # DISCORD_APP_CLIENT_SECRET, GITHUB_TOKEN, GITHUB_APP_CLIENT_ID,
-# GITHUB_APP_CLIENT_SECRET, TOPGG_TOKEN. Any other variable from
+# GITHUB_APP_CLIENT_SECRET, TOPGG_WEBHOOK_SECRET. Any other variable from
 # internal/env can be put here too.
 existingSecret: ""
 

@@ -1,13 +1,18 @@
 package web
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
@@ -33,7 +38,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	config := &env.Config{}
 	config.Discord.App.BaseURI = "http://localhost/auth/discord"
 	config.Github.App.BaseURI = "http://localhost/auth/github"
-	config.TopGg.Token = "secret"
+	config.TopGg.WebhookSecret = "whs_secret"
 
 	// The database is unreachable: every query fails.
 	w := NewWebApp(WithDeps(&deps.Deps{Config: config, Events: events.New(), DB: db}))
@@ -118,18 +123,35 @@ func TestRoutes(t *testing.T) {
 		}
 	})
 
-	t.Run("invalid input is a validation error", func(t *testing.T) {
-		resp, b := do(t, srv, http.MethodPost, "/topgg/webhook", `{"bot":"1"}`)
-		e := decode(t, b)
-		if resp.StatusCode != http.StatusUnprocessableEntity || e.Error == nil || e.Error.Code != "VALIDATION_ERROR" {
+	t.Run("top.gg needs a valid signature", func(t *testing.T) {
+		body := `{"type":"webhook.test","data":{"user":{"platform_id":"2"}}}`
+		for name, header := range map[string]string{
+			"unsigned":     "",
+			"wrong secret": topggSignature("whs_other", time.Now(), body),
+			"stale":        topggSignature("whs_secret", time.Now().Add(-time.Hour), body),
+		} {
+			resp, b := doTopgg(t, srv, header, body)
+			if resp.StatusCode != http.StatusUnauthorized {
+				t.Errorf("%s: got %d %s", name, resp.StatusCode, b)
+			}
+		}
+	})
+
+	t.Run("top.gg test event", func(t *testing.T) {
+		body := `{"type":"webhook.test","data":{"user":{"platform_id":"2"}}}`
+		resp, b := doTopgg(t, srv, topggSignature("whs_secret", time.Now(), body), body)
+		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("got %d %s", resp.StatusCode, b)
 		}
 	})
 
-	t.Run("top.gg needs its token", func(t *testing.T) {
-		resp, b := do(t, srv, http.MethodPost, "/topgg/webhook", `{"bot":"1","user":"2","type":"upvote","extra":true}`)
-		if resp.StatusCode != http.StatusForbidden {
-			t.Fatalf("got %d %s", resp.StatusCode, b)
+	t.Run("top.gg malformed vote", func(t *testing.T) {
+		for _, body := range []string{`not json`, `{"type":"vote.create","data":{"user":{"platform_id":"x"}}}`} {
+			resp, b := doTopgg(t, srv, topggSignature("whs_secret", time.Now(), body), body)
+			e := decode(t, b)
+			if resp.StatusCode != http.StatusBadRequest || e.Error == nil || e.Error.Code != "BAD_REQUEST" {
+				t.Errorf("%q: got %d %s", body, resp.StatusCode, b)
+			}
 		}
 	})
 
@@ -158,4 +180,36 @@ func TestRoutes(t *testing.T) {
 			}
 		}
 	})
+}
+
+func topggSignature(secret string, at time.Time, body string) string {
+	ts := strconv.FormatInt(at.Unix(), 10)
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(ts + "." + body))
+	return "t=" + ts + ",v1=" + hex.EncodeToString(mac.Sum(nil))
+}
+
+func doTopgg(t *testing.T, srv *httptest.Server, signature, body string) (*http.Response, []byte) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/topgg/webhook", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if signature != "" {
+		req.Header.Set("x-topgg-signature", signature)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp, b
 }

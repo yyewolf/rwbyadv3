@@ -49,8 +49,9 @@ type Config struct {
 
 	// TopGG
 	TopGg struct {
-		Token string `env:"TOKEN"`
-		Url   string `env:"URL"`
+		// The `whs_` secret of the top.gg v1 webhook, which signs every delivery.
+		WebhookSecret string `env:"WEBHOOK_SECRET"`
+		Url           string `env:"URL"`
 	} `envPrefix:"TOPGG_"`
 
 	// App parameters
