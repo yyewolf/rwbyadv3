@@ -12,6 +12,17 @@ func All() SingleFilter {
 	}
 }
 
+// IsType matches cards of one type. An empty type (cards written before the
+// type field existed) counts as a character.
+func IsType(t cards.CardType) SingleFilter {
+	return func(card *cards.Card) bool {
+		if card.Type == "" {
+			return t == cards.CardTypeCharacter
+		}
+		return card.Type == t
+	}
+}
+
 func HasCategory(category string) SingleFilter {
 	return func(card *cards.Card) bool {
 		return slices.Contains(card.Categories, category)

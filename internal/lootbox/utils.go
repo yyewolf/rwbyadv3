@@ -1,51 +1,72 @@
 package lootbox
 
 import (
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/filters"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
-// Special and limited boxes may carry a CardTypeID: opening one then yields
-// exactly that card. Boxes granted without a card type roll any card, like
-// the classic ones; only their dice differ.
-var (
-	NormalLootBox = NewLootbox(
+// The four box types share one card filter: characters only, never Grimm
+// (IsType counts an empty type as a character). Special and limited boxes may
+// carry a CardTypeID: opening one then yields exactly that card. Boxes
+// granted without a card type roll any card that passes the filter; only
+// their dice differ.
+//
+// The constructors exist so a fresh box can be built with the same dice and
+// filter as the package vars, whose filtered possibilities are cached on the
+// first pick.
+
+func NewNormalLootbox() *Lootbox {
+	return NewLootbox(
 		WithFilter(
 			filters.NewFilter(
-				filters.All(),
+				filters.IsType(cards.CardTypeCharacter),
 			),
 		),
 		WithIVDie(stats.NormalLootDie),
 		WithRarityDie(stats.NormalLootExp),
 	)
+}
 
-	RareLootBox = NewLootbox(
+func NewRareLootbox() *Lootbox {
+	return NewLootbox(
 		WithFilter(
 			filters.NewFilter(
-				filters.All(),
+				filters.IsType(cards.CardTypeCharacter),
 			),
 		),
 		WithIVDie(stats.RareLootDie),
 		WithRarityDie(stats.RareLootExp),
 	)
+}
 
-	SpecialLootBox = NewLootbox(
+func NewSpecialLootbox() *Lootbox {
+	return NewLootbox(
 		WithFilter(
 			filters.NewFilter(
-				filters.All(),
+				filters.IsType(cards.CardTypeCharacter),
 			),
 		),
 		WithIVDie(stats.LimitedLootDie),
 		WithRarityDie(stats.LimitedLootExp),
 	)
+}
 
-	LimitedLootBox = NewLootbox(
+func NewLimitedLootbox() *Lootbox {
+	return NewLootbox(
 		WithFilter(
 			filters.NewFilter(
-				filters.All(),
+				filters.IsType(cards.CardTypeCharacter),
 			),
 		),
 		WithIVDie(stats.LimitedLootDie),
 		WithRarityDie(stats.LimitedLootExp),
 	)
+}
+
+var (
+	NormalLootBox  = NewNormalLootbox()
+	RareLootBox    = NewRareLootbox()
+	SpecialLootBox = NewSpecialLootbox()
+	LimitedLootBox = NewLimitedLootbox()
 )
