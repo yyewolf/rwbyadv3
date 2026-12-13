@@ -44,3 +44,4 @@ tmp/
 
 # IntelliJ
 .idea/
+__pycache__/

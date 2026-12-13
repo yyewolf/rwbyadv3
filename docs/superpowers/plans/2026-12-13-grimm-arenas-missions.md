@@ -305,7 +305,7 @@ Depends on Task 4.
   - **Spawn:**
     - lock the guild setting row and re-check `ShouldSpawn`;
     - set `LastArenaAt`;
-    - pick a random grimm card whose categories contain `Rare`, falling back to any grimm;
+    - pick a random grimm card, preferring `Limited` category ones half the time (v2 has 10 Classic and 1 Limited Grimm, no Rare);
     - insert the arena;
     - post the **public** message in the notification channel, else in the fallback channel.
       The message shows the boss name and image, the pool bar `duels.Bar(max-dealt, max)`, `Ends
@@ -350,13 +350,12 @@ Depends on Task 1. It can run in parallel with Tasks 4 and 5, except for the las
   `internal/commands/inventory/embed.go`, `internal/commands/inventory/info*.go` (Grimm label)
 
 **Interfaces:**
-- Produces: `lootbox.ClassicGrimmLootBox`, `lootbox.RareGrimmLootBox`. They use `filters.IsType(grimm)` plus
-  `filters.HasCategory("Classic")` / `HasCategory("Rare")`, with the Normal / Rare dice.
+- Produces: `lootbox.ClassicGrimmLootBox`, `lootbox.RareGrimmLootBox`. They use `filters.IsType(grimm)` (any Grimm, v2 has no
+  Rare-category Grimm), with the Normal / Rare dice respectively.
 - Produces: `models.LootBoxType` values usable in `lootbox.Grant`-style inserts.
 
 - [ ] **Step 1: tests:**
-  - Grimm boxes only ever pick grimm cards, with the right category (same 200-pick pattern as
-    Task 1).
+  - Grimm boxes only ever pick grimm cards (same 200-pick pattern as Task 1).
   - Hunt start refuses a character card and mission start refuses a grimm card. Test the pure
     check `missions.cardAllowed(kind, def *cards.Card) bool`.
   - The inventory filter `type=grimm` matches only grimm cards.
