@@ -194,24 +194,58 @@ def todo_summary(constants, other):
     return prefix + "; ".join(parts)
 
 
+def semblance_effects(other):
+    """v2 stat mutations in a Main body -> YAML effects on the user.
+
+    v3 has no dodge chance status, so a fixed dodge chance becomes a guard of
+    the same strength: the same damage reduction on average, without the
+    roll. Statuses count down at the end of every turn, and the semblance
+    itself uses up the turn it is cast in, so offensive buffs get one extra
+    turn to cover the v2 duration; a guard already protects against the hit
+    taken in the casting turn.
+    """
+    body = "\n".join(other)
+    turns = _reset_in(body)
+    effects = []
+    m = (re.search(r"stats\.Damage\)\s*\*\s*float64\(([\d.]+)\)", body)
+         or re.search(r"float64\(([\d.]+)\)\s*\*\s*float64\(stats\.Damage\)", body))
+    if m:
+        effects.append({"status": "buff", "target": "self", "stat": "damage",
+                        "strength": round_half_up((float(m.group(1)) - 1) * 100), "turns": turns + 1})
+    if re.search(r"stats\.Armor\s*\+=", body):
+        effects.append({"status": "buff", "target": "self", "stat": "armor",
+                        "strength": 100, "turns": turns + 1})
+    m = re.search(r"stats\.DodgeChance\s*=\s*(\d+)", body)
+    if m:
+        effects.append({"status": "guard", "target": "self",
+                        "strength": int(m.group(1)), "turns": turns})
+    return effects
+
+
 def semblance_yaml(constants, other):
     """Build the YAML semblance fields from a Main body.
 
     Constants map through the attack formulae (d.Damage scales like attack
-    Damages, d.Heal like attack Heal). A body that only mutates stats has no
-    constants, so it falls back to a modest flat power so the card loads; a
-    TODO(script) marks it for a hand-written follow-up.
+    Damages, d.Heal like attack Heal) and stat mutations become effects. Only
+    a body with neither (the damage-taken semblances) falls back to a modest
+    flat power so the card loads; a TODO(script) marks it for a hand-written
+    script.
     """
-    todo = todo_summary(constants, other) if other else None
+    effects = semblance_effects(other)
+    todo = None
+    if other and 'CustomData["taken"]' in "\n".join(other):
+        todo = todo_summary(constants, other)
     fields = {}
     if "Damage" in constants:
         fields["power"] = power_of(constants["Damage"])
-    elif not constants:
+    elif not constants and not effects:
         fields["power"] = FALLBACK_SEMBLANCE_POWER
     if "Heal" in constants:
         fields["heal"] = heal_of(constants["Heal"])
     if "StunChance" in constants:
         fields["stun"] = constants["StunChance"]
+    if effects:
+        fields["effects"] = effects
     return fields, todo
 
 
@@ -480,6 +514,12 @@ def emit_card(card):
         for field in ("power", "heal", "stun"):
             if sb.get(field):
                 lines.append(f"  {field}: {sb[field]}")
+        if sb.get("effects"):
+            lines.append("  effects:")
+            for e in sb["effects"]:
+                stat = f", stat: {e['stat']}" if e.get("stat") else ""
+                lines.append(f"    - {{ status: {e['status']}, target: {e['target']}{stat},"
+                             f" strength: {e['strength']}, turns: {e['turns']} }}")
     if card.get("state"):
         lines.append("state:")
         for key, value in card["state"].items():
@@ -703,8 +743,8 @@ def build_report(data):
     if not data["attack_diffs"]:
         L.append("- none")
     L += ["", f"## v2 characters without a ported card ({len(data['unported'])})",
-          "Hand-written cards (ruby, nora, adam) own these names; the imported adam-taurus was"
-          " dropped for the hand-made adam."]
+          "Cards with a script are written by hand and own these names; the imported adam-taurus"
+          " was dropped for the hand-made adam."]
     L += [f"- {name}" for name in data["unported"]] or ["- none"]
     return "\n".join(L) + "\n"
 

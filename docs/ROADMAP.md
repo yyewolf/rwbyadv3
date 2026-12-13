@@ -71,9 +71,9 @@ The engine's non-goals are this phase's scope.
 - [x] Fight persistence and resume after restart (script state is already plain values).
 - [x] Rewards / XP.
 - [x] Port v2 characters into the new card format (`feat/import-characters`), balance with
-      `duelsim matrix`. 184 cards (`scripts/port_attacks.py`, semblances can be plain YAML). The
-      matrix outliers and the 11 semblances simplified from v2 (`TODO(script)`) are listed in
-      `cards/PORT_REPORT.md` for the owner to balance and script.
+      `duelsim matrix`. 184 cards (`scripts/port_attacks.py`, semblances can be plain YAML); every
+      v2 semblance behaves as in v2 (stat changes are YAML effects, the damage-taken ones are
+      scripts). The matrix outliers are listed in `cards/PORT_REPORT.md` for the owner to balance.
 - [ ] Later: Grimm/PvE, arenas.
 
 ## Phase 4: feature parity with v2

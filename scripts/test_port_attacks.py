@@ -182,10 +182,31 @@ class TestSemblanceYaml(unittest.TestCase):
         self.assertEqual(fields, {"heal": 10, "stun": 44})
         self.assertIsNone(todo)
 
-    def test_no_constants_falls_back(self):
+    def test_damage_multiplier_becomes_a_buff(self):
+        fields, todo = pa.semblance_yaml({}, [
+            "stats.Damage = int(float64(stats.Damage) * float64(2.5))",
+            'semblance.CustomData["resetIn"] = 1'])
+        self.assertEqual(fields, {"effects": [
+            {"status": "buff", "target": "self", "stat": "damage", "strength": 150, "turns": 2}]})
+        self.assertIsNone(todo)
+
+    def test_armor_doubling_becomes_a_buff(self):
         fields, todo = pa.semblance_yaml({}, ["stats.Armor += stats.Armor"])
+        self.assertEqual(fields, {"effects": [
+            {"status": "buff", "target": "self", "stat": "armor", "strength": 100, "turns": 2}]})
+        self.assertIsNone(todo)
+
+    def test_dodge_chance_becomes_a_guard(self):
+        fields, todo = pa.semblance_yaml({"Heal": 10}, [
+            "stats.DodgeChance = 72", 'semblance.CustomData["resetIn"] = 1'])
+        self.assertEqual(fields, {"heal": 10, "effects": [
+            {"status": "guard", "target": "self", "strength": 72, "turns": 1}]})
+        self.assertIsNone(todo)
+
+    def test_damage_taken_falls_back_with_a_todo(self):
+        fields, todo = pa.semblance_yaml({}, ['d.Damage = semblance.CustomData["taken"].(int)'])
         self.assertEqual(fields, {"power": pa.FALLBACK_SEMBLANCE_POWER})
-        self.assertIn("armor", todo)
+        self.assertIn("damage taken", todo)
 
 
 SAMPLE_GO = '''package chars
