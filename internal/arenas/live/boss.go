@@ -2,6 +2,7 @@ package live
 
 import (
 	"math"
+	"math/rand"
 	"sort"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
@@ -42,6 +43,15 @@ type telegraph struct {
 // randomGrimm picks a practice boss: a random Grimm card with attacks.
 // The cards are sorted first, so a seed picks the same Grimm every time.
 func (f *Fight) randomGrimm() *cards.Card {
+	if def := randomGrimm(f.rng); def != nil {
+		return def
+	}
+	return f.bossFighter.Card
+}
+
+// randomGrimm picks a random Grimm card with attacks, in id order so a
+// seed picks the same Grimm every time. Nil when the card library has none.
+func randomGrimm(rng *rand.Rand) *cards.Card {
 	var ids []string
 	for id, def := range cards.Cards {
 		if def == nil || def.Parent != nil || def.Type != cards.CardTypeGrimm || len(def.Attacks) == 0 {
@@ -50,10 +60,10 @@ func (f *Fight) randomGrimm() *cards.Card {
 		ids = append(ids, id)
 	}
 	if len(ids) == 0 {
-		return f.bossFighter.Card
+		return nil
 	}
 	sort.Strings(ids)
-	return cards.Cards[ids[f.rng.Intn(len(ids))]]
+	return cards.Cards[ids[rng.Intn(len(ids))]]
 }
 
 // enraged speeds the boss up once it is low.

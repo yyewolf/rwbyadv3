@@ -35,4 +35,7 @@ const (
 	bossMoveSpeed   = 70.0
 	fightTime       = 240.0
 	endScreenTime   = 8.0
+
+	practiceIV     = 70.0 // the practice boss's individual value
+	practiceRarity = 2    // and its rarity, both like the prototype's
 )

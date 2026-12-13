@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/yyewolf/rwbyadv3"
 	"github.com/yyewolf/rwbyadv3/web/trades"
 
+	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/web/activity"
@@ -44,6 +46,9 @@ type WebApp struct {
 	Mux *http.ServeMux
 	// API is the documented JSON API, served on Mux.
 	API huma.API
+
+	// hub runs the arena's practice fights; Stop ends its rooms.
+	hub *live.Hub
 }
 
 func NewWebApp(opts ...Option) *WebApp {
@@ -125,6 +130,11 @@ func (w *WebApp) RegisterRoutes() {
 	// The Discord Activity's API, behind its proxy signature check.
 	activity.NewHandler(w.deps, w.API, w.Mux, activity.NewDiscordOAuth(w.deps))
 
+	// The arena websocket hub, behind the same proxy check. Until Task 8
+	// adds the -modules flag, the game module always runs in this process.
+	w.hub = live.NewHub(live.NewDBStore(w.deps.DB), live.HubOptions{Logger: slog.Default()})
+	w.Mux.Handle("GET /apis/arena/ws", activity.RequireProxy(w.deps.Config)(w.hub.Handler()))
+
 	// The landing's invite button: the running client's application id.
 	w.Mux.HandleFunc("GET /invite", w.inviteHandler())
 
@@ -164,6 +174,12 @@ func (w *WebApp) Start() error {
 // Stop ends the event streams and lets the other requests in flight finish,
 // for up to 10 seconds, then stops the web app.
 func (w *WebApp) Stop() error {
+	// The hub's websockets are hijacked connections the graceful shutdown
+	// would not see; end its rooms first.
+	if w.hub != nil {
+		w.hub.Stop()
+	}
+
 	// The streams never go idle: end them first, or Shutdown would wait the
 	// whole grace period for them.
 	w.stopStreams()
