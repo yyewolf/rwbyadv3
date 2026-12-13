@@ -91,7 +91,7 @@ func VerifyProxy(pub ed25519.PublicKey, h http.Header, now time.Time) (*ProxyPay
 		return nil, fmt.Errorf("%w: can't decode the signature: %w", ErrProxySignature, err)
 	}
 
-	if !ed25519.Verify(pub, payload, signature) {
+	if len(pub) != ed25519.PublicKeySize || !ed25519.Verify(pub, payload, signature) {
 		return nil, fmt.Errorf("%w: ed25519 verification failed", ErrProxySignature)
 	}
 
@@ -107,8 +107,8 @@ func VerifyProxy(pub ed25519.PublicKey, h http.Header, now time.Time) (*ProxyPay
 // once at startup.
 func RequireProxy(cfg *env.Config) func(http.Handler) http.Handler {
 	pub, err := hex.DecodeString(cfg.Discord.App.PublicKey)
-	if len(cfg.Discord.App.PublicKey) > 0 && err != nil {
-		slog.Error("DISCORD_APP_PUBLIC_KEY is not valid hex: the Activity API will refuse every request.", "err", err)
+	if len(cfg.Discord.App.PublicKey) > 0 && (err != nil || len(pub) != ed25519.PublicKeySize) {
+		slog.Error("DISCORD_APP_PUBLIC_KEY is not a 32-byte hex key: the Activity API will refuse every request.", "err", err)
 		pub = nil
 	} else if len(cfg.Discord.App.PublicKey) == 0 && cfg.Mode != values.Dev {
 		slog.Error("DISCORD_APP_PUBLIC_KEY is not set: the Activity API will refuse every request.")
