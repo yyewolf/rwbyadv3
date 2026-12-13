@@ -156,7 +156,7 @@ func TestRequireProxyDevWithoutKey(t *testing.T) {
 	}
 }
 
-func TestRequireProxyProdWithoutHeaders(t *testing.T) {
+func TestRequireProxyWithoutHeaders(t *testing.T) {
 	pub, _ := generateKey(t)
 	cfg := &env.Config{Mode: values.Preprod}
 	cfg.Discord.App.PublicKey = hex.EncodeToString(pub)
@@ -165,28 +165,24 @@ func TestRequireProxyProdWithoutHeaders(t *testing.T) {
 
 	rw := httptest.NewRecorder()
 	h.ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
-	if rw.Code != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401", rw.Code)
+	if rw.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rw.Code)
 	}
 }
 
-func TestRequireProxyDevLocalBrowser(t *testing.T) {
-	pub, _, _ := ed25519.GenerateKey(nil)
-	cfg := &env.Config{Mode: values.Dev}
+func TestRequireProxyBadSignature(t *testing.T) {
+	pub, _ := generateKey(t)
+	_, other := generateKey(t)
+	cfg := &env.Config{Mode: values.Preprod}
 	cfg.Discord.App.PublicKey = hex.EncodeToString(pub)
-	h := RequireProxy(cfg)(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusTeapot) }))
 
-	for host, want := range map[string]int{
-		"localhost:8080":             http.StatusTeapot,
-		"127.0.0.1:8080":             http.StatusTeapot,
-		"home2.goby-beaufort.ts.net": http.StatusUnauthorized,
-	} {
-		r := httptest.NewRequest(http.MethodGet, "/apis/activity/config", nil)
-		r.Host = host
-		rw := httptest.NewRecorder()
-		h.ServeHTTP(rw, r)
-		if rw.Code != want {
-			t.Errorf("host %s: got %d, want %d", host, rw.Code, want)
-		}
+	h := RequireProxy(cfg)(okHandler())
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.Header = signedHeaders(t, other, proxyPayload(t), false)
+	rw := httptest.NewRecorder()
+	h.ServeHTTP(rw, r)
+	if rw.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", rw.Code)
 	}
 }

@@ -8,13 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // The headers Discord's proxy adds to every proxied request.
@@ -100,42 +98,26 @@ func VerifyProxy(pub ed25519.PublicKey, h http.Header, now time.Time) (*ProxyPay
 }
 
 // RequireProxy guards a handler with the Discord proxy signature check, for
-// requests of the Activity, which only Discord's proxy may send.
+// requests of the Activity.
 //
-// The public key is parsed once, at startup. Without a key the check is
-// skipped in dev mode only, so a local browser works; elsewhere, or with a
-// key that is not valid hex, everything is refused and the problem is logged
-// once at startup.
+// Discord calls proxy authentication optional and does not sign every
+// request: preprod's proxy sends none of the headers. A request without them
+// goes through, and the session checks behind it still apply; one that
+// carries them must verify, so a forged or expired payload is refused.
+//
+// The public key is parsed once, at startup. A key that is not valid hex is
+// logged once, and then every signed request is refused.
 func RequireProxy(cfg *env.Config) func(http.Handler) http.Handler {
 	pub, err := hex.DecodeString(cfg.Discord.App.PublicKey)
 	if len(cfg.Discord.App.PublicKey) > 0 && (err != nil || len(pub) != ed25519.PublicKeySize) {
-		slog.Error("DISCORD_APP_PUBLIC_KEY is not a 32-byte hex key: the Activity API will refuse every request.", "err", err)
+		slog.Error("DISCORD_APP_PUBLIC_KEY is not a 32-byte hex key: the Activity API will refuse every signed request.", "err", err)
 		pub = nil
-	} else if len(cfg.Discord.App.PublicKey) == 0 && cfg.Mode != values.Dev {
-		slog.Error("DISCORD_APP_PUBLIC_KEY is not set: the Activity API will refuse every request.")
 	}
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			// A dev run without a key serves the local browser too: it
-			// cannot sign anything.
-			if len(pub) == 0 {
-				if cfg.Mode == values.Dev {
-					next.ServeHTTP(rw, r)
-					return
-				}
-				unauthorized(rw)
-				return
-			}
-
-			if _, err := VerifyProxy(pub, r.Header, time.Now()); err != nil {
-				// A dev browser on this machine sends no proxy headers;
-				// requests through the Funnel always carry their public host.
-				if cfg.Mode == values.Dev && errors.Is(err, ErrProxyMissing) && isLocalHost(r.Host) {
-					next.ServeHTTP(rw, r)
-					return
-				}
-				slog.Warn("Refused a request that did not come through Discord's proxy.", "err", err)
+			if _, err := VerifyProxy(pub, r.Header, time.Now()); err != nil && !errors.Is(err, ErrProxyMissing) {
+				slog.Warn("Refused a request with a bad Discord proxy signature.", "err", err)
 				unauthorized(rw)
 				return
 			}
@@ -147,12 +129,4 @@ func RequireProxy(cfg *env.Config) func(http.Handler) http.Handler {
 
 func unauthorized(rw http.ResponseWriter) {
 	http.Error(rw, "unauthorized", http.StatusUnauthorized)
-}
-
-// isLocalHost tells whether a request was addressed to this machine itself.
-func isLocalHost(host string) bool {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		host = h
-	}
-	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
