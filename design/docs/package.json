@@ -1,0 +1,26 @@
+{
+  "name": "@rwby/docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "svelte-kit sync && vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@rwby/design-core": "*"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^4",
+    "@sveltejs/kit": "^3",
+    "@sveltejs/vite-plugin-svelte": "^7",
+    "@tailwindcss/vite": "^4",
+    "svelte": "^5",
+    "svelte-check": "^4",
+    "tailwindcss": "^4",
+    "typescript": "^6",
+    "vite": "^8"
+  }
+}

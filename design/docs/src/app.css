@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+@import '@rwby/design-core/tokens.css';
+@import '@rwby/design-core/primitives.css';
+
+body {
+  background: var(--ra-canvas-0);
+  color: var(--ra-ink);
+}

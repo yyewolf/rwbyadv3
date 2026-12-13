@@ -1,0 +1,212 @@
+/* RWBY Adventures design tokens — spec §5 (colors), §6 (fonts), §7 (radius). */
+
+/* Components are styled with Tailwind utilities. Tailwind's automatic content
+   detection skips node_modules and gitignored folders, so a consumer would never
+   generate the classes the components use. Registering the component sources
+   here (path relative to this file) makes importing tokens.css sufficient.
+   Browsers ignore this at-rule, like @theme below. */
+@source "../src/lib";
+
+:root {
+  /* Dungeon canvas (§5.1) */
+  --ra-canvas-0: #120A1C;
+  --ra-canvas-1: #1B1029;
+  --ra-canvas-2: #241539;
+  --ra-canvas-3: #2E1C49;
+  --ra-canvas-4: #392258;
+  --ra-canvas-5: #4A2E73;
+  --ra-canvas-6: #5D3B92;
+
+  /* Ink (§5.2) */
+  --ra-ink-hi: #F2ECFA;
+  --ra-ink: #CFC3E0;
+  --ra-ink-lo: #9C8FB5;
+  --ra-ink-faint: #6E6288;
+
+  /* Torchlight (§5.3) */
+  --ra-torch-dim: #A86F1D;
+  --ra-torch: #F2A93B;
+  --ra-torch-bright: #FFC55C;
+
+  /* Character rarity (§5.4, §5.7) */
+  --ra-rarity-common-dim: #5C5C66;
+  --ra-rarity-common: #808080;
+  --ra-rarity-common-bright: #B4B4BF;
+  --ra-rarity-uncommon-dim: #4FA80A;
+  --ra-rarity-uncommon: #7CFC00;
+  --ra-rarity-uncommon-bright: #A8FF57;
+  --ra-rarity-rare-dim: #4C93B8;
+  --ra-rarity-rare: #87CEEB;
+  --ra-rarity-rare-bright: #B4E3F7;
+  --ra-rarity-very-rare-dim: #9A4FC2;
+  --ra-rarity-very-rare: #BA55D3;
+  --ra-rarity-very-rare-bright: #D18BE8;
+  --ra-rarity-legendary-dim: #C7A414;
+  --ra-rarity-legendary: #FFD700;
+  --ra-rarity-legendary-bright: #FFE566;
+  --ra-rarity-collector-dim: #C22A2A;
+  --ra-rarity-collector: #FF0000;
+  --ra-rarity-collector-bright: #FF6666;
+
+  --ra-rarity-common-glow: 0 0 10px 1px rgb(128 128 128 / 30%);
+  --ra-rarity-common-frame: linear-gradient(135deg, #5C5C66, #808080);
+  --ra-rarity-uncommon-glow: 0 0 12px 1px rgb(124 252 0 / 30%);
+  --ra-rarity-uncommon-frame: linear-gradient(135deg, #4FA80A, #7CFC00);
+  --ra-rarity-rare-glow: 0 0 14px 2px rgb(135 206 235 / 30%);
+  --ra-rarity-rare-frame: linear-gradient(135deg, #4C93B8, #87CEEB);
+  --ra-rarity-very-rare-glow: 0 0 18px 2px rgb(186 85 211 / 35%);
+  --ra-rarity-very-rare-frame: linear-gradient(135deg, #9A4FC2, #BA55D3);
+  --ra-rarity-legendary-glow: 0 0 22px 4px rgb(255 215 0 / 40%);
+  --ra-rarity-legendary-frame: linear-gradient(135deg, #C7A414, #FFD700, #FFE566);
+  --ra-rarity-collector-glow: 0 0 24px 4px rgb(255 0 0 / 45%);
+  --ra-rarity-collector-frame: linear-gradient(135deg, #FF0000, #FFD700);
+
+  /* Grimm rarity (§5.5, §5.7) */
+  --ra-grimm-normal-dim: #5C5C66;
+  --ra-grimm-normal: #808080;
+  --ra-grimm-normal-bright: #B4B4BF;
+  --ra-grimm-abnormal-dim: #1E4A14;
+  --ra-grimm-abnormal: #285300;
+  --ra-grimm-abnormal-bright: #4C9E1F;
+  --ra-grimm-sparse-dim: #1B1B8B;
+  --ra-grimm-sparse: #00008B;
+  --ra-grimm-sparse-bright: #3D3DE0;
+  --ra-grimm-freaky-dim: #8E1D1D;
+  --ra-grimm-freaky: #B22222;
+  --ra-grimm-freaky-bright: #E04A4A;
+  --ra-grimm-mysterious-dim: #5C1578;
+  --ra-grimm-mysterious: #800080;
+  --ra-grimm-mysterious-bright: #B84DD8;
+  --ra-grimm-bloody-dim: #0A0A0A;
+  --ra-grimm-bloody: #121212;
+  --ra-grimm-bloody-bright: #3A1F1F;
+
+  --ra-grimm-normal-glow: 0 0 10px 1px rgb(128 128 128 / 30%);
+  --ra-grimm-normal-frame: linear-gradient(135deg, #5C5C66, #808080);
+  --ra-grimm-abnormal-glow: 0 0 12px 2px rgb(40 83 0 / 40%);
+  --ra-grimm-abnormal-frame: linear-gradient(135deg, #1E4A14, #285300, #4C9E1F);
+  --ra-grimm-sparse-glow: 0 0 14px 2px rgb(0 0 139 / 45%);
+  --ra-grimm-sparse-frame: linear-gradient(135deg, #1B1B8B, #00008B, #3D3DE0);
+  --ra-grimm-freaky-glow: 0 0 18px 2px rgb(178 34 34 / 40%);
+  --ra-grimm-freaky-frame: linear-gradient(135deg, #8E1D1D, #B22222, #E04A4A);
+  --ra-grimm-mysterious-glow: 0 0 18px 3px rgb(128 0 128 / 45%);
+  --ra-grimm-mysterious-frame: linear-gradient(135deg, #5C1578, #800080, #B84DD8);
+  --ra-grimm-bloody-glow: 0 0 20px 3px rgb(178 34 34 / 55%);
+  --ra-grimm-bloody-frame: linear-gradient(135deg, #0A0A0A, #B22222, #0A0A0A);
+
+  /* RWBY four-color (§5.6) */
+  --ra-team-red: #E3374A;
+  --ra-team-white: #F5F3F7;
+  --ra-team-black: #121016;
+  --ra-team-yellow: #F5C542;
+
+  /* Parchment inset (§8 Panel) */
+  --ra-parchment: #EDE3CE;
+  --ra-parchment-ink: #3A2E1E;
+
+  /* Semantic layer (§5.8) */
+  --ra-surface: var(--ra-canvas-1);
+  --ra-surface-raised: var(--ra-canvas-2);
+  --ra-line: var(--ra-canvas-4);
+  --ra-link: var(--ra-torch);
+  --ra-danger: var(--ra-team-red);
+  --ra-success: var(--ra-rarity-uncommon);
+
+  /* Fonts (§6) */
+  --ra-font-display: 'Chakra Petch', system-ui, sans-serif;
+  --ra-font-body: 'Sora', system-ui, sans-serif;
+  --ra-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radius (§7) */
+  --ra-radius-sm: 6px;
+  --ra-radius-md: 10px;
+  --ra-radius-lg: 16px;
+
+  /* Motion (§7) */
+  --ra-duration-fast: 150ms;
+  --ra-duration-base: 250ms;
+  --ra-duration-slow: 350ms;
+  --ra-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ra-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@theme {
+  /* Dungeon canvas */
+  --color-canvas-0: var(--ra-canvas-0);
+  --color-canvas-1: var(--ra-canvas-1);
+  --color-canvas-2: var(--ra-canvas-2);
+  --color-canvas-3: var(--ra-canvas-3);
+  --color-canvas-4: var(--ra-canvas-4);
+  --color-canvas-5: var(--ra-canvas-5);
+  --color-canvas-6: var(--ra-canvas-6);
+
+  /* Ink */
+  --color-ink-hi: var(--ra-ink-hi);
+  --color-ink: var(--ra-ink);
+  --color-ink-lo: var(--ra-ink-lo);
+  --color-ink-faint: var(--ra-ink-faint);
+
+  /* Torchlight */
+  --color-torch-dim: var(--ra-torch-dim);
+  --color-torch: var(--ra-torch);
+  --color-torch-bright: var(--ra-torch-bright);
+
+  /* Character rarity */
+  --color-rarity-common-dim: var(--ra-rarity-common-dim);
+  --color-rarity-common: var(--ra-rarity-common);
+  --color-rarity-common-bright: var(--ra-rarity-common-bright);
+  --color-rarity-uncommon-dim: var(--ra-rarity-uncommon-dim);
+  --color-rarity-uncommon: var(--ra-rarity-uncommon);
+  --color-rarity-uncommon-bright: var(--ra-rarity-uncommon-bright);
+  --color-rarity-rare-dim: var(--ra-rarity-rare-dim);
+  --color-rarity-rare: var(--ra-rarity-rare);
+  --color-rarity-rare-bright: var(--ra-rarity-rare-bright);
+  --color-rarity-very-rare-dim: var(--ra-rarity-very-rare-dim);
+  --color-rarity-very-rare: var(--ra-rarity-very-rare);
+  --color-rarity-very-rare-bright: var(--ra-rarity-very-rare-bright);
+  --color-rarity-legendary-dim: var(--ra-rarity-legendary-dim);
+  --color-rarity-legendary: var(--ra-rarity-legendary);
+  --color-rarity-legendary-bright: var(--ra-rarity-legendary-bright);
+  --color-rarity-collector-dim: var(--ra-rarity-collector-dim);
+  --color-rarity-collector: var(--ra-rarity-collector);
+  --color-rarity-collector-bright: var(--ra-rarity-collector-bright);
+
+  /* Grimm rarity */
+  --color-grimm-normal-dim: var(--ra-grimm-normal-dim);
+  --color-grimm-normal: var(--ra-grimm-normal);
+  --color-grimm-normal-bright: var(--ra-grimm-normal-bright);
+  --color-grimm-abnormal-dim: var(--ra-grimm-abnormal-dim);
+  --color-grimm-abnormal: var(--ra-grimm-abnormal);
+  --color-grimm-abnormal-bright: var(--ra-grimm-abnormal-bright);
+  --color-grimm-sparse-dim: var(--ra-grimm-sparse-dim);
+  --color-grimm-sparse: var(--ra-grimm-sparse);
+  --color-grimm-sparse-bright: var(--ra-grimm-sparse-bright);
+  --color-grimm-freaky-dim: var(--ra-grimm-freaky-dim);
+  --color-grimm-freaky: var(--ra-grimm-freaky);
+  --color-grimm-freaky-bright: var(--ra-grimm-freaky-bright);
+  --color-grimm-mysterious-dim: var(--ra-grimm-mysterious-dim);
+  --color-grimm-mysterious: var(--ra-grimm-mysterious);
+  --color-grimm-mysterious-bright: var(--ra-grimm-mysterious-bright);
+  --color-grimm-bloody-dim: var(--ra-grimm-bloody-dim);
+  --color-grimm-bloody: var(--ra-grimm-bloody);
+  --color-grimm-bloody-bright: var(--ra-grimm-bloody-bright);
+
+  /* RWBY four-color */
+  --color-team-red: var(--ra-team-red);
+  --color-team-white: var(--ra-team-white);
+  --color-team-black: var(--ra-team-black);
+  --color-team-yellow: var(--ra-team-yellow);
+
+  /* Semantic layer */
+  --color-surface: var(--ra-surface);
+  --color-surface-raised: var(--ra-surface-raised);
+  --color-line: var(--ra-line);
+  --color-link: var(--ra-link);
+  --color-danger: var(--ra-danger);
+  --color-success: var(--ra-success);
+
+  /* Fonts */
+  --font-display: var(--ra-font-display);
+  --font-body: var(--ra-font-body);
+  --font-mono: var(--ra-font-mono);
+}
