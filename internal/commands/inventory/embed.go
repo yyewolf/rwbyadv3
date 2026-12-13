@@ -7,6 +7,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -14,26 +15,64 @@ var (
 	perPage = 10.0
 )
 
-func (cmd *inventoryCommand) generator(username string, currentPlayer *models.Player, page int) (discord.Embed, discord.LayoutComponent, error) {
+// view is one paginated card listing: /inventory or /favorite list.
+type view struct {
+	prefix       string                       // component custom id prefix, without the leading slash
+	title        func(username string) string // embed title
+	emptyMessage string                       // what to show when no card passes
+}
+
+var (
+	inventoryView = view{
+		prefix:       "inventory",
+		title:        func(username string) string { return fmt.Sprintf("%s's inventory :", username) },
+		emptyMessage: "You have no cards to be shown.",
+	}
+	favoritesView = view{
+		prefix:       "favorites",
+		title:        func(username string) string { return fmt.Sprintf("%s's favorites :", username) },
+		emptyMessage: "You have no favorite cards yet.",
+	}
+)
+
+// generateCards renders one paginated card listing of a player. Filters ride
+// in the pagination custom ids; the global card number of a shown card stays
+// the one /info answers to, whatever the filters pick.
+func generateCards(deps *deps.Deps, username string, currentPlayer *models.Player, page int, filters *Filters, v view, p *paginator) (discord.Embed, discord.LayoutComponent, error) {
 	embed := discord.NewEmbed()
-	embed = embed.WithTitlef("%s's inventory :", username)
-	embed = embed.WithDescriptionf("To select a character, please use %s.", cmd.deps.CommandMention("select"))
-	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
-	embed = embed.WithEmbedFooter(cmd.deps.Footer())
+	embed = embed.WithTitle(v.title(username))
+	embed = embed.WithDescriptionf("To select a character, please use %s.", deps.CommandMention("select"))
+	embed = embed.WithColor(deps.Config.App.BotColor)
+	embed = embed.WithEmbedFooter(deps.Footer())
 
-	// Pagination here
-	available := cmd.deps.DB.PlayerCards(currentPlayer.ID).
-		Where(ant.Eq(&models.Cards.Available, true))
-
-	n, err := available.Count(context.Background())
+	favorites, err := deps.DB.PlayerFavoriteCardIDs(context.Background(), currentPlayer.ID)
 	if err != nil {
 		return discord.Embed{}, nil, err
 	}
 
-	count := int(n)
+	available, err := models.WithCardDetails(deps.DB.PlayerCards(currentPlayer.ID)).
+		Where(ant.Eq(&models.Cards.Available, true)).
+		All(context.Background())
+	if err != nil {
+		return discord.Embed{}, nil, err
+	}
 
-	total := count
-	maxPage := int(math.Ceil(float64(total)/perPage)) - 1
+	type shownCard struct {
+		number int
+		card   *models.Card
+	}
+
+	var cards []shownCard
+	for i, card := range available {
+		if !filters.Match(card, favorites) {
+			continue
+		}
+		cards = append(cards, shownCard{number: i + 1, card: card})
+	}
+
+	count := len(cards)
+
+	maxPage := int(math.Ceil(float64(count)/perPage)) - 1
 
 	var field discord.EmbedField
 
@@ -48,34 +87,95 @@ func (cmd *inventoryCommand) generator(username string, currentPlayer *models.Pl
 	if top > count {
 		top = count
 	}
-
-	cards, err := available.
-		Offset(page * int(perPage)).
-		Limit(int(perPage)).
-		All(context.Background())
-	if err != nil {
-		return discord.Embed{}, nil, err
+	bottom := page * int(perPage)
+	if bottom < 0 {
+		bottom = 0
+	}
+	if bottom > top {
+		bottom = top
 	}
 
 	field.Name = fmt.Sprintf("Cards (page %d/%d) :", page+1, maxPage+1)
 
-	for i, card := range cards {
-		idx := page*int(perPage) + i + 1
-		field.Value += fmt.Sprintf("`N°%d | %s`\n", idx, card.FullString())
+	for _, shown := range cards[bottom:top] {
+		line := fmt.Sprintf("`N°%d | %s`", shown.number, shown.card.FullString())
+		if favorites[shown.card.ID] {
+			line = "⭐ " + line
+		}
+		field.Value += line + "\n"
 	}
 
-	if len(cards) == 0 {
+	if count == 0 {
 		field.Name = "Cards :"
-		field.Value = "You have no cards to be shown."
+		field.Value = v.emptyMessage
+		if filters != nil && (filters.Name != "" || filters.Rarity != nil || filters.MinLevel != nil) {
+			field.Value = "No card matches your filters."
+		}
 	}
 
 	embed = embed.AddFields(field)
 
-	customID := fmt.Sprintf("/inventory/%s/%d", currentPlayer.ID, page)
+	return embed, p.buttons(v.prefix, currentPlayer.ID, page, filters), nil
+}
 
-	return embed, discord.NewActionRow(
-		discord.NewSecondaryButton("◀️ Prev", customID+"/"+componentActionPrev),
-		discord.NewSecondaryButton("🔄 Refresh", customID+"/"+componentActionRefresh),
-		discord.NewSecondaryButton("▶️ Next", customID+"/"+componentActionNext),
-	), nil
+// paginator builds the pagination buttons of one card listing. Filters ride
+// in the custom id; when they do not fit (Discord caps custom ids at 100
+// characters), the store keeps them under a short key instead.
+type paginator struct {
+	store *FiltersStore
+}
+
+func (p *paginator) buttons(prefix, playerID string, page int, filters *Filters) discord.LayoutComponent {
+	token := filterTokenNone
+	if !filters.Empty() {
+		token = filters.Encode()
+	}
+
+	id := func(action string) string {
+		return fmt.Sprintf("/%s/%s/%d/%s/%s", prefix, playerID, page, token, action)
+	}
+
+	if len(id(componentActionRefresh)) > maxCustomIDLength {
+		token = p.store.Put(filters)
+	}
+
+	return discord.NewActionRow(
+		discord.NewSecondaryButton("◀️ Prev", id(componentActionPrev)),
+		discord.NewSecondaryButton("🔄 Refresh", id(componentActionRefresh)),
+		discord.NewSecondaryButton("▶️ Next", id(componentActionNext)),
+	)
+}
+
+// filtersFromOptions reads the /inventory options into filters, nil when
+// none was given.
+func filtersFromOptions(data discord.SlashCommandInteractionData) *Filters {
+	var filters Filters
+
+	if name, ok := data.OptString("name"); ok && name != "" {
+		filters.Name = name
+	}
+	if rarity, ok := data.OptInt("rarity"); ok {
+		filters.Rarity = &rarity
+	}
+	if minLevel, ok := data.OptInt("min_level"); ok {
+		filters.MinLevel = &minLevel
+	}
+	if favorites, ok := data.OptBool("favorites"); ok && favorites {
+		filters.Favorites = true
+	}
+
+	if filters.Empty() {
+		return nil
+	}
+
+	return &filters
+}
+
+// inventoryUsername is how the player is named in embed titles.
+func inventoryUsername(user discord.User) string {
+	if user.GlobalName != nil {
+		return *user.GlobalName
+	}
+
+	return user.Username
 }
