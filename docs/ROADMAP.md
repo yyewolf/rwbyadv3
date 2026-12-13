@@ -76,6 +76,15 @@ The engine's non-goals are this phase's scope.
 Suggested order: inventory tools (`/info`, `/compare`, `/remove`, `/balance`, filters, favorites)
 → trade/shop → missions/hunts → guild config, `/admin`, `/stats`.
 
+Missions and hunts:
+
+- [x] `/mission start` (1h) and `/hunt start` (4h, riskier), one of each per player, card
+      unavailable for the duration (`internal/commands/missions`).
+- [x] End jobs through River, restart-safe, rewards in one transaction, DM through the
+      `missions` notification category.
+- [x] `/mission status` with remaining time.
+- [ ] Later: v2-style mission flavors, Grimm hunts once Grimm cards exist.
+
 ## Loose ends (pick up whenever)
 
 - [x] Special/limited boxes are openable but never granted (`internal/lootbox/utils.go`).
