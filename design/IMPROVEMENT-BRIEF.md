@@ -2,8 +2,8 @@
 
 You are taking over the RWBY Design System after a full design → spec → plan → implement → review cycle. This file orients you; the authoritative documents are:
 
-- `docs/superpowers/specs/2026-12-12-rwby-design-system-design.md` — the design spec (color tables §5, type §6, shape/motion §7, components §8, docs §9, handoff contract §10). **Binding authority.**
-- `docs/superpowers/plans/2026-12-12-rwby-design-system.md` — the implementation plan (task structure, interfaces, exact test values).
+- `design/spec/superpowers/specs/2026-12-12-rwby-design-system-design.md` — the design spec (color tables §5, type §6, shape/motion §7, components §8, docs §9, handoff contract §10). **Binding authority.**
+- `design/spec/superpowers/plans/2026-12-12-rwby-design-system.md` — the implementation plan (task structure, interfaces, exact test values).
 - `README.md` — the consumer-facing handoff contract for integrating into `rwbyadv3`.
 
 ## Why this exists (project context)
@@ -37,10 +37,10 @@ The browser pass was done (Playwright Chromium, headless). Findings and changes:
 - **TileGrid follows v1's board.** Parchment tiles (art multiplied in, so v1's white-backed icons sit flush) on the canvas-4 dungeon purple, fog cells dark. New `current` prop marks the player's cell (torch ring, `aria-current="location"`).
 - **New `CardReveal`.** A face-down card that flips on `--ra-ease-spring` and flares in its tier color. Docs pattern: "Pack opening".
 - **`.ra-backdrop` primitive.** A torch-lit canvas page background.
-- **Docs.** Real v1 art in `apps/docs/static/art/` (portraits, Grimm, dungeon tiles), demo data in `apps/docs/src/lib/demo.ts` (relative imports; SvelteKit 3 has no `$lib`), a rebuilt home page, and title-case headings.
+- **Docs.** Real v1 art in `design/docs/static/art/` (portraits, Grimm, dungeon tiles), demo data in `design/docs/src/lib/demo.ts` (relative imports; SvelteKit 3 has no `$lib`), a rebuilt home page, and title-case headings.
 - **Smaller fixes.** The Color page "core" swatch referenced a non-existent `-core` var. Button disabled now has a visual state, and `onclick` receives the `MouseEvent`. The patterns purchase can no longer go negative.
 
-**Open, needs the owner:** npm cannot install a git dependency from a repo subfolder (`packages/core`), and `www/` uses npm, so README §10's install step cannot work as written. Options: a standalone repo for core, a registry, or vendoring.
+**Resolved (2026-12-13):** the kit moved into the rwbyadv3 monorepo under `design/` (history kept), as npm workspaces next to `www/`. `www/` links it, and core exports its sources directly (no `dist` needed).
 
 ## What this is (design intent — do not drift from it)
 
@@ -54,7 +54,7 @@ A standalone design system so any RWBY Adventures web surface feels like a **con
 
 ## Architecture (decisions + why)
 
-1. **npm-workspace monorepo**: `packages/core` (`@rwby/design-core`) + `apps/docs`. Core has **zero runtime dependencies** (svelte is a peer) — the whole kit travels with a git dependency.
+1. **npm workspaces in rwbyadv3**: `design/core` (`@rwby/design-core`) + `design/docs` (`@rwby/docs`) + `www`, one root lockfile. Core has **zero runtime dependencies** (svelte is a peer) and is consumed from source.
 2. **Dual token consumption from one file**: `css/tokens.css` is plain `:root { --ra-* }` vars + a `@theme { --color-*: var(--ra-*); --font-*: var(--ra-font-*) }` alias block. Tailwind 4 consumers get utilities (`bg-rarity-legendary`); everyone else gets `var(--ra-*)`. Proven by a compile test (`tests/tailwind.test.ts`). Browsers ignore the unknown `@theme` at-rule. Known residual: Tailwind's documented pattern for var-referencing aliases is `@theme inline` — current form works (compile-proven); switch only if you hit opacity-modifier/shadow quirks, and note `color-mix()` browser baseline.
 3. **Build**: `@sveltejs/package` (svelte-package, input `src` → `dist`). Exports: `.`, `./tokens.css`, `./primitives.css`, `./fonts/*`. `primitives.css` line 1 imports `./fonts.css`, so consumers import exactly two stylesheets.
 4. **Helpers are the single rarity authority**: `tierToken(rarity, grimm=false)` returns `--ra-`-prefixed names, clamps out-of-range/negative/undefined/NaN to index 0 at runtime. Components consume treatments via `var(${tierToken(rarity)}-glow)` etc. Never duplicate the tier maps.
@@ -84,7 +84,7 @@ A standalone design system so any RWBY Adventures web surface feels like a **con
 ## Gotchas
 
 - Node `>=22` engines; host runs v24.14.1 which trips jsdom's `^24.15.0` floor — EBADENGINE warnings on install are harmless noise.
-- Run workspace commands with `-w packages/core` / `-w apps/docs` from the repo root.
+- Run workspace commands with `-w @rwby/design-core` / `-w @rwby/docs` from the repo root.
 - `scripts/fetch-fonts.mjs` needs network (Google Fonts css2 with a woff2 UA); vendored artifacts are canonical, the script is the regenerator, idempotent, fails loudly on shape change.
 - `Ⱡ` is U+2C60 (LATIN CAPITAL LETTER L WITH DOUBLE BAR) — covered only by the JetBrains Mono latin-ext subset.
 - Consumer import order is load-bearing: `@import 'tailwindcss';` → `@import '@rwby/design-core/tokens.css';` → `@import '@rwby/design-core/primitives.css';`.

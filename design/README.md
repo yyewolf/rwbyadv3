@@ -5,22 +5,24 @@ A standalone, reusable design kit for RWBY Adventures web surfaces: design token
 ## Repository layout
 
 ```
-rwby-design-system/
-├── package.json               # npm workspaces, private
-├── packages/core/             # @rwby/design-core — Vite lib build, Svelte 5
-│   ├── css/tokens.css         # Tailwind 4 @theme block + :root var fallbacks
-│   ├── css/primitives.css     # focus states, panel textures, scrollbars, keyframes
-│   ├── css/fonts.css          # @font-face rules for the self-hosted fonts
-│   ├── fonts/                 # self-hosted woff2, SIL OFL (license: fonts/OFL.txt)
-│   └── src/lib/               # 13 Svelte 5 components + toast store + helpers
-└── apps/docs/                 # SvelteKit style guide consuming core as a workspace dep
-    └── src/routes/            # /, /foundations/{color,type,motion}, /components,
-                               # /patterns, /kitchen-sink
+rwbyadv3/
+├── package.json               # npm workspaces: www, design/core, design/docs
+└── design/
+    ├── core/                  # @rwby/design-core — Svelte 5, consumed from source
+    │   ├── css/tokens.css         # Tailwind 4 @theme block + :root var fallbacks
+    │   ├── css/primitives.css     # focus states, panel textures, scrollbars, keyframes
+    │   ├── css/fonts.css          # @font-face rules for the self-hosted fonts
+    │   ├── fonts/                 # self-hosted woff2, SIL OFL (license: fonts/OFL.txt)
+    │   └── src/lib/               # 13 Svelte 5 components + toast store + helpers
+    ├── docs/                  # @rwby/docs — SvelteKit style guide consuming core
+    │   └── src/routes/        # /, /foundations/{color,type,motion}, /components,
+    │                          # /patterns, /kitchen-sink
+    └── spec/                  # design spec and implementation plan
 ```
 
 ## Quickstart (consumers)
 
-Prerequisites: Node >= 22. Add `@rwby/design-core` to your project as a git dependency pointing at this repository (workspace path `packages/core`), or link it locally with `npm link` during development. Then import the stylesheets in your global CSS — the `@theme` block merges with Tailwind 4, so utilities like `bg-rarity-legendary` and `font-display` are generated automatically:
+Prerequisites: Node >= 22. The kit lives in the rwbyadv3 monorepo as an npm workspace: a workspace package adds `"@rwby/design-core": "*"` to its dependencies and `npm install` at the repo root links it. The package exports its Svelte/TS sources directly (no build step), so changes show up live in a consumer's dev server. Then import the stylesheets in your global CSS — the `@theme` block merges with Tailwind 4, so utilities like `bg-rarity-legendary` and `font-display` are generated automatically:
 
 ```css
 @import 'tailwindcss';
@@ -51,35 +53,37 @@ Prerequisites: Node >= 22. Add `@rwby/design-core` to your project as a git depe
 </Panel>
 ```
 
-## Handoff contract (spec §10, for the rwbyadv3 implementing agent)
+## Integration in `www/`
 
-- Install: add `@rwby/design-core` to `www/package.json` as a git dependency
-  pointing at this repository (URL finalized when a remote is added; workspace
-  path `packages/core`), or a local `npm link` during development
-- Import order in `www/src/app.css`:
-  `@import 'tailwindcss';` then `@import '@rwby/design-core/tokens.css';`
-  then `@import '@rwby/design-core/primitives.css';` — @theme merges, basecoat
-  may be dropped progressively
-- Mapping: replace `www/src/lib/card.ts` `rarityToColor()` internals with
-  `tierToken(rarity)` from the kit (behavior-compatible: same tier order 0–5)
+- `www/package.json` depends on `@rwby/design-core` (workspace link).
+- `www/src/app.css` imports `tailwindcss`, then `@rwby/design-core/tokens.css`,
+  then `@rwby/design-core/primitives.css`; basecoat is still imported and is
+  dropped progressively as pages migrate.
+- `www/src/lib/card.ts` `rarityToColor()` / `getCardRarityName()` delegate to
+  `tierToken()` / `tierName()` (same tier order 0–5). `rarityToColor` returns a
+  `var(--ra-rarity-*)` string, so use it in `style=`, not in SVG presentation
+  attributes like `fill=`.
 - Migration order suggestion: landing → market → trade → dungeons shell
 - www keeps GSAP; use `motion.ts` exports to stay in the kit's motion language
 
 ## Fonts
 
-Three font families are vendored from Google Fonts, self-hosted in `packages/core/fonts/`, and licensed under the **SIL Open Font License 1.1**:
+Three font families are vendored from Google Fonts, self-hosted in `design/core/fonts/`, and licensed under the **SIL Open Font License 1.1**:
 
 - **Chakra Petch** (600, 700) — display face for headings and labels
 - **Sora** (400, 600) — body face
 - **JetBrains Mono** (500) — mono face for numbers, code and IDs
 
-The full license text is reproduced in [`packages/core/fonts/OFL.txt`](packages/core/fonts/OFL.txt), which also carries each family's upstream copyright notice. The `@font-face` rules live in `css/fonts.css` and map onto the `--ra-font-display` / `--ra-font-body` / `--ra-font-mono` tokens (aliased as `--font-*` for Tailwind).
+The full license text is reproduced in [`design/core/fonts/OFL.txt`](design/core/fonts/OFL.txt), which also carries each family's upstream copyright notice. The `@font-face` rules live in `css/fonts.css` and map onto the `--ra-font-display` / `--ra-font-body` / `--ra-font-mono` tokens (aliased as `--font-*` for Tailwind).
 
 ## Development
 
+From the rwbyadv3 repo root:
+
 ```bash
 npm install
-npm run build   # svelte-package for packages/core, then the static docs build
-npm run check   # svelte-check in both workspaces
-npm run test    # vitest suite in packages/core
+npm run design:dev     # style guide dev server
+npm run design:build   # static style guide build (design/docs/build)
+npm run check          # svelte-check in design/core, design/docs and www
+npm test               # vitest suite in design/core
 ```

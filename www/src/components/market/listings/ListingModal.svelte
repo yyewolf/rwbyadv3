@@ -193,7 +193,7 @@
 							>
 								<svg class="h-4 w-4" viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">
 									<circle
-										fill={rarityToColor(listing.edges.card.rarity)}
+										style="fill: {rarityToColor(listing.edges.card.rarity)}"
 										cx="5"
 										cy="5"
 										r="4"
