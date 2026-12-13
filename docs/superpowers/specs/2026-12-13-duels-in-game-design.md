@@ -48,13 +48,13 @@ repo) produced 201 YAML files with base stats only. Extend it to also emit, from
 
 | v2 | v3 |
 |---|---|
-| `Damages` (flat) | `power` = round(100 × Damages / Stats.Damage), clamped 20..150 |
+| `Damages` (already a % of the damage stat in v2) | `power` = round(1.6 × Damages), clamped 20..150 (v2 also added `damage − armor` to every hit, so its raw percentages ran low; 1.6 brings them to the hand-made cards' range) |
 | `Speed` | `speed` |
 | `StunChance` | `stun` |
-| `Heal` (flat) | `heal` = round(100 × Heal / max(Stats.Healing, 1)), 0 when Heal is 0 |
+| `Heal` (already a % of the healing stat in v2) | `heal` = Heal |
 | `Every` (cooldown) | `cooldown` = Every − 1 when Every ≥ 3, else none |
 | `DodgeChance` | dropped (dodge comes from speed) |
-| semblance `d.Damage`/`d.Heal`/`d.StunChance` constants | YAML semblance `power`/`heal`/`stun` |
+| semblance `d.Damage`/`d.Heal`/`d.StunChance` constants | YAML semblance `power` (same 1.6 scaling) / `heal` / `stun` |
 | semblance `Every` | `aura_cost` = 15 × Every, clamped 20..60 |
 | `Desc` | semblance `desc` |
 
