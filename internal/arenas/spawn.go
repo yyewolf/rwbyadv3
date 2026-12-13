@@ -6,15 +6,12 @@ import (
 	"log/slog"
 	"time"
 
-	"uuid"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
 // depsRef is the app deps Install received; the debounced message refresh
@@ -169,34 +166,4 @@ func scheduleDeadline(ctx context.Context, d *deps.Deps, a *models.Arena) {
 	if err != nil {
 		slog.Error("could not schedule the arena deadline", "err", err, "arena_id", a.ID)
 	}
-}
-
-// Join starts a player's personal fight against an arena's boss: the arena
-// must still run, and a player joins once per arena. The returned fight is
-// played like a solo fight; its turns feed the shared pool.
-func Join(ctx context.Context, d *deps.Deps, arenaID uuid.UUID, playerID string) (*models.PveFight, error) {
-	e := pve.Current()
-	if e == nil {
-		return nil, ErrNotReady
-	}
-
-	a, err := d.DB.Arenas.Find(ctx, arenaID)
-	if err != nil {
-		return nil, err
-	}
-	if a.Status != models.ArenaActive || time.Now().After(a.EndsAt) {
-		return nil, ErrArenaOver
-	}
-
-	joined, err := d.DB.PveFights.
-		Where(ant.Eq(&models.PveFights.ArenaID, &arenaID), ant.Eq(&models.PveFights.PlayerID, playerID)).
-		First(ctx)
-	if err != nil && !models.IsNotFound(err) {
-		return nil, err
-	}
-	if joined != nil {
-		return nil, ErrAlreadyJoined
-	}
-
-	return e.Start(ctx, playerID, models.PveKindArena, a, a.BossType, a.BossLevel)
 }

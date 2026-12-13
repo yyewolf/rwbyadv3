@@ -68,6 +68,9 @@ func arenaEmbed(a *models.Arena, withImage bool) (discord.Embed, *discord.File) 
 	var desc strings.Builder
 	desc.WriteString(fmt.Sprintf("%s %d / %d\n", duels.Bar(a.DamageDealt, a.MaxHealth), a.DamageDealt, a.MaxHealth))
 	desc.WriteString(fmt.Sprintf("Ends <t:%d:R>", a.EndsAt.Unix()))
+	if a.Status == models.ArenaActive {
+		desc.WriteString("\nPress Join to fight in the Activity.")
+	}
 
 	switch a.Status {
 	case models.ArenaWon:

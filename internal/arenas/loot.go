@@ -6,63 +6,10 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
 // arenaCardXPMultiplier gives a share's card the XP of a duel win.
 const arenaCardXPMultiplier = 5
-
-// onBossDamage is the PvE engine's boss-damage hook: it adds a resolved
-// turn's boss damage to the arena's shared pool under the arena row's lock,
-// and ends the arena when the pool empties, paying its loot in the same
-// transaction. It reports whether this hit ended the arena.
-func onBossDamage(ctx context.Context, tx *models.DB, f *models.PveFight, dmg int) (bool, error) {
-	if f.ArenaID == nil || dmg <= 0 {
-		return false, nil
-	}
-
-	a, err := tx.Arenas.
-		Where(ant.Eq(&models.Arenas.ID, *f.ArenaID)).
-		ForUpdate().
-		Single(ctx)
-	if err != nil {
-		return false, err
-	}
-
-	// A hit that lands after the arena ended no longer counts.
-	if a.Status != models.ArenaActive {
-		return false, nil
-	}
-
-	a.DamageDealt += dmg
-
-	won := false
-	if a.DamageDealt >= a.MaxHealth {
-		a.Status = models.ArenaWon
-		won = true
-	}
-
-	if _, err := tx.Arenas.UpdateMany(ctx, []*models.Arena{a},
-		ant.F(&models.Arenas.DamageDealt),
-		ant.F(&models.Arenas.Status),
-	); err != nil {
-		return false, err
-	}
-
-	if won {
-		if e := pve.Current(); e != nil {
-			if _, err := e.EndForArena(ctx, tx, a.ID, models.PveResultWin); err != nil {
-				return false, err
-			}
-		}
-		if err := payLootTx(ctx, tx, a); err != nil {
-			return false, err
-		}
-	}
-
-	ScheduleRefresh(a.ID)
-	return won, nil
-}
 
 // payLootTx pays a won arena's loot, inside the transaction that ended it:
 // Liens and card XP by share of damage, a classic Grimm box for the top

@@ -1,7 +1,8 @@
-// Package arenas runs server raids against one shared Grimm boss on top of
-// the PvE fights: a boss appears in an active server, players join with
-// their selected card, and every resolved turn adds its boss damage to one
-// shared health pool until it empties or the deadline passes.
+// Package arenas runs server raids against one shared Grimm boss: a boss
+// appears in an active server, players fight it together in the Activity,
+// and their damage feeds one shared health pool until it empties or the
+// deadline passes. The live fights live in internal/arenas/live; this
+// package owns the rows, the spawn and the deadline.
 package arenas
 
 import (
@@ -15,7 +16,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
@@ -43,10 +43,6 @@ const (
 var (
 	// ErrArenaOver is returned when joining an arena that already ended.
 	ErrArenaOver = errors.New("arenas: the arena is over")
-	// ErrAlreadyJoined is returned when a player joins an arena twice.
-	ErrAlreadyJoined = errors.New("arenas: you already joined this arena")
-	// ErrNotReady is returned when the app runs without the PvE engine.
-	ErrNotReady = errors.New("arenas: the fights are not ready yet")
 )
 
 // MaxHealth is the shared pool an arena starts with.
@@ -115,12 +111,17 @@ func Shares(fights []*models.PveFight, maxHealth int) []Share {
 	return shares
 }
 
-// Install wires the arenas feature into the running app: it points the PvE
-// engine's boss-damage hook at the shared pool and registers the arena
-// deadline worker. Call once at startup, before the job client starts.
-func Install(d *deps.Deps) {
+// UseDeps points the arena code that lives outside a request at the running
+// process's deps: the debounced message refresh reads the arena row through
+// it. Call it at startup, in every module that runs arenas.
+func UseDeps(d *deps.Deps) {
 	depsRef = d
-	pve.OnBossDamage = onBossDamage
+}
+
+// Install registers the arena deadline worker in the job client. Call once
+// at startup, before the job client starts.
+func Install(d *deps.Deps) {
+	UseDeps(d)
 	registerWorkers(d)
 }
 

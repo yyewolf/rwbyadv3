@@ -41,11 +41,6 @@ var (
 	ErrCardUnavailable = errors.New("pve: your selected card is not available")
 )
 
-// OnBossDamage is set by the arenas package: it adds a resolved turn's boss
-// damage to the arena's shared pool inside the same transaction, and ends
-// the arena when its pool is empty. Nil for solo fights.
-var OnBossDamage func(ctx context.Context, tx *models.DB, f *models.PveFight, dmg int) (arenaWon bool, err error)
-
 // Renderer refreshes a fight's public message after a change. The command
 // package provides it, so this package never imports Discord handlers.
 type Renderer interface {
@@ -359,9 +354,9 @@ func (e *Engine) Pick(ctx context.Context, fightID uuid.UUID, userID, choice str
 }
 
 // playTurnTx plays the player's choice and the Grimm's greedy reply through
-// the engine, stores the pair and the boss damage, reports the damage to the
-// arena pool in the same transaction, and finishes the fight when the engine
-// ended it. It saves the row, so the arena sees the turn.
+// the engine, stores the pair and the boss damage, and finishes the fight
+// when the engine ended it. It saves the row, so the player's history sees
+// the turn.
 func (e *Engine) playTurnTx(ctx context.Context, tx *models.DB, f *models.PveFight, state State, fight *duel.Fight, playerChoice duel.Choice) (State, []duel.Event, error) {
 	grimmDef, err := cardDef(f.Fighters.V[grimmSide].CardType)
 	if err != nil {
@@ -399,25 +394,6 @@ func (e *Engine) playTurnTx(ctx context.Context, tx *models.DB, f *models.PveFig
 
 	if err := saveFightTx(ctx, tx, f); err != nil {
 		return state, nil, err
-	}
-
-	// The arena pool takes the boss's damage in the same transaction, after
-	// the turn is saved, so an arena ending here sees every fight's state.
-	if f.Kind == models.PveKindArena && lost > 0 && OnBossDamage != nil {
-		arenaWon, err := OnBossDamage(ctx, tx, f, lost)
-		if err != nil {
-			return state, nil, err
-		}
-		if arenaWon {
-			// EndForArena finished this fight with the arena: pick up its
-			// outcome.
-			refreshed, err := loadFightTx(ctx, tx, f.ID)
-			if err != nil {
-				return state, nil, err
-			}
-			*f = *refreshed
-			state = FromFight(f)
-		}
 	}
 
 	return state, turnEvents, nil
@@ -571,25 +547,3 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 	return nil
 }
 
-// EndForArena finishes every still-active fight of an arena inside the given
-// transaction: the arena ended, won or timed out, and its fights stop with
-// it. It returns the fights it ended.
-func (e *Engine) EndForArena(ctx context.Context, tx *models.DB, arenaID uuid.UUID, result models.PveResult) ([]*models.PveFight, error) {
-	fights, err := tx.PveFights.
-		Where(ant.Eq(&models.PveFights.ArenaID, &arenaID), ant.Eq(&models.PveFights.Status, models.PveActive)).
-		ForUpdate().
-		All(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, f := range fights {
-		state := FromFight(f).Finish(result)
-		state.Apply(f)
-		if err := saveFightTx(ctx, tx, f); err != nil {
-			return nil, err
-		}
-		e.cache.Forget(f.ID)
-	}
-	return fights, nil
-}
