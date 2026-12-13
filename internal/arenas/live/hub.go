@@ -1,24 +1,34 @@
 package live
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"math/rand"
 	"net/http"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
+	"uuid"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 // The application close codes the hub sends, in the 4000–4999 range.
 const (
-	closeReplaced   = 4001 // the same player opened the arena elsewhere
-	closeNoCard     = 4003 // the player has no selected card
-	closeBadSession = 4004 // the session id is unknown or expired
+	closeReplaced    = 4001 // the same player opened the arena elsewhere
+	closeNoCard      = 4003 // the player has no selected card
+	closeBadSession  = 4004 // the session id is unknown or expired
+	closeNoArena     = 4005 // the guild has no running arena
+	closeForeignInst = 4006 // the player is not in this Activity instance
+	closeArenaOver   = 4010 // the arena ended; sent after the end screen
 )
 
 const (
@@ -33,24 +43,38 @@ const (
 	// statsEvery is how often a room logs its size and snapshot bytes.
 	statsEvery = 30 * time.Second
 
+	// flushEvery is how often an arena room saves its damage to the row.
+	flushEvery = 3 * time.Second
+	// endScreen is how long an arena fight's end screen stays up before
+	// the room closes its clients.
+	endScreen = 8 * time.Second
+
 	// defaultRoom hosts connections that sent no room id: one shared
 	// practice room, handy for local tests.
-	defaultRoom = "practice"
+	defaultRoom = "default"
 )
 
 // HubOptions tune the hub. IdleStop is how long a room with nobody
 // connected keeps running (its fight state included) before it is stopped.
+// FlushEvery is how often an arena room saves its damage to the arena row,
+// and EndScreen how long an arena fight's end screen stays up before the
+// room closes.
 type HubOptions struct {
-	IdleStop time.Duration
-	Logger   *slog.Logger
+	IdleStop   time.Duration
+	FlushEvery time.Duration
+	EndScreen  time.Duration
+	Logger     *slog.Logger
 }
 
-// Hub runs the live fights: one room per instance id, one goroutine per
-// room stepping its fight at 20 Hz and sending snapshots to its clients.
+// Hub runs the live fights: one room per practice room id or arena, one
+// goroutine per room stepping its fight at 20 Hz and sending snapshots to
+// its clients.
 type Hub struct {
-	store Store
-	idle  time.Duration
-	log   *slog.Logger
+	store      Store
+	idle       time.Duration
+	flushEvery time.Duration
+	endScreen  time.Duration
+	log        *slog.Logger
 
 	mu       sync.Mutex
 	rooms    map[string]*room
@@ -60,27 +84,44 @@ type Hub struct {
 }
 
 // NewHub builds a hub over the given store. Rooms stop themselves after
-// IdleStop (60 s by default) with nobody connected.
+// IdleStop (60 s by default) with nobody connected; arena rooms flush every
+// FlushEvery (3 s) and hold the end screen for EndScreen (8 s).
 func NewHub(store Store, opts HubOptions) *Hub {
 	if opts.IdleStop <= 0 {
 		opts.IdleStop = 60 * time.Second
+	}
+	if opts.FlushEvery <= 0 {
+		opts.FlushEvery = flushEvery
+	}
+	if opts.EndScreen <= 0 {
+		opts.EndScreen = endScreen
 	}
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
 	}
 	return &Hub{
-		store:    store,
-		idle:     opts.IdleStop,
-		log:      opts.Logger,
-		rooms:    map[string]*room{},
-		stopping: make(chan struct{}),
+		store:      store,
+		idle:       opts.IdleStop,
+		flushEvery: opts.FlushEvery,
+		endScreen:  opts.EndScreen,
+		log:        opts.Logger,
+		rooms:      map[string]*room{},
+		stopping:   make(chan struct{}),
 	}
 }
 
-// Handler serves GET /apis/arena/ws?session=…&room=<instance id>. Mount it
-// behind discordproxy.RequireProxy, as web/routes.go does.
+// Handler serves GET /apis/arena/ws?session=…&mode=arena&instance=… or
+// …&mode=practice&room=…. Mount it behind discordproxy.RequireProxy, as
+// web/routes.go does.
 func (h *Hub) Handler() http.Handler {
 	return http.HandlerFunc(h.serveWS)
+}
+
+// StateHandler serves GET /apis/arena/state?session=…&instance=…: the
+// running arena of the instance's guild, or the time until the next one.
+// Mount it behind discordproxy.RequireProxy, next to the websocket.
+func (h *Hub) StateHandler() http.Handler {
+	return http.HandlerFunc(h.serveState)
 }
 
 // Stop ends every room and waits for their goroutines. Connections that
@@ -129,6 +170,13 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Arena mode: the Activity instance's guild picks the running arena.
+	// Everything else is a practice room, as before the arenas landed.
+	if r.URL.Query().Get("mode") == "arena" {
+		h.serveArena(c, r, playerID)
+		return
+	}
+
 	fighter, err := h.store.Fighter(r.Context(), playerID)
 	if err != nil {
 		if errors.Is(err, ErrNoSelectedCard) {
@@ -141,8 +189,7 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 	}
 	c.player = playerID
 
-	// The room id is the Activity instance id: everyone in the channel
-	// shares one. mode is practice until the real arenas land.
+	// Everyone in the channel shares one practice room.
 	roomID := r.URL.Query().Get("room")
 	if roomID == "" {
 		roomID = defaultRoom
@@ -162,9 +209,82 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// getRoom returns the room's fight, starting it on the first connection.
-// A dead room is replaced; nil means the hub is stopped.
+// serveArena joins the arena the Activity instance's guild is fighting:
+// the instance must carry the player, the guild must have a running arena,
+// and the player must be able to enter it. Every instance of the guild
+// lands in the same room, keyed by the arena's id.
+func (h *Hub) serveArena(c *client, r *http.Request, playerID string) {
+	ctx := r.Context()
+	instanceID := r.URL.Query().Get("instance")
+
+	guildID, err := h.store.GuildOf(ctx, instanceID, playerID)
+	if err != nil {
+		if errors.Is(err, ErrForeignInstance) || errors.Is(err, activities.ErrNoInstance) {
+			c.closeWith(closeForeignInst, "foreign_instance")
+			return
+		}
+		h.log.Error("arena hub could not read the activity instance", "err", err, "instance", instanceID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+
+	state, _, err := h.store.ActiveArena(ctx, guildID)
+	if err != nil {
+		h.log.Error("arena hub could not read the guild's arena", "err", err, "guild", guildID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+	if state == nil {
+		c.closeWith(closeNoArena, "no_arena")
+		return
+	}
+
+	if err := h.store.Enter(ctx, state.ID, playerID); err != nil {
+		switch {
+		case errors.Is(err, arenas.ErrArenaOver):
+			c.closeWith(closeArenaOver, "arena_over")
+		case errors.Is(err, arenas.ErrNoSelectedCard):
+			c.closeWith(closeNoCard, "no_card")
+		default:
+			h.log.Error("arena hub could not enter the arena", "err", err, "arena", state.ID, "player", playerID)
+			c.closeWith(websocket.CloseInternalServerErr, "internal")
+		}
+		return
+	}
+
+	fighter, err := h.store.Fighter(ctx, playerID)
+	if err != nil {
+		if errors.Is(err, ErrNoSelectedCard) {
+			c.closeWith(closeNoCard, "no_card")
+			return
+		}
+		h.log.Error("arena hub could not load the fighter", "err", err, "player", playerID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+	// The damage the database already has shows on the player's bar until
+	// they deal more.
+	fighter.Dealt = float64(state.Damage[playerID])
+	c.player = playerID
+
+	for {
+		rm, code, reason := h.getArenaRoom(state)
+		if code != 0 {
+			c.closeWith(code, reason)
+			return
+		}
+		if rm.addClient(c, fighter) {
+			return
+		}
+		// The room ended (or idled out) while joining: it is already
+		// replaced by a fresh one, join that instead.
+	}
+}
+
+// getRoom returns the practice room's fight, starting it on the first
+// connection. A dead room is replaced; nil means the hub is stopped.
 func (h *Hub) getRoom(id string) *room {
+	id = "practice:" + id
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.stopped {
@@ -188,6 +308,92 @@ func (h *Hub) getRoom(id string) *room {
 	return rm
 }
 
+// getArenaRoom returns the arena's live fight, building it from the row on
+// the first connection. A finished room (its end screen still up, or idled
+// out) is replaced. code is the websocket close code when the room cannot
+// run at all; 0 means the room was returned.
+func (h *Hub) getArenaRoom(state *arenas.ArenaState) (*room, int, string) {
+	id := "arena:" + state.ID.String()
+	h.mu.Lock()
+	if h.stopped {
+		h.mu.Unlock()
+		return nil, websocket.CloseGoingAway, "server stopping"
+	}
+	if rm := h.rooms[id]; rm != nil && !rm.isDead() {
+		h.mu.Unlock()
+		return rm, 0, ""
+	}
+	h.mu.Unlock()
+
+	// The row's freshest truth: the pool may have moved since ActiveArena,
+	// and the arena may have ended meanwhile.
+	loaded, err := h.store.LoadArena(context.Background(), state.ID)
+	if err != nil {
+		h.log.Error("arena hub could not load the arena", "err", err, "arena", state.ID)
+		return nil, websocket.CloseInternalServerErr, "internal"
+	}
+	if loaded.Status != models.ArenaActive || !time.Now().Before(loaded.EndsAt) {
+		return nil, closeArenaOver, "arena_over"
+	}
+
+	rm := &room{
+		hub:     h,
+		id:      id,
+		fight:   newArenaFight(loaded),
+		arena:   newArenaRuntime(loaded),
+		clients: map[string]*client{},
+		idle:    time.NewTimer(h.idle),
+		flush:   time.NewTicker(h.flushEvery),
+		ended:   make(chan struct{}),
+	}
+
+	h.mu.Lock()
+	// A racing connection may have built the room while the row loaded.
+	if other := h.rooms[id]; other != nil && !other.isDead() {
+		h.mu.Unlock()
+		return other, 0, ""
+	}
+	h.rooms[id] = rm
+	h.wg.Add(1)
+	h.mu.Unlock()
+	go rm.run()
+	return rm, 0, ""
+}
+
+// newArenaFight builds the arena's fight from the row: the pool is the
+// boss's health, the clock the row's deadline, and every player the row
+// already counts as a hitter cannot grow the pool again.
+func newArenaFight(state *arenas.ArenaState) *Fight {
+	pool := &Pool{
+		MaxHP:    float64(state.MaxHealth),
+		Dealt:    float64(state.DamageDealt),
+		Hitters:  hittersOf(state.Damage),
+		TimeLeft: time.Until(state.EndsAt).Seconds(),
+	}
+	seed := time.Now().UnixNano()
+	boss := Fighter{
+		PlayerID: "boss",
+		Card:     cards.Cards[state.BossType],
+		Level:    state.BossLevel,
+		IV:       practiceIV,
+		Rarity:   practiceRarity,
+	}
+	return NewFight(boss, Options{Seed: seed, Pool: pool})
+}
+
+// hittersOf lists the players the row already counts, in id order so a
+// rebuild is deterministic.
+func hittersOf(damage map[string]int) []string {
+	var out []string
+	for id, d := range damage {
+		if d > 0 {
+			out = append(out, id)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (h *Hub) forget(rm *room) {
 	h.mu.Lock()
 	if h.rooms[rm.id] == rm {
@@ -201,11 +407,19 @@ func (h *Hub) forget(rm *room) {
 
 // room is one fight and its connected clients. The fight is only touched
 // under the room's mutex, which the room goroutine's tick, the clients'
-// readers and the join/leave paths all take.
+// readers and the join/leave paths all take. Arena rooms carry an
+// arenaRuntime and flush their damage to the row; practice rooms are nil
+// there and never flush.
 type room struct {
 	hub   *Hub
 	id    string
 	fight *Fight
+
+	// arena is set only for arena rooms.
+	arena  *arenaRuntime
+	flush  *time.Ticker
+	ended  chan struct{} // closed when the end screen is over; nil for practice
+	endMsg []byte        // the end screen, replayed to clients joining mid-screen
 
 	mu      sync.Mutex
 	clients map[string]*client // by player id
@@ -213,15 +427,28 @@ type room struct {
 	idle    *time.Timer // fires when the room has been empty long enough
 }
 
+// arenaRuntime is what an arena room needs from the row besides the fight:
+// which arena it saves to, and whether its fight is over.
+type arenaRuntime struct {
+	id   uuid.UUID
+	done bool // the end screen was sent; flushes stop, the close follows
+}
+
+func newArenaRuntime(state *arenas.ArenaState) *arenaRuntime {
+	return &arenaRuntime{id: state.ID}
+}
+
 func (rm *room) isDead() bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	return rm.dead
+	return rm.dead || (rm.arena != nil && rm.arena.done)
 }
 
 // run steps the fight at 20 Hz and sends every client a snapshot of the
-// fight as their own player sees it. It returns when the room idles out or
-// the hub stops, and unregisters itself either way.
+// fight as their own player sees it. Arena rooms also flush their damage
+// to the row and hold the end screen before closing. It returns when the
+// room idles out, the hub stops or the arena's end screen is over, and
+// unregisters itself either way.
 func (rm *room) run() {
 	defer rm.hub.forget(rm)
 
@@ -229,6 +456,20 @@ func (rm *room) run() {
 	defer ticker.Stop()
 	stats := time.NewTicker(statsEvery)
 	defer stats.Stop()
+	if rm.flush != nil {
+		defer rm.flush.Stop()
+	}
+
+	// A nil channel never fires: practice rooms have no flush tick and no
+	// end screen.
+	var flushC <-chan time.Time
+	if rm.flush != nil {
+		flushC = rm.flush.C
+	}
+	var endedC <-chan struct{}
+	if rm.ended != nil {
+		endedC = rm.ended
+	}
 
 	var bytes, ticks int
 	for {
@@ -250,6 +491,13 @@ func (rm *room) run() {
 			rm.stop(websocket.CloseGoingAway, "server stopping")
 			return
 
+		case <-endedC:
+			rm.stop(closeArenaOver, "arena_over")
+			return
+
+		case <-flushC:
+			rm.flushArena()
+
 		case <-ticker.C:
 			rm.mu.Lock()
 			rm.fight.Step(1.0 / tickRate)
@@ -260,6 +508,22 @@ func (rm *room) run() {
 				select {
 				case c.out <- snap:
 				default: // a slow client drops snapshots rather than stalling the loop
+				}
+			}
+			// An arena room flushes the moment its pool looks empty and it
+			// holds unflushed damage, so the win lands within a tick of
+			// the last hit. When the fight's own clock runs out the room
+			// ends too: one last flush persists what the row still
+			// accepts, and the store's verdict — or the escape it has not
+			// recorded yet — becomes the end screen.
+			if rm.arena != nil && !rm.arena.done && (rm.fight.Over() || (rm.fight.PoolEmpty() && rm.fight.hasPendingDamage())) {
+				rm.flushArena()
+				rm.mu.Lock()
+				done := rm.arena.done
+				over := !done && rm.fight.Over()
+				rm.mu.Unlock()
+				if over {
+					rm.endArena(nil)
 				}
 			}
 			rm.mu.Unlock()
@@ -297,6 +561,11 @@ func (rm *room) addClient(c *client, fighter Fighter) bool {
 	c.push(rm.fight.Welcome(c.player))
 	roster := rm.fight.Roster()
 	c.push(roster)
+	// A client joining during the end screen missed the end message: give
+	// it the same screen before its close.
+	if rm.endMsg != nil {
+		c.push(rm.endMsg)
+	}
 	rm.clients[c.player] = c
 	rm.idle.Stop()
 	var others []*client
@@ -372,6 +641,212 @@ func (rm *room) stop(code int, reason string) {
 	for _, c := range clients {
 		c.closeWith(code, reason)
 	}
+}
+
+// hasPendingDamage reports whether the fight holds damage or pool growth
+// not yet flushed. It is called under the room mutex.
+func (f *Fight) hasPendingDamage() bool {
+	return len(f.dealtSince) > 0 || f.growths > 0
+}
+
+// flushArena sends the fight's unflushed damage and pool growth to the
+// store, applies the row's truth back into the fight, and ends the room
+// when the store says the arena finished. Even an empty batch goes through,
+// so the hub notices a loss the deadline job marked between flushes. A
+// failed flush is logged and its damage re-queued for the next one.
+func (rm *room) flushArena() *arenas.FlushResult {
+	rm.mu.Lock()
+	if rm.arena == nil || rm.arena.done {
+		rm.mu.Unlock()
+		return nil
+	}
+	damage := rm.fight.DamageSince()
+	grow := rm.fight.TakeGrowth()
+	rm.mu.Unlock()
+
+	res, err := rm.hub.store.Flush(context.Background(), rm.arena.id, damage, grow)
+	if err != nil {
+		rm.hub.log.Error("arena flush failed", "err", err, "arena", rm.arena.id)
+		rm.mu.Lock()
+		for id, d := range damage {
+			rm.fight.dealtSince[id] += float64(d)
+		}
+		rm.fight.growths += grow
+		rm.mu.Unlock()
+		return nil
+	}
+
+	switch res.Status {
+	case models.ArenaWon, models.ArenaLost:
+		rm.endArena(res)
+	default:
+		rm.mu.Lock()
+		rm.fight.SetPool(float64(res.MaxHealth), float64(res.DamageDealt))
+		rm.mu.Unlock()
+	}
+	return res
+}
+
+// endArena applies the arena's end to the fight, sends every client the end
+// screen once, and closes them with 4010 after EndScreen. A nil result ends
+// a fight whose own clock ran out before the row said so: no shares, the
+// screen shows the escape.
+func (rm *room) endArena(res *arenas.FlushResult) {
+	won := res != nil && res.Status == models.ArenaWon
+
+	msg := rm.endMessage(won, res)
+
+	rm.mu.Lock()
+	if rm.arena.done {
+		rm.mu.Unlock()
+		return
+	}
+	rm.arena.done = true
+	if res != nil {
+		rm.fight.SetPool(float64(res.MaxHealth), float64(res.DamageDealt))
+	}
+	rm.fight.End(won)
+	rm.endMsg = msg
+	for _, c := range rm.clients {
+		c.push(msg)
+	}
+	rm.mu.Unlock()
+
+	go func() {
+		timer := time.NewTimer(rm.hub.endScreen)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+		case <-rm.hub.stopping:
+			return
+		}
+		rm.stop(closeArenaOver, "arena_over")
+		close(rm.ended)
+	}()
+}
+
+// endShare is one line of the end screen's loot table.
+type endShare struct {
+	Name   string `json:"name"`
+	Damage int    `json:"damage"`
+	Liens  int64  `json:"liens"`
+	Top    bool   `json:"top"`
+}
+
+// endMessage renders the fight's end screen: won or lost, and the loot
+// shares (empty on a loss) with the players' display names.
+func (rm *room) endMessage(won bool, res *arenas.FlushResult) []byte {
+	shares := make([]endShare, 0)
+	var ids []string
+	if res != nil {
+		for _, s := range res.Shares {
+			ids = append(ids, s.PlayerID)
+		}
+	}
+	names, err := rm.hub.store.PlayerNames(context.Background(), ids)
+	if err != nil {
+		rm.hub.log.Error("arena end screen could not load the player names", "err", err, "arena", rm.arena.id)
+	}
+	if res != nil {
+		for _, s := range res.Shares {
+			shares = append(shares, endShare{Name: names[s.PlayerID], Damage: s.Damage, Liens: s.Liens, Top: s.Top})
+		}
+	}
+	return mustJSON(map[string]any{"t": "end", "won": won, "shares": shares})
+}
+
+// --- state endpoint --------------------------------------------------------
+
+// stateArena is the running arena the state endpoint shows: which one, what
+// boss, and when it ends.
+type stateArena struct {
+	ID       string `json:"id"`
+	Boss     string `json:"boss"`
+	BossName string `json:"bossName"`
+	EndsAt   int64  `json:"endsAt"`
+}
+
+type stateResponse struct {
+	Arena  *stateArena `json:"arena"`
+	NextAt *int64      `json:"nextAt"`
+}
+
+// serveState answers the Activity page's first question: is there an arena
+// running in my guild right now? A player outside the instance learns
+// nothing but the refusal.
+func (h *Hub) serveState(rw http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(rw, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// The page sends the session on the query, like on the websocket; a
+	// bearer header or the web session cookie work too.
+	sessionID := r.URL.Query().Get("session")
+	if sessionID == "" {
+		if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && strings.TrimSpace(token) != "" {
+			sessionID = strings.TrimSpace(token)
+		}
+	}
+	if sessionID == "" {
+		if cookie, err := r.Cookie("session"); err == nil {
+			sessionID = cookie.Value
+		}
+	}
+	playerID, err := h.store.SessionPlayer(r.Context(), sessionID)
+	if err != nil {
+		if errors.Is(err, ErrBadSession) {
+			writeStateJSON(rw, http.StatusUnauthorized, map[string]string{"error": "bad_session"})
+			return
+		}
+		h.log.Error("arena state could not read the session", "err", err)
+		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+		return
+	}
+
+	instanceID := r.URL.Query().Get("instance")
+	guildID, err := h.store.GuildOf(r.Context(), instanceID, playerID)
+	if err != nil {
+		if errors.Is(err, ErrForeignInstance) || errors.Is(err, activities.ErrNoInstance) {
+			writeStateJSON(rw, http.StatusForbidden, map[string]string{"error": "foreign_instance"})
+			return
+		}
+		h.log.Error("arena state could not read the activity instance", "err", err, "instance", instanceID)
+		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+		return
+	}
+
+	state, nextAt, err := h.store.ActiveArena(r.Context(), guildID)
+	if err != nil {
+		h.log.Error("arena state could not read the guild's arena", "err", err, "guild", guildID)
+		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+		return
+	}
+
+	resp := stateResponse{}
+	if nextAt != nil {
+		unix := nextAt.Unix()
+		resp.NextAt = &unix
+	}
+	if state != nil {
+		name := state.BossType
+		if def := cards.Cards[state.BossType]; def != nil {
+			name = def.Name
+		}
+		resp.Arena = &stateArena{
+			ID:       state.ID.String(),
+			Boss:     state.BossType,
+			BossName: name,
+			EndsAt:   state.EndsAt.Unix(),
+		}
+	}
+	writeStateJSON(rw, http.StatusOK, resp)
+}
+
+func writeStateJSON(rw http.ResponseWriter, status int, body any) {
+	rw.Header().Set("Content-Type", "application/json")
+	rw.WriteHeader(status)
+	_ = json.NewEncoder(rw).Encode(body)
 }
 
 // --- client --------------------------------------------------------------

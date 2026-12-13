@@ -12,6 +12,7 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
@@ -77,10 +78,11 @@ func New(options ...Option) *App {
 		app.deps.Github = github
 	}
 
-	// The Discord client: the bot module opens its gateway, the web module
-	// only calls its REST API (the logins read the Discord user). Building
-	// it connects nothing.
-	if app.modules.Has(ModuleBot) || app.modules.Has(ModuleWeb) {
+	// The Discord client: the bot module opens its gateway; the web module
+	// only calls its REST API (the logins read the Discord user); the game
+	// module edits the arena message through the arenas code. Building it
+	// connects nothing.
+	if app.modules.Has(ModuleBot) || app.modules.Has(ModuleWeb) || app.modules.Has(ModuleGame) {
 		app.handler = handler.New()
 		app.handler.Use(builder.Interaction(app.deps))
 
@@ -132,7 +134,17 @@ func New(options ...Option) *App {
 
 	// The game module owns the arena fights.
 	if app.modules.Has(ModuleGame) {
-		app.hub = live.NewHub(live.NewDBStore(app.deps.DB), live.HubOptions{Logger: slog.Default()})
+		// The arena flushes refresh the arena message through the same
+		// debouncer the bot module uses.
+		arenas.UseDeps(app.deps)
+
+		cfg := app.deps.Config
+		instances := &activities.Client{
+			AppID: cfg.Discord.AppID.String(),
+			Token: cfg.Discord.Token,
+		}
+		store := live.NewDBStore(app.deps.DB, instances, cfg.Mode == values.Dev)
+		app.hub = live.NewHub(store, live.HubOptions{Logger: slog.Default()})
 	}
 
 	// The web module serves the site and API, mounting the game module's

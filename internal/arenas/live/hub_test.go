@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -15,22 +16,54 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"uuid"
 
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
 // memStore answers the hub from maps: one session per player, a Ruby
-// fighter for everyone, and a set of players stripped of their card.
+// fighter for everyone, and a set of players stripped of their card. The
+// arena side carries one fake instance map, at most one running arena, and
+// records what the hub asked of it.
 type memStore struct {
 	mu       sync.Mutex
 	sessions map[string]string
 	noCard   map[string]bool
+
+	instances  map[string]fakeInstance
+	arenaGuild string
+	arena      *arenas.ArenaState
+	nextAt     *time.Time
+	enterErr   error
+	enters     []string
+	flushRes   *arenas.FlushResult
+	flushErr   error
+	flushes    []flushCall
+	names      map[string]string
+}
+
+// fakeInstance is one Activity instance: its guild and who is in it.
+type fakeInstance struct {
+	guildID string
+	users   []string
+}
+
+// flushCall is one Flush the hub made.
+type flushCall struct {
+	arenaID uuid.UUID
+	damage  map[string]int
+	grow    int
 }
 
 func newMemStore() *memStore {
-	return &memStore{sessions: map[string]string{}, noCard: map[string]bool{}}
+	return &memStore{
+		sessions:  map[string]string{},
+		noCard:    map[string]bool{},
+		instances: map[string]fakeInstance{},
+	}
 }
 
 func (s *memStore) addPlayer(session, playerID, cardID string) {
@@ -65,6 +98,125 @@ func (s *memStore) Fighter(ctx context.Context, playerID string) (Fighter, error
 	return fighter(playerID, "ruby"), nil
 }
 
+func (s *memStore) addInstance(instanceID, guildID string, users ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.instances[instanceID] = fakeInstance{guildID: guildID, users: users}
+}
+
+// setArena makes the store answer ActiveArena with the given arena for the
+// given guild (nil, nil for none) and LoadArena with it too; nextAt is the
+// cooldown hint the state endpoint shows.
+func (s *memStore) setArena(guildID string, state *arenas.ArenaState, nextAt *time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.arenaGuild = guildID
+	s.arena = state
+	s.nextAt = nextAt
+	if state != nil && s.flushRes == nil {
+		s.flushRes = &arenas.FlushResult{Status: state.Status, MaxHealth: state.MaxHealth, DamageDealt: state.DamageDealt}
+	}
+}
+
+func (s *memStore) setEnterErr(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.enterErr = err
+}
+
+// setFlush fixes what the next Flush answers. res must be non-nil when err
+// is, like the real store.
+func (s *memStore) setFlush(res *arenas.FlushResult, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.flushRes, s.flushErr = res, err
+}
+
+func (s *memStore) setNames(names map[string]string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.names = names
+}
+
+func (s *memStore) enterCalls() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.enters...)
+}
+
+func (s *memStore) flushCalls() []flushCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]flushCall(nil), s.flushes...)
+}
+
+func (s *memStore) GuildOf(ctx context.Context, instanceID, playerID string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	inst, ok := s.instances[instanceID]
+	if !ok {
+		return "", ErrForeignInstance
+	}
+	for _, u := range inst.users {
+		if u == playerID {
+			return inst.guildID, nil
+		}
+	}
+	return "", ErrForeignInstance
+}
+
+func (s *memStore) ActiveArena(ctx context.Context, guildID string) (*arenas.ArenaState, *time.Time, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.arena == nil || s.arenaGuild != guildID {
+		return nil, s.nextAt, nil
+	}
+	return s.arena, s.nextAt, nil
+}
+
+func (s *memStore) Enter(ctx context.Context, arenaID uuid.UUID, playerID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.enters = append(s.enters, playerID)
+	if s.enterErr != nil {
+		return s.enterErr
+	}
+	return nil
+}
+
+func (s *memStore) Flush(ctx context.Context, arenaID uuid.UUID, damage map[string]int, grow int) (*arenas.FlushResult, error) {
+	s.mu.Lock()
+	s.flushes = append(s.flushes, flushCall{arenaID: arenaID, damage: damage, grow: grow})
+	res, ferr := s.flushRes, s.flushErr
+	s.mu.Unlock()
+	if ferr != nil {
+		return nil, ferr
+	}
+	return res, nil
+}
+
+func (s *memStore) LoadArena(ctx context.Context, arenaID uuid.UUID) (*arenas.ArenaState, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.arena == nil {
+		return nil, errors.New("memStore: no arena")
+	}
+	if s.arena.ID != arenaID {
+		return nil, errors.New("memStore: unknown arena")
+	}
+	return s.arena, nil
+}
+
+func (s *memStore) PlayerNames(ctx context.Context, ids []string) (map[string]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make(map[string]string, len(ids))
+	for _, id := range ids {
+		out[id] = s.names[id]
+	}
+	return out, nil
+}
+
 // hubTest is a hub with its in-memory store served over httptest.
 type hubTest struct {
 	hub    *Hub
@@ -83,6 +235,7 @@ func newHubServer(t *testing.T, opts HubOptions) *hubTest {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /apis/arena/ws", hub.Handler())
+	mux.Handle("GET /apis/arena/state", hub.StateHandler())
 	srv := httptest.NewServer(mux)
 	t.Cleanup(hub.Stop)
 	t.Cleanup(srv.Close)
@@ -102,6 +255,81 @@ func (ht *hubTest) dial(t *testing.T, room, session string) *websocket.Conn {
 	}
 	t.Cleanup(func() { conn.Close() })
 	return conn
+}
+
+// arenaState builds a running arena for a guild: a beowolf at the arenas'
+// boss level, the base pool, no damage yet.
+func arenaState() *arenas.ArenaState {
+	return &arenas.ArenaState{
+		ID:        uuid.New(),
+		BossType:  "beowolf",
+		BossLevel: arenas.BossLevel,
+		MaxHealth: arenas.PoolBase,
+		Status:    models.ArenaActive,
+		EndsAt:    time.Now().Add(arenas.Duration),
+		Damage:    map[string]int{},
+	}
+}
+
+func (ht *hubTest) arenaURL(instance, session string) string {
+	return "ws" + strings.TrimPrefix(ht.server.URL, "http") + "/apis/arena/ws?mode=arena&instance=" + instance + "&session=" + session
+}
+
+func (ht *hubTest) dialArena(t *testing.T, instance, session string) *websocket.Conn {
+	t.Helper()
+	conn, _, err := websocket.DefaultDialer.Dial(ht.arenaURL(instance, session), nil)
+	if err != nil {
+		t.Fatalf("dial arena %s: %v", instance, err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return conn
+}
+
+// setArenaForGuild is the common arena fixture: one running arena for g1
+// behind the given instances.
+func (ht *hubTest) setArenaForGuild() *arenas.ArenaState {
+	st := arenaState()
+	ht.store.setArena("g1", st, nil)
+	return st
+}
+
+type hubStateArena struct {
+	ID       string `json:"id"`
+	Boss     string `json:"boss"`
+	BossName string `json:"bossName"`
+	EndsAt   int64  `json:"endsAt"`
+}
+
+type hubStateResponse struct {
+	Arena  *hubStateArena `json:"arena"`
+	NextAt *int64         `json:"nextAt"`
+}
+
+func (ht *hubTest) getState(t *testing.T, instance, session string) (int, hubStateResponse) {
+	t.Helper()
+	url := ht.server.URL + "/apis/arena/state?instance=" + instance + "&session=" + session
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var body hubStateResponse
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode state: %v", err)
+	}
+	return resp.StatusCode, body
+}
+
+// room returns the arena's live room, failing when none runs.
+func (ht *hubTest) room(t *testing.T, arenaID uuid.UUID) *room {
+	t.Helper()
+	ht.hub.mu.Lock()
+	defer ht.hub.mu.Unlock()
+	rm := ht.hub.rooms["arena:"+arenaID.String()]
+	if rm == nil {
+		t.Fatalf("no room runs for arena %s", arenaID)
+	}
+	return rm
 }
 
 type hubWelcome struct {
@@ -189,6 +417,34 @@ func readClose(t *testing.T, conn *websocket.Conn) *websocket.CloseError {
 			t.Fatalf("expected a close frame, got %v", err)
 		}
 		return ce
+	}
+}
+
+// readEnd reads messages until the fight's end screen arrives, skipping
+// the snapshots in between.
+type hubEnd struct {
+	T      string `json:"t"`
+	Won    bool   `json:"won"`
+	Shares []struct {
+		Name   string `json:"name"`
+		Damage int    `json:"damage"`
+		Liens  int64  `json:"liens"`
+		Top    bool   `json:"top"`
+	} `json:"shares"`
+}
+
+func readEnd(t *testing.T, conn *websocket.Conn) hubEnd {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		var e hubEnd
+		conn.SetReadDeadline(deadline)
+		if err := conn.ReadJSON(&e); err != nil {
+			t.Fatalf("read messages: %v", err)
+		}
+		if e.T == "end" {
+			return e
+		}
 	}
 }
 
@@ -369,7 +625,7 @@ func TestDBStoreFighterAndSession(t *testing.T) {
 	}
 
 	loadCards(t)
-	store := NewDBStore(db)
+	store := NewDBStore(db, nil, false)
 
 	if _, err := store.SessionPlayer(ctx, "no-such-session"); !errors.Is(err, ErrBadSession) {
 		t.Fatalf("unknown session: got %v, want ErrBadSession", err)
@@ -450,5 +706,285 @@ func TestDBStoreFighterAndSession(t *testing.T) {
 	}
 	if _, err := store.SessionPlayer(ctx, "expired-session"); !errors.Is(err, ErrBadSession) {
 		t.Fatalf("expired session: got %v, want ErrBadSession", err)
+	}
+}
+
+// --- arena rooms and the state endpoint ------------------------------------
+
+// TestStateNoArena: a guild with no running arena gets a null arena and the
+// cooldown hint, never an error.
+func TestStateNoArena(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+	next := time.Now().Add(2 * time.Hour).Truncate(time.Second)
+	ht.store.setArena("g1", nil, &next)
+
+	status, body := ht.getState(t, "i-1", "s1")
+	if status != http.StatusOK {
+		t.Fatalf("status %d, want 200", status)
+	}
+	if body.Arena != nil {
+		t.Errorf("arena = %+v, want null", body.Arena)
+	}
+	if body.NextAt == nil || *body.NextAt != next.Unix() {
+		t.Errorf("nextAt = %v, want %d", body.NextAt, next.Unix())
+	}
+}
+
+// TestStateActiveArena: the running arena's id, boss and deadline.
+func TestStateActiveArena(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+	st := ht.setArenaForGuild()
+
+	status, body := ht.getState(t, "i-1", "s1")
+	if status != http.StatusOK {
+		t.Fatalf("status %d, want 200", status)
+	}
+	if body.Arena == nil {
+		t.Fatal("arena = null, want the running one")
+	}
+	if body.Arena.ID != st.ID.String() || body.Arena.Boss != "beowolf" {
+		t.Errorf("arena = %+v, want id %s boss beowolf", body.Arena, st.ID)
+	}
+	if body.Arena.BossName != cards.Cards["beowolf"].Name {
+		t.Errorf("bossName = %q, want %q", body.Arena.BossName, cards.Cards["beowolf"].Name)
+	}
+	if body.Arena.EndsAt != st.EndsAt.Unix() {
+		t.Errorf("endsAt = %d, want %d", body.Arena.EndsAt, st.EndsAt.Unix())
+	}
+}
+
+// TestStateBadSession: an unknown session is refused.
+func TestStateBadSession(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addInstance("i-1", "g1", "a")
+
+	status, _ := ht.getState(t, "i-1", "not-a-session")
+	if status != http.StatusUnauthorized {
+		t.Fatalf("status %d, want 401", status)
+	}
+}
+
+// TestStateForeignInstance: a session whose player is not in the instance
+// is refused without leaking the arena.
+func TestStateForeignInstance(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "someone-else")
+	ht.setArenaForGuild()
+
+	status, body := ht.getState(t, "i-1", "s1")
+	if status != http.StatusForbidden {
+		t.Fatalf("status %d, want 403", status)
+	}
+	if body.Arena != nil {
+		t.Errorf("arena = %+v, want null", body.Arena)
+	}
+}
+
+// TestArenaRefusesForeignInstance: a player the instance does not know is
+// closed with 4006, and never enters the arena.
+func TestArenaRefusesForeignInstance(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "someone-else")
+	ht.setArenaForGuild()
+
+	c := ht.dialArena(t, "i-1", "s1")
+	ce := readClose(t, c)
+	if ce.Code != 4006 || ce.Text != "foreign_instance" {
+		t.Errorf("closed with %d (%s), want 4006 foreign_instance", ce.Code, ce.Text)
+	}
+	if calls := ht.store.enterCalls(); len(calls) != 0 {
+		t.Errorf("Enter called for %v, want nothing", calls)
+	}
+}
+
+// TestArenaNoArenaCloses4005: a guild without a running arena.
+func TestArenaNoArenaCloses4005(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+
+	c := ht.dialArena(t, "i-1", "s1")
+	ce := readClose(t, c)
+	if ce.Code != 4005 || ce.Text != "no_arena" {
+		t.Errorf("closed with %d (%s), want 4005 no_arena", ce.Code, ce.Text)
+	}
+}
+
+// TestArenaTwoInstancesShareRoom: two Activity instances of the same guild
+// land in one fight, keyed by the arena.
+func TestArenaTwoInstancesShareRoom(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addPlayer("s2", "b", "ruby")
+	ht.store.addInstance("i-1", "g1", "a", "b")
+	ht.store.addInstance("i-2", "g1", "a", "b")
+	ht.setArenaForGuild()
+
+	c1 := ht.dialArena(t, "i-1", "s1")
+	w1 := readWelcome(t, c1)
+	if len(w1.Roster) != 1 {
+		t.Fatalf("first player's roster has %d entries, want 1", len(w1.Roster))
+	}
+	c2 := ht.dialArena(t, "i-2", "s2")
+	w2 := readWelcome(t, c2)
+	if len(w2.Roster) != 2 {
+		t.Fatalf("second player's roster has %d entries, want 2", len(w2.Roster))
+	}
+	if n := roomCount(ht.hub); n != 1 {
+		t.Fatalf("%d rooms run, want 1", n)
+	}
+
+	// Both see the same fight: a snapshot of each contains both players.
+	for _, c := range []*websocket.Conn{c1, c2} {
+		seen := false
+		for i := 0; i < 20 && !seen; i++ {
+			s := readSnapshot(t, c)
+			seen = hasID(s, w1.ID) && hasID(s, w2.ID)
+		}
+		if !seen {
+			t.Fatalf("no snapshot contained both players %d and %d", w1.ID, w2.ID)
+		}
+	}
+}
+
+// TestArenaFlushes: after a hit and one flush interval, the store saw the
+// damage of both hitters and the pool growth of the second one.
+func TestArenaFlushes(t *testing.T) {
+	ht := newHubServer(t, HubOptions{FlushEvery: 50 * time.Millisecond})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addPlayer("s2", "b", "ruby")
+	ht.store.addInstance("i-1", "g1", "a", "b")
+	st := ht.setArenaForGuild()
+
+	c1 := ht.dialArena(t, "i-1", "s1")
+	readWelcome(t, c1)
+	c2 := ht.dialArena(t, "i-1", "s2")
+	readWelcome(t, c2)
+
+	rm := ht.room(t, st.ID)
+	rm.mu.Lock()
+	rm.fight.hitBoss(rm.fight.players["a"], 100)
+	rm.fight.hitBoss(rm.fight.players["b"], 100)
+	rm.mu.Unlock()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		found := false
+		for _, f := range ht.store.flushCalls() {
+			if f.arenaID == st.ID && f.damage["a"] > 0 && f.damage["b"] > 0 && f.grow == 1 {
+				found = true
+			}
+		}
+		if found {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no flush carried both players' damage and one growth: %+v", ht.store.flushCalls())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// TestArenaWinSendsEndThenCloses: the flush that wins sends the end screen
+// with the shares, then the room closes with 4010 after EndScreen.
+func TestArenaWinSendsEndThenCloses(t *testing.T) {
+	ht := newHubServer(t, HubOptions{FlushEvery: 50 * time.Millisecond, EndScreen: 80 * time.Millisecond})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+	st := ht.setArenaForGuild()
+	ht.store.setFlush(&arenas.FlushResult{
+		Status:      models.ArenaWon,
+		MaxHealth:   st.MaxHealth,
+		DamageDealt: st.MaxHealth,
+		Shares:      []arenas.Share{{PlayerID: "a", Damage: 5000, Liens: 600, Top: true}},
+	}, nil)
+	ht.store.setNames(map[string]string{"a": "Alice"})
+
+	c := ht.dialArena(t, "i-1", "s1")
+	readWelcome(t, c)
+
+	end := readEnd(t, c)
+	if !end.Won {
+		t.Errorf("end message says lost, want won")
+	}
+	if len(end.Shares) != 1 {
+		t.Fatalf("%d shares, want 1", len(end.Shares))
+	}
+	share := end.Shares[0]
+	if share.Name != "Alice" || share.Damage != 5000 || share.Liens != 600 || !share.Top {
+		t.Errorf("share = %+v, want Alice/5000/600/top", share)
+	}
+
+	ce := readClose(t, c)
+	if ce.Code != 4010 || ce.Text != "arena_over" {
+		t.Errorf("closed with %d (%s), want 4010 arena_over", ce.Code, ce.Text)
+	}
+}
+
+// TestArenaLostWhenStoreSaysSo: a flush that reports the deadline's loss
+// ends the fight with an empty share list.
+func TestArenaLostWhenStoreSaysSo(t *testing.T) {
+	ht := newHubServer(t, HubOptions{FlushEvery: 50 * time.Millisecond, EndScreen: 80 * time.Millisecond})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+	st := ht.setArenaForGuild()
+	ht.store.setFlush(&arenas.FlushResult{
+		Status:      models.ArenaLost,
+		MaxHealth:   st.MaxHealth,
+		DamageDealt: 1000,
+	}, nil)
+
+	c := ht.dialArena(t, "i-1", "s1")
+	readWelcome(t, c)
+
+	end := readEnd(t, c)
+	if end.Won {
+		t.Errorf("end message says won, want lost")
+	}
+	if len(end.Shares) != 0 {
+		t.Errorf("%d shares, want none on a loss", len(end.Shares))
+	}
+
+	ce := readClose(t, c)
+	if ce.Code != 4010 {
+		t.Errorf("closed with %d (%s), want 4010", ce.Code, ce.Text)
+	}
+}
+
+// TestArenaRoomRebuildsFromStore: a room built after a restart starts from
+// the row's pool and every participant's saved damage.
+func TestArenaRoomRebuildsFromStore(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+	ht.store.addInstance("i-1", "g1", "a")
+	st := arenaState()
+	st.Damage = map[string]int{"a": 300}
+	st.DamageDealt = 300
+	st.MaxHealth = arenas.PoolBase + arenas.PoolPerPlayer
+	ht.store.setArena("g1", st, nil)
+
+	c := ht.dialArena(t, "i-1", "s1")
+	readWelcome(t, c)
+
+	rm := ht.room(t, st.ID)
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	if !rm.fight.hitOnce["a"] || len(rm.fight.hitOnce) != 1 {
+		t.Errorf("hitters = %v, want only a", rm.fight.hitOnce)
+	}
+	if got := rm.fight.players["a"].dealt; got != 300 {
+		t.Errorf("a's dealt = %v, want 300", got)
+	}
+	if rm.fight.boss.MaxHP != float64(st.MaxHealth) {
+		t.Errorf("boss max hp = %v, want %d", rm.fight.boss.MaxHP, st.MaxHealth)
+	}
+	if hp := rm.fight.boss.HP; hp != float64(st.MaxHealth-300) {
+		t.Errorf("boss hp = %v, want %d", hp, st.MaxHealth-300)
 	}
 }

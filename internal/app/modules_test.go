@@ -2,17 +2,21 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/gorilla/websocket"
 
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
@@ -69,6 +73,30 @@ func (gameStore) SessionPlayer(context.Context, string) (string, error) {
 
 func (gameStore) Fighter(_ context.Context, playerID string) (live.Fighter, error) {
 	return live.Fighter{PlayerID: playerID, Name: playerID, Card: cards.Cards["ruby"], Level: 20, IV: 70, Rarity: 2}, nil
+}
+
+// The arena half of the Store: the standalone test only opens a practice
+// room, so these never run; they keep the fake a live.Store.
+func (gameStore) GuildOf(_ context.Context, instanceID, _ string) (string, error) {
+	return strings.TrimPrefix(instanceID, "dev-"), nil
+}
+
+func (gameStore) ActiveArena(context.Context, string) (*arenas.ArenaState, *time.Time, error) {
+	return nil, nil, nil
+}
+
+func (gameStore) Enter(context.Context, uuid.UUID, string) error { return nil }
+
+func (gameStore) Flush(context.Context, uuid.UUID, map[string]int, int) (*arenas.FlushResult, error) {
+	return &arenas.FlushResult{Status: models.ArenaActive}, nil
+}
+
+func (gameStore) LoadArena(context.Context, uuid.UUID) (*arenas.ArenaState, error) {
+	return nil, errors.New("no arena")
+}
+
+func (gameStore) PlayerNames(context.Context, []string) (map[string]string, error) {
+	return map[string]string{}, nil
 }
 
 // TestStandaloneServesArena serves the standalone game server over

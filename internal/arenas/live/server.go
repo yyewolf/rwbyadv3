@@ -21,6 +21,7 @@ func NewStandaloneServer(addr string, hub *Hub, cfg *env.Config) *http.Server {
 	})
 
 	mux.Handle("GET /apis/arena/ws", discordproxy.RequireProxy(cfg)(hub.Handler()))
+	mux.Handle("GET /apis/arena/state", discordproxy.RequireProxy(cfg)(hub.StateHandler()))
 
 	return &http.Server{
 		Addr:              addr,

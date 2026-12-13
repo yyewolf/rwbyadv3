@@ -136,6 +136,7 @@ func (w *WebApp) RegisterRoutes() {
 	// the Activity API.
 	if w.hub != nil {
 		w.Mux.Handle("GET /apis/arena/ws", discordproxy.RequireProxy(w.deps.Config)(w.hub.Handler()))
+		w.Mux.Handle("GET /apis/arena/state", discordproxy.RequireProxy(w.deps.Config)(w.hub.StateHandler()))
 	}
 
 	// The landing's invite button: the running client's application id.

@@ -1,6 +1,10 @@
 package live
 
-import "math"
+import (
+	"math"
+
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
+)
 
 // Tuning knobs. Everything about how the arena feels lives here, carried
 // over from cmd/arenaproto/sim.go. Only the fighters' level, IV and rarity
@@ -30,8 +34,10 @@ const (
 	chargePerDmg   = 100.0 / 1400
 	semblanceR     = 120.0
 
-	bossBaseHP      = 9000.0
-	bossHPPerPlayer = 5000.0
+	// The pool's units are the arenas': the row's constants are the truth,
+	// so a rebuilt fight and a flush always agree.
+	bossBaseHP      = arenas.PoolBase
+	bossHPPerPlayer = arenas.PoolPerPlayer
 	bossMoveSpeed   = 70.0
 	fightTime       = 240.0
 	endScreenTime   = 8.0

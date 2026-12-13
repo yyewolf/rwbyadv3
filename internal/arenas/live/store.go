@@ -4,10 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/skudra-go/ant"
+	"uuid"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -21,7 +25,13 @@ var ErrNoSelectedCard = errors.New("arenas/live: the player has no selected card
 // not name a live session; the hub closes the socket with 4004.
 var ErrBadSession = errors.New("arenas/live: unknown or expired session")
 
-// Store answers the hub's questions about a connecting player.
+// ErrForeignInstance is returned by Store.GuildOf when the player is not
+// among the Activity instance's users: the hub closes their socket with
+// 4006 and the page asks them to relaunch the Activity from Discord.
+var ErrForeignInstance = errors.New("arenas/live: the player is not in this activity instance")
+
+// Store answers the hub's questions about a connecting player and about the
+// arena their guild is fighting.
 type Store interface {
 	// Fighter is the player as they fight: their real card with its level,
 	// IV, rarity and buffs. ErrNoSelectedCard when they have none yet.
@@ -29,18 +39,43 @@ type Store interface {
 	// SessionPlayer resolves a session id — the Activity's bearer token —
 	// to its player. ErrBadSession when it is unknown or expired.
 	SessionPlayer(ctx context.Context, sessionID string) (string, error)
+	// GuildOf resolves the Activity instance's guild ("" for a DM) after
+	// checking the player is among its users. ErrForeignInstance when they
+	// are not. In dev mode, an instance id dev-<guildID> names the guild
+	// directly, without asking Discord.
+	GuildOf(ctx context.Context, instanceID, playerID string) (string, error)
+	// ActiveArena is the guild's running arena (nil when none) and when the
+	// next one can appear.
+	ActiveArena(ctx context.Context, guildID string) (*arenas.ArenaState, *time.Time, error)
+	// Enter records the player in the arena, reusing their existing row.
+	// arenas.ErrArenaOver when the arena ended, arenas.ErrNoSelectedCard
+	// when they have no selected card.
+	Enter(ctx context.Context, arenaID uuid.UUID, playerID string) error
+	// Flush adds one batch of damage and pool growth to the arena row and
+	// returns the row's truth. Damage landing after the end is dropped.
+	Flush(ctx context.Context, arenaID uuid.UUID, damage map[string]int, grow int) (*arenas.FlushResult, error)
+	// LoadArena reads an arena and its participants' saved damage, to
+	// rebuild a fight from the row.
+	LoadArena(ctx context.Context, arenaID uuid.UUID) (*arenas.ArenaState, error)
+	// PlayerNames resolves player ids to display names, for the end screen.
+	PlayerNames(ctx context.Context, ids []string) (map[string]string, error)
 }
 
 // dbStore is the Store backed by the database: the session rows are the
 // same models.Cookie rows the web login creates, so a token from the web
-// module works here too.
+// module works here too. The Activity instances come from Discord's API
+// through the activities client.
 type dbStore struct {
-	db *models.DB
+	db        *models.DB
+	instances *activities.Client
+	dev       bool
 }
 
-// NewDBStore builds the database-backed Store.
-func NewDBStore(db *models.DB) Store {
-	return dbStore{db: db}
+// NewDBStore builds the database-backed Store. instances asks Discord about
+// the Activity instances; dev lets a local browser name a guild with an
+// instance id of the shape dev-<guildID>.
+func NewDBStore(db *models.DB, instances *activities.Client, dev bool) Store {
+	return dbStore{db: db, instances: instances, dev: dev}
 }
 
 func (s dbStore) SessionPlayer(ctx context.Context, sessionID string) (string, error) {
@@ -86,4 +121,75 @@ func (s dbStore) Fighter(ctx context.Context, playerID string) (Fighter, error) 
 		Rarity:   card.Rarity,
 		Buffs:    card.Buffs,
 	}, nil
+}
+
+func (s dbStore) GuildOf(ctx context.Context, instanceID, playerID string) (string, error) {
+	// A dev run names its guild directly: the local browser has no real
+	// Activity instance to ask Discord about.
+	if s.dev {
+		if guild, ok := strings.CutPrefix(instanceID, "dev-"); ok && guild != "" {
+			return guild, nil
+		}
+	}
+	if s.instances == nil {
+		return "", fmt.Errorf("arenas/live: no activity instance client configured")
+	}
+
+	inst, err := s.instances.Instance(ctx, instanceID)
+	if err != nil {
+		return "", err
+	}
+	if !inst.Has(playerID) {
+		return "", ErrForeignInstance
+	}
+	return inst.GuildID, nil
+}
+
+func (s dbStore) ActiveArena(ctx context.Context, guildID string) (*arenas.ArenaState, *time.Time, error) {
+	next, err := arenas.NextArenaAt(ctx, s.db, guildID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	row, err := arenas.ActiveForGuild(ctx, s.db, guildID)
+	if err != nil {
+		return nil, nil, err
+	}
+	if row == nil {
+		return nil, next, nil
+	}
+
+	state, err := arenas.LoadArena(ctx, s.db, row.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return state, next, nil
+}
+
+func (s dbStore) Enter(ctx context.Context, arenaID uuid.UUID, playerID string) error {
+	_, err := arenas.Enter(ctx, s.db, arenaID, playerID)
+	return err
+}
+
+func (s dbStore) Flush(ctx context.Context, arenaID uuid.UUID, damage map[string]int, grow int) (*arenas.FlushResult, error) {
+	return arenas.Flush(ctx, s.db, arenaID, damage, grow)
+}
+
+func (s dbStore) LoadArena(ctx context.Context, arenaID uuid.UUID) (*arenas.ArenaState, error) {
+	return arenas.LoadArena(ctx, s.db, arenaID)
+}
+
+func (s dbStore) PlayerNames(ctx context.Context, ids []string) (map[string]string, error) {
+	out := make(map[string]string, len(ids))
+	for _, id := range ids {
+		player, err := s.db.Players.Where(ant.Eq(&models.Players.ID, id)).Single(ctx)
+		if err != nil {
+			if models.IsNotFound(err) {
+				continue
+			}
+			return nil, fmt.Errorf("arenas/live: load player %s: %w", id, err)
+		}
+		out[id] = player.Username
+	}
+	return out, nil
 }
