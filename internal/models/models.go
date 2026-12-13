@@ -32,6 +32,9 @@ type Player struct {
 	BackpackLevel         int64
 	BackpackReservedSlots int64
 
+	// XPBoostUntil is when a bought XP boost stops working; nil means none.
+	XPBoostUntil *time.Time
+
 	SelectedCardID *uuid.UUID
 
 	Limits       *PlayerLimit

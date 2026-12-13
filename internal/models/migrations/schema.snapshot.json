@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00007_add_duels",
+  "latest": "00008_add_xp_boost",
   "tables": [
     {
       "name": "auction_bids",
@@ -1060,6 +1060,11 @@
         {
           "name": "backpack_reserved_slots",
           "type": "bigint"
+        },
+        {
+          "name": "xp_boost_until",
+          "type": "timestamptz",
+          "nullable": true
         },
         {
           "name": "selected_card_id",

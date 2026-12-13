@@ -43,6 +43,11 @@ func (p *Player) GetXPReward(difficulty float64, boost bool) int64 {
 	return int64(add)
 }
 
+// XPBoostActive reports whether a bought XP boost is running at now.
+func (p *Player) XPBoostActive(now time.Time) bool {
+	return p.XPBoostUntil != nil && now.Before(*p.XPBoostUntil)
+}
+
 func (p *Player) GiveXP(XP int64) (levelUp bool) {
 	for p.ExperiencePoints+XP > p.ExperiencePointsThreshold {
 		levelUp = true
