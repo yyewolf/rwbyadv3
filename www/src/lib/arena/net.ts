@@ -113,7 +113,13 @@ export type Snapshot = {
 	ev?: Event[];
 };
 
-export type ServerMessage = Welcome | RosterMsg | Snapshot;
+export type EndMsg = {
+	t: 'end';
+	won: boolean;
+	shares: { name: string; damage: number; liens: number; top: boolean }[];
+};
+
+export type ServerMessage = Welcome | RosterMsg | Snapshot | EndMsg;
 
 export type InputMsg = {
 	t: 'mv' | 'sk' | 'roll' | 'sem';
@@ -125,16 +131,21 @@ export type InputMsg = {
 	sq?: number;
 };
 
-/** Why the socket ended. replaced, noCard and badSession are terminal; retry reconnects on its own. */
+/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance and arenaOver are terminal; retry reconnects on its own. */
 export type CloseReason =
 	| { kind: 'replaced' }
 	| { kind: 'noCard' }
 	| { kind: 'badSession' }
+	| { kind: 'noArena' }
+	| { kind: 'foreignInstance' }
+	| { kind: 'arenaOver' }
 	| { kind: 'retry' }
 	| { kind: 'stopped' };
 
 export type ArenaNetOptions = {
 	session: string;
+	/** arena joins the guild's live arena, practice the instance's own room; room holds the instance id either way. */
+	mode: 'arena' | 'practice';
 	room: string;
 	onMessage: (m: ServerMessage) => void;
 	onClose: (reason: CloseReason) => void;
@@ -146,6 +157,9 @@ const BACKOFF_MS = [500, 1000, 2000, 4000, 8000];
 const CLOSE_REPLACED = 4001;
 const CLOSE_NO_CARD = 4003;
 const CLOSE_BAD_SESSION = 4004;
+const CLOSE_NO_ARENA = 4005;
+const CLOSE_FOREIGN_INSTANCE = 4006;
+const CLOSE_ARENA_OVER = 4010;
 
 /** One arena connection, with its own retries. */
 export class ArenaNet {
@@ -204,11 +218,14 @@ export class ArenaNet {
 
 	private url(): string {
 		const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-		const q = new URLSearchParams({
-			session: this.opts.session,
-			room: this.opts.room,
-			mode: 'practice'
-		});
+		const q = new URLSearchParams({ session: this.opts.session });
+		if (this.opts.mode === 'arena') {
+			q.set('mode', 'arena');
+			q.set('instance', this.opts.room);
+		} else {
+			q.set('mode', 'practice');
+			q.set('room', this.opts.room);
+		}
 		return `${proto}://${location.host}/apis/arena/ws?${q}`;
 	}
 
@@ -224,6 +241,18 @@ export class ArenaNet {
 		}
 		if (code === CLOSE_BAD_SESSION) {
 			this.opts.onClose({ kind: 'badSession' });
+			return;
+		}
+		if (code === CLOSE_NO_ARENA) {
+			this.opts.onClose({ kind: 'noArena' });
+			return;
+		}
+		if (code === CLOSE_FOREIGN_INSTANCE) {
+			this.opts.onClose({ kind: 'foreignInstance' });
+			return;
+		}
+		if (code === CLOSE_ARENA_OVER) {
+			this.opts.onClose({ kind: 'arenaOver' });
 			return;
 		}
 		this.opts.onClose({ kind: 'retry' });

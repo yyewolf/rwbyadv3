@@ -55,7 +55,7 @@ export async function connectActivity(): Promise<ActivitySession> {
 
 	const config = await fetchConfig();
 	if (config.dev && params.has('dev')) {
-		return devLogin(params.get('dev') ?? '');
+		return devLogin(params.get('dev') ?? '', params.get('guild'));
 	}
 
 	throw new OutsideDiscordError();
@@ -93,7 +93,10 @@ async function connectInDiscord(): Promise<ActivitySession> {
 	};
 }
 
-async function devLogin(playerId: string): Promise<ActivitySession> {
+// In dev mode ?guild=<id> plays a guild's arena as if the Activity had been
+// opened there (instanceId dev-<id>, which the server maps to <id>); without
+// it the dev browser lands in the shared practice instance.
+async function devLogin(playerId: string, guild: string | null): Promise<ActivitySession> {
 	const { session } = await activityPost<{ session: string }>('/apis/activity/dev-login', {
 		playerId
 	});
@@ -102,8 +105,8 @@ async function devLogin(playerId: string): Promise<ActivitySession> {
 	return {
 		session,
 		playerId,
-		instanceId: 'dev',
-		guildId: null,
+		instanceId: guild ? `dev-${guild}` : 'dev',
+		guildId: guild,
 		channelId: null,
 		sdk: null
 	};

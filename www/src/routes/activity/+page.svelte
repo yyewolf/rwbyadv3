@@ -14,9 +14,20 @@
 		selectedCard: { id: string; cardType: string; name: string; level: number } | null;
 	};
 
+	// GET /apis/arena/state: the guild's active arena (null when none is
+	// running) and when the next one may appear, in unix seconds.
+	type ArenaInfo = { id: string; boss: string; bossName: string; endsAt: number };
+	type ArenaStateResponse = { arena: ArenaInfo | null; nextAt: number | null };
+
+	// Which view the page shows once the player is logged in: the live
+	// arena, the practice room, the no-arena lobby or a foreign session.
+	type View = 'lobby' | 'arena' | 'practice' | 'foreign';
+
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
 	let error = $state<'outside' | 'no_player' | 'failed' | null>(null);
+	let view = $state<View>('lobby');
+	let nextAt = $state<number | null>(null);
 
 	onMount(async () => {
 		try {
@@ -42,8 +53,49 @@
 			error = 'failed';
 			return;
 		}
-		me = await res.json();
+		const player = (await res.json()) as Me;
+		me = player;
+		if (!player.selectedCard) return;
+
+		await loadArenaState();
 	});
+
+	async function loadArenaState(): Promise<void> {
+		if (!session) return;
+		const q = new URLSearchParams({ session: session.session, instance: session.instanceId });
+		const res = await fetch(`/apis/arena/state?${q}`, {
+			headers: { Authorization: `Bearer ${session.session}` }
+		});
+		if (res.status === 403) {
+			view = 'foreign';
+			return;
+		}
+		if (!res.ok) {
+			console.error('the arena state failed', res.status);
+			error = 'failed';
+			return;
+		}
+		const data = (await res.json()) as ArenaStateResponse;
+		nextAt = data.nextAt;
+		view = data.arena ? 'arena' : 'lobby';
+	}
+
+	/** Leave the fight: back to the lobby, refreshed from the server. */
+	function leaveArena(): void {
+		view = 'lobby';
+		nextAt = null;
+		loadArenaState();
+	}
+
+	function relTime(unix: number): string {
+		const s = Math.max(0, Math.round(unix - Date.now() / 1000));
+		if (s < 60) return `in ${s} s`;
+		const m = Math.ceil(s / 60);
+		if (m < 60) return `in ${m} min`;
+		const h = Math.floor(m / 60);
+		const rem = m % 60;
+		return rem ? `in ${h} h ${rem} min` : `in ${h} h`;
+	}
 </script>
 
 <svelte:head>
@@ -79,7 +131,24 @@
 			<p>Signing you in with Discord.</p>
 		</div>
 	{:else if me.selectedCard}
-		<Arena session={session!} />
+		{#if view === 'arena'}
+			<Arena session={session!} mode="arena" onLeave={leaveArena} />
+		{:else if view === 'practice'}
+			<Arena session={session!} mode="practice" onLeave={leaveArena} />
+		{:else if view === 'foreign'}
+			<div class="box">
+				<h1>This Activity session is not yours</h1>
+				<p>Relaunch it from Discord.</p>
+			</div>
+		{:else}
+			<div class="box">
+				<h1>No arena is running here.</h1>
+				{#if nextAt !== null}
+					<p>The next one can appear {relTime(nextAt)}.</p>
+				{/if}
+				<button type="button" class="cta" onclick={() => (view = 'practice')}>Practice</button>
+			</div>
+		{/if}
 	{:else}
 		<div class="box">
 			<h1>Hello {me.name}</h1>
@@ -124,5 +193,21 @@
 		margin: 0;
 		color: #a99cc2;
 		line-height: 1.5;
+	}
+
+	.cta {
+		margin-top: 8px;
+		font: inherit;
+		font-size: 18px;
+		padding: 10px 28px;
+		border: 2px solid #c78bff;
+		border-radius: 8px;
+		background: #241536;
+		color: #ece6f7;
+		cursor: pointer;
+	}
+
+	.cta:hover {
+		background: #32204a;
 	}
 </style>

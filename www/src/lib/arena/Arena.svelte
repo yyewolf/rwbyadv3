@@ -3,6 +3,7 @@
 	import type { ActivitySession } from '../activity/discord';
 	import {
 		ArenaNet,
+		type EndMsg,
 		type Event as ArenaEvent,
 		type PlayerSnap,
 		type RosterEntry,
@@ -14,7 +15,11 @@
 	import { InputController } from './input';
 	import { Renderer, type BossDisplay, type FloatText, type Fx, type RenderState } from './draw';
 
-	let { session }: { session: ActivitySession } = $props();
+	let {
+		session,
+		mode,
+		onLeave
+	}: { session: ActivitySession; mode: 'arena' | 'practice'; onLeave: () => void } = $props();
 
 	// ---------------------------------------------------------------- HUD
 	type MeHud = {
@@ -37,7 +42,7 @@
 		dl: number;
 		down: boolean;
 	};
-	type EndRow = { name: string; dl: number };
+	type EndRow = { name: string; dl: number; liens: number | null; top: boolean };
 
 	let hud = $state({
 		joined: false,
@@ -53,10 +58,15 @@
 		rows: [] as EndRow[]
 	});
 	let skills = $state<Skill[]>([]);
-	let overlay = $state<{ title: string; body: string } | null>({
+	let overlay = $state<{ title: string; body: string; back?: boolean } | null>({
 		title: 'Joining the arena…',
 		body: ''
 	});
+	// The arena's end screen: once the server's end message arrived its
+	// banner and shares stay pinned, and 4010 (the arena is over) adds the
+	// Back button that returns to the Activity's lobby.
+	let ended = $state(false);
+	let arenaOver = $state(false);
 	let debug = $state('');
 
 	const kindIcon: Record<string, string> = { melee: 'melee', ranged: 'shot', dash: 'dash' };
@@ -269,12 +279,17 @@
 			setRoster(m.roster);
 			renderer?.setWorld(W, H, WALL, PILLARS);
 			pred.reset();
+			ended = false;
 			overlay = null;
 			hud.joined = true;
 			return;
 		}
 		if (m.t === 'roster') {
 			setRoster(m.roster);
+			return;
+		}
+		if (m.t === 'end') {
+			onEnd(m);
 			return;
 		}
 		if (m.t !== 's') return;
@@ -370,6 +385,17 @@
 		}
 	}
 
+	function onEnd(m: EndMsg): void {
+		ended = true;
+		hud.endTitle = m.won ? 'Victory!' : 'The boss escaped.';
+		hud.endText = m.won
+			? `${snap?.b.name ?? 'The boss'} is down. Loot has been paid.`
+			: 'Time ran out. Next fight soon…';
+		hud.rows = m.shares
+			.map((s) => ({ name: s.name, dl: s.damage, liens: s.liens, top: s.top }))
+			.sort((a, b) => b.dl - a.dl);
+	}
+
 	function updateHud(): void {
 		if (!snap) return;
 		const b = snap.b;
@@ -401,12 +427,13 @@
 			}
 		}
 		refreshParty();
+		if (ended) return; // the server's end message owns the banner from here on
 		if (snap.ph === 'fight') {
 			hud.endTitle = '';
 			hud.endText = '';
 			hud.rows = [];
 		} else {
-			hud.endTitle = snap.ph === 'won' ? 'Victory!' : 'The Grimm got away';
+			hud.endTitle = snap.ph === 'won' ? 'Victory!' : 'The boss escaped';
 			hud.endText =
 				snap.ph === 'won'
 					? `${b.name} is down. Next fight soon…`
@@ -415,7 +442,9 @@
 				.sort((a, c) => c.dl - a.dl)
 				.map((p) => ({
 					name: roster.get(p.id)?.name ?? '?',
-					dl: p.dl
+					dl: p.dl,
+					liens: null,
+					top: false
 				}));
 		}
 	}
@@ -472,6 +501,7 @@
 		});
 		net = new ArenaNet({
 			session: session.session,
+			mode,
 			room: session.instanceId,
 			onMessage,
 			onClose: (reason) => {
@@ -492,6 +522,23 @@
 					};
 				} else if (reason.kind === 'badSession') {
 					overlay = { title: 'Could not sign in', body: 'Reopen the Activity to log in again.' };
+				} else if (reason.kind === 'noArena') {
+					// Back to the Activity's no-arena panel (and its Practice button).
+					onLeave();
+				} else if (reason.kind === 'foreignInstance') {
+					overlay = {
+						title: 'This Activity session is not yours',
+						body: 'Relaunch it from Discord.'
+					};
+				} else if (reason.kind === 'arenaOver') {
+					// The end screen stays up; Back returns to the lobby. Before the
+					// fight was even joined (the arena ended meanwhile), the same
+					// Back shows on an overlay instead.
+					if (hud.joined && hud.endTitle) {
+						arenaOver = true;
+					} else {
+						overlay = { title: 'The arena is over.', body: '', back: true };
+					}
 				}
 			}
 		});
@@ -541,13 +588,25 @@
 			<div class="banner">
 				<h2>{hud.endTitle}</h2>
 				<div>{hud.endText}</div>
-				<table>
-					<tbody>
-						{#each hud.rows as row, i (i)}
-							<tr><td>{row.name}</td><td>{row.dl}</td></tr>
-						{/each}
-					</tbody>
-				</table>
+				{#if hud.rows.length > 0}
+					<table>
+						<tbody>
+							{#each hud.rows as row, i (i)}
+								<tr>
+									<td>{row.name}</td>
+									<td>{row.dl}</td>
+									{#if row.liens !== null}
+										<td class="liens">{row.liens} Liens</td>
+										<td class="star">{row.top ? '★' : ''}</td>
+									{/if}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{/if}
+				{#if arenaOver}
+					<button type="button" class="back" onclick={onLeave}>Back</button>
+				{/if}
 			</div>
 		{/if}
 
@@ -620,6 +679,9 @@
 		<div class="box">
 			<h2>{overlay.title}</h2>
 			{#if overlay.body}<p>{overlay.body}</p>{/if}
+			{#if overlay.back}
+				<button type="button" class="back" onclick={onLeave}>Back</button>
+			{/if}
 		</div>
 	</div>
 {/if}
@@ -899,6 +961,28 @@
 	.banner td:last-child {
 		text-align: right;
 		color: #f2c14e;
+	}
+	.banner td.liens {
+		text-align: right;
+		color: #f2c14e;
+	}
+	.banner td.star {
+		text-align: center;
+		color: #f2c14e;
+	}
+	.back {
+		margin-top: 12px;
+		font: inherit;
+		font-size: 15px;
+		padding: 8px 22px;
+		border: 2px solid #3b2d55;
+		border-radius: 8px;
+		background: #1a1226;
+		color: #ece6f7;
+		cursor: pointer;
+	}
+	.back:hover {
+		border-color: #c78bff;
 	}
 	.downmsg {
 		position: absolute;
