@@ -58,7 +58,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 					discord.NewEmbed().
 						WithTitle("Daily Reward :").
 						WithColor(cmd.deps.Config.App.BotColor).
-						WithDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.deps.Config.TopGg.Url).
+						WithDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.deps.Config.VoteURL()).
 						WithEmbedFooter(cmd.deps.Footer()),
 				).
 				WithEphemeral(true),
