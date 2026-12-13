@@ -77,6 +77,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	// One compiled library serves every fight.
+	duelLib, err := duel.NewLibrary(cards.Cards, duel.DefaultRules())
+	if err != nil {
+		slog.Error("Card library failed to compile", "err", err)
+		os.Exit(1)
+	}
+
 	for _, card := range cards.Cards {
 		_, err := db.CardTypes.Upsert(ctx, &models.CardType{
 			ID:          card.ID,
@@ -101,6 +108,7 @@ func main() {
 		app.WithWeb(),
 		app.WithJobs(jobClient, workers),
 		app.WithDatabase(db),
+		app.WithDuelLibrary(duelLib),
 	)
 
 	stopped := make(chan struct{})

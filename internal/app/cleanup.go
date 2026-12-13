@@ -32,6 +32,13 @@ func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) err
 		return err
 	}
 
+	// The per-day counters start over: duels reward again.
+	if _, err := w.deps.DB.PlayerLimits.
+		Where(ant.Gt(&models.PlayerLimits.DuelsRewardedToday, 0)).
+		Update(ctx, ant.Set(&models.PlayerLimits.DuelsRewardedToday, 0)); err != nil {
+		return err
+	}
+
 	_, err := w.deps.DB.AuthStates.
 		Where(ant.Lt(&models.AuthStates.ExpiresAt, time.Now())).
 		Delete(ctx)

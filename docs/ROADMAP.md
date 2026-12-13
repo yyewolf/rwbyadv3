@@ -64,9 +64,9 @@ Preprod is the beta channel: it follows every `X.Y.Z-rc.N` and runs the bot in `
 
 The engine's non-goals are this phase's scope.
 
-- [ ] `/duel` command: challenge, Discord buttons and embeds that render engine events.
-- [ ] Fight persistence and resume after restart (script state is already plain values).
-- [ ] Rewards / XP.
+- [x] `/duel` command: challenge, Discord buttons and embeds that render engine events.
+- [x] Fight persistence and resume after restart (script state is already plain values).
+- [x] Rewards / XP.
 - [ ] Port v2 characters into the new card format (`feat/import-characters`), balance with
       `duelsim matrix`.
 - [ ] Later: Grimm/PvE, arenas.

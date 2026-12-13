@@ -4,6 +4,7 @@ import (
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
+	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -19,6 +20,9 @@ type Deps struct {
 	Workers *river.Workers
 	Github  *repo.GithubClient
 	Config  *env.Config
+
+	// The compiled duel card library, built once at startup.
+	DuelLib *duel.Library
 
 	// command mentions
 	commandMentions map[string]string

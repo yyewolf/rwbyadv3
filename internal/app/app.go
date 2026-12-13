@@ -15,6 +15,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/duels"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
@@ -75,6 +76,16 @@ func New(options ...Option) *App {
 	if err != nil {
 		slog.Error("could not create github client", "error", err)
 		os.Exit(1)
+	}
+
+	// The duel engine serves the /duel command and its timeout workers.
+	if app.deps.DuelLib != nil {
+		engine, err := duels.NewEngine(app.deps)
+		if err != nil {
+			slog.Error("could not build the duel engine", "error", err)
+			os.Exit(1)
+		}
+		duels.RegisterWorkers(engine)
 	}
 
 	if app.enableWeb {
