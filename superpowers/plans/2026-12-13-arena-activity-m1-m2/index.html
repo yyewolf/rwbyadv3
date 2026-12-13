@@ -508,10 +508,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#task-8-modules-the-game-hub-inside-the-bot-or-alone" class="md-nav__link">
+  <a href="#task-8-modules-flag-the-game-hub-inside-the-bot-or-alone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Task 8: Modules: the game hub inside the bot or alone
+        Task 8: Modules flag: the game hub inside the bot or alone
       
     </span>
   </a>
@@ -897,10 +897,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#task-8-modules-the-game-hub-inside-the-bot-or-alone" class="md-nav__link">
+  <a href="#task-8-modules-flag-the-game-hub-inside-the-bot-or-alone" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Task 8: Modules: the game hub inside the bot or alone
+        Task 8: Modules flag: the game hub inside the bot or alone
       
     </span>
   </a>
@@ -934,7 +934,7 @@
 <p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
 </blockquote>
 <p><strong>Goal:</strong> Open a Discord Activity that logs the player in, then lets everyone in the channel fight a practice Grimm together in real time with their real selected card.</p>
-<p><strong>Architecture:</strong> The www SvelteKit app gains an <code>/activity/</code> route that does the Discord SDK handshake and gets a bearer session from a new web API. A new package <code>internal/arenas/live</code> holds a pure 20 Hz simulation (<code>Fight</code>, ported from <code>cmd/arenaproto/sim.go</code>) and a <code>Hub</code> that runs one fight per room over websockets. The hub is a module (<code>MODULES=…,game</code>) mounted on the web mux, or served alone.</p>
+<p><strong>Architecture:</strong> The www SvelteKit app gains an <code>/activity/</code> route that does the Discord SDK handshake and gets a bearer session from a new web API. A new package <code>internal/arenas/live</code> holds a pure 20 Hz simulation (<code>Fight</code>, ported from <code>cmd/arenaproto/sim.go</code>) and a <code>Hub</code> that runs one fight per room over websockets. The hub is a module (<code>-modules …,game</code> flag) mounted on the web mux, or served alone.</p>
 <p><strong>Tech Stack:</strong> Go 1.x, disgo v0.20.0, ant ORM, huma v2, gorilla/websocket, <code>crypto/ed25519</code>; SvelteKit 3 + Svelte 5 (adapter-static, <code>ssr = false</code>), <code>@discord/embedded-app-sdk</code>, TypeScript, Canvas 2D.</p>
 <p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-13-arena-activity-design.md</code> (§1 shell, §2 auth, §4 live fight, §4a modules, §8 client). Milestones 3–4 (real arenas, loot, card YAML) get their own plan.</p>
 <h2 id="global-constraints">Global Constraints</h2>
@@ -1120,20 +1120,21 @@
 <li>[ ] <strong>Step 4: Verify play (owner):</strong> through the Funnel, two Discord accounts in one channel launch the Activity: both see each other move, the boss telegraphs and hits, a round can be won; on a phone the joystick and buttons work; restarting the bot shows "reconnecting…" then resumes in a new round.</li>
 <li>[ ] <strong>Step 5: Commit</strong> <code>feat(www): arena client in the Activity; remove the prototype</code>.</li>
 </ul>
-<h3 id="task-8-modules-the-game-hub-inside-the-bot-or-alone">Task 8: Modules: the game hub inside the bot or alone</h3>
+<h3 id="task-8-modules-flag-the-game-hub-inside-the-bot-or-alone">Task 8: Modules flag: the game hub inside the bot or alone</h3>
 <p><strong>Files:</strong>
-- Modify: <code>internal/env/config.go</code> (<code>Modules []string \</code>env:"MODULES" envSeparator:"," envDefault:"bot,web,game"`<code>,</code>func (c *Config) Has(module string) bool<code>)
-- Modify:</code>internal/app/app.go<code>,</code>internal/app/start.go<code>,</code>internal/app/options.go<code>,</code>cmd/bot/main.go<code>,</code>web/routes.go<code>- Create:</code>internal/arenas/live/server.go<code>(standalone listener)
-- Test:</code>internal/env/config_test.go<code>,</code>internal/app/modules_test.go`</p>
+- Create: <code>internal/app/modules.go</code> (<code>type Modules map[string]bool</code>, <code>func ParseModules(s string) (Modules, error)</code>, <code>func (m Modules) Has(name string) bool</code>)
+- Modify: <code>internal/app/app.go</code>, <code>internal/app/start.go</code>, <code>internal/app/options.go</code>, <code>cmd/bot/main.go</code>, <code>web/routes.go</code>
+- Create: <code>internal/arenas/live/server.go</code> (standalone listener)
+- Test: <code>internal/app/modules_test.go</code></p>
 <p><strong>Interfaces:</strong>
 - Consumes: Task 6 <code>NewHub</code>, <code>Handler</code>, <code>Stop</code>.
 - Produces: <code>func NewStandaloneServer(addr string, hub *Hub, cfg *env.Config) *http.Server</code> (routes <code>/apis/arena/ws</code> behind <code>RequireProxy</code>, plus <code>GET /healthz</code>); <code>web.WithHub(h *live.Hub)</code> option mounting the hub on the web mux.</p>
 <ul>
-<li>[ ] <strong>Step 1: Write the failing tests:</strong> <code>TestModulesDefault</code> (unset → <code>Has("bot") &amp;&amp; Has("web") &amp;&amp; Has("game")</code>); <code>TestModulesGameOnly</code> (<code>MODULES=game</code> → only <code>game</code>); <code>TestStandaloneServesArena</code> (<code>NewStandaloneServer</code> over httptest: <code>/healthz</code> 200, <code>/apis/arena/ws</code> upgrades with a dev-mode config).</li>
+<li>[ ] <strong>Step 1: Write the failing tests:</strong> <code>TestParseModulesDefault</code> (<code>"bot,web,game"</code> → all three); <code>TestParseModulesGameOnly</code> (<code>"game"</code> → only <code>game</code>); <code>TestParseModulesUnknown</code> (<code>"bot,nope"</code> → error naming <code>nope</code>); <code>TestParseModulesEmpty</code> (<code>""</code> → error); <code>TestStandaloneServesArena</code> (<code>NewStandaloneServer</code> over httptest: <code>/healthz</code> 200, <code>/apis/arena/ws</code> upgrades with a dev-mode config).</li>
 <li>[ ] <strong>Step 2: Run</strong> — FAIL.</li>
-<li>[ ] <strong>Step 3: Implement.</strong> <code>bot</code> gates the gateway, commands, engines, River workers and job client start; <code>web</code> gates the web app; <code>game</code> creates the hub (<code>NewDBStore(db)</code>). <code>game</code> with <code>web</code> → <code>web.WithHub</code>; <code>game</code> without <code>web</code> → <code>NewStandaloneServer(":"+cfg.Web.Port, …)</code>. Migrations and card loading run in every mode. Without <code>bot</code>, nothing opens the gateway, and the River client is not started.</li>
-<li>[ ] <strong>Step 4: Verify:</strong> <code>go test ./internal/... ./web/...</code> PASS. Locally, <code>MODULES=game go run ./cmd/bot</code> logs <code>game hub listening</code>, answers <code>GET /healthz</code> 200, and opens no gateway (no "bot ready" log). Unset <code>MODULES</code> behaves as before (bot, site and practice fights all work).</li>
-<li>[ ] <strong>Step 5: Commit</strong> <code>feat(app): MODULES setting; run the arena hub in the bot or alone</code>.</li>
+<li>[ ] <strong>Step 3: Implement.</strong> <code>cmd/bot</code> gains a flag <code>-modules</code> (default <code>bot,web,game</code>), parsed with <code>ParseModules</code> (exit 1 on error) and passed with <code>app.WithModules(m)</code>. <code>bot</code> gates the gateway, commands, engines, River workers and job client start; <code>web</code> gates the web app; <code>game</code> creates the hub (<code>NewDBStore(db)</code>). <code>game</code> with <code>web</code> → <code>web.WithHub</code>; <code>game</code> without <code>web</code> → <code>NewStandaloneServer(":"+cfg.Web.Port, …)</code>. Migrations and card loading run in every mode. Without <code>bot</code>, nothing opens the gateway, and the River client is not started.</li>
+<li>[ ] <strong>Step 4: Verify:</strong> <code>go test ./internal/... ./web/...</code> PASS. Locally, <code>go run ./cmd/bot -modules game</code> logs <code>game hub listening</code>, answers <code>GET /healthz</code> 200, and opens no gateway (no "bot ready" log). Without <code>-modules</code> it behaves as before (bot, site and practice fights all work).</li>
+<li>[ ] <strong>Step 5: Commit</strong> <code>feat(app): -modules flag; run the arena hub in the bot or alone</code>.</li>
 </ul>
 <hr />
 <p><strong>Order and parallelism:</strong> 1 → 2 → 3 (milestone 1, then the owner tests in Discord). 4 can run in parallel with 1–3. 5 needs 4; 6 needs 1, 2, 5; 7 needs 3 and 6; 8 needs 6. At most two agents at once.</p>

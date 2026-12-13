@@ -1295,10 +1295,10 @@ separate service, recorded in §4a.</p>
 <p>The app is a modular monolith (<code>app.New</code> with options such as <code>WithWeb</code>). The arena game becomes
 one more module, so the same binary runs it either way:</p>
 <ul>
-<li><strong><code>MODULES</code> setting</strong> (new, comma-separated, default <code>bot,web,game</code>): <code>bot</code> opens the gateway,
+<li><strong><code>-modules</code> flag</strong> of <code>cmd/bot</code> (comma-separated, default <code>bot,web,game</code>; the owner chose a flag over an env var): <code>bot</code> opens the gateway,
   registers commands and River workers; <code>web</code> serves the site and API; <code>game</code> runs the live-fight
   hub. Today's deploy keeps the default. A separate game service is the same image with
-  <code>MODULES=game</code>, its own Deployment and an ingress rule sending <code>/apis/arena/</code> to it.</li>
+  <code>-modules game</code>, its own Deployment and an ingress rule sending <code>/apis/arena/</code> to it.</li>
 <li><strong>The hub's dependencies are an interface, not <code>deps.Deps</code>:</strong> the database (<code>*models.DB</code>) and a
   small <code>Discord</code> port: look up an Activity instance, edit the arena message, post the result.
   Both modes back the port with a disgo REST client from the bot token; neither needs the gateway.</li>
@@ -1388,8 +1388,8 @@ and touch controls carry over. Card art comes from the existing <code>/cdn</code
 <li><strong>Cut-over:</strong> arena fights already running in chat at deploy time count their <code>BossDamage</code> for
   shares as usual; their chat fight simply stops responding. If that player opens the Activity,
   their existing row is reused.</li>
-<li><strong>Standalone mode, scope:</strong> this work builds and tests the <code>MODULES</code> setting, the Discord port and
-  the standalone listener, and runs <code>MODULES=game</code> locally in a test. The Flux app and the ingress
+<li><strong>Standalone mode, scope:</strong> this work builds and tests the <code>-modules</code> flag, the Discord port and
+  the standalone listener, and runs <code>-modules game</code> locally in a test. The Flux app and the ingress
   rule for a separate service are left for when the owner needs it.</li>
 <li><strong>Card data:</strong> the one-off script commits <code>kind</code>/<code>look</code> to the cards submodule (pushed first, as
   usual); the heuristics stay as the fallback.</li>
