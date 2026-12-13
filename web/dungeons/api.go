@@ -129,7 +129,7 @@ func EndDungeon(deps *deps.Deps) func(context.Context, *EndDungeonInput) (*Dunge
 			return s == ""
 		})
 
-		notifications.DispatchDm(deps, player, discord.NewMessageCreate().
+		notifications.DispatchDm(deps, player, notifications.DmCategoryDungeons, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Dungeon End").

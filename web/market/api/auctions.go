@@ -230,7 +230,7 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 
 	cardDescription := auction.Card.FullString()
 
-	notifications.DispatchDm(h.deps, bidder, discord.NewMessageCreate().
+	notifications.DispatchDm(h.deps, bidder, notifications.DmCategoryMarket, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Auction Bid").
@@ -241,7 +241,7 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 	)
 
 	if latestBid != nil && latestBid.PlayerID != bidder.ID {
-		notifications.DispatchDm(h.deps, latestBid.Player, discord.NewMessageCreate().
+		notifications.DispatchDm(h.deps, latestBid.Player, notifications.DmCategoryMarket, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Auction Outbid").

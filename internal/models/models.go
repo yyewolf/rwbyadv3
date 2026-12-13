@@ -83,6 +83,37 @@ func (PlayerLimit) Configure(b *ant.ModelBuilder[PlayerLimit]) {
 	b.Table("player_limits")
 }
 
+// PlayerSetting holds which notifications a player wants. Created lazily: an
+// absent row means every notification is on.
+type PlayerSetting struct {
+	ID        int64
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string `ant:"unique"`
+
+	NotifyLevelUp     bool
+	NotifyCardLevelUp bool
+	NotifyMarket      bool
+	NotifyTrades      bool
+}
+
+func (PlayerSetting) Configure(b *ant.ModelBuilder[PlayerSetting]) {
+	b.Table("player_settings")
+}
+
+// DefaultPlayerSettings are the settings of a player with no row yet: every
+// notification is on.
+func DefaultPlayerSettings(playerID string) *PlayerSetting {
+	return &PlayerSetting{
+		PlayerID:          playerID,
+		NotifyLevelUp:     true,
+		NotifyCardLevelUp: true,
+		NotifyMarket:      true,
+		NotifyTrades:      true,
+	}
+}
+
 type CardMetadata struct {
 	Location string
 }

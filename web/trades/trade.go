@@ -170,8 +170,8 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 	recipientMsg, recipientComponents := discordTradeMessage(recipientCards, initatorCards, true)
 
 	// Send Discord messages to both players
-	notifications.DispatchDm(h.deps, initiator, msg, components...)
-	notifications.DispatchDm(h.deps, recipient, recipientMsg, recipientComponents...)
+	notifications.DispatchDm(h.deps, initiator, notifications.DmCategoryTrades, msg, components...)
+	notifications.DispatchDm(h.deps, recipient, notifications.DmCategoryTrades, recipientMsg, recipientComponents...)
 
 	return api.OkRedirect("/landing/discord/"), nil
 }

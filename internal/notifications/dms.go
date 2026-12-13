@@ -2,19 +2,34 @@ package notifications
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
+	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
+// DM categories, so players can turn each of them off in /settings.
+const (
+	DmCategoryLevelUp     = "level_up"
+	DmCategoryCardLevelUp = "card_level_up"
+	DmCategoryMarket      = "market"
+	DmCategoryTrades      = "trades"
+	DmCategoryDungeons    = "dungeons"
+	DmCategoryDaily       = "daily"
+)
+
 // SendDmArgs sends a direct message to a player. Components travel apart
 // from the message because they only decode through UnmarshalComponent.
+// Category routes the DM through the player's notification settings.
 type SendDmArgs struct {
 	PlayerID   string                       `json:"player_id"`
+	Category   string                       `json:"category,omitempty"`
 	Message    discord.MessageCreate        `json:"message"`
 	Components []discord.UnmarshalComponent `json:"components,omitempty"`
 }
@@ -39,13 +54,14 @@ func MarshalComponents(components []discord.LayoutComponent) []discord.Unmarshal
 	return unmarshalComponents
 }
 
-func DispatchDm(deps *deps.Deps, p *models.Player, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
-	dispatchDm(context.Background(), deps, p.ID, m, components...)
+func DispatchDm(deps *deps.Deps, p *models.Player, category string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+	dispatchDm(context.Background(), deps, p.ID, category, m, components...)
 }
 
-func dispatchDm(ctx context.Context, deps *deps.Deps, playerID string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+func dispatchDm(ctx context.Context, deps *deps.Deps, playerID string, category string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
 	_, err := deps.Jobs.Insert(ctx, SendDmArgs{
 		PlayerID:   playerID,
+		Category:   category,
 		Message:    m,
 		Components: components,
 	}, nil)
@@ -54,17 +70,73 @@ func dispatchDm(ctx context.Context, deps *deps.Deps, playerID string, m discord
 	}
 }
 
+// dmAllowed reports whether a DM of this category may be sent: an absent
+// settings row means every notification is on, and categories without a
+// setting are always sent.
+func dmAllowed(category string, settings *models.PlayerSetting) bool {
+	if settings == nil {
+		return true
+	}
+
+	switch category {
+	case DmCategoryLevelUp:
+		return settings.NotifyLevelUp
+	case DmCategoryCardLevelUp:
+		return settings.NotifyCardLevelUp
+	case DmCategoryMarket:
+		return settings.NotifyMarket
+	case DmCategoryTrades:
+		return settings.NotifyTrades
+	default:
+		return true
+	}
+}
+
+// dmRefused reports whether Discord refused the DM because the player has
+// closed their DMs (JSON error code 50007). Such a job can never succeed, so
+// the caller cancels it instead of letting River retry.
+func dmRefused(err error) bool {
+	var restErr *rest.Error
+	return errors.As(err, &restErr) && restErr.Code == rest.JSONErrorCodeCannotSendMessagesToThisUser
+}
+
+// loadSettings loads a player's notification settings, or nil when they have
+// no row yet.
+func loadSettings(ctx context.Context, db *models.DB, playerID string) (*models.PlayerSetting, error) {
+	settings, err := db.PlayerSettings.
+		Where(ant.Eq(&models.PlayerSettings.PlayerID, playerID)).
+		First(ctx)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	return settings, nil
+}
+
 type sendDmWorker struct {
 	river.WorkerDefaults[SendDmArgs]
 	n *NotificationsRepository
 }
 
 func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) error {
-	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
+	settings, err := loadSettings(ctx, w.n.deps.DB, job.Args.PlayerID)
+	if err != nil {
+		return err
+	}
+	if !dmAllowed(job.Args.Category, settings) {
+		return nil
+	}
+
 	c := w.n.deps.Client
 
 	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(job.Args.PlayerID))
 	if err != nil {
+		if dmRefused(err) {
+			return river.JobCancel(err)
+		}
 		return err
 	}
 
@@ -76,6 +148,9 @@ func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) err
 	_, err = c.Rest.CreateMessage(ch.ID(), msg)
 	if err != nil {
 		slog.Error("Failed to send DM message", "err", err, "channel_id", ch.ID())
+		if dmRefused(err) {
+			return river.JobCancel(err)
+		}
 		return err
 	}
 

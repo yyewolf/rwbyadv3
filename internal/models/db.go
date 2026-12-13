@@ -20,40 +20,42 @@ import (
 type DB struct {
 	ant.Context
 
-	Players       ant.Table[Player]
-	PlayerLimits  ant.Table[PlayerLimit]
-	Cards         ant.Table[Card]
-	CardTypes     ant.Table[CardType]
-	CardFavorites ant.Table[CardFavorite]
-	Cookies       ant.Table[Cookie]
-	AuthStates    ant.Table[AuthState]
-	Dailies       ant.Table[Daily]
-	Dungeons      ant.Table[Dungeon]
-	GithubStars   ant.Table[GithubStar]
-	Listings      ant.Table[Listing]
-	LootBoxes     ant.Table[LootBox]
-	Trades        ant.Table[Trade]
-	Auctions      ant.Table[Auction]
-	AuctionBids   ant.Table[AuctionBid]
+	Players        ant.Table[Player]
+	PlayerLimits   ant.Table[PlayerLimit]
+	PlayerSettings ant.Table[PlayerSetting]
+	Cards          ant.Table[Card]
+	CardTypes      ant.Table[CardType]
+	CardFavorites  ant.Table[CardFavorite]
+	Cookies        ant.Table[Cookie]
+	AuthStates     ant.Table[AuthState]
+	Dailies        ant.Table[Daily]
+	Dungeons       ant.Table[Dungeon]
+	GithubStars    ant.Table[GithubStar]
+	Listings       ant.Table[Listing]
+	LootBoxes      ant.Table[LootBox]
+	Trades         ant.Table[Trade]
+	Auctions       ant.Table[Auction]
+	AuctionBids    ant.Table[AuctionBid]
 }
 
 // Probes name columns in queries: ant.Eq(&models.Players.ID, id).
 var (
-	Players       = ant.Fields[Player]()
-	PlayerLimits  = ant.Fields[PlayerLimit]()
-	Cards         = ant.Fields[Card]()
-	CardTypes     = ant.Fields[CardType]()
-	CardFavorites = ant.Fields[CardFavorite]()
-	Cookies       = ant.Fields[Cookie]()
-	AuthStates    = ant.Fields[AuthState]()
-	Dailies       = ant.Fields[Daily]()
-	Dungeons      = ant.Fields[Dungeon]()
-	GithubStars   = ant.Fields[GithubStar]()
-	Listings      = ant.Fields[Listing]()
-	LootBoxes     = ant.Fields[LootBox]()
-	Trades        = ant.Fields[Trade]()
-	Auctions      = ant.Fields[Auction]()
-	AuctionBids   = ant.Fields[AuctionBid]()
+	Players        = ant.Fields[Player]()
+	PlayerLimits   = ant.Fields[PlayerLimit]()
+	PlayerSettings = ant.Fields[PlayerSetting]()
+	Cards          = ant.Fields[Card]()
+	CardTypes      = ant.Fields[CardType]()
+	CardFavorites  = ant.Fields[CardFavorite]()
+	Cookies        = ant.Fields[Cookie]()
+	AuthStates     = ant.Fields[AuthState]()
+	Dailies        = ant.Fields[Daily]()
+	Dungeons       = ant.Fields[Dungeon]()
+	GithubStars    = ant.Fields[GithubStar]()
+	Listings       = ant.Fields[Listing]()
+	LootBoxes      = ant.Fields[LootBox]()
+	Trades         = ant.Fields[Trade]()
+	Auctions       = ant.Fields[Auction]()
+	AuctionBids    = ant.Fields[AuctionBid]()
 )
 
 // IsNotFound reports whether a query found no row.

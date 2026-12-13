@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00004_add_gold_stars",
+  "latest": "00005_add_player_settings",
   "tables": [
     {
       "name": "auction_bids",
@@ -810,6 +810,58 @@
           "refTable": "players",
           "refColumns": [
             "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "player_settings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "identity": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "notify_level_up",
+          "type": "boolean"
+        },
+        {
+          "name": "notify_card_level_up",
+          "type": "boolean"
+        },
+        {
+          "name": "notify_market",
+          "type": "boolean"
+        },
+        {
+          "name": "notify_trades",
+          "type": "boolean"
+        }
+      ],
+      "primaryKey": {
+        "name": "player_settings_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "uniques": [
+        {
+          "name": "player_settings_player_id_key",
+          "columns": [
+            "player_id"
           ]
         }
       ]

@@ -5,6 +5,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/begin"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/help"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/profile"
+	"github.com/yyewolf/rwbyadv3/internal/commands/general/settings"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
@@ -16,5 +17,6 @@ func Commands(deps *deps.Deps, commands func() []builder.Command, menus func() [
 		help.HelpCommand(deps, commands, menus),
 		profile.ProfileCommand(deps),
 		begin.BeginCommand(deps),
+		settings.SettingsCommand(deps),
 	}
 }

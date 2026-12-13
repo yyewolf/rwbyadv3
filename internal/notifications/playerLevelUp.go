@@ -89,7 +89,6 @@ type playerLevelUpWorker struct {
 }
 
 func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {
-	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
 	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore)
 
 	var player *models.Player
@@ -133,7 +132,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 
 	// The rewards are committed: from here on, never fail the job, or a retry
 	// would grant them again.
-	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, discord.NewMessageCreate().
+	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, DmCategoryLevelUp, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").

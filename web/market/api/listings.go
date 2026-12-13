@@ -146,7 +146,7 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 
 	cardDescription := listing.Card.FullString()
 
-	notifications.DispatchDm(h.deps, buyer, discord.NewMessageCreate().
+	notifications.DispatchDm(h.deps, buyer, notifications.DmCategoryMarket, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Listing Purchase").
@@ -155,7 +155,7 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 				WithEmbedFooter(h.deps.Footer()),
 		),
 	)
-	notifications.DispatchDm(h.deps, seller, discord.NewMessageCreate().
+	notifications.DispatchDm(h.deps, seller, notifications.DmCategoryMarket, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Listing Purchase").

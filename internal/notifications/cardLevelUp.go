@@ -40,7 +40,6 @@ type cardLevelUpWorker struct {
 }
 
 func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUpArgs]) error {
-	// TODO : Add check for DMs, GuildChannels, and if the user wants the notification at all
 	card, err := w.n.deps.DB.Cards.Find(ctx, job.Args.CardID)
 	if err != nil {
 		if models.IsNotFound(err) {
@@ -51,7 +50,7 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 
 	primitive := card.Primitive()
 
-	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, discord.NewMessageCreate().
+	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, DmCategoryCardLevelUp, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
