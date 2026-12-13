@@ -178,13 +178,14 @@
 						</h3>
 						<ul role="list" class="mt-4 space-y-2">
 							<li>
-								<a href="/guide/" class="text-ink-lo hover:text-torch text-sm">Trading Guide</a>
-							</li>
-							<li>
-								<a href="/faq/" class="text-ink-lo hover:text-torch text-sm">FAQ</a>
-							</li>
-							<li>
-								<a href="/rules/" class="text-ink-lo hover:text-torch text-sm">Trading Rules</a>
+								<a
+									href="https://yyewolf.github.io/rwbyadv3/"
+									target="_blank"
+									rel="noreferrer"
+									class="text-ink-lo hover:text-torch text-sm"
+								>
+									Guide
+								</a>
 							</li>
 						</ul>
 					</div>
@@ -197,9 +198,6 @@
 						<ul role="list" class="mt-4 space-y-2">
 							<li>
 								<a href="/market/" class="text-ink-lo hover:text-torch text-sm">Marketplace</a>
-							</li>
-							<li>
-								<a href="/support/" class="text-ink-lo hover:text-torch text-sm">Support</a>
 							</li>
 						</ul>
 					</div>
