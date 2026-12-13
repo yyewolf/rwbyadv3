@@ -281,7 +281,9 @@ type RunState struct { // persisted; Task 7 fills Taken
 func (r *Run) State() RunState
 func (r *Run) TakeChanged() bool // true once after progress changed
 ```
-(`models.DungeonPickup{ID string; Kind string; Amount int}` is added to `internal/models/models.go` in this task as a plain struct, no table.)
+(`models.DungeonPickup{ID string; Kind string; Amount int}` already exists, added by Task 9.)
+
+Note: an enemy is killed by setting `e.dead = true` (the core's `liveEnemies` skips dead enemies and never filters by HP: the arena boss must stay hittable at 0 HP).
 
 Rules:
 - Entering a room builds its `Grid` from the template (`#`→Wall, `P`→Pillar, `~`→Pit, `^`→Spikes, `d`→Decor, else Floor); door cells with `Doors[d]` → `TileDoor`, with `Cracked[d]` → `TileCracked`; the player is placed 1.5 tiles inside the door they came through (start room: centre); every neighbour becomes `seen`.
@@ -323,6 +325,7 @@ Pickup kinds (`models.DungeonPickup.Kind`): `"liens"`, `"box:classic"`, `"box:cl
 - Secret room: its `$` spots, plus `box:rare` with probability `rareBoxChance = 0.1`.
 - Taking: a player whose circle overlaps a pickup's 20 px radius takes it; it goes into `Taken`, `changed = true`, event `{k:"pick",n:amount}`.
 - Cracked wall: a melee arc, a player projectile blocked by it, or a roll into it opens it: tile → `TileDoor` (open), the secret room becomes visible on the minimap, `changed = true`. Opened cracked walls are part of `RunState` (add `Opened []string` of `"<room>-<dir>"`).
+- The secret room has no `Doors`; when a neighbour's cracked wall toward it is opened, the secret room's door cell toward that neighbour is an open `TileDoor` too, so the player can walk back out.
 - Restore (`NewRun(..., saved)`): place the player in `saved.Room` at its centre, HP `saved.HP`, mark `Cleared`; a non-cleared current room spawns its enemies fresh; taken pickups and the declined Ambrosius offers never reappear.
 
 - [ ] **Step 1: Failing tests:** `TestKillDropsLiens`, `TestPickupTakenOnce`, `TestChestGivesBoxes`, `TestAmbrosiusTakingOneRemovesOthers`, `TestCrackedWallOpensOnHit` (and the minimap then lists the secret room), `TestSecretRoomDoublesLiens`, `TestRunRestoreSkipsTaken`, `TestRunRestoreResetsUnclearedRoom` (enemies back at full HP, player HP as saved), `TestPickupAmountsDeterministic` (two runs from one seed offer equal amounts).
@@ -370,7 +373,8 @@ type game interface {
 
 **Interfaces:**
 ```go
-// models
+// models (plain struct stored as jsonb; Task 6 uses it too)
+type DungeonPickup struct { ID string `json:"id"`; Kind string `json:"kind"`; Amount int `json:"amount"` }
 type DungeonStatus string
 const (DungeonActive DungeonStatus = "active"; DungeonWon = "won"; DungeonLost = "lost")
 type Dungeon struct {
@@ -391,6 +395,7 @@ type Reward struct { Liens int64; Boxes map[models.LootBoxType]int; Won bool }
 const BonusLiens = 500
 func Payout(taken []models.DungeonPickup, won bool) Reward
 func Save(ctx context.Context, db *models.DB, id uuid.UUID, room int, hp float64, cleared []int, opened []string, taken []models.DungeonPickup) error // also LastSeenAt = now; no-op on non-active rows
+// Task 9 runs before Task 6: it must not import internal/live.
 func Finish(ctx context.Context, db *models.DB, id uuid.UUID, won bool) (*Reward, error) // nil, nil when the row is not active
 func ActiveRun(ctx context.Context, db *models.DB, playerID string) (*models.Dungeon, error) // nil when none
 ```
