@@ -30,6 +30,7 @@ type DB struct {
 	AuthStates     ant.Table[AuthState]
 	Dailies        ant.Table[Daily]
 	Dungeons       ant.Table[Dungeon]
+	Duels          ant.Table[Duel]
 	GithubStars    ant.Table[GithubStar]
 	Listings       ant.Table[Listing]
 	LootBoxes      ant.Table[LootBox]
@@ -50,6 +51,7 @@ var (
 	AuthStates     = ant.Fields[AuthState]()
 	Dailies        = ant.Fields[Daily]()
 	Dungeons       = ant.Fields[Dungeon]()
+	Duels          = ant.Fields[Duel]()
 	GithubStars    = ant.Fields[GithubStar]()
 	Listings       = ant.Fields[Listing]()
 	LootBoxes      = ant.Fields[LootBox]()

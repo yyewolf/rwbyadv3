@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00006_add_loot_box_card_type",
+  "latest": "00007_add_duels",
   "tables": [
     {
       "name": "auction_bids",
@@ -475,6 +475,141 @@
       ]
     },
     {
+      "name": "duels",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "challenger_id",
+          "type": "text"
+        },
+        {
+          "name": "opponent_id",
+          "type": "text"
+        },
+        {
+          "name": "challenger_card_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "opponent_card_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "fighters",
+          "type": "jsonb"
+        },
+        {
+          "name": "seed",
+          "type": "bigint"
+        },
+        {
+          "name": "choices",
+          "type": "jsonb"
+        },
+        {
+          "name": "pending_a",
+          "type": "jsonb"
+        },
+        {
+          "name": "pending_b",
+          "type": "jsonb"
+        },
+        {
+          "name": "missed_a",
+          "type": "bigint"
+        },
+        {
+          "name": "missed_b",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "winner_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "end_reason",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "channel_id",
+          "type": "text"
+        },
+        {
+          "name": "message_id",
+          "type": "text"
+        },
+        {
+          "name": "turn_deadline",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "duels_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "duels_challenger_id_idx",
+          "parts": [
+            {
+              "column": "challenger_id"
+            }
+          ]
+        },
+        {
+          "name": "duels_opponent_id_idx",
+          "parts": [
+            {
+              "column": "opponent_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "duels_challenger_id_fkey",
+          "columns": [
+            "challenger_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "duels_opponent_id_fkey",
+          "columns": [
+            "opponent_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
       "name": "dungeons",
       "columns": [
         {
@@ -790,6 +925,10 @@
         {
           "name": "dungeons_reset_at",
           "type": "timestamptz"
+        },
+        {
+          "name": "duels_rewarded_today",
+          "type": "bigint"
         }
       ],
       "primaryKey": {

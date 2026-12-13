@@ -74,9 +74,10 @@ type PlayerLimit struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 
-	PlayerID        string `ant:"unique"`
-	DungeonsLeft    int
-	DungeonsResetAt time.Time
+	PlayerID           string `ant:"unique"`
+	DungeonsLeft       int
+	DungeonsResetAt    time.Time
+	DuelsRewardedToday int
 }
 
 func (PlayerLimit) Configure(b *ant.ModelBuilder[PlayerLimit]) {
@@ -243,6 +244,85 @@ type Dungeon struct {
 func (Dungeon) Configure(b *ant.ModelBuilder[Dungeon]) {
 	b.Table("dungeons")
 	ant.GenerateKey(b, &Dungeons.ID, uuid.New)
+}
+
+// DuelStatus is where a duel is in its life.
+type DuelStatus string
+
+const (
+	DuelPending  DuelStatus = "pending"
+	DuelActive   DuelStatus = "active"
+	DuelFinished DuelStatus = "finished"
+	DuelDeclined DuelStatus = "declined"
+	DuelExpired  DuelStatus = "expired"
+)
+
+// DuelEndReason says why a duel stopped.
+type DuelEndReason string
+
+const (
+	DuelEndKnockout    DuelEndReason = "knockout"
+	DuelEndTurnCap     DuelEndReason = "turn_cap"
+	DuelEndForfeit     DuelEndReason = "forfeit"
+	DuelEndTimeout     DuelEndReason = "timeout"
+	DuelEndScriptError DuelEndReason = "script_error"
+)
+
+// DuelFighter is one side's fighter snapshot, taken when the duel is
+// accepted: the duel replays from it, so the fight never needs the live
+// cards again.
+type DuelFighter struct {
+	CardType string  `json:"card_type"`
+	Level    int64   `json:"level"`
+	IV       float64 `json:"iv"`
+	Rarity   int     `json:"rarity"`
+	Buffs    int     `json:"buffs"`
+}
+
+// DuelChoices is one resolved turn: the challenger's and the opponent's
+// moves, each an attack id or "semblance".
+type DuelChoices [2]string
+
+// Duel is a duel between two players. A fight is stored as its inputs:
+// fighters, seed and resolved choices. Resuming means replaying, so no
+// engine state is ever serialised.
+type Duel struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	ChallengerID string
+	OpponentID   string
+
+	ChallengerCardID *uuid.UUID // set when challenging
+	OpponentCardID   *uuid.UUID // set when accepted
+
+	Fighters ant.JSON[[]DuelFighter]
+	Seed     int64
+	Choices  ant.JSON[[]DuelChoices]
+	PendingA ant.JSON[*string] // choice made this turn, nil until picked
+	PendingB ant.JSON[*string]
+	MissedA  int // consecutive turn timeouts
+	MissedB  int
+
+	Status    DuelStatus
+	WinnerID  *string        // nil with a finished duel is a draw
+	EndReason *DuelEndReason // nil until finished
+
+	ChannelID string
+	MessageID string
+
+	TurnDeadline time.Time
+
+	Challenger *Player
+	Opponent   *Player
+}
+
+func (Duel) Configure(b *ant.ModelBuilder[Duel]) {
+	b.Table("duels")
+	ant.GenerateKey(b, &Duels.ID, uuid.New)
+	b.BelongsTo(&Duels.Challenger).ForeignKey(&Duels.ChallengerID)
+	b.BelongsTo(&Duels.Opponent).ForeignKey(&Duels.OpponentID)
 }
 
 type GithubStar struct {
