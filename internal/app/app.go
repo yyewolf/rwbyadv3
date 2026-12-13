@@ -11,6 +11,7 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
@@ -95,6 +96,9 @@ func New(options ...Option) *App {
 			os.Exit(1)
 		}
 		pve.RegisterWorkers(pveEngine)
+
+		// Arenas extend PvE fights with the shared boss pool.
+		arenas.Install(app.deps)
 	}
 
 	if app.enableWeb {

@@ -4,6 +4,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -82,6 +83,10 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 						},
 					},
 				},
+				&discord.ApplicationCommandOptionSubCommand{
+					Name:        "arena",
+					Description: "Spawn an arena in this channel",
+				},
 			},
 		},
 		Register: func(r handler.Router) {
@@ -90,6 +95,7 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 			r.Command("/preprod/player_level", cmd.SetPlayerLevel)
 			r.Command("/preprod/liens", cmd.SetLiens)
 			r.Command("/preprod/backpacks", cmd.SetLiens)
+			r.Command("/preprod/arena", cmd.DoArena)
 		},
 	}
 }
@@ -99,6 +105,11 @@ func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{
 		PreprodCommand(deps),
 	}
+}
+
+// ephemeral is a short ephemeral message.
+func ephemeral(content string) discord.MessageCreate {
+	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
 }
 
 func (cmd *preprodCommand) DoLootBox(event *handler.CommandEvent) error {
@@ -210,4 +221,18 @@ func (cmd *preprodCommand) SetBackpack(event *handler.CommandEvent) error {
 		discord.NewMessageCreate().
 			WithContentf("Ok done."),
 	)
+}
+
+// DoArena spawns an arena in the current channel, ignoring the cooldown.
+func (cmd *preprodCommand) DoArena(event *handler.CommandEvent) error {
+	guildID := event.GuildID()
+	if guildID == nil {
+		return event.CreateMessage(ephemeral("This command only works in a server."))
+	}
+
+	if _, err := arenas.SpawnForced(event.Ctx, cmd.deps, guildID.String(), event.Channel().ID().String()); err != nil {
+		return err
+	}
+
+	return event.CreateMessage(ephemeral("Arena spawned."))
 }

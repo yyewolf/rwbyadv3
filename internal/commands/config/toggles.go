@@ -27,6 +27,12 @@ var toggles = []settingToggle{
 		get:   func(s *models.GuildSetting) bool { return s.MarketAnnouncements },
 		set:   func(s *models.GuildSetting, on bool) { s.MarketAnnouncements = on },
 	},
+	{
+		key:   SettingArenas,
+		label: "Arenas",
+		get:   func(s *models.GuildSetting) bool { return s.ArenasEnabled },
+		set:   func(s *models.GuildSetting, on bool) { s.ArenasEnabled = on },
+	},
 }
 
 // toggleByKey resolves a /config toggle setting value.

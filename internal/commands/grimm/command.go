@@ -22,8 +22,9 @@ const (
 	commandName        = "grimm"
 	commandDescription = "Fight a Grimm with your selected card!"
 
-	componentIdChoose = "/grimm/{fight_id}/choose"
-	componentIdPick   = "/grimm/{fight_id}/pick/{turn}/{choice}"
+	componentIdChoose    = "/grimm/{fight_id}/choose"
+	componentIdPick      = "/grimm/{fight_id}/pick/{turn}/{choice}"
+	componentIdArenaJoin = "/grimm/arena/join/{arena_id}"
 )
 
 type grimmCommand struct {
@@ -74,6 +75,7 @@ func GrimmCommand(deps *deps.Deps) builder.Command {
 
 			r.ButtonComponent(componentIdChoose, cmd.Choose)
 			r.ButtonComponent(componentIdPick, cmd.Pick)
+			r.ButtonComponent(componentIdArenaJoin, cmd.ArenaJoin)
 		},
 	}
 }

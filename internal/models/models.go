@@ -136,6 +136,11 @@ type GuildSetting struct {
 
 	DuelsEnabled        bool
 	MarketAnnouncements bool
+
+	// ArenasEnabled turns server arenas on; LastArenaAt is the last time
+	// one ran, for the spawn cooldown.
+	ArenasEnabled bool
+	LastArenaAt   *time.Time
 }
 
 func (GuildSetting) Configure(b *ant.ModelBuilder[GuildSetting]) {
@@ -143,12 +148,13 @@ func (GuildSetting) Configure(b *ant.ModelBuilder[GuildSetting]) {
 }
 
 // DefaultGuildSetting is the configuration of a server with no row yet: duels
-// on, market announcements off, no channel.
+// and arenas on, market announcements off, no channel.
 func DefaultGuildSetting(guildID string) *GuildSetting {
 	return &GuildSetting{
 		GuildID:             guildID,
 		DuelsEnabled:        true,
 		MarketAnnouncements: false,
+		ArenasEnabled:       true,
 	}
 }
 
@@ -524,12 +530,27 @@ func (Expedition) Configure(b *ant.ModelBuilder[Expedition]) {
 }
 
 // Arena is a server raid against one shared Grimm boss. The fights of its
-// participants are kind=arena PveFight rows. The arenas package owns the
-// rest of the model and extends it there.
+// participants are kind=arena PveFight rows; every resolved turn adds the
+// boss damage it dealt to DamageDealt, until the pool empties or the
+// deadline passes.
 type Arena struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
 	UpdatedAt time.Time
+
+	GuildID   string
+	ChannelID string
+	MessageID string
+
+	BossType  string
+	BossLevel int64
+
+	MaxHealth   int
+	DamageDealt int
+
+	Status ArenaStatus
+
+	EndsAt time.Time
 }
 
 func (Arena) Configure(b *ant.ModelBuilder[Arena]) {

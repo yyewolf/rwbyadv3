@@ -1,0 +1,129 @@
+package arenas
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"sync"
+	"time"
+
+	"uuid"
+
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/snowflake/v2"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+// refreshEvery debounces the arena message: many players hitting at once
+// redraw it at most once per 5 seconds.
+const refreshEvery = 5 * time.Second
+
+var (
+	refreshMu     sync.Mutex
+	refreshTimers = map[uuid.UUID]*time.Timer{}
+)
+
+// ScheduleRefresh redraws the arena's message, debounced to at most one
+// edit per 5 seconds per arena. It is a no-op before Install.
+func ScheduleRefresh(arenaID uuid.UUID) {
+	d := depsRef
+	if d == nil {
+		return
+	}
+
+	refreshMu.Lock()
+	defer refreshMu.Unlock()
+	if _, ok := refreshTimers[arenaID]; ok {
+		return
+	}
+	refreshTimers[arenaID] = time.AfterFunc(refreshEvery, func() {
+		refreshMu.Lock()
+		delete(refreshTimers, arenaID)
+		refreshMu.Unlock()
+
+		ctx := context.Background()
+		a, err := d.DB.Arenas.Find(ctx, arenaID)
+		if err != nil {
+			return
+		}
+		if err := EditMessage(ctx, d, a); err != nil {
+			slog.Error("could not refresh the arena message", "err", err, "arena_id", arenaID)
+		}
+	})
+}
+
+// arenaEmbed is the arena's public message: the boss, its art, the shared
+// pool and the deadline. withImage attaches the boss art, which only the
+// first post carries; a redraw would otherwise re-upload it.
+func arenaEmbed(a *models.Arena, withImage bool) (discord.Embed, *discord.File) {
+	name := a.BossType
+	if def := cards.Cards[a.BossType]; def != nil {
+		name = def.Name
+	}
+
+	var desc strings.Builder
+	desc.WriteString(fmt.Sprintf("%s %d / %d\n", duels.Bar(a.DamageDealt, a.MaxHealth), a.DamageDealt, a.MaxHealth))
+	desc.WriteString(fmt.Sprintf("Ends <t:%d:R>", a.EndsAt.Unix()))
+
+	switch a.Status {
+	case models.ArenaWon:
+		desc.WriteString("\n\nThe pool is empty: the arena was won, the loot has been paid.")
+	case models.ArenaLost:
+		desc.WriteString("\n\nThe arena ran out of time: the boss escaped.")
+	}
+
+	embed := discord.NewEmbed().
+		WithTitlef("⚔️ A %s appeared! Join with your selected card", name).
+		WithColor(0x2b2d31).
+		WithDescription(desc.String())
+
+	if !withImage {
+		return embed, nil
+	}
+
+	img, err := cards.GetEmbeddableImage(a.BossType, "battle", "png")
+	if err != nil {
+		return embed, nil
+	}
+	file := discord.NewFile("boss.png", "", img)
+	return embed.WithImage("attachment://boss.png"), file
+}
+
+// JoinRow is the arena message's single button.
+func JoinRow(a *models.Arena) discord.LayoutComponent {
+	return discord.NewActionRow(
+		discord.NewPrimaryButton("Join the fight", fmt.Sprintf("/grimm/arena/join/%s", a.ID)),
+	)
+}
+
+// EditMessage redraws the arena's public message from the row: the pool
+// while it runs, the outcome once it ended. A message that was never
+// posted, or an app without a client, is skipped.
+func EditMessage(ctx context.Context, d *deps.Deps, a *models.Arena) error {
+	if d.Client == nil || a.ChannelID == "" || a.MessageID == "" {
+		return nil
+	}
+
+	ch, err := snowflake.Parse(a.ChannelID)
+	if err != nil {
+		return err
+	}
+	msg, err := snowflake.Parse(a.MessageID)
+	if err != nil {
+		return err
+	}
+
+	embed, _ := arenaEmbed(a, false)
+
+	update := discord.NewMessageUpdate().AddEmbeds(embed)
+	if a.Status == models.ArenaActive {
+		update.AddComponents(JoinRow(a))
+	}
+
+	_, err = d.Client.Rest.UpdateMessage(ch, msg, update)
+	return err
+}

@@ -1,12 +1,15 @@
 package grimm
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"uuid"
 
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
@@ -84,4 +87,44 @@ func (cmd *grimmCommand) Pick(data discord.ButtonInteractionData, event *handler
 		return followup(event, "The fight is over.")
 	}
 	return followup(event, "The Grimm answered!")
+}
+
+// ArenaJoin handles the arena message's Join button: it starts the player's
+// personal fight against the boss, which they play like a solo fight while
+// their turns feed the shared pool.
+func (cmd *grimmCommand) ArenaJoin(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	event.DeferCreateMessage(true)
+
+	e := cmd.engine()
+	if e == nil {
+		return followup(event, "The fights are not ready yet.")
+	}
+
+	arenaID, err := uuid.Parse(event.Vars["arena_id"])
+	if err != nil {
+		return err
+	}
+
+	f, err := arenas.Join(event.Ctx, cmd.deps, arenaID, event.User().ID.String())
+	if err != nil {
+		switch {
+		case errors.Is(err, arenas.ErrArenaOver):
+			return followup(event, "The arena is over.")
+		case errors.Is(err, arenas.ErrAlreadyJoined):
+			return followup(event, "You already joined this arena.")
+		case errors.Is(err, models.ErrNoPlayer):
+			return followup(event, "You cannot use this yet.")
+		}
+		if msg := friendly(err); msg != "" {
+			return followup(event, msg)
+		}
+		return err
+	}
+
+	_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
+		AddEmbeds(postEmbed(e, f)).
+		AddComponents(pve.ChooseRow(f)).
+		WithEphemeral(true),
+	)
+	return err
 }

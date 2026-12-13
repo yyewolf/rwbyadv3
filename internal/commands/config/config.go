@@ -21,6 +21,7 @@ const (
 const (
 	SettingDuels              = "duels"
 	SettingMarketAnnouncement = "market_announcements"
+	SettingArenas             = "arenas"
 )
 
 type configCommand struct {
@@ -68,6 +69,7 @@ func ConfigCommand(deps *deps.Deps) builder.Command {
 							Choices: []discord.ApplicationCommandOptionChoiceString{
 								{Name: "Duels", Value: SettingDuels},
 								{Name: "Market announcements", Value: SettingMarketAnnouncement},
+								{Name: "Arenas", Value: SettingArenas},
 							},
 						},
 						discord.ApplicationCommandOptionBool{

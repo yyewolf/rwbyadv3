@@ -63,6 +63,15 @@ const (
 	PveFinished PveStatus = "finished"
 )
 
+// ArenaStatus is where an arena is in its life.
+type ArenaStatus string
+
+const (
+	ArenaActive ArenaStatus = "active"
+	ArenaWon    ArenaStatus = "won"
+	ArenaLost   ArenaStatus = "lost"
+)
+
 // PveResult says how a PvE fight ended.
 type PveResult string
 

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00013_starter_grimm_boxes",
+  "latest": "00014_arenas",
   "tables": [
     {
       "name": "arenas",
@@ -16,6 +16,42 @@
         },
         {
           "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "guild_id",
+          "type": "text"
+        },
+        {
+          "name": "channel_id",
+          "type": "text"
+        },
+        {
+          "name": "message_id",
+          "type": "text"
+        },
+        {
+          "name": "boss_type",
+          "type": "text"
+        },
+        {
+          "name": "boss_level",
+          "type": "bigint"
+        },
+        {
+          "name": "max_health",
+          "type": "bigint"
+        },
+        {
+          "name": "damage_dealt",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "ends_at",
           "type": "timestamptz"
         }
       ],
@@ -861,6 +897,15 @@
         {
           "name": "market_announcements",
           "type": "boolean"
+        },
+        {
+          "name": "arenas_enabled",
+          "type": "boolean"
+        },
+        {
+          "name": "last_arena_at",
+          "type": "timestamptz",
+          "nullable": true
         }
       ],
       "primaryKey": {

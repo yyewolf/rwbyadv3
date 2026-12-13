@@ -8,6 +8,7 @@ import (
 
 	"github.com/disgoorg/disgo/events"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -120,6 +121,12 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 
 			if playerLevelUp {
 				notifications.DispatchPlayerLevelUp(deps, currentPlayer, levelBefore)
+			}
+
+			// A busy server may spawn an arena from this message's
+			// activity; the check is cheap, the spawn happens on its own.
+			if guildID := event.Message.GuildID; guildID != nil {
+				go arenas.MaybeSpawn(ctx, deps, guildID.String(), event.Message.ChannelID.String())
 			}
 
 			// add debug log
