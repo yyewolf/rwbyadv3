@@ -12,7 +12,6 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
-	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
 // The application close codes the hub sends, in the 4000–4999 range.
@@ -115,7 +114,9 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 	// query. A web session cookie still works, like on the other routes.
 	sessionID := r.URL.Query().Get("session")
 	if sessionID == "" {
-		sessionID = websession.SessionID(r)
+		if cookie, err := r.Cookie("session"); err == nil {
+			sessionID = cookie.Value
+		}
 	}
 	playerID, err := h.store.SessionPlayer(r.Context(), sessionID)
 	if err != nil {
