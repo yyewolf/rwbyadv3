@@ -9,7 +9,9 @@ import (
 )
 
 // Fighter is who stands in a fight: a player with their real card (its
-// level, IV, rarity and buffs set their stats), or the boss.
+// level, IV, rarity and buffs set their stats), or the boss. Dealt is the
+// damage a player already dealt per the database, shown when they rejoin a
+// fight rebuilt after a restart.
 type Fighter struct {
 	PlayerID string
 	Name     string
@@ -18,13 +20,27 @@ type Fighter struct {
 	IV       float64
 	Rarity   int
 	Buffs    int
+	Dealt    float64
 }
 
 // Options seed the fight's randomness; Practice marks a practice room,
-// whose rounds roll a fresh Grimm each time.
+// whose rounds roll a fresh Grimm each time. A non-nil Pool puts the fight
+// in arena mode.
 type Options struct {
 	Seed     int64
 	Practice bool
+	Pool     *Pool
+}
+
+// Pool is the arena's persisted health pool, the live view of an arena row.
+// The pool is the boss's health, the clock is the arena's EndsAt, growth
+// only counts hitters the database has not seen yet, and a finished fight
+// never resets.
+type Pool struct {
+	MaxHP    float64
+	Dealt    float64
+	Hitters  []string
+	TimeLeft float64
 }
 
 type skill struct {
@@ -117,6 +133,7 @@ type event struct {
 type Fight struct {
 	rng      *rand.Rand
 	practice bool
+	pool     *Pool // non-nil in arena mode
 
 	bossFighter Fighter
 
@@ -140,23 +157,37 @@ type Fight struct {
 	rounds   int
 
 	hitOnce    map[string]bool    // who has dealt damage this round
+	growths    int                // pool growths taken (and not yet) by TakeGrowth
 	dealtSince map[string]float64 // damage per player since the last DamageSince
+	remainder  map[string]float64 // sub-unit damage left over by DamageSince
 }
 
 // NewFight starts a fight against the given boss: its card, level, IV,
-// rarity and buffs set the boss's stats and its look.
+// rarity and buffs set the boss's stats and its look. With a pool the fight
+// starts in arena mode: the pool is the boss's health, the clock is the
+// pool's TimeLeft and the pool's hitters have already grown it.
 func NewFight(bossFighter Fighter, opts Options) *Fight {
 	f := &Fight{
 		rng:         rand.New(rand.NewSource(opts.Seed)),
 		practice:    opts.Practice,
+		pool:        opts.Pool,
 		bossFighter: bossFighter,
 		players:     map[string]*player{},
 		gone:        map[string]*player{},
 		byID:        map[int]*player{},
 		hitOnce:     map[string]bool{},
 		dealtSince:  map[string]float64{},
+		remainder:   map[string]float64{},
 	}
 	f.reset()
+	if p := opts.Pool; p != nil {
+		f.boss.MaxHP = p.MaxHP
+		f.boss.HP = math.Max(0, p.MaxHP-p.Dealt)
+		f.timeLeft = p.TimeLeft
+		for _, id := range p.Hitters {
+			f.hitOnce[id] = true
+		}
+	}
 	return f
 }
 
@@ -229,6 +260,7 @@ func (f *Fight) Join(p Fighter) (id int, rejoined bool) {
 		damage: float64(st.Damage), armor: float64(st.Armor), healing: float64(st.Healing),
 		speed:  baseMoveSpeed + speedPerStat*float64(st.Speed),
 		Skills: skillsFor(def), Face: vec{0, -1}, anim: "idle",
+		dealt: p.Dealt,
 	}
 	if def.Semblance != nil {
 		pl.semHeal, pl.semPower = def.Semblance.Heal, def.Semblance.Power
@@ -258,14 +290,52 @@ func (f *Fight) Leave(playerID string) {
 // Players counts the active players.
 func (f *Fight) Players() int { return len(f.players) }
 
-// DamageSince reports each player's damage since the previous call.
+// DamageSince reports each player's damage since the previous call, in
+// whole units; the sub-unit remainder is kept for the next call, so two
+// hits of 10.6 report 10 then 11, never dropping the fractions.
 func (f *Fight) DamageSince() map[string]int {
 	out := make(map[string]int, len(f.dealtSince))
 	for id, d := range f.dealtSince {
-		out[id] = int(d)
+		total := d + f.remainder[id]
+		out[id] = int(total)
+		f.remainder[id] = total - math.Trunc(total)
 	}
 	f.dealtSince = map[string]float64{}
 	return out
+}
+
+// TakeGrowth reports how many times the pool grew since the previous call:
+// each new hitter raised the boss's MaxHP by bossHPPerPlayer locally, and
+// the hub flushes that many per-player raises to the arena row.
+func (f *Fight) TakeGrowth() int {
+	g := f.growths
+	f.growths = 0
+	return g
+}
+
+// SetPool applies the database's truth after a flush: the boss's max
+// health and current health, without touching the fight's phase.
+func (f *Fight) SetPool(maxHP, dealt float64) {
+	f.boss.MaxHP = maxHP
+	f.boss.HP = math.Max(0, maxHP-dealt)
+}
+
+// End ends an arena fight: the phase settles on won or lost, the telegraphs
+// clear and no input or damage lands afterwards. The hub owns the end
+// screen; the fight itself never resets.
+func (f *Fight) End(won bool) {
+	if won {
+		f.phase = "won"
+	} else {
+		f.phase = "lost"
+	}
+	f.teles = nil
+}
+
+// Over reports whether an arena fight is finished: the hub flushes its last
+// damage and stops the room once it is.
+func (f *Fight) Over() bool {
+	return f.pool != nil && f.phase != "fight"
 }
 
 func (f *Fight) respawn(p *player, hpFrac float64) {
@@ -410,13 +480,15 @@ func (f *Fight) hitBoss(p *player, raw float64) {
 		return
 	}
 	// The pool grows the first time each distinct player deals damage, and
-	// never shrinks: alts cannot farm it by leaving.
+	// never shrinks: alts cannot farm it by leaving. The arena's first
+	// hitter (or one already counted by the database) does not grow it.
 	if !f.hitOnce[p.PlayerID] {
 		f.hitOnce[p.PlayerID] = true
 		if len(f.hitOnce) > 1 {
 			frac := b.HP / b.MaxHP
 			b.MaxHP += bossHPPerPlayer
 			b.HP = b.MaxHP * frac
+			f.growths++
 		}
 	}
 	b.HP = math.Max(0, b.HP-dmg)
@@ -464,9 +536,13 @@ func (f *Fight) Step(dt float64) {
 	defer func() { f.sent = len(f.events) }()
 	f.ticks++
 	if f.phase != "fight" {
-		f.phaseT -= dt
-		if f.phaseT <= 0 {
-			f.reset()
+		// Practice rounds cycle back to a fresh fight; an arena fight stays
+		// won or lost: the database owns the outcome and the hub closes it.
+		if f.pool == nil {
+			f.phaseT -= dt
+			if f.phaseT <= 0 {
+				f.reset()
+			}
 		}
 		return
 	}

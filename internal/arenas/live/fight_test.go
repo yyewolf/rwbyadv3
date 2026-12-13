@@ -422,6 +422,161 @@ func TestDamageSince(t *testing.T) {
 	}
 }
 
+// --- arena mode ----------------------------------------------------------
+
+// arenaFight builds a fight with the given pool: arena mode. The boss is a
+// beowolf, like the practice tests.
+func arenaFight(t *testing.T, pool *Pool) *Fight {
+	t.Helper()
+	loadCards(t)
+	return NewFight(fighter("boss", "beowolf"), Options{Seed: 42, Pool: pool})
+}
+
+// hitOnce sends player id's first skill at the boss, then drops the events,
+// like the practice pool test.
+func hitOnce(t *testing.T, f *Fight, id string) {
+	t.Helper()
+	p := f.players[id]
+	if p == nil {
+		t.Fatalf("player %s did not join", id)
+	}
+	f.boss.Pos = vec{480, 320}
+	p.Pos = vec{480, 250}
+	f.Input(id, Input{T: "sk", I: 0, FX: 0, FY: 1})
+	f.events = nil
+}
+
+func TestArenaPoolFromOptions(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: 20000, Dealt: 5000, TimeLeft: 900})
+	if f.boss.MaxHP != 20000 {
+		t.Errorf("boss max hp %v, want 20000", f.boss.MaxHP)
+	}
+	if f.boss.HP != 15000 {
+		t.Errorf("boss hp %v, want 15000 (20000 − 5000)", f.boss.HP)
+	}
+	if f.timeLeft != 900 {
+		t.Errorf("time left %v, want 900 from the pool", f.timeLeft)
+	}
+	if f.Over() {
+		t.Error("a fresh arena fight reports over")
+	}
+}
+
+func TestArenaGrowthOnlyNewHitters(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: bossBaseHP, Hitters: []string{"a"}, TimeLeft: 900})
+	f.Join(fighter("a", "ruby"))
+	f.Join(fighter("b", "ruby"))
+	hitOnce(t, f, "a")
+	if g := f.TakeGrowth(); g != 0 {
+		t.Errorf("a's re-hit grew the pool %d times, want 0", g)
+	}
+	hitOnce(t, f, "b")
+	if g := f.TakeGrowth(); g != 1 {
+		t.Errorf("a new hitter grew the pool %d times, want 1", g)
+	}
+	if g := f.TakeGrowth(); g != 0 {
+		t.Errorf("TakeGrowth did not reset: %d", g)
+	}
+}
+
+func TestArenaFirstHitterNoGrowth(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: bossBaseHP, TimeLeft: 900})
+	f.Join(fighter("a", "ruby"))
+	hitOnce(t, f, "a")
+	if g := f.TakeGrowth(); g != 0 {
+		t.Errorf("the arena's first hitter grew the pool %d times, want 0", g)
+	}
+}
+
+func TestArenaClockStopsDamage(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: bossBaseHP, TimeLeft: 1.5})
+	f.Join(fighter("a", "ruby"))
+	hitOnce(t, f, "a")
+	if d := f.DamageSince(); d["a"] <= 0 {
+		t.Fatalf("damage before the deadline not counted: %v", d)
+	}
+	stepFor(f, 1.6)
+	if f.phase != "lost" {
+		t.Fatalf("phase %q after the clock ran out, want lost", f.phase)
+	}
+	if !f.Over() {
+		t.Error("Over() false after the clock ran out")
+	}
+	f.Input("a", Input{T: "sk", I: 0, FX: 0, FY: 1})
+	f.Step(tick)
+	if n := countEvent(f, "hit", f.players["a"].ID); n != 0 {
+		t.Errorf("input after the deadline hit %d times, want 0", n)
+	}
+	if d := f.DamageSince(); len(d) != 0 {
+		t.Errorf("damage after the deadline: %v", d)
+	}
+}
+
+func TestArenaNoResetAfterEnd(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: bossBaseHP, TimeLeft: 900})
+	f.End(true)
+	if f.phase != "won" {
+		t.Fatalf("phase %q after End(true), want won", f.phase)
+	}
+	if !f.Over() {
+		t.Error("Over() false after End(true)")
+	}
+	if len(f.teles) != 0 {
+		t.Errorf("%d telegraphs left after End", len(f.teles))
+	}
+	stepFor(f, 10)
+	if f.phase != "won" {
+		t.Errorf("phase %q after 10 s, want still won", f.phase)
+	}
+}
+
+func TestArenaRebuildKeepsHitters(t *testing.T) {
+	f := arenaFight(t, &Pool{
+		MaxHP: bossBaseHP + bossHPPerPlayer, Dealt: 150,
+		Hitters: []string{"a", "b"}, TimeLeft: 900,
+	})
+	f.Join(fighter("a", "ruby"))
+	f.Join(fighter("b", "ruby"))
+	hitOnce(t, f, "a")
+	hitOnce(t, f, "b")
+	if g := f.TakeGrowth(); g != 0 {
+		t.Errorf("past hitters grew the rebuilt pool %d times, want 0", g)
+	}
+}
+
+func TestSetPool(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: bossBaseHP, TimeLeft: 900})
+	f.SetPool(20000, 7000)
+	if f.boss.MaxHP != 20000 || f.boss.HP != 13000 {
+		t.Errorf("pool after SetPool: %v/%v, want 20000/13000", f.boss.HP, f.boss.MaxHP)
+	}
+	if f.phase != "fight" {
+		t.Errorf("SetPool changed the phase to %q", f.phase)
+	}
+	f.SetPool(20000, 25000)
+	if f.boss.HP != 0 {
+		t.Errorf("boss hp %v after SetPool past the pool, want 0", f.boss.HP)
+	}
+	if f.phase != "fight" {
+		t.Errorf("SetPool changed the phase to %q", f.phase)
+	}
+}
+
+func TestDamageSinceKeepsRemainder(t *testing.T) {
+	f := arenaFight(t, &Pool{MaxHP: bossBaseHP, TimeLeft: 900})
+	f.dealtSince["a"] += 10.6
+	if d := f.DamageSince(); d["a"] != 10 {
+		t.Errorf("first call reported %d, want 10", d["a"])
+	}
+	f.dealtSince["a"] += 10.6
+	if d := f.DamageSince(); d["a"] != 11 {
+		t.Errorf("second call reported %d, want 11 (10.6 + 10.6 + 0.6 kept)", d["a"])
+	}
+	if d := f.DamageSince(); len(d) != 0 {
+		t.Errorf("damage since did not reset: %v", d)
+	}
+}
+
 func TestInputEventsReachNextSnapshot(t *testing.T) {
 	f := newFight(t, "beowolf")
 	id, _ := f.Join(fighter("a", "ruby"))
