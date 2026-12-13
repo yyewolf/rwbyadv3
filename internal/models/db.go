@@ -39,6 +39,8 @@ type DB struct {
 	Auctions       ant.Table[Auction]
 	AuctionBids    ant.Table[AuctionBid]
 	Expeditions    ant.Table[Expedition]
+	Arenas         ant.Table[Arena]
+	PveFights      ant.Table[PveFight]
 }
 
 // Probes name columns in queries: ant.Eq(&models.Players.ID, id).
@@ -62,6 +64,8 @@ var (
 	Auctions       = ant.Fields[Auction]()
 	AuctionBids    = ant.Fields[AuctionBid]()
 	Expeditions    = ant.Fields[Expedition]()
+	Arenas         = ant.Fields[Arena]()
+	PveFights      = ant.Fields[PveFight]()
 )
 
 // IsNotFound reports whether a query found no row.

@@ -14,6 +14,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/duels"
 	"github.com/yyewolf/rwbyadv3/internal/commands/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general"
+	"github.com/yyewolf/rwbyadv3/internal/commands/grimm"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory"
 	"github.com/yyewolf/rwbyadv3/internal/commands/market"
 	"github.com/yyewolf/rwbyadv3/internal/commands/missions"
@@ -35,6 +36,7 @@ var menus = []builder.Menu{
 	{Name: "Boxes", Emoji: discord.Emoji{Name: "📦"}},
 	{Name: "Dungeons", Emoji: discord.Emoji{Name: "🏰"}},
 	{Name: "Duels", Emoji: discord.Emoji{Name: "⚔️"}},
+	{Name: "Grimm", Emoji: discord.Emoji{Name: "🐺"}},
 	{Name: "Missions", Emoji: discord.Emoji{Name: "🗺️"}},
 	{Name: "Rewards", Emoji: discord.Emoji{Name: "🎁"}},
 	{Name: "Config", Emoji: discord.Emoji{Name: "⚙️"}},
@@ -76,6 +78,7 @@ func Commands(deps *deps.Deps) []builder.Command {
 	cmds = append(cmds, boxes.Commands(deps)...)
 	cmds = append(cmds, dungeons.Commands(deps)...)
 	cmds = append(cmds, duels.Commands(deps)...)
+	cmds = append(cmds, grimm.Commands(deps)...)
 	cmds = append(cmds, missions.Commands(deps)...)
 	cmds = append(cmds, rewards.Commands(deps)...)
 	cmds = append(cmds, config.Commands(deps)...)

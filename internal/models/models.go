@@ -81,6 +81,7 @@ type PlayerLimit struct {
 	DungeonsLeft       int
 	DungeonsResetAt    time.Time
 	DuelsRewardedToday int
+	GrimmRewardedToday int
 }
 
 func (PlayerLimit) Configure(b *ant.ModelBuilder[PlayerLimit]) {
@@ -520,4 +521,56 @@ func (Expedition) Configure(b *ant.ModelBuilder[Expedition]) {
 	ant.GenerateKey(b, &Expeditions.ID, uuid.New)
 	b.BelongsTo(&Expeditions.Player).ForeignKey(&Expeditions.PlayerID)
 	b.BelongsTo(&Expeditions.Card).ForeignKey(&Expeditions.CardID).OnDelete(ant.Cascade)
+}
+
+// Arena is a server raid against one shared Grimm boss. The fights of its
+// participants are kind=arena PveFight rows. The arenas package owns the
+// rest of the model and extends it there.
+type Arena struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+func (Arena) Configure(b *ant.ModelBuilder[Arena]) {
+	b.Table("arenas")
+	ant.GenerateKey(b, &Arenas.ID, uuid.New)
+}
+
+// PveFight is a fight against a computer-played Grimm, stored like a duel:
+// its inputs, replayed to resume. A solo fight pays the player on a win; an
+// arena fight only reports the boss damage it dealt, which its arena adds up.
+type PveFight struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string
+	CardID   uuid.UUID
+
+	Kind    PveKind // "solo" or "arena"
+	ArenaID *uuid.UUID
+
+	Fighters ant.JSON[[]DuelFighter] // [player card, grimm]
+	Seed     int64
+	Choices  ant.JSON[[]DuelChoices] // [player, grimm]
+	Missed   int                     // consecutive turn timeouts
+
+	Status PveStatus  // "active" or "finished"
+	Result *PveResult // nil until finished
+
+	BossDamage int
+
+	ChannelID string
+	MessageID string
+
+	TurnDeadline time.Time
+
+	Player *Player
+}
+
+func (PveFight) Configure(b *ant.ModelBuilder[PveFight]) {
+	b.Table("pve_fights")
+	ant.GenerateKey(b, &PveFights.ID, uuid.New)
+	b.BelongsTo(&PveFights.Player).ForeignKey(&PveFights.PlayerID)
 }

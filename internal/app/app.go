@@ -18,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
+	pve "github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web"
@@ -86,6 +87,14 @@ func New(options ...Option) *App {
 			os.Exit(1)
 		}
 		duels.RegisterWorkers(engine)
+
+		// The PvE engine serves /grimm and its timeout workers.
+		pveEngine, err := pve.NewEngine(app.deps)
+		if err != nil {
+			slog.Error("could not build the grimm engine", "error", err)
+			os.Exit(1)
+		}
+		pve.RegisterWorkers(pveEngine)
 	}
 
 	if app.enableWeb {
