@@ -78,7 +78,7 @@ func NewHub(store Store, opts HubOptions) *Hub {
 }
 
 // Handler serves GET /apis/arena/ws?session=…&room=<instance id>. Mount it
-// behind activity.RequireProxy, as web/routes.go does.
+// behind discordproxy.RequireProxy, as web/routes.go does.
 func (h *Hub) Handler() http.Handler {
 	return http.HandlerFunc(h.serveWS)
 }

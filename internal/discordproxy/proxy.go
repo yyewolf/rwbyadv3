@@ -1,4 +1,4 @@
-package activity
+package discordproxy
 
 import (
 	"crypto/ed25519"
@@ -26,15 +26,15 @@ const (
 
 var (
 	// ErrProxyMissing means one of the proxy headers is absent.
-	ErrProxyMissing = errors.New("activity: missing proxy headers")
+	ErrProxyMissing = errors.New("discordproxy: missing proxy headers")
 	// ErrProxyTimestamp means the payload's created_at does not equal the
 	// X-Signature-Timestamp header.
-	ErrProxyTimestamp = errors.New("activity: timestamp mismatch")
+	ErrProxyTimestamp = errors.New("discordproxy: timestamp mismatch")
 	// ErrProxyExpired means the payload's expires_at is in the past.
-	ErrProxyExpired = errors.New("activity: payload expired")
+	ErrProxyExpired = errors.New("discordproxy: payload expired")
 	// ErrProxySignature means the payload is unreadable or its signature
 	// does not verify against the application's public key.
-	ErrProxySignature = errors.New("activity: bad proxy signature")
+	ErrProxySignature = errors.New("discordproxy: bad proxy signature")
 )
 
 // ProxyPayload is the JSON Discord signs into the proxy payload header.

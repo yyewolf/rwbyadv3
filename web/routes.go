@@ -17,6 +17,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/web/activity"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -134,7 +135,7 @@ func (w *WebApp) RegisterRoutes() {
 	// app serves no arena socket. It sits behind the same proxy check as
 	// the Activity API.
 	if w.hub != nil {
-		w.Mux.Handle("GET /apis/arena/ws", activity.RequireProxy(w.deps.Config)(w.hub.Handler()))
+		w.Mux.Handle("GET /apis/arena/ws", discordproxy.RequireProxy(w.deps.Config)(w.hub.Handler()))
 	}
 
 	// The landing's invite button: the running client's application id.

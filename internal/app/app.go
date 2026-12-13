@@ -77,10 +77,10 @@ func New(options ...Option) *App {
 		app.deps.Github = github
 	}
 
-	// The bot module owns everything Discord: the gateway, the commands,
-	// the fight engines and the job workers. Without it, the process never
-	// opens the gateway and never starts the job client.
-	if app.modules.Has(ModuleBot) {
+	// The Discord client: the bot module opens its gateway, the web module
+	// only calls its REST API (the logins read the Discord user). Building
+	// it connects nothing.
+	if app.modules.Has(ModuleBot) || app.modules.Has(ModuleWeb) {
 		app.handler = handler.New()
 		app.handler.Use(builder.Interaction(app.deps))
 
@@ -100,7 +100,12 @@ func New(options ...Option) *App {
 		}
 
 		app.deps.Client = discordClient
+	}
 
+	// The bot module owns the rest of Discord: the commands, the fight
+	// engines and the job workers. Without it, the process never opens the
+	// gateway and never starts the job client.
+	if app.modules.Has(ModuleBot) {
 		// The duel engine serves the /duel command and its timeout workers.
 		if app.deps.DuelLib != nil {
 			engine, err := duels.NewEngine(app.deps)

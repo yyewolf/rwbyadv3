@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/web/activity"
 )
 
 // NewStandaloneServer serves the arena hub without the web app: the same
@@ -20,7 +20,7 @@ func NewStandaloneServer(addr string, hub *Hub, cfg *env.Config) *http.Server {
 		rw.WriteHeader(http.StatusOK)
 	})
 
-	mux.Handle("GET /apis/arena/ws", activity.RequireProxy(cfg)(hub.Handler()))
+	mux.Handle("GET /apis/arena/ws", discordproxy.RequireProxy(cfg)(hub.Handler()))
 
 	return &http.Server{
 		Addr:              addr,

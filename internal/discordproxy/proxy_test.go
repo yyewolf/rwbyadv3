@@ -1,4 +1,4 @@
-package activity
+package discordproxy
 
 import (
 	"crypto/ed25519"

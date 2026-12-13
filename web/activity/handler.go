@@ -12,6 +12,7 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -34,7 +35,7 @@ type Handler struct {
 // NewHandler registers the Activity API on the web mux: every endpoint is
 // behind the Discord proxy check, and /me behind the session auth too.
 func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth) {
-	h := &Handler{deps: d, oauth: oauth, proxy: RequireProxy(d.Config)}
+	h := &Handler{deps: d, oauth: oauth, proxy: discordproxy.RequireProxy(d.Config)}
 
 	// The Activity's own endpoints answer plain JSON, not the web API's
 	// envelope: the page needs exact shapes and codes.
