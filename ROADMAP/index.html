@@ -837,9 +837,9 @@ Work now happens on <code>main</code> directly.</p>
 <li>[x] Fight persistence and resume after restart (script state is already plain values).</li>
 <li>[x] Rewards / XP.</li>
 <li>[x] Port v2 characters into the new card format (<code>feat/import-characters</code>), balance with
-      <code>duelsim matrix</code>. 184 cards (<code>scripts/port_attacks.py</code>, semblances can be plain YAML). The
-      matrix outliers and the 11 semblances simplified from v2 (<code>TODO(script)</code>) are listed in
-      <code>cards/PORT_REPORT.md</code> for the owner to balance and script.</li>
+      <code>duelsim matrix</code>. 184 cards (<code>scripts/port_attacks.py</code>, semblances can be plain YAML); every
+      v2 semblance behaves as in v2 (stat changes are YAML effects, the damage-taken ones are
+      scripts). The matrix outliers are listed in <code>cards/PORT_REPORT.md</code> for the owner to balance.</li>
 <li>[ ] Later: Grimm/PvE, arenas.</li>
 </ul>
 <h2 id="phase-4-feature-parity-with-v2">Phase 4: feature parity with v2</h2>
