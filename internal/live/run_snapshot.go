@@ -42,6 +42,16 @@ type mapRoom struct {
 	R string `json:"r"`
 }
 
+// pkSnap is one pickup lying in the room: what it is, where it lies and
+// how much it gives.
+type pkSnap struct {
+	ID string  `json:"id"`
+	K  string  `json:"k"`
+	X  float64 `json:"x"`
+	Y  float64 `json:"y"`
+	N  int     `json:"n"`
+}
+
 type runSnap struct {
 	T      string       `json:"t"`
 	Phase  string       `json:"ph"`
@@ -49,6 +59,7 @@ type runSnap struct {
 	Es     []eSnap      `json:"en"`
 	Teles  []*telegraph `json:"tg"`
 	Projs  [][4]float64 `json:"pr"`
+	Pk     []pkSnap     `json:"pk"`
 	Events []event      `json:"ev"`
 	Room   roomSnap     `json:"room"`
 	Map    []mapRoom    `json:"map"`
@@ -64,6 +75,7 @@ func (r *Run) Snapshot(viewer string) []byte {
 		Es:     []eSnap{},
 		Teles:  r.teles,
 		Projs:  [][4]float64{},
+		Pk:     []pkSnap{},
 		Events: r.events,
 		Room:   r.roomView(),
 		Map:    r.mapView(),
@@ -98,25 +110,30 @@ func (r *Run) Snapshot(viewer string) []byte {
 		}
 		s.Projs = append(s.Projs, [4]float64{r1(pr.Pos.X), r1(pr.Pos.Y), float64(pr.Owner), hostile})
 	}
+	for _, pk := range r.loot {
+		s.Pk = append(s.Pk, pkSnap{ID: pk.ID, K: pk.Kind, X: r1(pk.Pos.X), Y: r1(pk.Pos.Y), N: pk.Amount})
+	}
 	return mustJSON(s)
 }
 
-// roomView renders the current room: the template's rows with every door
-// drawn as D and every cracked wall as X, whether the doors are locked and
-// whether the spikes are up.
+// roomView renders the current room: the template's rows with every
+// doorway drawn as D — a floor door, an opened crack, the secret room's
+// way back out — every crack still waiting as X, whether the doors are
+// locked and whether the spikes are up.
 func (r *Run) roomView() roomSnap {
 	fr := r.floor.Rooms[r.cur]
 	rows := make([]string, len(fr.Template.Rows))
 	for y, row := range fr.Template.Rows {
 		rows[y] = row
 	}
+	// The grid says what each doorway is right now.
 	for d := dungeons.Dir(0); d < 4; d++ {
 		c := dungeons.DoorCells[d]
 		var b byte
-		switch {
-		case fr.Doors[d]:
+		switch r.grid.At(c[0], c[1]) {
+		case TileDoor:
 			b = 'D'
-		case fr.Cracked[d]:
+		case TileCracked:
 			b = 'X'
 		default:
 			continue

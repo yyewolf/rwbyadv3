@@ -37,34 +37,51 @@ type Run struct {
 	level   int64  // the player's card level, sets the Grimm's level
 	spikeT  float64
 	changed bool // progress worth saving happened
+
+	loot     []pickup               // the current room's pickups on the floor
+	drops    []dropInfo             // the room's kill drops, in marker order
+	dropsFor map[int]dropInfo       // each Grimm's drop, by wire id
+	taken    []models.DungeonPickup // every pickup taken so far
+	takenKey map[string]bool        // taken pickups, by "id|kind"
+	opened   map[string]bool        // cracked walls opened, by "<room>-<dir>"
 }
 
 // RunState is the part of a run the database keeps: where the player is,
-// which rooms are cleared, their health, and the pickups taken (Task 7
-// fills Taken).
+// which rooms are cleared, their health, which cracked walls are open and
+// the pickups taken.
 type RunState struct {
 	Room    int
 	Cleared []int
 	HP      float64
+	Opened  []string
 	Taken   []models.DungeonPickup
 }
 
 // NewRun starts (or resumes) a run over a generated floor. With a saved
 // state the player is placed in that room at its centre with their saved
-// health, the cleared rooms are marked, and an uncleared current room
-// spawns its Grimm again.
+// health, the cleared rooms are marked, the opened cracked walls are open
+// again, and an uncleared current room spawns its Grimm again.
 func NewRun(f Fighter, floor *dungeons.Floor, saved *RunState) *Run {
 	r := &Run{
-		floor:   floor,
-		cleared: map[int]bool{},
-		seen:    map[int]bool{},
-		phase:   "fight",
-		level:   f.Level,
+		floor:    floor,
+		cleared:  map[int]bool{},
+		seen:     map[int]bool{},
+		phase:    "fight",
+		level:    f.Level,
+		takenKey: map[string]bool{},
+		opened:   map[string]bool{},
 	}
 	if saved != nil {
 		r.cur = saved.Room
 		for _, i := range saved.Cleared {
 			r.cleared[i] = true
+		}
+		for _, o := range saved.Opened {
+			r.opened[o] = true
+		}
+		for _, p := range saved.Taken {
+			r.taken = append(r.taken, p)
+			r.takenKey[p.ID+"|"+p.Kind] = true
 		}
 	}
 	r.grid = r.roomGrid(r.cur)
@@ -74,6 +91,11 @@ func NewRun(f Fighter, floor *dungeons.Floor, saved *RunState) *Run {
 		p.HP = math.Min(p.MaxHP, saved.HP)
 	}
 	r.markSeen(r.cur)
+	// An opened cracked wall has uncovered the secret room.
+	if r.floor.Secret >= 0 && len(r.opened) > 0 {
+		r.seen[r.floor.Secret] = true
+	}
+	r.buildRoom(r.cur)
 	r.spawnRoomEnemies(r.cur)
 	return r
 }
@@ -97,9 +119,10 @@ func tileFor(c byte) Tile {
 }
 
 // roomGrid builds a room's tile grid from its template: the legend's tiles,
-// then a door where the floor has a neighbour and a cracked wall where the
-// secret room hides behind one. The grid starts unlocked; the spawn step
-// locks fight and boss rooms.
+// then a door where the floor has a neighbour, a cracked wall where the
+// secret room hides behind one — or, once opened, a plain doorway, also on
+// the secret room's own side so the player can walk back out. The grid
+// starts unlocked; the spawn step locks fight and boss rooms.
 func (r *Run) roomGrid(i int) *Grid {
 	fr := r.floor.Rooms[i]
 	g := NewGrid(dungeons.RoomW, dungeons.RoomH)
@@ -114,7 +137,13 @@ func (r *Run) roomGrid(i int) *Grid {
 		case fr.Doors[d]:
 			g.Set(c[0], c[1], TileDoor)
 		case fr.Cracked[d]:
-			g.Set(c[0], c[1], TileCracked)
+			if r.opened[openedKey(i, d)] {
+				g.Set(c[0], c[1], TileDoor) // the crack was broken: a doorway
+			} else {
+				g.Set(c[0], c[1], TileCracked)
+			}
+		case i == r.floor.Secret && r.crackedOpenToward(i, d):
+			g.Set(c[0], c[1], TileDoor)
 		}
 	}
 	return g
@@ -160,13 +189,14 @@ func (r *Run) enterRoom(i int, d dungeons.Dir) {
 	r.cur = i
 	r.grid = r.roomGrid(i)
 	r.World.solids = r.grid
-	// The old room's Grimm, telegraphs and shots stay behind.
+	// The old room's Grimm, telegraphs, shots and loot stay behind.
 	r.enemies, r.teles, r.projs = nil, nil, nil
 	if p := r.playersSorted(); len(p) > 0 {
 		p[0].Pos = r.entryPoint(oppDir(d))
 		p[0].Face = dirVec[d]
 	}
 	r.markSeen(i)
+	r.buildRoom(i)
 	r.spawnRoomEnemies(i)
 	r.changed = true
 }
@@ -183,6 +213,7 @@ func (r *Run) spawnRoomEnemies(i int) {
 	}
 	r.grid.Locked = true
 	rng := rand.New(rand.NewSource(fr.Seed))
+	marker := 0
 	for y, row := range fr.Template.Rows {
 		for x := 0; x < len(row); x++ {
 			var def *cards.Card
@@ -209,6 +240,11 @@ func (r *Run) spawnRoomEnemies(i int) {
 			e.timer = 0
 			e.Pos = tileCentre(r, x, y)
 			e.wake = enemyWake
+			// Its kill drop was drawn with the room's loot, in marker order.
+			if marker < len(r.drops) {
+				r.dropsFor[e.ID] = r.drops[marker]
+			}
+			marker++
 			r.enemies = append(r.enemies, e)
 		}
 	}
@@ -240,13 +276,18 @@ func (r *Run) spawnPoint(p *player) vec {
 	return vec{float64(dungeons.RoomW) * TileSize / 2, float64(dungeons.RoomH) * TileSize / 2}
 }
 
-// killEnemy marks a Grimm dead, wins the run when it was the boss, and
-// clears the room when nothing is left standing.
+// killEnemy marks a Grimm dead, drops its Liens where it fell — the same
+// drop a rebuilt Grimm would carry, so a taken one is never paid twice —
+// wins the run when it was the boss, and clears the room when nothing is
+// left standing.
 func (r *Run) killEnemy(e *enemy) {
 	if e.dead {
 		return
 	}
 	e.dead = true
+	if d, ok := r.dropsFor[e.ID]; ok && !r.takenKey[d.id+"|"+kindLiens] {
+		r.loot = append(r.loot, pickup{ID: d.id, Kind: kindLiens, Amount: d.amt, Pos: e.Pos})
+	}
 	if e.Behavior == "boss" {
 		r.phase = "won"
 		r.teles = nil
@@ -286,8 +327,12 @@ func (r *Run) Step(dt float64) {
 		// The run stays won or lost: the hub owns the end screen.
 		return
 	}
+	r.openSlashes()
+	shots, rolls := r.beginWalls()
 	r.stepSpikes(dt)
 	r.stepCombat(dt)
+	r.endWalls(dt, shots, rolls)
+	r.stepPickups()
 	// The boss behaviour clamps itself to the arena's world, a little
 	// taller than a room: bring everyone back onto the grid.
 	for _, e := range r.liveEnemies() {
@@ -341,8 +386,10 @@ func (r *Run) onSpikes(p vec) bool {
 	return r.grid.At(tx, ty) == TileSpikes
 }
 
-// stepDoors moves a player through an open door: once their centre is
-// inside the door cell, the next room begins.
+// stepDoors moves a player through an open doorway: once their centre is
+// inside the door cell, the next room begins. A cracked wall that was
+// opened is a doorway too — the secret room has no Doors of its own, only
+// the cell its neighbour's opened crack leads to.
 func (r *Run) stepDoors() {
 	if r.grid.Locked {
 		return
@@ -354,7 +401,7 @@ func (r *Run) stepDoors() {
 		tx, ty := r.grid.TileAt(p.Pos)
 		for d := dungeons.Dir(0); d < 4; d++ {
 			c := dungeons.DoorCells[d]
-			if c[0] != tx || c[1] != ty || !r.floor.Rooms[r.cur].Doors[d] {
+			if c[0] != tx || c[1] != ty || r.grid.At(tx, ty) != TileDoor {
 				continue
 			}
 			if n := r.floor.Neighbor(r.cur, d); n != nil {
@@ -367,11 +414,16 @@ func (r *Run) stepDoors() {
 
 // State renders the part of the run the database keeps.
 func (r *Run) State() RunState {
-	st := RunState{Room: r.cur, Cleared: []int{}, Taken: []models.DungeonPickup{}}
+	st := RunState{Room: r.cur, Cleared: []int{}, Opened: []string{}, Taken: []models.DungeonPickup{}}
 	for i := range r.cleared {
 		st.Cleared = append(st.Cleared, i)
 	}
 	sort.Ints(st.Cleared)
+	for k := range r.opened {
+		st.Opened = append(st.Opened, k)
+	}
+	sort.Strings(st.Opened)
+	st.Taken = append(st.Taken, r.taken...)
 	if ps := r.playersSorted(); len(ps) > 0 {
 		st.HP = ps[0].HP
 	}

@@ -40,4 +40,8 @@ const (
 	giantRange  = 120.0 // within this it winds up its slam
 	giantWindup = 0.8
 	giantSlamR  = 110.0
+
+	lootSeed      = 0x5eed // mixed into a room's seed before drawing its loot
+	pickupRadius  = 20.0   // how far a pickup reaches, past the player's circle
+	rareBoxChance = 0.1    // a secret room's chance of a rare box
 )
