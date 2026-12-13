@@ -83,7 +83,7 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 		case RedirectMarket:
 			redirectUri = "/redirect/?to=market"
 		case RedirectDungeons:
-			redirectUri = "/redirect/?to=dungeons&id=" + params.Get("dungeonId")
+			redirectUri = "/redirect/?to=dungeons&dungeonId=" + url.QueryEscape(params.Get("dungeonId"))
 		case RedirectTrades:
 			redirectUri = "/redirect/?to=trades&playerId=" + params.Get("playerId")
 		default:

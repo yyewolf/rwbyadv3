@@ -4,10 +4,12 @@
 	import { page } from '$app/state';
 
 	// Define allowed redirect destinations
-	const allowedRedirects: Record<string, { route: string; params: string[] }> = {
+	// fullLoad leaves the SvelteKit app: the dungeon game is a page of its own.
+	const allowedRedirects: Record<string, { route: string; params: string[]; fullLoad?: boolean }> = {
 		market: { route: '/market', params: [] },
 		home: { route: '/', params: [] },
-		trades: { route: '/trade', params: ['playerId'] }
+		trades: { route: '/trade', params: ['playerId'] },
+		dungeons: { route: '/dungeons/', params: ['dungeonId'], fullLoad: true }
 	};
 
 	// Loading state
@@ -39,7 +41,12 @@
 								params.set(param, page.url.searchParams.get(param) || '');
 							}
 						});
-						goto(allowedRedirects[to].route + '?' + params.toString());
+						const target = allowedRedirects[to].route + '?' + params.toString();
+						if (allowedRedirects[to].fullLoad) {
+							window.location.assign(target);
+						} else {
+							goto(target);
+						}
 					}
 				}, 1000);
 			} else {

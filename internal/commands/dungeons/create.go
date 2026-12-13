@@ -2,7 +2,6 @@ package dungeons
 
 import (
 	"math/rand"
-	"net/url"
 	"time"
 
 	"github.com/skudra-go/ant"
@@ -70,7 +69,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	// Check if player has an active dungeon
 	if err == nil {
-		dungeonUri, err := url.JoinPath(cmd.deps.Config.App.BaseURI, "/dungeons/", dungeon.ID.String())
+		dungeonUri, err := dungeonURL(cmd.deps.Config.App.BaseURI, dungeon.ID)
 		if err != nil {
 			return err
 		}
@@ -123,7 +122,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	dungeonUri, err := url.JoinPath(cmd.deps.Config.App.BaseURI, "/dungeons/", dungeon.ID.String())
+	dungeonUri, err := dungeonURL(cmd.deps.Config.App.BaseURI, dungeon.ID)
 	if err != nil {
 		return err
 	}
