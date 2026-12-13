@@ -13,7 +13,7 @@ CREATE TABLE "expeditions" (
     CONSTRAINT "expeditions_pkey" PRIMARY KEY ("id")
 );
 
--- WARNING: existing rows of player_settings get false in notify_missions. Change the DEFAULT below to fill them differently.
+-- Existing settings rows had every notification on, so they get notify_missions = true.
 ALTER TABLE "player_settings" ADD COLUMN "notify_missions" boolean NOT NULL DEFAULT true;
 ALTER TABLE "player_settings" ALTER COLUMN "notify_missions" DROP DEFAULT;
 

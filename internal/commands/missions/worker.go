@@ -135,8 +135,7 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 			boxesLeft = 0
 		}
 
-		// No XP boost exists in v3 yet.
-		cardXP := card.GetXPReward(missionCardXPMultiplier, false)
+		cardXP := card.GetXPReward(missionCardXPMultiplier, player.XPBoostActive(time.Now()))
 		rewards := rollRewards(rand.New(rand.NewSource(time.Now().UnixNano())), locked.Kind, cardXP, card.Level, boxesLeft)
 
 		levelUp := card.GiveXP(rewards.CardXP)

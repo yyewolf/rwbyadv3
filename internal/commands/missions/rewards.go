@@ -38,7 +38,7 @@ type Rewards struct {
 }
 
 // rollRewards decides what an expedition pays. cardXP is the XP a mission
-// would pay, as card.GetXPReward(missionCardXPMultiplier, false) rolls it;
+// would pay, as card.GetXPReward(missionCardXPMultiplier, boost) rolls it;
 // a hunt pays that times three. boxesLeft is the room left in the player's
 // backpack: rolled boxes beyond it are dropped.
 func rollRewards(rng *rand.Rand, kind models.ExpeditionKind, cardXP int64, cardLevel int64, boxesLeft int64) Rewards {
