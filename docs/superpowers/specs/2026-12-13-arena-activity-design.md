@@ -176,10 +176,10 @@ The prototype's `sim.go` moves here, cleaned up, with tests. Shape:
 The app is a modular monolith (`app.New` with options such as `WithWeb`). The arena game becomes
 one more module, so the same binary runs it either way:
 
-- **`MODULES` setting** (new, comma-separated, default `bot,web,game`): `bot` opens the gateway,
+- **`-modules` flag** of `cmd/bot` (comma-separated, default `bot,web,game`; the owner chose a flag over an env var): `bot` opens the gateway,
   registers commands and River workers; `web` serves the site and API; `game` runs the live-fight
   hub. Today's deploy keeps the default. A separate game service is the same image with
-  `MODULES=game`, its own Deployment and an ingress rule sending `/apis/arena/` to it.
+  `-modules game`, its own Deployment and an ingress rule sending `/apis/arena/` to it.
 - **The hub's dependencies are an interface, not `deps.Deps`:** the database (`*models.DB`) and a
   small `Discord` port: look up an Activity instance, edit the arena message, post the result.
   Both modes back the port with a disgo REST client from the bot token; neither needs the gateway.
@@ -274,8 +274,8 @@ Marked as the designer's calls; the owner can overturn any of them.
 - **Cut-over:** arena fights already running in chat at deploy time count their `BossDamage` for
   shares as usual; their chat fight simply stops responding. If that player opens the Activity,
   their existing row is reused.
-- **Standalone mode, scope:** this work builds and tests the `MODULES` setting, the Discord port and
-  the standalone listener, and runs `MODULES=game` locally in a test. The Flux app and the ingress
+- **Standalone mode, scope:** this work builds and tests the `-modules` flag, the Discord port and
+  the standalone listener, and runs `-modules game` locally in a test. The Flux app and the ingress
   rule for a separate service are left for when the owner needs it.
 - **Card data:** the one-off script commits `kind`/`look` to the cards submodule (pushed first, as
   usual); the heuristics stay as the fallback.
