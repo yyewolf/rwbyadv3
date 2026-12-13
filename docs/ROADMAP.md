@@ -20,8 +20,8 @@ Everything else should branch from `main` after this, so `refactor` stops growin
 
 - [x] Fast-forward `main` of the `cards` (`duel-engine`) and `dungeons` (`refactor`) submodules
       onto the commits `refactor` points to (local; pushed in 1b).
-- [ ] Rebase `feat/import-characters` (1 commit, off `1d97b16`) onto `refactor`, or leave it for
-      Phase 3.
+- [x] Rebase `feat/import-characters` (1 commit, off `1d97b16`) onto `refactor`, or leave it for
+      Phase 3. Landed in Phase 3 with the roster port.
 
 ### 1a. Preprod in the homelab
 
@@ -67,14 +67,20 @@ The engine's non-goals are this phase's scope.
 - [x] `/duel` command: challenge, Discord buttons and embeds that render engine events.
 - [x] Fight persistence and resume after restart (script state is already plain values).
 - [x] Rewards / XP.
-- [ ] Port v2 characters into the new card format (`feat/import-characters`), balance with
-      `duelsim matrix`.
+- [x] Port v2 characters into the new card format (`feat/import-characters`), balance with
+      `duelsim matrix`. 184 cards (`scripts/port_attacks.py`, semblances can be plain YAML). The
+      matrix outliers and the 11 semblances simplified from v2 (`TODO(script)`) are listed in
+      `cards/PORT_REPORT.md` for the owner to balance and script.
 - [ ] Later: Grimm/PvE, arenas.
 
 ## Phase 4: feature parity with v2
 
-Suggested order: inventory tools (`/info`, `/compare`, `/remove`, `/balance`, filters, favorites)
-→ trade/shop → missions/hunts → guild config, `/admin`, `/stats`.
+- [x] Inventory tools: `/compare`, `/remove`, `/balance`, `/favorite`, `/inventory` filters,
+      `latest` as a card reference (`/info` already existed).
+- [x] Shop (trades already existed): `/shop` sells XP boosts, boxes, box exchanges, backpack
+      slots, and special boxes for gold stars.
+- [x] Guild config (`/config channel|toggle`), `/admin` (gated by `ADMIN_IDS`), `/stats`,
+      `/invite`. The announcement channel is stored, but nothing posts to it yet.
 
 Missions and hunts:
 
@@ -91,4 +97,4 @@ Missions and hunts:
 - [x] Gold stars on player level-up (`internal/notifications/playerLevelUp.go`).
 - [x] Notification opt-out / DM checks (`internal/notifications/*`).
 - [x] Max dungeons hardcoded to 3 (`internal/models/player.go`).
-- [ ] README and `docs/` are empty.
+- [x] README and `docs/` are empty.

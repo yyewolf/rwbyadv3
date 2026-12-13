@@ -1,6 +1,23 @@
 # RWBY Adventures
 
-TODO: add explanation here
+A Discord card game set in the world of RWBY. Players collect characters as cards, open boxes,
+trade and sell on a web market, send cards on missions, explore dungeons in the browser, and duel
+each other with turn-based fights. Player documentation: [docs/index.md](docs/index.md).
+
+This repository holds the bot (Go, [disgo](https://github.com/disgoorg/disgo)), the web pages it
+serves (`www/`, SvelteKit), the design system (`design/`), and two submodules: the card data
+(`cards/`) and the dungeon game (`dungeons/`). The plan and its progress are in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Running it locally
+
+1. `git submodule update --init`, then `npm ci` at the root.
+2. Copy your settings into `.env` (see `.env.example`), with a Discord application and a Postgres
+   database (`make compose` starts one).
+3. `make build_www build_dungeons`, then `make serve` (or `go run ./cmd/bot`).
+
+Cards are YAML files in `cards/yml`; `go run ./cmd/duelsim check` validates them and
+`go run ./cmd/duelsim matrix` compares every card against every other.
 
 # Releases and environments
 
