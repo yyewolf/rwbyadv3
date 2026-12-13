@@ -22,6 +22,7 @@ func (cmd *profileCommand) generator(currentPlayer *models.Player, discordUser d
 			fmt.Sprintf("Slots : **%d**", currentPlayer.BackpackLevel),
 			fmt.Sprintf("Boxes : **%d**/**%d**", len(currentPlayer.Lootboxes), currentPlayer.BackpackLevel),
 			fmt.Sprintf("Liens : **%d** (**%d** locked)", currentPlayer.Liens, currentPlayer.LiensInAuction),
+			fmt.Sprintf("Gold stars : **%d**", currentPlayer.GoldStars),
 		),
 		true,
 	)

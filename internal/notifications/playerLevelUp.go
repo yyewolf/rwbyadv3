@@ -108,11 +108,11 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 			}
 		}
 
-		// TODO : Add gold stars
 		updated, err := tx.Players.
 			Where(ant.Eq(&models.Players.ID, job.Args.PlayerID)).
 			UpdateReturning(ctx,
 				ant.Inc(&models.Players.Liens, rewards.Liens),
+				ant.Inc(&models.Players.GoldStars, int64(rewards.GoldStars)),
 				ant.Inc(&models.Players.BackpackLevel, int64(rewards.Backpacks)),
 			)
 		if err != nil {

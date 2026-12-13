@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00003_add_player_card_favorites",
+  "latest": "00004_add_gold_stars",
   "tables": [
     {
       "name": "auction_bids",
@@ -839,6 +839,10 @@
         },
         {
           "name": "liens_in_auction",
+          "type": "bigint"
+        },
+        {
+          "name": "gold_stars",
           "type": "bigint"
         },
         {

@@ -22,6 +22,9 @@ type Player struct {
 	Liens          int64
 	LiensInAuction int64
 
+	// GoldStars is the premium currency; nothing spends it yet.
+	GoldStars int64
+
 	Level                     int64
 	ExperiencePoints          int64
 	ExperiencePointsThreshold int64
