@@ -14,7 +14,7 @@ alone or as a server, and later cards you own and send on hunts.
 
 ## Goals
 
-1. **Grimm roster.** The 13 v2 Grimm (`RWBY-Adventuresv2/grimms/*.go`) become `type: grimm` cards
+1. **Grimm roster.** The 11 v2 Grimm (`RWBY-Adventuresv2/grimms/*.go`) become `type: grimm` cards
    in the cards repo, ported with the same mapping as the characters.
 2. **Solo PvE.** `/grimm fight` sends your selected card against a random Grimm. You pick moves
    with the duel buttons, and the Grimm picks its own.
