@@ -14,11 +14,7 @@ interface SSEOptions {
  * Available event types for the market SSE
  */
 export type MarketEventType =
-	| 'latest_listings'
-	| 'latest_auctions'
-	| 'auction_bid'
-	| 'auction_remove'
-	| 'listing_remove'; // Event types for market updates
+	'latest_listings' | 'latest_auctions' | 'auction_bid' | 'auction_remove' | 'listing_remove'; // Event types for market updates
 
 /**
  * Event callback type for SSE events
