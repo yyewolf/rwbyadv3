@@ -34,7 +34,7 @@ jobs:
       with:
         submodules: recursive
 
-    - uses: actions/setup-go@v5
+    - uses: actions/setup-go@v7
       with:
         go-version-file: go.mod
 
@@ -58,7 +58,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 24
         cache: npm
@@ -84,7 +84,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - uses: azure/setup-helm@v4
+    - uses: azure/setup-helm@v5
 
     - name: Lint
       run: helm lint charts/rwbyadv3 --strict -f charts/rwbyadv3/ci/beta-values.yaml
@@ -102,7 +102,7 @@ jobs:
       with:
         submodules: recursive
 
-    - uses: docker/setup-buildx-action@v3
+    - uses: docker/setup-buildx-action@v4
 
     - name: Build bot image
       uses: docker/build-push-action@v7
