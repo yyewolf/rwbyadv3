@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { Panel, RarityBadge } from '@rwby/design-core';
+	import { Panel } from '@rwby/design-core';
 	import { getLatestListings, getLatestAuctions, marketSSE } from '#lib/market.js';
 	import type { Listing, Auction } from '#lib/types.js';
 	import ListingModal from '../../components/market/listings/ListingModal.svelte';
@@ -124,14 +124,11 @@
 	>
 		<Panel variant="void">
 			<div class="relative">
-				<div class="flex flex-wrap items-center justify-between gap-4">
-					<h1
-						class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl"
-					>
-						Welcome to RWBYzon
-					</h1>
-					<RarityBadge rarity={5} />
-				</div>
+				<h1
+					class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl"
+				>
+					Welcome to RWBYzon
+				</h1>
 				<p class="text-ink mt-4 max-w-3xl text-lg">
 					The player-run market for RWBY cards. Find rare cards, complete your collection, and
 					connect with fellow hunters.
