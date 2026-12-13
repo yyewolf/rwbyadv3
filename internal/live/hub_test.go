@@ -275,6 +275,20 @@ func (ht *hubTest) arenaURL(instance, session string) string {
 	return "ws" + strings.TrimPrefix(ht.server.URL, "http") + "/apis/arena/ws?mode=arena&instance=" + instance + "&session=" + session
 }
 
+func (ht *hubTest) dungeonPracticeURL(session string) string {
+	return "ws" + strings.TrimPrefix(ht.server.URL, "http") + "/apis/arena/ws?mode=dungeon-practice&session=" + session
+}
+
+func (ht *hubTest) dialDungeonPractice(t *testing.T, session string) *websocket.Conn {
+	t.Helper()
+	conn, _, err := websocket.DefaultDialer.Dial(ht.dungeonPracticeURL(session), nil)
+	if err != nil {
+		t.Fatalf("dial dungeon practice: %v", err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	return conn
+}
+
 func (ht *hubTest) dialArena(t *testing.T, instance, session string) *websocket.Conn {
 	t.Helper()
 	conn, _, err := websocket.DefaultDialer.Dial(ht.arenaURL(instance, session), nil)
@@ -1009,5 +1023,176 @@ func TestArenaClockEndsRoomWithoutRegularFlush(t *testing.T) {
 	}
 	if ce := readClose(t, c); ce.Code != 4010 {
 		t.Errorf("closed with %d (%s), want 4010", ce.Code, ce.Text)
+	}
+}
+
+// --- dungeon practice rooms --------------------------------------------------
+
+type dungeonWelcome struct {
+	T    string  `json:"t"`
+	V    int     `json:"v"`
+	Mode string  `json:"mode"`
+	ID   int     `json:"id"`
+	Tile float64 `json:"tile"`
+	W    float64 `json:"w"`
+	H    float64 `json:"h"`
+}
+
+type dungeonRoomSnap struct {
+	I      int      `json:"i"`
+	Rows   []string `json:"rows"`
+	Locked bool     `json:"locked"`
+}
+
+type dungeonMapRoomSnap struct {
+	X int    `json:"x"`
+	Y int    `json:"y"`
+	S string `json:"s"`
+	R string `json:"r"`
+}
+
+type dungeonSnap struct {
+	T    string               `json:"t"`
+	Room *dungeonRoomSnap     `json:"room"`
+	Map  []dungeonMapRoomSnap `json:"map"`
+	Ps   []struct {
+		ID int `json:"id"`
+	} `json:"p"`
+}
+
+// readDungeonSnapshot reads messages until a dungeon snapshot arrives,
+// skipping the roster broadcasts in between.
+func readDungeonSnapshot(t *testing.T, conn *websocket.Conn) dungeonSnap {
+	t.Helper()
+	for {
+		var s dungeonSnap
+		conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		if err := conn.ReadJSON(&s); err != nil {
+			t.Fatalf("read dungeon snapshot: %v", err)
+		}
+		if s.T == "s" {
+			return s
+		}
+	}
+}
+
+// TestHubDungeonPractice: mode=dungeon-practice gives the player their own
+// run over a fresh floor — a dungeon welcome, then snapshots carrying the
+// room's tiles and the minimap's fog of war.
+func TestHubDungeonPractice(t *testing.T) {
+	ht := newHubServer(t, HubOptions{})
+	ht.store.addPlayer("s1", "a", "ruby")
+
+	c := ht.dialDungeonPractice(t, "s1")
+
+	var w dungeonWelcome
+	c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if err := c.ReadJSON(&w); err != nil {
+		t.Fatalf("read welcome: %v", err)
+	}
+	if w.T != "welcome" {
+		t.Fatalf("first message is %q, want welcome", w.T)
+	}
+	if w.V != 1 {
+		t.Errorf("welcome protocol version %d, want 1", w.V)
+	}
+	if w.Mode != "dungeon" {
+		t.Errorf("welcome mode %q, want dungeon", w.Mode)
+	}
+	if w.Tile != 64 || w.W != 960 || w.H != 576 {
+		t.Errorf("welcome world tile %v w %v h %v, want 64/960/576", w.Tile, w.W, w.H)
+	}
+	if w.ID == 0 {
+		t.Error("welcome carries no wire id")
+	}
+
+	s := readDungeonSnapshot(t, c)
+	if s.Room == nil {
+		t.Fatal("snapshot carries no room")
+	}
+	if len(s.Room.Rows) != 9 {
+		t.Fatalf("room has %d rows, want 9", len(s.Room.Rows))
+	}
+	for y, row := range s.Room.Rows {
+		if len(row) != 15 {
+			t.Fatalf("room row %d is %q (%d chars), want 15", y, row, len(row))
+		}
+	}
+	if len(s.Map) == 0 {
+		t.Fatal("snapshot carries no minimap rooms")
+	}
+	// The start room is on the map, listed as the room the player is in.
+	here := false
+	for _, m := range s.Map {
+		if m.S == "here" {
+			here = true
+		}
+	}
+	if !here {
+		t.Errorf("minimap lists no room as here: %+v", s.Map)
+	}
+	if len(s.Ps) != 1 || s.Ps[0].ID != w.ID {
+		t.Errorf("snapshot players %v, want only %d", s.Ps, w.ID)
+	}
+}
+
+type dungeonEndMsg struct {
+	T        string         `json:"t"`
+	Mode     string         `json:"mode"`
+	Won      bool           `json:"won"`
+	Liens    int            `json:"liens"`
+	Boxes    map[string]int `json:"boxes"`
+	Practice bool           `json:"practice"`
+}
+
+// readDungeonEnd reads messages until the run's end screen arrives.
+func readDungeonEnd(t *testing.T, conn *websocket.Conn) dungeonEndMsg {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		var e dungeonEndMsg
+		conn.SetReadDeadline(deadline)
+		if err := conn.ReadJSON(&e); err != nil {
+			t.Fatalf("read messages: %v", err)
+		}
+		if e.T == "end" {
+			return e
+		}
+	}
+}
+
+// TestHubDungeonPracticeEnds: when the run ends the room sends the
+// dungeon's end screen with the loot kept, holds it for the end screen,
+// then closes with 4011 run_over.
+func TestHubDungeonPracticeEnds(t *testing.T) {
+	ht := newHubServer(t, HubOptions{EndScreen: 80 * time.Millisecond})
+	ht.store.addPlayer("s1", "a", "ruby")
+
+	c := ht.dialDungeonPractice(t, "s1")
+	readWelcome(t, c)
+
+	ht.hub.mu.Lock()
+	rm := ht.hub.rooms["dungeon-practice:a"]
+	ht.hub.mu.Unlock()
+	if rm == nil {
+		t.Fatal("no dungeon-practice room runs")
+	}
+	rm.mu.Lock()
+	rm.dungeon.run.phase = "won" // the boss room falls
+	rm.mu.Unlock()
+
+	end := readDungeonEnd(t, c)
+	if !end.Won {
+		t.Error("end message says lost, want won")
+	}
+	if end.Mode != "dungeon" || !end.Practice {
+		t.Errorf("end message mode %q practice %v, want dungeon/true", end.Mode, end.Practice)
+	}
+	if end.Liens != 0 || len(end.Boxes) != 0 {
+		t.Errorf("end message loot %d %v, want nothing banked yet", end.Liens, end.Boxes)
+	}
+
+	if ce := readClose(t, c); ce.Code != 4011 || ce.Text != "run_over" {
+		t.Errorf("closed with %d (%s), want 4011 run_over", ce.Code, ce.Text)
 	}
 }

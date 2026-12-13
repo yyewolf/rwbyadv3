@@ -7,6 +7,7 @@
 		type ActivitySession
 	} from '../../lib/activity/discord';
 	import Arena from '../../lib/arena/Arena.svelte';
+	import Dungeon from '../../lib/dungeon/Dungeon.svelte';
 
 	type Me = {
 		id: string;
@@ -20,8 +21,9 @@
 	type ArenaStateResponse = { arena: ArenaInfo | null; nextAt: number | null };
 
 	// Which view the page shows once the player is logged in: the live
-	// arena, the practice room, the no-arena lobby or a foreign session.
-	type View = 'lobby' | 'arena' | 'practice' | 'foreign';
+	// arena, the practice room, a dungeon practice run, the no-arena lobby
+	// or a foreign session.
+	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
@@ -87,6 +89,13 @@
 		loadArenaState();
 	}
 
+	/** Leave the dungeon practice: the same lobby, refreshed from the server. */
+	function leaveDungeon(): void {
+		view = 'lobby';
+		nextAt = null;
+		loadArenaState();
+	}
+
 	function relTime(unix: number): string {
 		const s = Math.max(0, Math.round(unix - Date.now() / 1000));
 		if (s < 60) return `in ${s} s`;
@@ -135,6 +144,8 @@
 			<Arena session={session!} mode="arena" onLeave={leaveArena} />
 		{:else if view === 'practice'}
 			<Arena session={session!} mode="practice" onLeave={leaveArena} />
+		{:else if view === 'dungeon'}
+			<Dungeon session={session!} onLeave={leaveDungeon} />
 		{:else if view === 'foreign'}
 			<div class="box">
 				<h1>This Activity session is not yours</h1>
@@ -146,7 +157,12 @@
 				{#if nextAt !== null}
 					<p>The next one can appear {relTime(nextAt)}.</p>
 				{/if}
-				<button type="button" class="cta" onclick={() => (view = 'practice')}>Practice</button>
+				<div class="ctas">
+					<button type="button" class="cta" onclick={() => (view = 'practice')}>Practice</button>
+					<button type="button" class="cta dungeon" onclick={() => (view = 'dungeon')}>
+						Dungeon practice
+					</button>
+				</div>
 			</div>
 		{/if}
 	{:else}
@@ -209,5 +225,22 @@
 
 	.cta:hover {
 		background: #32204a;
+	}
+
+	.ctas {
+		margin-top: 8px;
+		display: flex;
+		gap: 10px;
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+
+	.cta.dungeon {
+		border-color: #f2c14e;
+		color: #f2c14e;
+	}
+
+	.cta.dungeon:hover {
+		background: #2d2413;
 	}
 </style>

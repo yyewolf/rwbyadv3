@@ -1,0 +1,1447 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { ActivitySession } from '../activity/discord';
+	import {
+		ArenaNet,
+		type Event as ArenaEvent,
+		type PlayerSnap,
+		type RosterEntry,
+		type Skill
+	} from '../arena/net';
+	import { DASH, Prediction, ROLL, type Collide, type DisplayEntity } from '../arena/predict';
+	import { InputController } from '../arena/input';
+	import { LOW, drawFx, drawTele, type Fx, type FloatText } from '../arena/draw';
+	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
+	import { roomCollide, TILE, drawRoomLayer } from './drawRoom';
+	import { drawMinimap } from './minimap';
+	import type {
+		DungeonEnd,
+		DungeonMessage,
+		DungeonSnapshot,
+		DungeonWelcome,
+		Loot,
+		PickupSnap,
+		RoomSnap
+	} from './types';
+
+	let { session, onLeave }: { session: ActivitySession; onLeave: () => void } = $props();
+
+	// ---------------------------------------------------------------- HUD
+	type MeHud = {
+		hp: number;
+		mhp: number;
+		au: number;
+		mau: number;
+		dn: number;
+		cds: number[];
+		rcd: number;
+		ch: number;
+	};
+	type PartyEntry = {
+		id: number;
+		me: boolean;
+		name: string;
+		card: string;
+		hp: number;
+		mhp: number;
+		dl: number;
+		down: boolean;
+	};
+	type LootRow = { label: string; n: number };
+
+	let hud = $state({
+		joined: false,
+		locked: false,
+		loot: { liens: 0, boxes: {} as Record<string, number> } as Loot,
+		me: null as MeHud | null,
+		party: [] as PartyEntry[],
+		endTitle: '',
+		endText: '',
+		rows: [] as LootRow[]
+	});
+	let skills = $state<Skill[]>([]);
+	let overlay = $state<{ title: string; body: string; back?: boolean } | null>({
+		title: 'Entering the dungeon…',
+		body: ''
+	});
+	// The run's end screen: the server's end message pins the banner and its
+	// loot, and 4011 (the run is over) adds the Close button.
+	let ended = $state(false);
+	let runOver = $state(false);
+
+	const kindIcon: Record<string, string> = { melee: 'melee', ranged: 'shot', dash: 'dash' };
+	const boxLabel = (kind: string) => kind.replaceAll('_', ' ');
+
+	let boxEntries = $derived(Object.entries(hud.loot.boxes).filter(([, n]) => n > 0));
+
+	function skillCd(i: number): number {
+		const cd = hud.me?.cds[i] ?? 0;
+		return cd > 0 ? cd / (skills[i]?.cd || 1) : 0;
+	}
+	function skillCdText(i: number): string {
+		const cd = hud.me?.cds[i] ?? 0;
+		return cd > 0.05 ? cd.toFixed(1) : '';
+	}
+	function rollCd(): number {
+		return (hud.me?.rcd ?? 0) / ROLL_CD;
+	}
+	function rollCdText(): string {
+		const r = hud.me?.rcd ?? 0;
+		return r > 0.05 ? r.toFixed(1) : '';
+	}
+	function semCh(): number {
+		return (hud.me?.ch ?? 0) / SEM_FULL;
+	}
+	function semReady(): boolean {
+		return (hud.me?.ch ?? 0) >= SEM_FULL;
+	}
+	function semText(): string {
+		const ch = hud.me?.ch ?? 0;
+		return ch >= SEM_FULL ? '' : `${Math.floor(ch)}%`;
+	}
+	function hpFrac(hp: number, mhp: number): number {
+		return mhp > 0 ? hp / mhp : 0;
+	}
+
+	// ---------------------------------------------------------------- game
+	// World constants and the whole run state are plain values: only the
+	// canvas reads them, at 60 fps, so they stay out of Svelte's reactivity.
+	let viewEl: HTMLCanvasElement | null = null;
+	let ctx: CanvasRenderingContext2D | null = null;
+	let low: HTMLCanvasElement | null = null;
+	let lctx: CanvasRenderingContext2D | null = null;
+	let input: InputController | null = null;
+	let net: ArenaNet<DungeonMessage> | null = null;
+	let raf = 0;
+
+	// The room is one 15×9 grid of tiles; its canvas shows about the arena's
+	// view area of it, whatever the screen's shape.
+	const VIEW_AREA = 620 * 400;
+	const ROOMS = 2; // the low canvas holds two rooms per axis, for the slide
+
+	let W = 960;
+	let H = 576;
+	let PR = 12;
+	let SPEED = 160;
+	let ROLL_CD = 2.5;
+	let SEM_FULL = 100;
+
+	let meId = 0;
+	let snap: DungeonSnapshot | null = null;
+	let phase = 'fight';
+	let curRoom: RoomSnap | null = null;
+	// The camera works in absolute coordinates: a room at floor position
+	// (rx, ry) occupies [rx*960, …) × [ry*576, …), and the player's absolute
+	// position is the room's origin plus their position inside it.
+	let curOff = { x: 0, y: 0 };
+	let prevRoom: {
+		rows: string[];
+		locked: boolean;
+		spk: boolean;
+		off: { x: number; y: number };
+	} | null = null;
+	let slide: { t: number; fromX: number; fromY: number } | null = null;
+	let camSnap = true;
+
+	const ents = new Map<number, DisplayEntity>();
+	const enemies = new Map<
+		number,
+		{
+			x: number;
+			y: number;
+			tx: number;
+			ty: number;
+			fx: number;
+			fy: number;
+			r: number;
+			body: string;
+			st: string;
+			fl: boolean;
+			hp: number;
+			mhp: number;
+		}
+	>();
+	const roster = new Map<number, RosterEntry>();
+	const partyData = new Map<number, Omit<PartyEntry, 'id' | 'me'>>();
+	const pred = new Prediction();
+	const fx: Fx[] = [];
+	const texts: FloatText[] = [];
+	// The loot the HUD shows: counted from the pickups that left the room's
+	// pickup list (the server records the take itself).
+	const loot: Loot = { liens: 0, boxes: {} };
+	let lastPk = new Map<string, PickupSnap>();
+
+	let facing: [number, number] = [0, -1];
+	let attackAnim = 0;
+	let shake = 0;
+	let seq = 0;
+	let lastSend = 0;
+	let lastSent = '';
+	let now = performance.now() / 1000;
+	let last = performance.now();
+
+	let scale = 1;
+	let ox = 0;
+	let oy = 0;
+	let camX = 0;
+	let camY = 0;
+	let visW = 0;
+	let visH = 0;
+
+	function myState(): PlayerSnap | null {
+		return snap?.p.find((p) => p.id === meId) ?? null;
+	}
+
+	function norm(x: number, y: number): [number, number] {
+		const l = Math.hypot(x, y) || 1;
+		return [x / l, y / l];
+	}
+
+	function collideFn(): Collide {
+		return roomCollide(curRoom?.rows ?? [], !!curRoom?.locked);
+	}
+
+	function aimDir(): [number, number] {
+		if (!input) return [0, -1];
+		if (input.touchMode || !input.mouse.inside) {
+			// no cursor to aim with: the nearest standing Grimm
+			let best: { x: number; y: number } | null = null;
+			let bd = Infinity;
+			for (const e of enemies.values()) {
+				const d = (e.x - pred.x) ** 2 + (e.y - pred.y) ** 2;
+				if (d < bd) {
+					bd = d;
+					best = e;
+				}
+			}
+			if (best) return norm(best.x - pred.x, best.y - pred.y);
+			return facing;
+		}
+		return aimAtMouse();
+	}
+
+	function aimAtMouse(): [number, number] {
+		if (!input || !ctx) return [0, -1];
+		const dpr = window.devicePixelRatio || 1;
+		const wx = (input.mouse.x * dpr - ox) / scale - curOff.x;
+		const wy = (input.mouse.y * dpr - oy) / scale - curOff.y;
+		return norm(wx - pred.x, wy - pred.y);
+	}
+
+	function send(o: Parameters<ArenaNet<DungeonMessage>['send']>[0]): void {
+		net?.send(o);
+	}
+
+	function useSkill(i: number, [ax, ay]: [number, number]): void {
+		const me = myState();
+		const s = skills[i];
+		if (!me || !s || me.dn || phase !== 'fight' || (me.cd[i] || 0) > 0.05 || pred.motion) return;
+		send({ t: 'sk', i, fx: ax, fy: ay });
+		facing = [ax, ay];
+		attackAnim = 0.2;
+		if (s.kind === 'melee')
+			fx.push({ k: 'slash', x: pred.x, y: pred.y, dx: ax, dy: ay, t: 0, d: 0.16 });
+		if (s.kind === 'dash') {
+			pred.startMotion([ax, ay], DASH);
+			fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
+		}
+	}
+
+	function roll(): void {
+		const me = myState();
+		if (!me || me.dn || phase !== 'fight' || me.rcd > 0.05 || pred.motion) return;
+		send({ t: 'roll' });
+		let [dx, dy] = input ? input.moveDir() : [0, 0];
+		if (!dx && !dy) [dx, dy] = facing;
+		[dx, dy] = norm(dx, dy);
+		pred.startMotion([dx, dy], ROLL);
+		fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
+	}
+
+	function semblance(): void {
+		const me = myState();
+		if (!me || me.dn || me.ch < SEM_FULL || phase !== 'fight') return;
+		send({ t: 'sem' });
+	}
+
+	function sendInput(t: number): void {
+		if (!input || !net) return;
+		const [mx, my] = input.moveDir();
+		let f = facing;
+		if (!input.touchMode && input.mouse.inside) f = aimAtMouse();
+		else if (mx || my) f = norm(mx, my);
+		facing = f;
+		const key = `${mx.toFixed(2)},${my.toFixed(2)},${f[0].toFixed(1)},${f[1].toFixed(1)}`;
+		if (key === lastSent && t - lastSend < 0.1) return;
+		if (t - lastSend < 0.045) return;
+		seq++;
+		send({ t: 'mv', x: mx, y: my, fx: f[0], fy: f[1], sq: seq });
+		pred.history.push({ sq: seq, x: pred.x, y: pred.y });
+		if (pred.history.length > 120) pred.history.shift();
+		lastSend = t;
+		lastSent = key;
+	}
+
+	// ---------------------------------------------------------------- messages
+	function setRoster(list: RosterEntry[]): void {
+		roster.clear();
+		for (const r of list) {
+			roster.set(r.id, r);
+			if (!partyData.has(r.id)) {
+				partyData.set(r.id, { name: r.name, card: r.card, hp: 1, mhp: 1, dl: 0, down: false });
+			}
+		}
+		for (const id of [...partyData.keys()]) {
+			if (!roster.has(id)) partyData.delete(id);
+		}
+		refreshParty();
+	}
+
+	function refreshParty(): void {
+		hud.party = [...roster.keys()]
+			.sort((a, b) => a - b)
+			.map((id) => {
+				const d = partyData.get(id)!;
+				return { id, me: id === meId, ...d };
+			});
+	}
+
+	function onMessage(m: DungeonMessage): void {
+		if (m.t === 'welcome') {
+			// A protocol this client does not speak: take the freshly built page.
+			if (m.v !== 1) {
+				location.reload();
+				return;
+			}
+			net?.connected();
+			meId = m.id;
+			W = m.w;
+			H = m.h;
+			PR = m.r;
+			SPEED = m.speed;
+			ROLL_CD = m.rollCd;
+			SEM_FULL = m.semFull;
+			pred.r = m.r;
+			skills = m.skills;
+			setRoster(m.roster);
+			pred.reset();
+			// the welcome's world wins: size the tile canvas for it
+			if (low && (low.width !== (W * ROOMS) / LOW || low.height !== (H * ROOMS) / LOW)) {
+				low.width = (W * ROOMS) / LOW;
+				low.height = (H * ROOMS) / LOW;
+			}
+			ended = false;
+			runOver = false;
+			overlay = null;
+			hud.joined = true;
+			return;
+		}
+		if (m.t === 'roster') {
+			setRoster(m.roster);
+			return;
+		}
+		if (m.t === 'end') {
+			onEnd(m);
+			return;
+		}
+		if (m.t !== 's') return;
+		onSnapshot(m);
+	}
+
+	/** The room changed: remember the old room for the slide, reset the pickup tracking. */
+	function onRoomChange(room: RoomSnap, map: DungeonSnapshot['map']): void {
+		const here = map.find((r) => r.s === 'here');
+		const off = here ? { x: here.x * W, y: here.y * H } : curOff;
+		if (off.x === curOff.x && off.y === curOff.y) return;
+		if (curRoom) {
+			// a room we were in exists: slide from the old camera position to
+			// the new room over 0.25 s, the old room's tiles still drawn
+			slide = { t: 0, fromX: camX, fromY: camY };
+			prevRoom = {
+				rows: curRoom.rows,
+				locked: curRoom.locked,
+				spk: curRoom.spk,
+				off: { ...curOff }
+			};
+		} else {
+			camSnap = true; // a fresh connection lands without a slide
+		}
+		curOff = off;
+		lastPk = new Map();
+	}
+
+	function onSnapshot(m: DungeonSnapshot): void {
+		snap = m;
+		phase = m.ph;
+		onRoomChange(m.room, m.map);
+		curRoom = m.room;
+		hud.locked = m.room.locked;
+
+		const seen = new Set<number>();
+		for (const p of m.p) {
+			seen.add(p.id);
+			const existing = ents.get(p.id);
+			if (existing) {
+				existing.tx = p.x;
+				existing.ty = p.y;
+				existing.s = p;
+			} else {
+				ents.set(p.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, walk: 0, s: p });
+			}
+			if (p.id === meId) pred.reconcile(p);
+		}
+		for (const id of [...ents.keys()]) {
+			if (!seen.has(id)) ents.delete(id);
+		}
+
+		const seenE = new Set<number>();
+		for (const e of m.en) {
+			seenE.add(e.id);
+			const existing = enemies.get(e.id);
+			if (existing) {
+				existing.tx = e.x;
+				existing.ty = e.y;
+				existing.fx = e.fx;
+				existing.fy = e.fy;
+				existing.r = e.r;
+				existing.body = e.body;
+				existing.st = e.st;
+				existing.fl = !!e.fl;
+				existing.hp = e.hp;
+				existing.mhp = e.mhp;
+			} else {
+				enemies.set(e.id, {
+					x: e.x,
+					y: e.y,
+					tx: e.x,
+					ty: e.y,
+					fx: e.fx,
+					fy: e.fy,
+					r: e.r,
+					body: e.body,
+					st: e.st,
+					fl: !!e.fl,
+					hp: e.hp,
+					mhp: e.mhp
+				});
+			}
+		}
+		for (const id of [...enemies.keys()]) {
+			if (!seenE.has(id)) enemies.delete(id);
+		}
+
+		for (const ev of m.ev ?? []) onEvent(ev);
+		updateLoot(m.pk);
+		updateHud();
+	}
+
+	/** The pickups that left the list were taken; a room change resets the list instead. */
+	function updateLoot(pk: PickupSnap[] | undefined): void {
+		// The pickups that left the list were taken; a room change resets the
+		// list instead, so the old room's loot is never counted twice.
+		const cur = new Map((pk ?? []).map((p) => [p.id, p]));
+		for (const [id, p] of lastPk) {
+			if (cur.has(id)) continue;
+			if (p.k === 'liens') {
+				loot.liens += p.n;
+			} else if (p.k.startsWith('box:')) {
+				const kind = p.k.slice(4);
+				loot.boxes[kind] = (loot.boxes[kind] ?? 0) + p.n;
+			}
+		}
+		hud.loot = { liens: loot.liens, boxes: { ...loot.boxes } };
+		lastPk = cur;
+	}
+
+	function onEvent(ev: ArenaEvent): void {
+		const mine = ev.id === meId;
+		switch (ev.k) {
+			case 'hit':
+				texts.push({
+					x: ev.x,
+					y: ev.y,
+					n: ev.n ?? 0,
+					col: mine ? '#fff' : '#c9bde0',
+					size: mine ? 22 : 15,
+					t: 0,
+					d: 0.8,
+					vx: (Math.random() - 0.5) * 30
+				});
+				fx.push({ k: 'spark', x: ev.x, y: ev.y + 10, t: 0, d: 0.18, dx: 0, dy: 0 });
+				break;
+			case 'hurt':
+				texts.push({
+					x: ev.x,
+					y: ev.y,
+					n: ev.n ?? 0,
+					col: '#ff5a64',
+					size: mine ? 22 : 15,
+					t: 0,
+					d: 0.9,
+					vx: 0
+				});
+				if (mine) shake = 0.25;
+				break;
+			case 'heal':
+				texts.push({
+					x: ev.x,
+					y: ev.y,
+					n: `+${ev.n ?? 0}`,
+					col: '#59d18a',
+					size: 16,
+					t: 0,
+					d: 0.9,
+					vx: 0
+				});
+				break;
+			case 'slash':
+				if (!mine)
+					fx.push({ k: 'slash', x: ev.x, y: ev.y, dx: ev.dx ?? 0, dy: ev.dy ?? 0, t: 0, d: 0.16 });
+				break;
+			case 'roll':
+				if (!mine) fx.push({ k: 'dust', x: ev.x, y: ev.y, t: 0, d: 0.3, dx: 0, dy: 0 });
+				break;
+			case 'sem':
+				fx.push({ k: 'sem', x: ev.x, y: ev.y, t: 0, d: 0.5, dx: 0, dy: 0 });
+				if (mine) shake = 0.2;
+				break;
+			case 'boom':
+				fx.push({ k: 'boom', x: ev.x, y: ev.y, t: 0, d: 0.25, dx: 0, dy: 0 });
+				break;
+			case 'down':
+				fx.push({ k: 'boom', x: ev.x, y: ev.y, t: 0, d: 0.4, dx: 0, dy: 0 });
+				break;
+			case 'clear':
+				fx.push({ k: 'sem', x: ev.x, y: ev.y, t: 0, d: 0.6, dx: 0, dy: 0 });
+				break;
+			case 'pick':
+				texts.push({
+					x: ev.x,
+					y: ev.y,
+					n: `+${ev.n ?? 0}`,
+					col: '#f2c14e',
+					size: 16,
+					t: 0,
+					d: 0.9,
+					vx: 0
+				});
+				break;
+		}
+	}
+
+	function onEnd(m: DungeonEnd): void {
+		ended = true;
+		hud.endTitle = m.won ? 'The run is won!' : 'Knocked out.';
+		hud.endText = m.won
+			? 'The boss room is cleared. Loot has been kept.'
+			: 'The run ends here. Half of the loot was kept.';
+		hud.rows = [
+			{ label: 'Ⱡ Liens', n: m.liens },
+			...Object.entries(m.boxes)
+				.filter(([, n]) => n > 0)
+				.map(([kind, n]) => ({ label: `× ${boxLabel(kind)} box`, n }))
+		];
+	}
+
+	function updateHud(): void {
+		if (!snap) return;
+		const me = myState();
+		if (me) {
+			hud.me = {
+				hp: me.hp,
+				mhp: me.mhp,
+				au: me.au,
+				mau: me.mau,
+				dn: me.dn ?? 0,
+				cds: me.cd,
+				rcd: me.rcd,
+				ch: me.ch
+			};
+		}
+		for (const p of snap.p) {
+			const d = partyData.get(p.id);
+			if (d) {
+				d.hp = p.hp;
+				d.mhp = p.mhp;
+				d.dl = p.dl;
+				d.down = !!p.dn;
+			}
+		}
+		refreshParty();
+		if (ended) return; // the server's end message owns the banner from here on
+		if (snap.ph === 'fight') {
+			hud.endTitle = '';
+			hud.endText = '';
+			hud.rows = [];
+		} else {
+			hud.endTitle = snap.ph === 'won' ? 'The run is won!' : 'Knocked out.';
+			hud.endText = snap.ph === 'won' ? 'The boss is down.' : 'The run ends here.';
+			hud.rows = [];
+		}
+	}
+
+	/** Leave for good: inside Discord the Activity closes, in a dev browser back to the lobby. */
+	function close(): void {
+		if (session.sdk) session.sdk.close(1000, 'the run is over');
+		else onLeave();
+	}
+
+	// ---------------------------------------------------------------- loop
+	function resize(): void {
+		if (!ctx || !low) return;
+		const dpr = window.devicePixelRatio || 1;
+		const view = ctx.canvas;
+		view.width = Math.floor(window.innerWidth * dpr);
+		view.height = Math.floor(window.innerHeight * dpr);
+		const scaleFit = Math.sqrt((view.width * view.height) / VIEW_AREA);
+		scale = Math.max(scaleFit, view.width / W, view.height / H);
+		visW = view.width / scale;
+		visH = view.height / scale;
+	}
+
+	function updateCamera(dt: number): void {
+		const px = curOff.x + (pred.ready ? pred.x : W / 2);
+		const py = curOff.y + (pred.ready ? pred.y : H / 2);
+		const tx = Math.max(curOff.x, Math.min(curOff.x + W - visW, px - visW / 2));
+		const ty = Math.max(curOff.y, Math.min(curOff.y + H - visH, py - visH / 2));
+		if (slide) {
+			// the room change pans the camera across both rooms in 0.25 s
+			slide.t += dt;
+			const p = Math.min(1, slide.t / 0.25);
+			const e = 1 - (1 - p) * (1 - p);
+			camX = slide.fromX + (tx - slide.fromX) * e;
+			camY = slide.fromY + (ty - slide.fromY) * e;
+			if (p >= 1) {
+				slide = null;
+				prevRoom = null;
+			}
+		} else if (camSnap) {
+			camX = tx;
+			camY = ty;
+			camSnap = false;
+		} else {
+			const k = Math.min(1, dt * 8);
+			camX += (tx - camX) * k;
+			camY += (ty - camY) * k;
+		}
+		ox = -camX * scale;
+		oy = -camY * scale;
+	}
+
+	function frame(t: number): void {
+		const dt = Math.min(0.05, (t - last) / 1000);
+		last = t;
+		now = t / 1000;
+		if (net?.open && snap && input) {
+			attackAnim -= dt;
+			pred.step(dt, myState(), input.moveDir(), SPEED, collideFn());
+			sendInput(now);
+		}
+		if (ctx && low && lctx) {
+			render(dt);
+		}
+		raf = requestAnimationFrame(frame);
+	}
+
+	/** The low canvas covers two rooms per axis, anchored so the current room and the one being slid from both fit. */
+	function lowOrigin(): { x: number; y: number } {
+		if (prevRoom) {
+			return { x: Math.min(curOff.x, prevRoom.off.x), y: Math.min(curOff.y, prevRoom.off.y) };
+		}
+		return { x: curOff.x - W, y: curOff.y - H };
+	}
+
+	function render(dt: number): void {
+		if (!ctx || !low || !lctx) return;
+		updateCamera(dt);
+		const origin = lowOrigin();
+
+		const c = lctx;
+		c.setTransform(1, 0, 0, 1, 0, 0);
+		c.imageSmoothingEnabled = false;
+		c.fillStyle = '#0d0a14';
+		c.fillRect(0, 0, low.width, low.height);
+
+		// the rooms' tiles, the old one still on screen while the camera slides
+		if (curRoom) {
+			drawRoomLayer(c, curRoom.rows, {
+				locked: curRoom.locked,
+				spk: curRoom.spk,
+				ox: (curOff.x - origin.x) / LOW,
+				oy: (curOff.y - origin.y) / LOW
+			});
+		}
+		if (prevRoom) {
+			drawRoomLayer(c, prevRoom.rows, {
+				locked: prevRoom.locked,
+				spk: prevRoom.spk,
+				ox: (prevRoom.off.x - origin.x) / LOW,
+				oy: (prevRoom.off.y - origin.y) / LOW
+			});
+		}
+
+		// telegraphs live in the current room's coordinates: shift into them
+		c.save();
+		c.translate((curOff.x - origin.x) / LOW, (curOff.y - origin.y) / LOW);
+		if (snap) for (const t of snap.tg ?? []) drawTele(c, t, now);
+		c.restore();
+
+		// Grimm, smoothed towards their snapshots
+		for (const e of enemies.values()) {
+			const k = 1 - Math.exp(-dt * 14);
+			e.x += (e.tx - e.x) * k;
+			e.y += (e.ty - e.y) * k;
+		}
+		const list = [...enemies.entries()].sort((a, b) => a[1].y - b[1].y);
+		for (const [, e] of list) {
+			const moving = e.st === 'idle' || e.st === 'charge';
+			const g = drawGrimm({ body: e.body, fx: e.fx, fy: e.fy, fl: e.fl }, now, moving);
+			const x = (curOff.x + e.x - origin.x) / LOW;
+			const y = (curOff.y + e.y - origin.y) / LOW;
+			c.fillStyle = 'rgb(0 0 0 / 0.4)';
+			c.beginPath();
+			c.ellipse(x, y + 4, e.r / LOW + 2, (e.r / LOW) * 0.6, 0, 0, TAU);
+			c.fill();
+			if (e.st === 'wind') {
+				c.fillStyle = `rgb(255 40 60 / ${0.25 + 0.15 * Math.sin(now * 20)})`;
+				c.beginPath();
+				c.arc(x, y, e.r / LOW + 4, 0, TAU);
+				c.fill();
+			}
+			const gx = Math.round(x - g.width / 2);
+			const gy = Math.round(y - g.height / 2);
+			const rim = outlined(g, '#8a76a8');
+			for (const [dx, dy] of [
+				[1, 0],
+				[-1, 0],
+				[0, 1],
+				[0, -1]
+			])
+				c.drawImage(rim, gx + dx, gy + dy);
+			c.drawImage(g, gx, gy);
+		}
+
+		// projectiles: the Grimm's shots red, the player's gold
+		if (snap) {
+			for (const pr of snap.pr ?? []) {
+				const x = (curOff.x + pr[0] - origin.x) / LOW;
+				const y = (curOff.y + pr[1] - origin.y) / LOW;
+				const hostile = pr[3] > 0;
+				c.fillStyle = hostile ? '#ff5a64' : '#fff3b0';
+				c.fillRect(x - 1, y - 1, 3, 3);
+				c.fillStyle = hostile ? 'rgb(255 90 100 / 0.4)' : 'rgb(255 220 120 / 0.4)';
+				c.fillRect(x - 2, y - 2, 5, 5);
+			}
+		}
+
+		// players, sorted by y so lower ones overlap upper ones
+		const players = interpolate(dt);
+		for (const [id, e] of players) {
+			const sp = e.s;
+			const r = roster.get(id);
+			if (!sp || !r) continue;
+			const isMe = id === meId;
+			const [ffx, ffy] = isMe ? facing : [sp.fx, sp.fy];
+			const { v, flip } = viewOf(ffx, ffy);
+			const moving = isMe
+				? (input?.moveDir()[0] ?? 0) !== 0 || (input?.moveDir()[1] ?? 0) !== 0
+				: !!sp.mv;
+			if (moving) e.walk += dt * 9;
+			let frame = moving ? [0, 1, 2, 3][Math.floor(e.walk) % 4] : 0;
+			if ((isMe && attackAnim > 0) || (!isMe && sp.a === 'attack')) frame = 4;
+			const spr = charSprite(r.body, r.pal, v, frame);
+			const x = Math.round((curOff.x + e.x - origin.x) / LOW);
+			const y = Math.round((curOff.y + e.y - origin.y) / LOW);
+			c.fillStyle = 'rgb(0 0 0 / 0.4)';
+			c.beginPath();
+			c.ellipse(x, y + 1, 5, 2, 0, 0, TAU);
+			c.fill();
+			if (isMe) {
+				c.strokeStyle = 'rgb(199 139 255 / 0.8)';
+				c.beginPath();
+				c.ellipse(x, y + 1, 7, 3, 0, 0, TAU);
+				c.stroke();
+			}
+			c.save();
+			if (sp.dn) {
+				c.globalAlpha = 0.6;
+				c.filter = 'grayscale(1)';
+				c.translate(x, y - 3);
+				c.rotate(Math.PI / 2);
+				c.drawImage(spr, -6, -8);
+			} else {
+				if (sp.rl || (isMe && pred.motion)) c.globalAlpha = 0.55;
+				const bob = frame === 1 || frame === 3 ? -1 : 0;
+				c.translate(x, y + bob);
+				if (flip) c.scale(-1, 1);
+				c.drawImage(spr, -6, -15);
+			}
+			c.restore();
+		}
+		// the effects live in the current room's coordinates too
+		c.save();
+		c.translate((curOff.x - origin.x) / LOW, (curOff.y - origin.y) / LOW);
+		drawFx(c, fx, dt);
+		c.restore();
+
+		// upscale: the camera's window of the low canvas, onto the screen
+		const ctx2 = ctx;
+		ctx2.setTransform(1, 0, 0, 1, 0, 0);
+		ctx2.fillStyle = '#0d0a14';
+		ctx2.fillRect(0, 0, ctx2.canvas.width, ctx2.canvas.height);
+		ctx2.imageSmoothingEnabled = false;
+		const sx = Math.max(0, (camX - origin.x) / LOW);
+		const sy = Math.max(0, (camY - origin.y) / LOW);
+		const sw = visW / LOW;
+		const sh = visH / LOW;
+		let shx = 0;
+		let shy = 0;
+		if (shake > 0) {
+			shake -= dt;
+			shx = (Math.random() - 0.5) * 10 * shake * 4;
+			shy = (Math.random() - 0.5) * 10 * shake * 4;
+		}
+		ctx2.drawImage(low, sx, sy, sw, sh, shx, shy, sw * scale, sh * scale);
+
+		// full-res overlay: names, mini bars, numbers, the minimap
+		const dpr = window.devicePixelRatio || 1;
+		ctx2.textAlign = 'center';
+		ctx2.font = `600 ${Math.round(11 * dpr)}px "Pixelify Sans", sans-serif`;
+		for (const [id, e] of players) {
+			const sp = e.s;
+			const r = roster.get(id);
+			if (!sp || !r) continue;
+			const X = ox + (curOff.x + e.x) * scale;
+			const Y = oy + (curOff.y + e.y - 36) * scale;
+			ctx2.fillStyle = '#000a';
+			ctx2.fillText(r.name, X + 1, Y + 1);
+			ctx2.fillStyle = id === meId ? '#e3c8ff' : '#ece6f7';
+			ctx2.fillText(r.name, X, Y);
+			if (id !== meId) {
+				const w = 28 * scale;
+				const h = 3 * scale;
+				ctx2.fillStyle = '#000';
+				ctx2.fillRect(X - w / 2 - 1, Y + 3, w + 2, h + 2);
+				ctx2.fillStyle = '#e0434e';
+				ctx2.fillRect(X - w / 2, Y + 4, w * (sp.hp / sp.mhp), h);
+			}
+		}
+		// every Grimm carries its health bar
+		for (const [, e] of list) {
+			if (e.hp <= 0 || e.mhp <= 0) continue;
+			const X = ox + (curOff.x + e.x) * scale;
+			const Y = oy + (curOff.y + e.y - e.r - 14) * scale;
+			const w = 34 * scale;
+			const h = 4 * scale;
+			ctx2.fillStyle = '#000';
+			ctx2.fillRect(X - w / 2 - 1, Y - 1, w + 2, h + 2);
+			ctx2.fillStyle = '#e0434e';
+			ctx2.fillRect(X - w / 2, Y, w * (e.hp / e.mhp), h);
+		}
+		for (let i = texts.length - 1; i >= 0; i--) {
+			const t2 = texts[i];
+			t2.t += dt;
+			if (t2.t >= t2.d) {
+				texts.splice(i, 1);
+				continue;
+			}
+			const p = t2.t / t2.d;
+			const X = ox + (curOff.x + t2.x + t2.vx * p) * scale;
+			const Y = oy + (curOff.y + t2.y - 30 * p) * scale;
+			ctx2.globalAlpha = 1 - p * p;
+			ctx2.font = `700 ${Math.round(t2.size * dpr * (p < 0.12 ? 1.3 : 1))}px "Pixelify Sans", sans-serif`;
+			ctx2.fillStyle = '#000';
+			ctx2.fillText(String(t2.n), X + 2, Y + 2);
+			ctx2.fillStyle = t2.col;
+			ctx2.fillText(String(t2.n), X, Y);
+			ctx2.globalAlpha = 1;
+		}
+		if (snap) drawMinimap(ctx2, snap.map, ctx2.canvas.width - 12, 12);
+		// joystick
+		const joy = input?.joy;
+		if (joy && joy.id !== null) {
+			ctx2.strokeStyle = 'rgb(255 255 255 / .35)';
+			ctx2.lineWidth = 3 * dpr;
+			ctx2.beginPath();
+			ctx2.arc(joy.ox * dpr, joy.oy * dpr, 45 * dpr, 0, TAU);
+			ctx2.stroke();
+			ctx2.fillStyle = 'rgb(255 255 255 / .35)';
+			const dx = joy.x - joy.ox;
+			const dy = joy.y - joy.oy;
+			const l = Math.min(45, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
+			ctx2.beginPath();
+			ctx2.arc((joy.ox + dx * l) * dpr, (joy.oy + dy * l) * dpr, 18 * dpr, 0, TAU);
+			ctx2.fill();
+		}
+	}
+
+	/** Every entity smoothed towards its snapshot; the local player follows the prediction. */
+	function interpolate(dt: number): [number, DisplayEntity][] {
+		const list: [number, DisplayEntity][] = [];
+		for (const [id, e] of ents) {
+			if (id === meId && pred.ready) {
+				e.x = pred.x;
+				e.y = pred.y;
+			} else {
+				const k = 1 - Math.exp(-dt * 12);
+				e.x += (e.tx - e.x) * k;
+				e.y += (e.ty - e.y) * k;
+			}
+			list.push([id, e]);
+		}
+		list.sort((a, b) => a[1].y - b[1].y);
+		return list;
+	}
+
+	function viewOf(fx2: number, fy2: number): { v: 'side' | 'down' | 'up'; flip: boolean } {
+		if (Math.abs(fx2) > Math.abs(fy2)) return { v: 'side', flip: fx2 < 0 };
+		return { v: fy2 > 0 ? 'down' : 'up', flip: false };
+	}
+
+	onMount(() => {
+		if (!viewEl) return;
+		ctx = viewEl.getContext('2d');
+		low = document.createElement('canvas');
+		low.width = (W * ROOMS) / LOW;
+		low.height = (H * ROOMS) / LOW;
+		lctx = low.getContext('2d');
+		resize();
+		input = new InputController(viewEl, {
+			connected: () => !!net?.open,
+			aimDir,
+			roll,
+			semblance,
+			useSkill
+		});
+		net = new ArenaNet<DungeonMessage>({
+			session: session.session,
+			params: { mode: 'dungeon-practice' },
+			onMessage,
+			onClose: (reason) => {
+				if (reason.kind === 'retry') {
+					overlay = {
+						title: 'Reconnecting…',
+						body: 'The run is still there; putting you back in.'
+					};
+				} else if (reason.kind === 'replaced') {
+					overlay = {
+						title: 'You opened the dungeon elsewhere',
+						body: 'This window left the run.'
+					};
+				} else if (reason.kind === 'noCard') {
+					overlay = {
+						title: 'No card selected',
+						body: 'Select a card with /select, then reopen this Activity.'
+					};
+				} else if (reason.kind === 'badSession') {
+					overlay = { title: 'Could not sign in', body: 'Reopen the Activity to log in again.' };
+				} else if (reason.kind === 'runOver') {
+					// The end screen stays up; Close ends the Activity. Before the
+					// run was even joined, the same Close shows on an overlay.
+					if (hud.joined && hud.endTitle) {
+						runOver = true;
+					} else {
+						overlay = { title: 'The run is over.', body: '', back: true };
+					}
+				}
+			}
+		});
+		last = performance.now();
+		now = last / 1000;
+		raf = requestAnimationFrame(frame);
+		return () => {
+			cancelAnimationFrame(raf);
+			net?.stop();
+			net = null;
+			input?.destroy();
+			input = null;
+			ctx = null;
+			lctx = null;
+			low = null;
+		};
+	});
+</script>
+
+<canvas bind:this={viewEl} class="view" aria-label="dungeon"></canvas>
+
+<svelte:window onresize={() => resize()} />
+
+{#if hud.joined}
+	<div class="hud">
+		<div class="loot">
+			<span class="liens">Ⱡ {hud.loot.liens}</span>
+			{#each boxEntries as [kind, n] (kind)}
+				<span class="box">×{n} {boxLabel(kind)}</span>
+			{/each}
+		</div>
+
+		{#if hud.locked && !hud.endTitle}
+			<div class="lockedmsg">Doors sealed — clear the room</div>
+		{/if}
+
+		<div class="party">
+			{#each hud.party as m (m.id)}
+				<div class="m" class:me={m.me} class:down={m.down}>
+					<img src="/cdn/cards/{m.card}/icon.webp" alt="" />
+					<div><span class="dl">{m.dl}</span>{m.name}</div>
+					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
+				</div>
+			{/each}
+		</div>
+
+		{#if hud.me && hud.me.dn}
+			<div class="downmsg">Knocked out…</div>
+		{/if}
+
+		{#if hud.endTitle}
+			<div class="banner">
+				<h2>{hud.endTitle}</h2>
+				<div>{hud.endText}</div>
+				{#if hud.rows.length > 0}
+					<table>
+						<tbody>
+							{#each hud.rows as row, i (i)}
+								<tr>
+									<td>{row.label}</td>
+									<td class="liens">{row.n}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{/if}
+				{#if runOver}
+					<button type="button" class="back" onclick={close}>Close</button>
+				{/if}
+			</div>
+		{/if}
+
+		<div class="me">
+			<div class="bars">
+				<div class="lbl">
+					<span>Aura</span><span>{hud.me ? `${hud.me.au} / ${hud.me.mau}` : ''}</span>
+				</div>
+				<div class="bar aura">
+					<i style:transform={`scaleX(${hud.me ? hpFrac(hud.me.au, hud.me.mau) : 0})`}></i>
+				</div>
+				<div class="lbl">
+					<span>Health</span><span>{hud.me ? `${hud.me.hp} / ${hud.me.mhp}` : ''}</span>
+				</div>
+				<div class="bar hp">
+					<i style:transform={`scaleX(${hud.me ? hpFrac(hud.me.hp, hud.me.mhp) : 0})`}></i>
+				</div>
+			</div>
+			<div class="skills">
+				{#each skills as s, i (i)}
+					<button
+						type="button"
+						class="sk"
+						style:--cd={skillCd(i)}
+						onpointerdown={(e) => {
+							e.preventDefault();
+							useSkill(i, aimDir());
+						}}
+					>
+						<span class="key">{i === 0 ? '1·LMB' : i + 1}</span>
+						<span class="kind">{kindIcon[s.kind] ?? s.kind}</span>
+						<span class="t">{skillCdText(i)}</span>
+						{s.name}
+					</button>
+				{/each}
+				<button
+					type="button"
+					class="sk"
+					style:--cd={rollCd()}
+					onpointerdown={(e) => {
+						e.preventDefault();
+						roll();
+					}}
+				>
+					<span class="key">Space</span><span class="t">{rollCdText()}</span>Roll
+				</button>
+				<button
+					type="button"
+					class="sk sem"
+					class:ready={semReady()}
+					style:--ch={semCh()}
+					onpointerdown={(e) => {
+						e.preventDefault();
+						semblance();
+					}}
+				>
+					<span class="key">R</span><span class="t">{semText()}</span>Semblance
+				</button>
+			</div>
+		</div>
+	</div>
+{/if}
+
+{#if overlay}
+	<div class="overlay">
+		<div class="box">
+			<h2>{overlay.title}</h2>
+			{#if overlay.body}<p>{overlay.body}</p>{/if}
+			{#if overlay.back}
+				<button type="button" class="back" onclick={close}>Close</button>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<style>
+	canvas.view {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		image-rendering: pixelated;
+		cursor: crosshair;
+	}
+
+	.overlay {
+		position: fixed;
+		inset: 0;
+		z-index: 20;
+		display: grid;
+		place-items: center;
+		padding: 16px;
+	}
+
+	.overlay .box {
+		text-align: center;
+		background: rgb(22 16 34 / 0.88);
+		border: 2px solid #3b2d55;
+		border-radius: 12px;
+		padding: 16px 26px;
+		min-width: 280px;
+		max-width: 420px;
+	}
+
+	.overlay h2 {
+		margin: 0 0 6px;
+		font-size: 30px;
+	}
+
+	.overlay p {
+		margin: 0;
+		color: #a99cc2;
+		line-height: 1.5;
+	}
+
+	/* HUD */
+	.hud {
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+		z-index: 5;
+		color: #ece6f7;
+		font-family: 'Pixelify Sans', system-ui, sans-serif;
+	}
+	.loot {
+		position: absolute;
+		top: 10px;
+		left: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		gap: 12px;
+		font-size: 18px;
+		font-weight: 700;
+		text-shadow: 0 2px 0 #000;
+	}
+	.loot .liens {
+		color: #f2c14e;
+	}
+	.loot .box {
+		color: #c9bde0;
+		font-size: 14px;
+		align-self: center;
+	}
+	.lockedmsg {
+		position: absolute;
+		top: 42px;
+		left: 50%;
+		transform: translateX(-50%);
+		font-size: 14px;
+		color: #ff8a94;
+		text-shadow: 0 2px 0 #000;
+	}
+	.party {
+		position: absolute;
+		top: 10px;
+		left: 10px;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		width: 180px;
+	}
+	.party .m {
+		background: rgb(22 16 34 / 0.88);
+		border: 1px solid #3b2d55;
+		border-radius: 6px;
+		padding: 4px 6px;
+		display: grid;
+		grid-template-columns: 26px 1fr;
+		gap: 2px 6px;
+		align-items: center;
+		font-size: 12px;
+	}
+	.party .m img {
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		grid-row: span 2;
+		object-fit: cover;
+	}
+	.party .m .bar {
+		height: 6px;
+		border-width: 1px;
+	}
+	.party .m.down {
+		opacity: 0.5;
+	}
+	.party .m.me {
+		border-color: #c78bff;
+	}
+	.party .m .dl {
+		color: #a99cc2;
+		font-size: 10px;
+		float: right;
+	}
+	.me {
+		position: absolute;
+		bottom: 12px;
+		left: 50%;
+		transform: translateX(-50%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		pointer-events: auto;
+	}
+	.me .bars {
+		width: min(420px, 90vw);
+		display: grid;
+		gap: 3px;
+	}
+	.me .bars .bar {
+		height: 14px;
+		background: #1a1226;
+		border: 2px solid #000;
+		border-radius: 4px;
+		overflow: hidden;
+		position: relative;
+	}
+	.me .bars .bar > i {
+		position: absolute;
+		inset: 0;
+		transform-origin: left;
+		background: #e0434e;
+		transition: transform 0.12s linear;
+	}
+	.me .bars .bar.aura > i {
+		background: linear-gradient(#ffe08a, #d99a1f);
+	}
+	.me .bars .bar.hp > i {
+		background: linear-gradient(#ff6a74, #b3122e);
+	}
+	.me .bars .lbl {
+		font-size: 11px;
+		color: #a99cc2;
+		display: flex;
+		justify-content: space-between;
+	}
+	.skills {
+		display: flex;
+		gap: 6px;
+	}
+	.sk {
+		width: 64px;
+		height: 64px;
+		border-radius: 10px;
+		border: 2px solid #3b2d55;
+		background: rgb(22 16 34 / 0.88);
+		color: #ece6f7;
+		font: inherit;
+		font-size: 10px;
+		line-height: 1.05;
+		position: relative;
+		overflow: hidden;
+		padding: 4px;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: center;
+		text-align: center;
+		cursor: pointer;
+		touch-action: none;
+	}
+	.sk .key {
+		position: absolute;
+		top: 3px;
+		left: 5px;
+		font-size: 12px;
+		color: #a99cc2;
+	}
+	.sk .kind {
+		font-size: 9px;
+		color: #a99cc2;
+		top: 4px;
+		position: absolute;
+		right: 4px;
+	}
+	.sk::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: conic-gradient(rgb(0 0 0 / 0.7) calc(var(--cd, 0) * 360deg), transparent 0);
+	}
+	.sk .t {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-size: 18px;
+		font-weight: 700;
+		z-index: 2;
+		text-shadow: 0 2px 0 #000;
+	}
+	.sk.sem {
+		border-color: #6b4c1a;
+	}
+	.sk.sem.ready {
+		border-color: #f2c14e;
+		box-shadow: 0 0 14px #f2c14e;
+		animation: pulse 0.6s infinite alternate;
+	}
+	.sk.sem::after {
+		background: linear-gradient(
+			to top,
+			rgb(242 193 78 / 0.35) calc(var(--ch, 0) * 100%),
+			rgb(0 0 0 / 0.55) 0
+		);
+	}
+	@keyframes pulse {
+		to {
+			filter: brightness(1.4);
+		}
+	}
+	.banner {
+		position: absolute;
+		top: 34%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+		text-align: center;
+		background: rgb(22 16 34 / 0.88);
+		border: 2px solid #3b2d55;
+		border-radius: 12px;
+		padding: 16px 26px;
+		min-width: 280px;
+	}
+	.banner h2 {
+		margin: 0 0 6px;
+		font-size: 34px;
+	}
+	.banner table {
+		margin: 8px auto 0;
+		border-collapse: collapse;
+		font-size: 14px;
+	}
+	.banner td {
+		padding: 2px 10px;
+		text-align: left;
+	}
+	.banner td.liens {
+		text-align: right;
+		color: #f2c14e;
+	}
+	.back {
+		margin-top: 12px;
+		font: inherit;
+		font-size: 15px;
+		padding: 8px 22px;
+		border: 2px solid #3b2d55;
+		border-radius: 8px;
+		background: #1a1226;
+		color: #ece6f7;
+		cursor: pointer;
+		pointer-events: auto;
+	}
+	.back:hover {
+		border-color: #c78bff;
+	}
+	.downmsg {
+		position: absolute;
+		top: 58%;
+		left: 50%;
+		transform: translateX(-50%);
+		font-size: 22px;
+		text-shadow: 0 2px 0 #000;
+	}
+	/* Phones and short screens: thumbs on the bottom corners. The joystick
+	   takes the left, so the skills sit bottom-right in a grid. */
+	@media (max-height: 520px), (pointer: coarse) {
+		.party {
+			width: 118px;
+			gap: 3px;
+			top: 6px;
+			left: 6px;
+		}
+		.party .m {
+			font-size: 10px;
+			grid-template-columns: 18px 1fr;
+			padding: 2px 4px;
+		}
+		.party .m img {
+			width: 18px;
+			height: 18px;
+		}
+		.loot {
+			font-size: 14px;
+			top: 6px;
+		}
+		.loot .box {
+			font-size: 11px;
+		}
+		.lockedmsg {
+			top: 30px;
+			font-size: 11px;
+		}
+		.me {
+			left: auto;
+			right: 8px;
+			bottom: 8px;
+			transform: none;
+			align-items: flex-end;
+		}
+		.me .bars {
+			width: 180px;
+			gap: 1px;
+		}
+		.me .bars .lbl {
+			font-size: 9px;
+		}
+		.me .bars .bar {
+			height: 6px;
+			border-width: 1px;
+		}
+		.skills {
+			display: grid;
+			grid-template-columns: repeat(3, 52px);
+			gap: 5px;
+		}
+		.sk {
+			width: 52px;
+			height: 52px;
+			font-size: 9px;
+		}
+		.sk .key {
+			display: none;
+		}
+		.banner {
+			top: 40%;
+			padding: 8px 14px;
+		}
+		.banner h2 {
+			font-size: 24px;
+		}
+	}
+</style>

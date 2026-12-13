@@ -31,7 +31,12 @@ export type CollideWorld = {
 };
 
 /** Push a point out of every obstacle, as the prototype did. */
-export function collide(x: number, y: number, r: number, world: CollideWorld): [number, number] {
+export function collide(
+	x: number,
+	y: number,
+	r: number,
+	world: CollideWorld
+): { x: number; y: number } {
 	const push = (cx: number, cy: number, cr: number) => {
 		let dx = x - cx;
 		let dy = y - cy;
@@ -50,12 +55,21 @@ export function collide(x: number, y: number, r: number, world: CollideWorld): [
 	push(world.boss.x, world.boss.y, world.boss.r);
 	x = Math.max(world.wall + r, Math.min(world.w - world.wall - r, x));
 	y = Math.max(world.wall + r, Math.min(world.h - world.wall - r, y));
-	return [x, y];
+	return { x, y };
+}
+
+/** How a mode's world pushes a circle around: bound geometry, the radius rides along. */
+export type Collide = (x: number, y: number, r: number) => { x: number; y: number };
+
+/** The arena's collide, bound to its world: what the prediction steps against. */
+export function arenaCollide(world: CollideWorld): Collide {
+	return (x, y, r) => collide(x, y, r, world);
 }
 
 export class Prediction {
 	x = 0;
 	y = 0;
+	r = 12;
 	ready = false;
 	motion: Motion | null = null;
 	history: { sq: number; x: number; y: number }[] = [];
@@ -77,7 +91,7 @@ export class Prediction {
 		me: { x: number; y: number; dn?: number } | null,
 		moveDir: [number, number],
 		speed: number,
-		world: CollideWorld
+		collide: Collide
 	): void {
 		if (!me) return;
 		if (me.dn) {
@@ -88,24 +102,22 @@ export class Prediction {
 		}
 		if (this.motion) {
 			const m = this.motion;
-			[this.x, this.y] = collide(
+			const p = collide(
 				this.x + ((m.dx * m.dist) / m.time) * dt,
 				this.y + ((m.dy * m.dist) / m.time) * dt,
-				world.r,
-				world
+				this.r
 			);
+			this.x = p.x;
+			this.y = p.y;
 			m.t += dt;
 			if (m.t >= m.time) this.motion = null;
 			return;
 		}
 		const [mx, my] = moveDir;
 		if (mx || my) {
-			[this.x, this.y] = collide(
-				this.x + mx * speed * dt,
-				this.y + my * speed * dt,
-				world.r,
-				world
-			);
+			const p = collide(this.x + mx * speed * dt, this.y + my * speed * dt, this.r);
+			this.x = p.x;
+			this.y = p.y;
 		}
 	}
 

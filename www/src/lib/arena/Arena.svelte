@@ -11,7 +11,14 @@
 		type Skill,
 		type Snapshot
 	} from './net';
-	import { DASH, Prediction, ROLL, type CollideWorld, type DisplayEntity } from './predict';
+	import {
+		DASH,
+		Prediction,
+		ROLL,
+		arenaCollide,
+		type CollideWorld,
+		type DisplayEntity
+	} from './predict';
 	import { InputController } from './input';
 	import { Renderer, type BossDisplay, type FloatText, type Fx, type RenderState } from './draw';
 
@@ -275,6 +282,7 @@
 			SPEED = m.speed;
 			ROLL_CD = m.rollCd;
 			SEM_FULL = m.semFull;
+			pred.r = m.r;
 			skills = m.skills;
 			setRoster(m.roster);
 			renderer?.setWorld(W, H, WALL, PILLARS);
@@ -457,7 +465,7 @@
 		fps = fps * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
 		if (net?.open && snap && input) {
 			attackAnim -= dt;
-			pred.step(dt, myState(), input.moveDir(), SPEED, world());
+			pred.step(dt, myState(), input.moveDir(), SPEED, arenaCollide(world()));
 			sendInput(now);
 		}
 		if (renderer?.ready) {
@@ -501,8 +509,10 @@
 		});
 		net = new ArenaNet({
 			session: session.session,
-			mode,
-			room: session.instanceId,
+			params:
+				mode === 'arena'
+					? { mode: 'arena', instance: session.instanceId }
+					: { mode: 'practice', room: session.instanceId },
 			onMessage,
 			onClose: (reason) => {
 				if (reason.kind === 'retry') {

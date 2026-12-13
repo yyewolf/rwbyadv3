@@ -131,7 +131,7 @@ export type InputMsg = {
 	sq?: number;
 };
 
-/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance and arenaOver are terminal; retry reconnects on its own. */
+/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance, arenaOver and runOver are terminal; retry reconnects on its own. */
 export type CloseReason =
 	| { kind: 'replaced' }
 	| { kind: 'noCard' }
@@ -139,15 +139,15 @@ export type CloseReason =
 	| { kind: 'noArena' }
 	| { kind: 'foreignInstance' }
 	| { kind: 'arenaOver' }
+	| { kind: 'runOver' }
 	| { kind: 'retry' }
 	| { kind: 'stopped' };
 
-export type ArenaNetOptions = {
+export type ArenaNetOptions<M> = {
 	session: string;
-	/** arena joins the guild's live arena, practice the instance's own room; room holds the instance id either way. */
-	mode: 'arena' | 'practice';
-	room: string;
-	onMessage: (m: ServerMessage) => void;
+	/** The query parameters after the session: mode=arena with instance=…, mode=practice with room=…, mode=dungeon-practice alone. */
+	params: Record<string, string>;
+	onMessage: (m: M) => void;
 	onClose: (reason: CloseReason) => void;
 };
 
@@ -160,15 +160,16 @@ const CLOSE_BAD_SESSION = 4004;
 const CLOSE_NO_ARENA = 4005;
 const CLOSE_FOREIGN_INSTANCE = 4006;
 const CLOSE_ARENA_OVER = 4010;
+const CLOSE_RUN_OVER = 4011;
 
-/** One arena connection, with its own retries. */
-export class ArenaNet {
+/** One fight-hub connection, with its own retries. The message type is the mode's: the arena's ServerMessage, the dungeon's from $lib/dungeon/types. */
+export class ArenaNet<M = ServerMessage> {
 	private ws: WebSocket | null = null;
 	private timer: ReturnType<typeof setTimeout> | null = null;
 	private attempt = 0;
 	private stopped = false;
 
-	constructor(private opts: ArenaNetOptions) {
+	constructor(private opts: ArenaNetOptions<M>) {
 		this.connect();
 	}
 
@@ -204,7 +205,7 @@ export class ArenaNet {
 		this.ws = ws;
 		ws.onmessage = (e) => {
 			try {
-				this.opts.onMessage(JSON.parse(e.data as string) as ServerMessage);
+				this.opts.onMessage(JSON.parse(e.data as string) as M);
 			} catch {
 				// a message the protocol does not carry: ignored
 			}
@@ -218,14 +219,7 @@ export class ArenaNet {
 
 	private url(): string {
 		const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-		const q = new URLSearchParams({ session: this.opts.session });
-		if (this.opts.mode === 'arena') {
-			q.set('mode', 'arena');
-			q.set('instance', this.opts.room);
-		} else {
-			q.set('mode', 'practice');
-			q.set('room', this.opts.room);
-		}
+		const q = new URLSearchParams({ session: this.opts.session, ...this.opts.params });
 		return `${proto}://${location.host}/apis/arena/ws?${q}`;
 	}
 
@@ -253,6 +247,10 @@ export class ArenaNet {
 		}
 		if (code === CLOSE_ARENA_OVER) {
 			this.opts.onClose({ kind: 'arenaOver' });
+			return;
+		}
+		if (code === CLOSE_RUN_OVER) {
+			this.opts.onClose({ kind: 'runOver' });
 			return;
 		}
 		this.opts.onClose({ kind: 'retry' });

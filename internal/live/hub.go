@@ -18,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -29,6 +30,7 @@ const (
 	closeNoArena     = 4005 // the guild has no running arena
 	closeForeignInst = 4006 // the player is not in this Activity instance
 	closeArenaOver   = 4010 // the arena ended; sent after the end screen
+	closeRunOver     = 4011 // the dungeon run ended; sent after the end screen
 )
 
 const (
@@ -189,6 +191,14 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 	}
 	c.player = playerID
 
+	// Dungeon practice: the player's own run over a fresh floor, nothing
+	// persisted. It ends on its own; the room holds the end screen, then
+	// closes with 4011.
+	if r.URL.Query().Get("mode") == "dungeon-practice" {
+		h.serveDungeonPractice(c, fighter)
+		return
+	}
+
 	// Everyone in the channel shares one practice room.
 	roomID := r.URL.Query().Get("room")
 	if roomID == "" {
@@ -207,6 +217,54 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 		// The room idled out while joining: it is already replaced by a
 		// fresh one, join that instead.
 	}
+}
+
+// serveDungeonPractice joins the player's dungeon-practice room: one run
+// over a freshly generated floor, theirs alone, nothing persisted. A room
+// whose end screen is over is replaced by a fresh run on the next join.
+func (h *Hub) serveDungeonPractice(c *client, fighter Fighter) {
+	for {
+		rm := h.getDungeonRoom(c.player, fighter)
+		if rm == nil {
+			c.closeWith(websocket.CloseGoingAway, "server stopping")
+			return
+		}
+		if rm.addClient(c, fighter) {
+			return
+		}
+		// The room idled out while joining: it is already replaced by a
+		// fresh one, join that instead.
+	}
+}
+
+// getDungeonRoom returns the player's practice run, generating a fresh
+// floor on the first connection. A dead room is replaced; nil means the
+// hub is stopped.
+func (h *Hub) getDungeonRoom(playerID string, fighter Fighter) *room {
+	id := "dungeon-practice:" + playerID
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.stopped {
+		return nil
+	}
+	if rm := h.rooms[id]; rm != nil && !rm.isDead() {
+		return rm
+	}
+
+	run := NewRun(fighter, dungeons.Generate(time.Now().UnixNano()), nil)
+	rm := &room{
+		hub:     h,
+		id:      id,
+		game:    run,
+		dungeon: &dungeonRuntime{run: run},
+		clients: map[string]*client{},
+		idle:    time.NewTimer(h.idle),
+		ended:   make(chan struct{}),
+	}
+	h.rooms[id] = rm
+	h.wg.Add(1)
+	go rm.run()
+	return rm
 }
 
 // serveArena joins the arena the Activity instance's guild is fighting:
@@ -295,10 +353,12 @@ func (h *Hub) getRoom(id string) *room {
 	}
 
 	seed := time.Now().UnixNano()
+	f := NewFight(practiceBoss(rand.New(rand.NewSource(seed))), Options{Seed: seed, Practice: true})
 	rm := &room{
 		hub:     h,
 		id:      id,
-		fight:   NewFight(practiceBoss(rand.New(rand.NewSource(seed))), Options{Seed: seed, Practice: true}),
+		game:    f,
+		fight:   f,
 		clients: map[string]*client{},
 		idle:    time.NewTimer(h.idle),
 	}
@@ -336,10 +396,12 @@ func (h *Hub) getArenaRoom(state *arenas.ArenaState) (*room, int, string) {
 		return nil, closeArenaOver, "arena_over"
 	}
 
+	f := newArenaFight(loaded)
 	rm := &room{
 		hub:     h,
 		id:      id,
-		fight:   newArenaFight(loaded),
+		game:    f,
+		fight:   f,
 		arena:   newArenaRuntime(loaded),
 		clients: map[string]*client{},
 		idle:    time.NewTimer(h.idle),
@@ -405,14 +467,31 @@ func (h *Hub) forget(rm *room) {
 
 // --- room ----------------------------------------------------------------
 
+// game is one room's simulation, the part the hub's generic paths need.
+// The arena's Fight and the dungeon's Run both implement it: the hub steps
+// either at 20 Hz and relays its snapshots without knowing which mode runs.
+type game interface {
+	Join(Fighter) (int, bool)
+	Leave(playerID string)
+	Input(playerID string, in Input)
+	Step(dt float64)
+	Snapshot(viewer string) []byte
+	Welcome(viewer string) []byte
+	Roster() []byte
+}
+
 // room is one fight and its connected clients. The fight is only touched
 // under the room's mutex, which the room goroutine's tick, the clients'
 // readers and the join/leave paths all take. Arena rooms carry an
-// arenaRuntime and flush their damage to the row; practice rooms are nil
-// there and never flush.
+// arenaRuntime, a typed fight for their flushes and flush their damage to
+// the row; practice rooms are nil there and never flush. Dungeon rooms
+// carry a dungeonRuntime and a typed run for their end, and no fight.
 type room struct {
-	hub   *Hub
-	id    string
+	hub  *Hub
+	id   string
+	game game
+
+	// fight is set only for arena and practice rooms, for the flush paths.
 	fight *Fight
 
 	// arena is set only for arena rooms.
@@ -420,6 +499,9 @@ type room struct {
 	flush  *time.Ticker
 	ended  chan struct{} // closed when the end screen is over; nil for practice
 	endMsg []byte        // the end screen, replayed to clients joining mid-screen
+
+	// dungeon is set only for dungeon rooms.
+	dungeon *dungeonRuntime
 
 	mu      sync.Mutex
 	clients map[string]*client // by player id
@@ -438,10 +520,18 @@ func newArenaRuntime(state *arenas.ArenaState) *arenaRuntime {
 	return &arenaRuntime{id: state.ID}
 }
 
+// dungeonRuntime is what a dungeon room needs besides its run: the typed
+// run for its end and its saves, and whether the end screen was sent, after
+// which the room is dead to new joins.
+type dungeonRuntime struct {
+	run  *Run
+	done bool
+}
+
 func (rm *room) isDead() bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	return rm.dead || (rm.arena != nil && rm.arena.done)
+	return rm.dead || (rm.arena != nil && rm.arena.done) || (rm.dungeon != nil && rm.dungeon.done)
 }
 
 // run steps the fight at 20 Hz and sends every client a snapshot of the
@@ -500,9 +590,9 @@ func (rm *room) run() {
 
 		case <-ticker.C:
 			rm.mu.Lock()
-			rm.fight.Step(1.0 / tickRate)
+			rm.game.Step(1.0 / tickRate)
 			for _, c := range rm.clients {
-				snap := rm.fight.Snapshot(c.player)
+				snap := rm.game.Snapshot(c.player)
 				bytes += len(snap)
 				ticks++
 				select {
@@ -517,6 +607,14 @@ func (rm *room) run() {
 			// accepts, and the store's verdict — or the escape it has not
 			// recorded yet — becomes the end screen.
 			mustFlush := rm.arena != nil && !rm.arena.done && (rm.fight.Over() || (rm.fight.PoolEmpty() && rm.fight.hasPendingDamage()))
+			// A dungeon room whose run just ended holds its end screen
+			// once; won is read under the lock, the run cannot change it
+			// again.
+			var runOver *bool
+			if rm.dungeon != nil && !rm.dungeon.done && rm.dungeon.run.Over() {
+				won := rm.dungeon.run.Won()
+				runOver = &won
+			}
 			rm.mu.Unlock()
 			// The flush takes the room's lock itself: never call it with
 			// the lock held.
@@ -529,6 +627,9 @@ func (rm *room) run() {
 					rm.endArena(nil)
 				}
 			}
+			if runOver != nil {
+				rm.endDungeon(*runOver)
+			}
 
 		case <-stats.C:
 			rm.mu.Lock()
@@ -538,7 +639,7 @@ func (rm *room) run() {
 				perTick = bytes / ticks
 			}
 			rm.mu.Unlock()
-			rm.hub.log.Info("arena room", "room", rm.id, "players", players, "bytes_per_tick", perTick)
+			rm.hub.log.Info("room", "room", rm.id, "players", players, "bytes_per_tick", perTick)
 			bytes, ticks = 0, 0
 		}
 	}
@@ -555,13 +656,13 @@ func (rm *room) addClient(c *client, fighter Fighter) bool {
 	}
 
 	old := rm.clients[c.player]
-	// The fight keys players by PlayerID, so a replacing connection keeps
-	// the player's health, cooldowns and damage.
-	rm.fight.Join(fighter)
+	// The simulation keys players by PlayerID, so a replacing connection
+	// keeps the player's health, cooldowns and damage.
+	rm.game.Join(fighter)
 	// The greeting goes into the client's buffer before the room's tick
 	// can see it, so the client always reads welcome first.
-	c.push(rm.fight.Welcome(c.player))
-	roster := rm.fight.Roster()
+	c.push(rm.game.Welcome(c.player))
+	roster := rm.game.Roster()
 	c.push(roster)
 	// A client joining during the end screen missed the end message: give
 	// it the same screen before its close.
@@ -614,8 +715,8 @@ func (rm *room) leave(c *client) {
 		if last {
 			rm.idle.Reset(rm.hub.idle)
 		}
-		rm.fight.Leave(c.player)
-		roster := rm.fight.Roster()
+		rm.game.Leave(c.player)
+		roster := rm.game.Roster()
 		var others []*client
 		for _, o := range rm.clients {
 			others = append(others, o)
@@ -749,6 +850,58 @@ func (rm *room) endMessage(won bool, res *arenas.FlushResult) []byte {
 		}
 	}
 	return mustJSON(map[string]any{"t": "end", "won": won, "shares": shares})
+}
+
+// endDungeon sends the run's end screen once and closes the room with 4011
+// after EndScreen. The room's own stop path never runs first: the run is
+// over, the room has nothing left to step.
+func (rm *room) endDungeon(won bool) {
+	msg := rm.dungeonEndMessage(won)
+
+	rm.mu.Lock()
+	if rm.dungeon.done {
+		rm.mu.Unlock()
+		return
+	}
+	rm.dungeon.done = true
+	rm.endMsg = msg
+	for _, c := range rm.clients {
+		c.push(msg)
+	}
+	rm.mu.Unlock()
+
+	go func() {
+		timer := time.NewTimer(rm.hub.endScreen)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+		case <-rm.hub.stopping:
+			return
+		}
+		rm.stop(closeRunOver, "run_over")
+		close(rm.ended)
+	}()
+}
+
+// dungeonEndMessage renders the dungeon's end screen: the outcome and the
+// loot taken so far. Boxes are keyed by their kind without the box:
+// prefix, the shape the payout reports too. A practice run has nothing
+// banked yet, so its totals are what the run's state has taken.
+func (rm *room) dungeonEndMessage(won bool) []byte {
+	liens := 0
+	boxes := map[string]int{}
+	for _, pk := range rm.dungeon.run.State().Taken {
+		switch {
+		case pk.Kind == "liens":
+			liens += pk.Amount
+		case strings.HasPrefix(pk.Kind, "box:"):
+			boxes[strings.TrimPrefix(pk.Kind, "box:")] += pk.Amount
+		}
+	}
+	return mustJSON(map[string]any{
+		"t": "end", "mode": "dungeon", "won": won,
+		"liens": liens, "boxes": boxes, "practice": true,
+	})
 }
 
 // --- state endpoint --------------------------------------------------------
