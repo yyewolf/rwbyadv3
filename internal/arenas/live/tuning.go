@@ -1,0 +1,38 @@
+package live
+
+import "math"
+
+// Tuning knobs. Everything about how the arena feels lives here, carried
+// over from cmd/arenaproto/sim.go. Only the fighters' level, IV and rarity
+// come from their real cards, not from here.
+const (
+	tickRate = 20
+	worldW   = 960.0
+	worldH   = 640.0
+	wall     = 24.0
+
+	playerRadius   = 12.0
+	baseMoveSpeed  = 150.0 // px/s, plus speedPerStat × the card's speed stat
+	speedPerStat   = 1.5
+	rollDistance   = 130.0
+	rollTime       = 0.22
+	rollCooldown   = 2.5
+	meleeRange     = 58.0
+	meleeArc       = 110.0 * math.Pi / 180
+	projSpeed      = 520.0
+	projLife       = 0.9
+	dashDistance   = 150.0
+	dashTime       = 0.18
+	knockoutTime   = 6.0
+	auraRegenDelay = 3.0
+	auraRegenRate  = 0.10 // of max aura per second
+	semblanceFull  = 100.0
+	chargePerDmg   = 100.0 / 1400
+	semblanceR     = 120.0
+
+	bossBaseHP      = 9000.0
+	bossHPPerPlayer = 5000.0
+	bossMoveSpeed   = 70.0
+	fightTime       = 240.0
+	endScreenTime   = 8.0
+)
