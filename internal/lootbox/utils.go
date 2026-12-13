@@ -5,6 +5,9 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
+// Special and limited boxes may carry a CardTypeID: opening one then yields
+// exactly that card. Boxes granted without a card type roll any card, like
+// the classic ones; only their dice differ.
 var (
 	NormalLootBox = NewLootbox(
 		WithFilter(
@@ -26,7 +29,6 @@ var (
 		WithRarityDie(stats.RareLootExp),
 	)
 
-	// TODO: remove this and fix where it was used to implement correct filters
 	SpecialLootBox = NewLootbox(
 		WithFilter(
 			filters.NewFilter(
@@ -37,7 +39,6 @@ var (
 		WithRarityDie(stats.LimitedLootExp),
 	)
 
-	// TODO: remove this and fix where it was used to implement correct filters
 	LimitedLootBox = NewLootbox(
 		WithFilter(
 			filters.NewFilter(

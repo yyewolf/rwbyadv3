@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00005_add_player_settings",
+  "latest": "00006_add_loot_box_card_type",
   "tables": [
     {
       "name": "auction_bids",
@@ -684,6 +684,11 @@
         {
           "name": "type",
           "type": "text"
+        },
+        {
+          "name": "card_type_id",
+          "type": "text",
+          "nullable": true
         }
       ],
       "primaryKey": {

@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -39,11 +40,12 @@ func DispatchPlayerLevelUp(deps *deps.Deps, p *models.Player, levelBefore int64)
 }
 
 type PlayerLevelUpRewards struct {
-	Boxes     int
-	RareBoxes int
-	Liens     int64
-	GoldStars int
-	Backpacks int
+	Boxes        int
+	RareBoxes    int
+	Liens        int64
+	GoldStars    int
+	Backpacks    int
+	SpecialBoxes []string
 }
 
 func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
@@ -66,6 +68,13 @@ func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 		// Get liens every level
 		rewards.Liens += rand.Int63n(153+(level-i+1)*6) + 54
 
+		// Every 25th level grants a special box for a random card type
+		if (level-i)%25 == 0 {
+			if cardType := randomCardTypeID(); cardType != "" {
+				rewards.SpecialBoxes = append(rewards.SpecialBoxes, cardType)
+			}
+		}
+
 		// Every 10 levels
 		if (level-i+1)%10 == 0 {
 			// 17.5% chance
@@ -81,6 +90,20 @@ func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 	}
 
 	return rewards
+}
+
+// randomCardTypeID picks a card type from the loaded card list.
+func randomCardTypeID() string {
+	if len(cards.Cards) == 0 {
+		return ""
+	}
+
+	ids := make([]string, 0, len(cards.Cards))
+	for id := range cards.Cards {
+		ids = append(ids, id)
+	}
+
+	return ids[stats.RandN(0, len(ids))]
 }
 
 type playerLevelUpWorker struct {
@@ -99,6 +122,13 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 		}
 		for range rewards.RareBoxes {
 			boxes = append(boxes, &models.LootBox{PlayerID: job.Args.PlayerID, Type: models.LootBoxRare})
+		}
+		for _, cardTypeID := range rewards.SpecialBoxes {
+			boxes = append(boxes, &models.LootBox{
+				PlayerID:   job.Args.PlayerID,
+				Type:       models.LootBoxSpecial,
+				CardTypeID: &cardTypeID,
+			})
 		}
 
 		if len(boxes) > 0 {
@@ -145,6 +175,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 						"You earned :",
 						"%d Box(es)",
 						"%d Rare Box(es)",
+						"%d Special Box(es)",
 						"%d Ⱡ (Liens)",
 						"%d Backpack(s)",
 						"%d Gold Star(s)",
@@ -154,6 +185,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 					player.ExperiencePoints, player.ExperiencePointsThreshold,
 					rewards.Boxes,
 					rewards.RareBoxes,
+					len(rewards.SpecialBoxes),
 					rewards.Liens,
 					rewards.Backpacks,
 					rewards.GoldStars,

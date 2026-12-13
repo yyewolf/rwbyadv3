@@ -128,13 +128,13 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 
 		switch currentLootbox.Type {
 		case models.LootBoxClassic:
-			newCard = lootbox.NormalLootBox.PickCard(cards.Cards)
+			newCard = lootbox.NormalLootBox.PickFrom(currentLootbox, cards.Cards)
 		case models.LootBoxRare:
-			newCard = lootbox.RareLootBox.PickCard(cards.Cards)
+			newCard = lootbox.RareLootBox.PickFrom(currentLootbox, cards.Cards)
 		case models.LootBoxLimited:
-			newCard = lootbox.LimitedLootBox.PickCard(cards.Cards)
+			newCard = lootbox.LimitedLootBox.PickFrom(currentLootbox, cards.Cards)
 		case models.LootBoxSpecial:
-			newCard = lootbox.SpecialLootBox.PickCard(cards.Cards)
+			newCard = lootbox.SpecialLootBox.PickFrom(currentLootbox, cards.Cards)
 		}
 
 		newCard.PlayerID = event.User().ID.String()

@@ -42,6 +42,23 @@ func (l *Lootbox) PickCard(m map[string]*cards.Card) *models.Card {
 	n := stats.RandN(0, len(l.possibilities))
 	pickedCard := l.possibilities[n]
 
+	return l.roll(pickedCard)
+}
+
+// PickFrom opens a granted box: one whose row carries a CardTypeID yields
+// exactly that card, still rolling this box's IV and rarity dice. Without a
+// card type, or when the card no longer exists, any card passes the filter.
+func (l *Lootbox) PickFrom(box *models.LootBox, m map[string]*cards.Card) *models.Card {
+	if box.CardTypeID != nil {
+		if pickedCard, ok := m[*box.CardTypeID]; ok {
+			return l.roll(pickedCard)
+		}
+	}
+
+	return l.PickCard(m)
+}
+
+func (l *Lootbox) roll(pickedCard *cards.Card) *models.Card {
 	// Convert to model
 	c := models.Card{
 		Level:           1,
