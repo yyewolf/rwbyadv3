@@ -16,6 +16,7 @@ func TestDmAllowed(t *testing.T) {
 		s.NotifyCardLevelUp = v
 		s.NotifyMarket = v
 		s.NotifyTrades = v
+		s.NotifyMissions = v
 		return s
 	}
 
@@ -31,6 +32,7 @@ func TestDmAllowed(t *testing.T) {
 		{name: "card level up blocked", category: DmCategoryCardLevelUp, settings: off(false), want: false},
 		{name: "market blocked", category: DmCategoryMarket, settings: off(false), want: false},
 		{name: "trades blocked", category: DmCategoryTrades, settings: off(false), want: false},
+		{name: "missions blocked", category: DmCategoryMissions, settings: off(false), want: false},
 		{name: "dungeons have no setting", category: DmCategoryDungeons, settings: off(false), want: true},
 		{name: "daily has no setting", category: DmCategoryDaily, settings: off(false), want: true},
 		{name: "unknown category is sent", category: "something_else", settings: off(false), want: true},

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00008_add_xp_boost",
+  "latest": "00009_add_expeditions",
   "tables": [
     {
       "name": "auction_bids",
@@ -663,6 +663,90 @@
       ]
     },
     {
+      "name": "expeditions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "expeditions_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "expeditions_card_id_idx",
+          "parts": [
+            {
+              "column": "card_id"
+            }
+          ]
+        },
+        {
+          "name": "expeditions_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "expeditions_card_id_fkey",
+          "columns": [
+            "card_id"
+          ],
+          "refTable": "cards",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        },
+        {
+          "name": "expeditions_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
       "name": "github_stars",
       "columns": [
         {
@@ -992,6 +1076,10 @@
         },
         {
           "name": "notify_trades",
+          "type": "boolean"
+        },
+        {
+          "name": "notify_missions",
           "type": "boolean"
         }
       ],

@@ -100,6 +100,7 @@ type PlayerSetting struct {
 	NotifyCardLevelUp bool
 	NotifyMarket      bool
 	NotifyTrades      bool
+	NotifyMissions    bool
 }
 
 func (PlayerSetting) Configure(b *ant.ModelBuilder[PlayerSetting]) {
@@ -115,6 +116,7 @@ func DefaultPlayerSettings(playerID string) *PlayerSetting {
 		NotifyCardLevelUp: true,
 		NotifyMarket:      true,
 		NotifyTrades:      true,
+		NotifyMissions:    true,
 	}
 }
 
@@ -442,4 +444,46 @@ func (AuctionBid) Configure(b *ant.ModelBuilder[AuctionBid]) {
 	b.Table("auction_bids")
 	ant.GenerateKey(b, &AuctionBids.ID, uuid.New)
 	b.BelongsTo(&AuctionBids.Player).ForeignKey(&AuctionBids.PlayerID)
+}
+
+// ExpeditionKind says what a card was sent to do.
+type ExpeditionKind string
+
+const (
+	ExpeditionMission ExpeditionKind = "mission"
+	ExpeditionHunt    ExpeditionKind = "hunt"
+)
+
+// ExpeditionStatus is where an expedition is in its life.
+type ExpeditionStatus string
+
+const (
+	ExpeditionActive ExpeditionStatus = "active"
+	ExpeditionDone   ExpeditionStatus = "done"
+)
+
+// Expedition is a card away on a mission or a hunt. The card is unavailable
+// while it runs; the end job grants the rewards and makes it available again.
+// Deleting the card drops the expedition (cascade): the end job then finds
+// nothing and completes without rewards.
+type Expedition struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string
+	CardID   uuid.UUID
+	Kind     ExpeditionKind
+	EndsAt   time.Time
+	Status   ExpeditionStatus
+
+	Player *Player
+	Card   *Card
+}
+
+func (Expedition) Configure(b *ant.ModelBuilder[Expedition]) {
+	b.Table("expeditions")
+	ant.GenerateKey(b, &Expeditions.ID, uuid.New)
+	b.BelongsTo(&Expeditions.Player).ForeignKey(&Expeditions.PlayerID)
+	b.BelongsTo(&Expeditions.Card).ForeignKey(&Expeditions.CardID).OnDelete(ant.Cascade)
 }

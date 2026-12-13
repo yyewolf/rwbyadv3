@@ -53,6 +53,12 @@ var toggles = []settingToggle{
 		get:   func(s *models.PlayerSetting) bool { return s.NotifyTrades },
 		set:   func(s *models.PlayerSetting, on bool) { s.NotifyTrades = on },
 	},
+	{
+		key:   "missions",
+		label: "Mission DMs",
+		get:   func(s *models.PlayerSetting) bool { return s.NotifyMissions },
+		set:   func(s *models.PlayerSetting, on bool) { s.NotifyMissions = on },
+	},
 }
 
 func toggleByKey(key string) (settingToggle, bool) {

@@ -22,6 +22,7 @@ const (
 	DmCategoryTrades      = "trades"
 	DmCategoryDungeons    = "dungeons"
 	DmCategoryDaily       = "daily"
+	DmCategoryMissions    = "missions"
 )
 
 // SendDmArgs sends a direct message to a player. Components travel apart
@@ -87,6 +88,8 @@ func dmAllowed(category string, settings *models.PlayerSetting) bool {
 		return settings.NotifyMarket
 	case DmCategoryTrades:
 		return settings.NotifyTrades
+	case DmCategoryMissions:
+		return settings.NotifyMissions
 	default:
 		return true
 	}

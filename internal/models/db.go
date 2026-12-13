@@ -37,6 +37,7 @@ type DB struct {
 	Trades         ant.Table[Trade]
 	Auctions       ant.Table[Auction]
 	AuctionBids    ant.Table[AuctionBid]
+	Expeditions    ant.Table[Expedition]
 }
 
 // Probes name columns in queries: ant.Eq(&models.Players.ID, id).
@@ -58,6 +59,7 @@ var (
 	Trades         = ant.Fields[Trade]()
 	Auctions       = ant.Fields[Auction]()
 	AuctionBids    = ant.Fields[AuctionBid]()
+	Expeditions    = ant.Fields[Expedition]()
 )
 
 // IsNotFound reports whether a query found no row.
