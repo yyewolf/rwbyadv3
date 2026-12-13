@@ -26,7 +26,11 @@ const PAGES = [
 	{ name: 'market', url: '/market/', migrated: true },
 	{ name: 'market-listings', url: '/market/listings/', migrated: true },
 	{ name: 'market-auctions', url: '/market/auctions/', migrated: true },
-	{ name: 'trade', url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan' },
+	{
+		name: 'trade',
+		url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan',
+		migrated: true
+	},
 	{ name: 'dungeons', url: '/dungeons/' }
 ];
 
@@ -371,6 +375,42 @@ const EXPECTATIONS = {
 		if (facts.cards < 4) throw new Error(`expected auction cards, got ${facts.cards}`);
 		if (facts.bidButtons < 1) throw new Error('no Place Bid button');
 		if (facts.filters.some((present) => !present)) throw new Error('filter inputs missing');
+	},
+	trade: async (page) => {
+		const facts = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			const select = [...document.querySelectorAll('button')].filter(
+				(b) => b.textContent.trim() === 'Select' && !b.disabled
+			);
+			return {
+				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
+				sections: [...document.querySelectorAll('h2')].map((h) => h.textContent.trim()),
+				selects: select.length
+			};
+		});
+		if (facts.cards < 10) throw new Error(`expected trade cards, got ${facts.cards}`);
+		for (const section of ['My Cards (12)', 'Their Cards (12)']) {
+			if (!facts.sections.includes(section)) throw new Error(`missing section ${section}`);
+		}
+		if (facts.selects < 10) throw new Error(`expected Select buttons, got ${facts.selects}`);
+
+		// Selecting a card moves it into My Offer and reveals the submit button.
+		await page.evaluate(() => {
+			const button = [...document.querySelectorAll('button')].filter(
+				(b) => b.textContent.trim() === 'Select' && !b.disabled
+			)[0];
+			button?.click();
+		});
+		await page.waitForTimeout(300);
+		const offer = await page.evaluate(() => {
+			const text = document.body.innerText.toLowerCase();
+			return {
+				offer: text.includes('my offer (1)'),
+				submit: text.includes('propose trade to yang fan')
+			};
+		});
+		if (!offer.offer) throw new Error('card did not move into My Offer');
+		if (!offer.submit) throw new Error('submit trade button missing');
 	}
 };
 

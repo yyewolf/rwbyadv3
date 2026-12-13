@@ -24,12 +24,17 @@
 <div class="trade-grid-container" style="max-height: {maxHeight};">
 	{#if loading}
 		<div class="flex h-full w-full items-center justify-center">
-			<div class="loading-spinner"></div>
+			<div
+				class="border-torch inline-block h-10 w-10 animate-spin rounded-full border-4 border-r-transparent"
+				role="status"
+			>
+				<span class="sr-only">Loading...</span>
+			</div>
 		</div>
 	{:else if cards.length === 0}
 		<div class="flex h-full w-full flex-col items-center justify-center">
 			<svg
-				class="mb-4 h-12 w-12 text-gray-400"
+				class="text-ink-faint mb-4 h-12 w-12"
 				fill="none"
 				stroke="currentColor"
 				viewBox="0 0 24 24"
@@ -42,7 +47,7 @@
 					d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
 				></path>
 			</svg>
-			<p class="text-center text-gray-500">No cards to be shown yet</p>
+			<p class="text-ink-faint text-center">No cards to be shown yet</p>
 		</div>
 	{:else}
 		<div class="grid-layout">
@@ -60,7 +65,7 @@
 		width: 100%;
 		overflow-y: auto;
 		scrollbar-width: thin;
-		scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+		scrollbar-color: rgb(156 143 181 / 0.5) transparent; /* --ra-ink-lo */
 	}
 
 	/* For Webkit browsers like Chrome/Safari */
@@ -73,7 +78,7 @@
 	}
 
 	.trade-grid-container::-webkit-scrollbar-thumb {
-		background-color: rgba(156, 163, 175, 0.5);
+		background-color: rgb(156 143 181 / 0.5);
 		border-radius: 6px;
 	}
 
@@ -88,22 +93,6 @@
 	.grid-item {
 		display: flex;
 		justify-content: center;
-	}
-
-	/* Loading spinner animation */
-	.loading-spinner {
-		width: 40px;
-		height: 40px;
-		border: 4px solid rgba(156, 163, 175, 0.3);
-		border-radius: 50%;
-		border-top-color: #6366f1; /* Indigo 500 */
-		animation: spin 1s linear infinite;
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
 	}
 
 	@media (max-width: 640px) {
