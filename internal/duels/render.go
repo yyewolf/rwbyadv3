@@ -169,14 +169,27 @@ func FightEmbed(d *models.Duel, fight *duel.Fight, events []duel.Event, notes []
 		WithColor(0x2b2d31).
 		WithDescriptionf("Turn %d\n\n%s", turn, desc.String())
 
-	if fight != nil {
-		views := [2]duel.FighterView{fight.Snapshot(duel.SideA), fight.Snapshot(duel.SideB)}
-		for i, snap := range d.Fighters.V {
-			rarity := rarityString(snap.Rarity, snap.Buffs)
-			embed.AddFields(fighterField(names[i], snap.Level, rarity, views[i]))
-		}
-	}
+	embed.AddFields(FighterFields(d.Fighters.V, names, fight)...)
 	return embed
+}
+
+// FighterFields is both fighters' embed fields: level, rarity, bars and
+// statuses. A nil fight, while a fight is still being rebuilt, gives no
+// fields.
+func FighterFields(snaps []models.DuelFighter, names [2]string, fight *duel.Fight) []discord.EmbedField {
+	if fight == nil {
+		return nil
+	}
+	views := [2]duel.FighterView{fight.Snapshot(duel.SideA), fight.Snapshot(duel.SideB)}
+	var out []discord.EmbedField
+	for i, snap := range snaps {
+		if i >= 2 {
+			break
+		}
+		rarity := rarityString(snap.Rarity, snap.Buffs)
+		out = append(out, fighterField(names[i], snap.Level, rarity, views[i]))
+	}
+	return out
 }
 
 // rarityString is a snapshot's rarity, like the cards' RarityString.
@@ -311,7 +324,7 @@ func ChoiceRow(d *models.Duel, side Side, choices []duel.Choice) []discord.Layou
 	var rows []discord.LayoutComponent
 	var row []discord.InteractiveComponent
 	for _, c := range choices {
-		row = append(row, discord.NewSecondaryButton(choiceLabel(def, c), fmt.Sprintf("/duel/%s/pick/%s", d.ID, choiceString(c))))
+		row = append(row, discord.NewSecondaryButton(choiceLabel(def, c), fmt.Sprintf("/duel/%s/pick/%s", d.ID, ChoiceString(c))))
 		if len(row) == 5 {
 			rows = append(rows, discord.NewActionRow(row...))
 			row = nil

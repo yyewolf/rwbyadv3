@@ -37,7 +37,7 @@ func playTurn(f *duel.Fight) (models.DuelChoices, error) {
 	if _, err := f.Resolve(a, b); err != nil {
 		return models.DuelChoices{}, err
 	}
-	return models.DuelChoices{choiceString(a), choiceString(b)}, nil
+	return models.DuelChoices{ChoiceString(a), ChoiceString(b)}, nil
 }
 
 func firstChoice(f *duel.Fight, side duel.Side) duel.Choice {
@@ -243,11 +243,11 @@ func TestChoiceRoundTrip(t *testing.T) {
 		{duel.Choice{Semblance: true}, "semblance"},
 	}
 	for _, tt := range tests {
-		if got := choiceString(tt.choice); got != tt.want {
-			t.Errorf("choiceString(%v) = %q, want %q", tt.choice, got, tt.want)
+		if got := ChoiceString(tt.choice); got != tt.want {
+			t.Errorf("ChoiceString(%v) = %q, want %q", tt.choice, got, tt.want)
 		}
-		if got := parseChoice(tt.want); got != tt.choice {
-			t.Errorf("parseChoice(%q) = %v, want %v", tt.want, got, tt.choice)
+		if got := ParseChoice(tt.want); got != tt.choice {
+			t.Errorf("ParseChoice(%q) = %v, want %v", tt.want, got, tt.choice)
 		}
 	}
 }

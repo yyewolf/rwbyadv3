@@ -444,8 +444,8 @@ func (e *Engine) Pick(ctx context.Context, duelID uuid.UUID, userID, choice stri
 			return nil
 		}
 
-		parsed := parseChoice(choice)
-		if !legal(fight, duel.Side(side), parsed) {
+		parsed := ParseChoice(choice)
+		if !Legal(fight, duel.Side(side), parsed) {
 			return errors.New("duels: that move is no longer available")
 		}
 
@@ -511,7 +511,7 @@ func (e *Engine) update(ctx context.Context, d *models.Duel, events []duel.Event
 // when the fight ended, finishes the duel and grants the rewards. The
 // level-ups are returned for the notifications queued after the commit.
 func (e *Engine) resolveLockedTx(ctx context.Context, tx *models.DB, d *models.Duel, fight *duel.Fight, state State) ([]duel.Event, []string, levelUps, error) {
-	turnEvents, err := fight.Resolve(parseChoice(*state.Pending[0]), parseChoice(*state.Pending[1]))
+	turnEvents, err := fight.Resolve(ParseChoice(*state.Pending[0]), ParseChoice(*state.Pending[1]))
 	if err != nil {
 		// The choices were validated a moment ago, so an error here means a
 		// script blew up the fight, which the engine ends itself.
@@ -709,7 +709,7 @@ func fallbackChoices(fight *duel.Fight) [2]string {
 	for _, side := range []duel.Side{duel.SideA, duel.SideB} {
 		choices := fight.Choices(side)
 		if len(choices) > 0 {
-			out[side] = choiceString(choices[0])
+			out[side] = ChoiceString(choices[0])
 		}
 	}
 	return out

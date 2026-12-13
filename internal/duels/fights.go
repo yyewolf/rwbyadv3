@@ -62,19 +62,27 @@ func (c *FightCache) Forget(id fmt.Stringer) {
 
 // rebuild builds a fresh fight by replaying the stored choices.
 func (c *FightCache) rebuild(d *models.Duel) (*duel.Fight, error) {
-	fa, fb, err := c.fighters(d)
+	return BuildFight(c.lib, d.Fighters.V, d.Seed, d.Choices.V)
+}
+
+// BuildFight builds a fresh fight from stored fighter snapshots, a seed and
+// the resolved choices, replaying the choices to reach the stored state:
+// same seed and choices give identical state, which the engine guarantees
+// and tests. A snapshot naming a missing card reports ErrCardMissing.
+func BuildFight(lib *duel.Library, fighters []models.DuelFighter, seed int64, choices []models.DuelChoices) (*duel.Fight, error) {
+	fa, fb, err := buildFighters(lib, fighters)
 	if err != nil {
 		return nil, err
 	}
 
-	f, err := duel.New(fa, fb, uint64(d.Seed), duel.DefaultRules())
+	f, err := duel.New(fa, fb, uint64(seed), duel.DefaultRules())
 	if err != nil {
 		return nil, fmt.Errorf("duels: build fight: %w", err)
 	}
 
-	for _, pair := range d.Choices.V {
-		if _, err := f.Resolve(parseChoice(pair[0]), parseChoice(pair[1])); err != nil {
-			return nil, fmt.Errorf("duels: replay turn %d: %w", len(d.Choices.V), err)
+	for _, pair := range choices {
+		if _, err := f.Resolve(ParseChoice(pair[0]), ParseChoice(pair[1])); err != nil {
+			return nil, fmt.Errorf("duels: replay turn %d: %w", len(choices), err)
 		}
 		if _, over := f.Result(); over {
 			break
@@ -84,12 +92,11 @@ func (c *FightCache) rebuild(d *models.Duel) (*duel.Fight, error) {
 	return f, nil
 }
 
-// fighters builds both fighters from the stored snapshot. The live card defs
-// come from the library's cards, loaded at startup.
-func (c *FightCache) fighters(d *models.Duel) (duel.Fighter, duel.Fighter, error) {
-	snapshots := d.Fighters.V
+// buildFighters builds both fighters from the stored snapshots. The live
+// card defs come from the library's cards, loaded at startup.
+func buildFighters(lib *duel.Library, snapshots []models.DuelFighter) (duel.Fighter, duel.Fighter, error) {
 	if len(snapshots) != 2 {
-		return duel.Fighter{}, duel.Fighter{}, fmt.Errorf("duels: duel %s has %d fighter snapshots", d.ID, len(snapshots))
+		return duel.Fighter{}, duel.Fighter{}, fmt.Errorf("duels: %d fighter snapshots", len(snapshots))
 	}
 
 	out := make([]duel.Fighter, 2)
@@ -98,7 +105,7 @@ func (c *FightCache) fighters(d *models.Duel) (duel.Fighter, duel.Fighter, error
 		if def == nil {
 			return duel.Fighter{}, duel.Fighter{}, ErrCardMissing
 		}
-		f, err := c.lib.Fighter(snap.CardType, cards.ComputeStats(def, snap.Level, snap.IV, snap.Rarity, snap.Buffs))
+		f, err := lib.Fighter(snap.CardType, cards.ComputeStats(def, snap.Level, snap.IV, snap.Rarity, snap.Buffs))
 		if err != nil {
 			return duel.Fighter{}, duel.Fighter{}, fmt.Errorf("duels: build fighter %d: %w", i, err)
 		}
@@ -108,24 +115,24 @@ func (c *FightCache) fighters(d *models.Duel) (duel.Fighter, duel.Fighter, error
 	return out[0], out[1], nil
 }
 
-// parseChoice reads a stored or component-carried choice string.
-func parseChoice(s string) duel.Choice {
+// ParseChoice reads a stored or component-carried choice string.
+func ParseChoice(s string) duel.Choice {
 	if s == choiceSemblance {
 		return duel.Choice{Semblance: true}
 	}
 	return duel.Choice{Attack: s}
 }
 
-// choiceString writes a choice as the string the row and the components carry.
-func choiceString(c duel.Choice) string {
+// ChoiceString writes a choice as the string the row and the components carry.
+func ChoiceString(c duel.Choice) string {
 	if c.Semblance {
 		return choiceSemblance
 	}
 	return c.Attack
 }
 
-// legal reports whether a choice is among a side's legal choices now.
-func legal(f *duel.Fight, side duel.Side, c duel.Choice) bool {
+// Legal reports whether a choice is among a side's legal choices now.
+func Legal(f *duel.Fight, side duel.Side, c duel.Choice) bool {
 	for _, have := range f.Choices(side) {
 		if have == c {
 			return true
