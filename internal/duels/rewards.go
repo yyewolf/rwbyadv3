@@ -3,6 +3,7 @@ package duels
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
@@ -123,10 +124,15 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 		return Rewards{}, levelUps{}, err
 	}
 
+	// A bought XP boost lifts both the player's and their card's XP rewards.
+	now := time.Now()
+	winnerBoost := winner.XPBoostActive(now)
+	loserBoost := loser.XPBoostActive(now)
+
 	out := Rewards{
-		WinnerCardXP:   winnerCard.GetXPReward(winnerCardXPMultiplier, false),
-		LoserCardXP:    winnerCard.GetXPReward(winnerCardXPMultiplier, false) / 2,
-		WinnerPlayerXP: winner.GetXPReward(playerXPDifficulty, false),
+		WinnerCardXP:   winnerCard.GetXPReward(winnerCardXPMultiplier, winnerBoost),
+		LoserCardXP:    winnerCard.GetXPReward(winnerCardXPMultiplier, loserBoost) / 2,
+		WinnerPlayerXP: winner.GetXPReward(playerXPDifficulty, winnerBoost),
 		WinnerLiens:    liensBase + liensPerWinnerLevel*winner.Level,
 		WinnerCapped:   winnerLimit.DuelsRewardedToday >= MaxRewardsPerDay,
 		LoserCapped:    loserLimit.DuelsRewardedToday >= MaxRewardsPerDay,

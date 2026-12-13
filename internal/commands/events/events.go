@@ -88,7 +88,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			db := deps.DB
 			card := currentPlayer.SelectedCard
 
-			experience := card.GetXPReward(3, false)
+			experience := card.GetXPReward(3, currentPlayer.XPBoostActive(time.Now()))
 			cardLevelUp := card.GiveXP(experience)
 
 			_, err = db.Cards.UpdateMany(ctx, []*models.Card{card},
