@@ -129,6 +129,9 @@ type Fight struct {
 	teles    []*telegraph
 	projs    []*projectile
 	events   []event
+	// sent counts the events already carried by the snapshots of the
+	// previous step; those raised by inputs since then are kept.
+	sent     int
 	nextID   int
 	phase    string // fight, won, lost
 	phaseT   float64
@@ -172,7 +175,7 @@ func (f *Fight) reset() {
 	st := cards.ComputeStats(def, f.bossFighter.Level, f.bossFighter.IV, f.bossFighter.Rarity, f.bossFighter.Buffs)
 	b := &boss{
 		Card: def.ID, Name: def.Name, Body: cards.BodyOf(def), Palette: cards.PaletteOf(def),
-		Pos: vec{worldW / 2, worldH / 2 - 40}, Face: vec{0, 1},
+		Pos: vec{worldW / 2, worldH/2 - 40}, Face: vec{0, 1},
 		damage: float64(st.Damage), armor: float64(st.Armor),
 		state: "idle", timer: 2,
 	}
@@ -224,7 +227,7 @@ func (f *Fight) Join(p Fighter) (id int, rejoined bool) {
 		Body: cards.BodyOf(def), Palette: cards.PaletteOf(def),
 		MaxHP: float64(st.Health), MaxAura: float64(st.Aura),
 		damage: float64(st.Damage), armor: float64(st.Armor), healing: float64(st.Healing),
-		speed: baseMoveSpeed + speedPerStat*float64(st.Speed),
+		speed:  baseMoveSpeed + speedPerStat*float64(st.Speed),
 		Skills: skillsFor(def), Face: vec{0, -1}, anim: "idle",
 	}
 	if def.Semblance != nil {
@@ -279,13 +282,13 @@ func (f *Fight) respawn(p *player, hpFrac float64) {
 // ≤ 1, and bad skill indexes are ignored. Movement speed is bounded by the
 // tick itself, however many inputs arrive.
 type Input struct {
-	T  string  `json:"t"` // mv, sk, roll, sem
-	X  float64 `json:"x"`
-	Y  float64 `json:"y"`
-	FX float64 `json:"fx"`
-	FY float64 `json:"fy"`
-	I  int     `json:"i"`
-	Seq int    `json:"sq"`
+	T   string  `json:"t"` // mv, sk, roll, sem
+	X   float64 `json:"x"`
+	Y   float64 `json:"y"`
+	FX  float64 `json:"fx"`
+	FY  float64 `json:"fy"`
+	I   int     `json:"i"`
+	Seq int     `json:"sq"`
 }
 
 // dir reads a direction, normalised to length ≤ 1; ok is false when a
@@ -457,7 +460,8 @@ func (f *Fight) collide(p vec, r float64) vec {
 // after each step carries the events of that step and of the inputs applied
 // since the previous one.
 func (f *Fight) Step(dt float64) {
-	f.events = f.events[:0]
+	f.events = append(f.events[:0], f.events[f.sent:]...)
+	defer func() { f.sent = len(f.events) }()
 	f.ticks++
 	if f.phase != "fight" {
 		f.phaseT -= dt

@@ -421,3 +421,19 @@ func TestDamageSince(t *testing.T) {
 		t.Errorf("damage since did not reset: %v", again)
 	}
 }
+
+func TestInputEventsReachNextSnapshot(t *testing.T) {
+	f := newFight(t, "beowolf")
+	id, _ := f.Join(fighter("a", "ruby"))
+	f.Step(tick)
+	// The hub snapshots after each step; an input lands between two steps.
+	f.Input("a", Input{T: "roll"})
+	f.Step(tick)
+	if countEvent(f, "roll", id) != 1 {
+		t.Fatalf("the roll raised between two steps did not reach the next snapshot")
+	}
+	f.Step(tick)
+	if countEvent(f, "roll", id) != 0 {
+		t.Fatalf("the roll was sent twice")
+	}
+}
