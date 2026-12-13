@@ -3,6 +3,7 @@ package arenas
 import (
 	"context"
 	"time"
+	"uuid"
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -80,7 +81,32 @@ func giveArenaXPTx(ctx context.Context, tx *models.DB, f *models.PveFight, playe
 
 	card.GiveXP(card.GetXPReward(arenaCardXPMultiplier, player.XPBoostActive(time.Now())))
 
-	_, err = tx.Cards.UpdateMany(ctx, []*models.Card{card},
+	return updateCardXPTx(ctx, tx, card)
+}
+
+// GiveCardXPTx grants a player's card a fixed number of XP points inside a
+// transaction, by the same rule the arena pays its share XP: a card that is
+// gone, or no longer the player's, keeps nothing. The dungeon runs use it
+// for their per-room XP.
+func GiveCardXPTx(ctx context.Context, tx *models.DB, cardID uuid.UUID, playerID string, xp int64) error {
+	card, err := tx.Cards.Find(ctx, cardID)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return nil
+		}
+		return err
+	}
+	if card.PlayerID != playerID {
+		return nil
+	}
+
+	card.GiveXP(xp)
+
+	return updateCardXPTx(ctx, tx, card)
+}
+
+func updateCardXPTx(ctx context.Context, tx *models.DB, card *models.Card) error {
+	_, err := tx.Cards.UpdateMany(ctx, []*models.Card{card},
 		ant.F(&models.Cards.ExperiencePoints),
 		ant.F(&models.Cards.ExperiencePointsThreshold),
 		ant.F(&models.Cards.Level),

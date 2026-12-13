@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00014_arenas",
+  "latest": "00015_dungeon_runs",
   "tables": [
     {
       "name": "arenas",
@@ -690,6 +690,52 @@
         {
           "name": "seed",
           "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'active'"
+        },
+        {
+          "name": "guild_id",
+          "type": "text"
+        },
+        {
+          "name": "channel_id",
+          "type": "text"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        },
+        {
+          "name": "room",
+          "type": "bigint"
+        },
+        {
+          "name": "hp",
+          "type": "double precision"
+        },
+        {
+          "name": "cleared",
+          "type": "jsonb"
+        },
+        {
+          "name": "opened",
+          "type": "jsonb"
+        },
+        {
+          "name": "taken",
+          "type": "jsonb"
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamptz",
+          "nullable": true
         }
       ],
       "primaryKey": {
@@ -699,6 +745,16 @@
         ]
       },
       "indexes": [
+        {
+          "name": "dungeons_one_active_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ],
+          "unique": true,
+          "where": "status = 'active'"
+        },
         {
           "name": "dungeons_player_id_idx",
           "parts": [

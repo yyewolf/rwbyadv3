@@ -275,6 +275,18 @@ func (Daily) Configure(b *ant.ModelBuilder[Daily]) {
 	b.Table("dailies")
 }
 
+// DungeonPickup is one thing a player grabbed in a dungeon run: which
+// pickup it was (per room, so the same spot never pays twice), its kind
+// ("liens" or a "box:*" kind) and how much it gave. A run stores these in a
+// jsonb column and they are paid once, when the run ends.
+type DungeonPickup struct {
+	ID     string `json:"id"`
+	Kind   string `json:"kind"`
+	Amount int    `json:"amount"`
+}
+
+// Dungeon is one dungeon run: where the player is, what they took, and what
+// the engine needs to rebuild the floor from Seed.
 type Dungeon struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
@@ -282,11 +294,35 @@ type Dungeon struct {
 
 	PlayerID string
 	Seed     int64
+	Status   DungeonStatus
+
+	GuildID   string
+	ChannelID string
+	CardID    uuid.UUID
+
+	// Room and HP keep the run's position and health between saves.
+	Room int
+	HP   float64
+
+	// Cleared, Opened and Taken keep the run's progress as jsonb: the rooms
+	// cleared, the cracked walls opened ("<room>-<dir>") and the pickups
+	// taken.
+	Cleared ant.JSON[[]int]
+	Opened  ant.JSON[[]string]
+	Taken   ant.JSON[[]DungeonPickup]
+
+	LastSeenAt time.Time
+	EndedAt    *time.Time // nil while the run is active
 }
 
 func (Dungeon) Configure(b *ant.ModelBuilder[Dungeon]) {
 	b.Table("dungeons")
 	ant.GenerateKey(b, &Dungeons.ID, uuid.New)
+	// A new run starts active when the code leaves Status empty.
+	b.Column(&Dungeons.Status).Default("'active'")
+	// One active run per player: /dungeons enter checks it, the index
+	// enforces it. Finished runs may pile up.
+	b.Index(&Dungeons.PlayerID).Unique().Name("dungeons_one_active_idx").Where("status = 'active'")
 }
 
 // DuelStatus is where a duel is in its life.

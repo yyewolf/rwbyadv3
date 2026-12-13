@@ -72,6 +72,15 @@ const (
 	ArenaLost   ArenaStatus = "lost"
 )
 
+// DungeonStatus is where a dungeon run is in its life.
+type DungeonStatus string
+
+const (
+	DungeonActive DungeonStatus = "active"
+	DungeonWon    DungeonStatus = "won"
+	DungeonLost   DungeonStatus = "lost"
+)
+
 // PveResult says how a PvE fight ended.
 type PveResult string
 
