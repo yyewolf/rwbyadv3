@@ -1,6 +1,8 @@
 # Refactor roadmap
 
 State as of 2026-12-13. `refactor` was fast-forwarded into `main` and released as `2.0.0-rc.1`.
+Phases 2 to 4 and the loose ends are done on `main`; what's left needs a person (smoke tests in
+Discord, card balance) or is marked "Later".
 Work now happens on `main` directly.
 
 ## Already done on `refactor`
@@ -54,10 +56,11 @@ Preprod is the beta channel: it follows every `X.Y.Z-rc.N` and runs the bot in `
 
 ## Phase 2: web onto the design system (own branch)
 
-- [ ] Migrate pages in order: landing → market → trade → dungeons shell.
-- [ ] Drop `basecoat-css` once no page uses it.
-- [ ] Judge it visually (Playwright screenshots), against v1 art.
-- [ ] Design-system follow-ups from `design/IMPROVEMENT-BRIEF.md` as they come up: Modal focus
+- [x] Migrate pages in order: landing → market → trade → dungeons shell.
+- [x] Drop `basecoat-css` once no page uses it.
+- [x] Judge it visually (Playwright screenshots), against v1 art. `npm run shots -w www` renders
+      every page from API fixtures into `www/scripts/shots/`.
+- [x] Design-system follow-ups from `design/IMPROVEMENT-BRIEF.md` as they come up: Modal focus
       trap, Tabs `aria-controls`, rest-props pass.
 
 ## Phase 3: duels in the game (own branch, needs a spec)
