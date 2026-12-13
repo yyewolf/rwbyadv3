@@ -75,10 +75,7 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, f *models.PveFight) ([]s
 		return nil, levels, err
 	}
 
-	player.Liens += paid
-	if _, err := tx.Players.UpdateMany(ctx, []*models.Player{player},
-		ant.F(&models.Players.Liens),
-	); err != nil {
+	if err := tx.UpdatePlayer(ctx, player.ID, ant.Inc(&models.Players.Liens, paid)); err != nil {
 		return nil, levels, err
 	}
 
