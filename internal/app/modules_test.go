@@ -13,7 +13,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
-	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
+	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"

@@ -1,7 +1,7 @@
 // Package arenas runs server raids against one shared Grimm boss: a boss
 // appears in an active server, players fight it together in the Activity,
 // and their damage feeds one shared health pool until it empties or the
-// deadline passes. The live fights live in internal/arenas/live; this
+// deadline passes. The live fights live in internal/live; this
 // package owns the rows, the spawn and the deadline.
 package arenas
 

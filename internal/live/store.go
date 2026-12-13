@@ -19,16 +19,16 @@ import (
 // ErrNoSelectedCard is returned by Store.Fighter when the player has no
 // selected card: the hub closes their socket with 4003 and the page tells
 // them to pick one with /select.
-var ErrNoSelectedCard = errors.New("arenas/live: the player has no selected card")
+var ErrNoSelectedCard = errors.New("live: the player has no selected card")
 
 // ErrBadSession is returned by Store.SessionPlayer when the session id does
 // not name a live session; the hub closes the socket with 4004.
-var ErrBadSession = errors.New("arenas/live: unknown or expired session")
+var ErrBadSession = errors.New("live: unknown or expired session")
 
 // ErrForeignInstance is returned by Store.GuildOf when the player is not
 // among the Activity instance's users: the hub closes their socket with
 // 4006 and the page asks them to relaunch the Activity from Discord.
-var ErrForeignInstance = errors.New("arenas/live: the player is not in this activity instance")
+var ErrForeignInstance = errors.New("live: the player is not in this activity instance")
 
 // Store answers the hub's questions about a connecting player and about the
 // arena their guild is fighting.
@@ -88,7 +88,7 @@ func (s dbStore) SessionPlayer(ctx context.Context, sessionID string) (string, e
 		if models.IsNotFound(err) {
 			return "", ErrBadSession
 		}
-		return "", fmt.Errorf("arenas/live: load session: %w", err)
+		return "", fmt.Errorf("live: load session: %w", err)
 	}
 	if !cookie.ExpiresAt.After(time.Now()) {
 		return "", ErrBadSession
@@ -100,7 +100,7 @@ func (s dbStore) Fighter(ctx context.Context, playerID string) (Fighter, error) 
 	query := models.WithSelectedCard(s.db.Players.Where(ant.Eq(&models.Players.ID, playerID)))
 	player, err := query.Single(ctx)
 	if err != nil {
-		return Fighter{}, fmt.Errorf("arenas/live: load player %s: %w", playerID, err)
+		return Fighter{}, fmt.Errorf("live: load player %s: %w", playerID, err)
 	}
 
 	card := player.SelectedCard
@@ -109,7 +109,7 @@ func (s dbStore) Fighter(ctx context.Context, playerID string) (Fighter, error) 
 	}
 	def := cards.Cards[card.CardType]
 	if def == nil {
-		return Fighter{}, fmt.Errorf("arenas/live: unknown card type %q", card.CardType)
+		return Fighter{}, fmt.Errorf("live: unknown card type %q", card.CardType)
 	}
 
 	return Fighter{
@@ -135,7 +135,7 @@ func (s dbStore) GuildOf(ctx context.Context, instanceID, playerID string) (stri
 		}
 	}
 	if s.instances == nil {
-		return "", fmt.Errorf("arenas/live: no activity instance client configured")
+		return "", fmt.Errorf("live: no activity instance client configured")
 	}
 
 	inst, err := s.instances.Instance(ctx, instanceID)
@@ -194,7 +194,7 @@ func (s dbStore) PlayerNames(ctx context.Context, ids []string) (map[string]stri
 			if models.IsNotFound(err) {
 				continue
 			}
-			return nil, fmt.Errorf("arenas/live: load player %s: %w", id, err)
+			return nil, fmt.Errorf("live: load player %s: %w", id, err)
 		}
 		out[id] = player.Username
 	}

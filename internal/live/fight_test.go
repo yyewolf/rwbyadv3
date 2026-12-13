@@ -13,7 +13,7 @@ const tick = 1.0 / tickRate
 
 func loadCards(t *testing.T) {
 	t.Helper()
-	cs, err := cards.LoadCards("../../../cards/yml")
+	cs, err := cards.LoadCards("../../cards/yml")
 	if err != nil {
 		t.Fatalf("load cards: %v", err)
 	}

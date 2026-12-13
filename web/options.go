@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
+	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 )
