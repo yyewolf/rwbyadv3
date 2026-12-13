@@ -1056,7 +1056,8 @@ type dungeonSnap struct {
 	Room *dungeonRoomSnap     `json:"room"`
 	Map  []dungeonMapRoomSnap `json:"map"`
 	Ps   []struct {
-		ID int `json:"id"`
+		ID  int `json:"id"`
+		Seq int `json:"sq"`
 	} `json:"p"`
 }
 
@@ -1133,6 +1134,19 @@ func TestHubDungeonPractice(t *testing.T) {
 	}
 	if len(s.Ps) != 1 || s.Ps[0].ID != w.ID {
 		t.Errorf("snapshot players %v, want only %d", s.Ps, w.ID)
+	}
+
+	// Inputs reach the run: the player moves, and the room keeps ticking.
+	if err := c.WriteJSON(Input{T: "mv", X: 1, Seq: 1}); err != nil {
+		t.Fatal(err)
+	}
+	var moved bool
+	for i := 0; i < 40 && !moved; i++ {
+		s2 := readDungeonSnapshot(t, c)
+		moved = len(s2.Ps) == 1 && s2.Ps[0].Seq == 1
+	}
+	if !moved {
+		t.Fatal("the run never applied the player's input")
 	}
 }
 

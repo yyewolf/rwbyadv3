@@ -114,9 +114,7 @@
 	let net: ArenaNet<DungeonMessage> | null = null;
 	let raf = 0;
 
-	// The room is one 15×9 grid of tiles; its canvas shows about the arena's
-	// view area of it, whatever the screen's shape.
-	const VIEW_AREA = 620 * 400;
+	// The room is one 15×9 grid of tiles, always shown whole.
 	const ROOMS = 2; // the low canvas holds two rooms per axis, for the slide
 
 	let W = 960;
@@ -181,6 +179,8 @@
 	let last = performance.now();
 
 	let scale = 1;
+	let hudH = 0; // device pixels the HUD covers at the bottom
+	const HUD_PX = 150; // the HUD's height in CSS pixels
 	let ox = 0;
 	let oy = 0;
 	let camX = 0;
@@ -593,17 +593,31 @@
 		const view = ctx.canvas;
 		view.width = Math.floor(window.innerWidth * dpr);
 		view.height = Math.floor(window.innerHeight * dpr);
-		const scaleFit = Math.sqrt((view.width * view.height) / VIEW_AREA);
-		scale = Math.max(scaleFit, view.width / W, view.height / H);
+		// The whole room is always on screen, above the HUD: a room is one
+		// fight, and every Grimm and telegraph in it matters.
+		hudH = HUD_PX * dpr;
+		scale = Math.min(view.width / W, (view.height - hudH) / H);
+		// A phone held upright would shrink the room to a strip: show
+		// about 60% of its width instead, and follow the player.
+		if (view.width < view.height) scale = Math.max(scale, view.width / (W * 0.6));
 		visW = view.width / scale;
 		visH = view.height / scale;
 	}
 
 	function updateCamera(dt: number): void {
+		// Each axis the room fits on is centred in the space above the
+		// HUD; an axis it overflows follows the player, within the room.
 		const px = curOff.x + (pred.ready ? pred.x : W / 2);
 		const py = curOff.y + (pred.ready ? pred.y : H / 2);
-		const tx = Math.max(curOff.x, Math.min(curOff.x + W - visW, px - visW / 2));
-		const ty = Math.max(curOff.y, Math.min(curOff.y + H - visH, py - visH / 2));
+		const availH = visH - hudH / scale;
+		const tx =
+			visW >= W
+				? curOff.x - (visW - W) / 2
+				: Math.max(curOff.x, Math.min(curOff.x + W - visW, px - visW / 2));
+		const ty =
+			availH >= H
+				? curOff.y - (availH - H) / 2
+				: Math.max(curOff.y, Math.min(curOff.y + H - availH, py - availH / 2));
 		if (slide) {
 			// the room change pans the camera across both rooms in 0.25 s
 			slide.t += dt;
@@ -801,7 +815,7 @@
 			shx = (Math.random() - 0.5) * 10 * shake * 4;
 			shy = (Math.random() - 0.5) * 10 * shake * 4;
 		}
-		ctx2.drawImage(low, sx, sy, sw, sh, shx, shy, sw * scale, sh * scale);
+		ctx2.drawImage(low, sx, sy, sw, sh, shx, shy, sw * LOW * scale, sh * LOW * scale);
 
 		// full-res overlay: names, mini bars, numbers, the minimap
 		const dpr = window.devicePixelRatio || 1;

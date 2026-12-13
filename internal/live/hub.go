@@ -1050,7 +1050,7 @@ func (c *client) read(rm *room) {
 			continue // garbage input: ignored, like the prototype's server
 		}
 		rm.mu.Lock()
-		rm.fight.Input(c.player, in)
+		rm.game.Input(c.player, in)
 		rm.mu.Unlock()
 	}
 }
