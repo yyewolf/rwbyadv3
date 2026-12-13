@@ -1,8 +1,8 @@
 # RWBY Adventures
 
-RWBY Adventures is a Discord card game set in Remnant. You collect characters as cards, open
-boxes, trade and sell on the market, send your cards on missions, explore dungeons, and duel other
-players.
+RWBY Adventures is a Discord card game set in Remnant. You collect characters and Grimm as cards,
+open boxes, trade and sell on the market, send your cards on missions and hunts, explore dungeons,
+duel other players and fight Grimm.
 
 ## Getting started
 
@@ -26,6 +26,10 @@ Every card has a level, a rarity (Common to Collector), an individual value (IV,
 buffs. Its stats come from all of these, and grow as the card gains XP. Refer to a card by its
 number in `/inventory`, or by `latest` for the card you got most recently.
 
+Cards are characters or Grimm (marked 🐺). Normal boxes give characters, and Grimm boxes give
+Grimm. Every player gets one Grimm box to start with. Missions take characters, and hunts take
+Grimm.
+
 ## Duels
 
 `/duel challenge @player` fights with both players' selected cards. Each turn, both players press
@@ -33,6 +37,17 @@ number in `/inventory`, or by `latest` for the card you got most recently.
 first. Aura absorbs damage before Health and pays for strong attacks and semblances, so spending it
 leaves you exposed. Two missed turns in a row lose the duel. Winning gives XP and Liens, at most ten
 rewarded duels per day.
+
+## Grimm fights and arenas
+
+`/grimm fight` sends your selected card against a random Grimm close to its level. It plays like a
+duel, but the Grimm answers at once, so every move resolves a full turn. A win gives XP and Liens,
+at most ten rewarded fights per day. `/grimm flee` gives up; two missed turns count as fleeing.
+
+Now and then a boss Grimm appears in an active server: an **arena**. Press **Join** to fight your
+own copy of the boss with your selected card. All players' damage comes off one shared health bar.
+If it empties within 15 minutes, everyone who dealt at least 2 % of it shares Liens and XP by
+damage, and the top damage dealer gets a Grimm box. If time runs out, nobody gets anything.
 
 ## Commands
 
@@ -51,7 +66,7 @@ rewarded duels per day.
 
 | Command | What it does |
 |---|---|
-| `/inventory` | Your cards, with filters: `name`, `rarity`, `min_level`, `favorites` |
+| `/inventory` | Your cards, with filters: `name`, `rarity`, `type`, `min_level`, `favorites` |
 | `/info [card]` | One card in detail (your selected card by default) |
 | `/select card` | Choose the card you play with |
 | `/compare card1 card2` | Two cards side by side |
@@ -64,7 +79,7 @@ rewarded duels per day.
 | Command | What it does |
 |---|---|
 | `/open` | Open a box |
-| `/shop view` / `/shop buy` | XP boosts, boxes, box exchanges, backpack slots, special boxes |
+| `/shop view` / `/shop buy` | XP boosts, boxes, Grimm boxes, box exchanges, backpack slots, special boxes |
 | `/daily` | Daily reward after voting on top.gg |
 | `/star` | One-time reward for starring the GitHub repository |
 
@@ -82,18 +97,19 @@ The market and trades also have a web page, linked from the commands.
 
 | Command | What it does |
 |---|---|
-| `/mission start card` | Send a card on a one-hour mission |
-| `/hunt start card` | Send a card on a four-hour hunt: bigger rewards, but it can fail |
+| `/mission start card` | Send a character on a one-hour mission |
+| `/hunt start card` | Send a Grimm on a four-hour hunt: bigger rewards, but it can fail |
 | `/mission status`, `/hunt status` | Time left on your mission or hunt |
 | `/dungeons enter` | Explore a dungeon in the browser (three runs, refilled daily) |
 | `/duel challenge\|forfeit\|status` | Duel another player |
+| `/grimm fight\|flee\|status` | Fight a Grimm on your own |
 
 ### Server administrators
 
 | Command | What it does |
 |---|---|
 | `/config channel #channel` | Where the bot posts server announcements |
-| `/config toggle` | Turn duels or market announcements on or off in this server |
+| `/config toggle` | Turn duels, arenas or market announcements on or off in this server |
 
 ### Other
 

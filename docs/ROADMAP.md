@@ -74,7 +74,9 @@ The engine's non-goals are this phase's scope.
       `duelsim matrix`. 184 cards (`scripts/port_attacks.py`, semblances can be plain YAML); every
       v2 semblance behaves as in v2 (stat changes are YAML effects, the damage-taken ones are
       scripts). The matrix outliers are listed in `cards/PORT_REPORT.md` for the owner to balance.
-- [ ] Later: Grimm/PvE, arenas.
+- [x] Grimm/PvE and arenas: the 11 v2 Grimm are cards (`scripts/port_grimm.py`); `/grimm fight`
+      plays one against a greedy AI (`internal/duel/ai`, `internal/pve`); arenas are server raids
+      where each participant's own fight feeds one shared pool (`internal/arenas`).
 
 ## Phase 4: feature parity with v2
 
@@ -92,7 +94,8 @@ Missions and hunts:
 - [x] End jobs through River, restart-safe, rewards in one transaction, DM through the
       `missions` notification category.
 - [x] `/mission status` with remaining time.
-- [ ] Later: v2-style mission flavors, Grimm hunts once Grimm cards exist.
+- [x] v2-style mission flavours, and hunts take Grimm (missions take characters). Grimm come from
+      Grimm boxes; every player gets one starter Grimm box.
 
 ## Loose ends (pick up whenever)
 
