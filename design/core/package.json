@@ -22,14 +22,14 @@
     "svelte": "^5.0.0"
   },
   "devDependencies": {
-    "@sveltejs/package": "^2",
+    "@sveltejs/package": "^3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/cli": "^4.3.5",
     "@testing-library/svelte": "^5.4.2",
     "jsdom": "^31.2.0",
     "svelte": "^5",
     "svelte-check": "^4.8.0",
-    "typescript": "^6",
+    "typescript": "^7",
     "vite": "^8",
     "vitest": "^5.1.2"
   },
