@@ -1,0 +1,160 @@
+package duels
+
+import (
+	"log/slog"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/disgoorg/snowflake/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+// testEngine builds the engine over a disposable database:
+// TEST_DATABASE_URL=postgres://... The job client queues without running.
+func testEngine(t *testing.T) (*Engine, *models.DB) {
+	t.Helper()
+
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := t.Context()
+
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	if err := models.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	if err := jobs.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	db, err := models.Open(pool, slog.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	jc, workers, err := jobs.New(pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cs, err := cards.LoadCards("../../cards/yml")
+	if err != nil {
+		t.Fatalf("load cards: %v", err)
+	}
+	cards.Cards = cs
+	lib, err := duel.NewLibrary(cs, duel.DefaultRules())
+	if err != nil {
+		t.Fatalf("compile library: %v", err)
+	}
+
+	e, err := NewEngine(&deps.Deps{DB: db, Jobs: jc, Workers: workers, DuelLib: lib})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e, db
+}
+
+// duelist makes a player with a selected ruby card.
+func duelist(t *testing.T, db *models.DB) *models.Player {
+	t.Helper()
+	ctx := t.Context()
+
+	// Same seed as web/market/api's test, which shares the database.
+	cardType := &models.CardType{ID: "ruby", Name: "Ruby Rose", SCategories: "team rwby;huntress"}
+	if _, err := db.CardTypes.Upsert(ctx, cardType, ant.OnConflict(&models.CardTypes.ID)); err != nil {
+		t.Fatal(err)
+	}
+
+	id := snowflake.New(time.Now())
+	p := models.NewPlayer(id.String(), "duels-db-test")
+	if err := db.Players.Insert(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	card := &models.Card{
+		PlayerID:        p.ID,
+		CardType:        "ruby",
+		Available:       true,
+		Level:           10,
+		IndividualValue: 50,
+		Metadata:        models.CardMetadata{Location: "inventory"},
+		OwnedAt:         time.Now(),
+	}
+	card.ExperiencePointsThreshold = card.GetNextLevelXP()
+	if err := db.Cards.Insert(ctx, card); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdatePlayer(ctx, p.ID, ant.Set(&models.Players.SelectedCardID, &card.ID)); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := db.LoadPlayer(ctx, id, models.WithSelectedCard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loaded
+}
+
+// TestDuelFlowPersists plays challenge, accept, one turn and a forfeit
+// through the engine and checks every step reached the row: the bot's DB
+// contexts do not track changes, so each write must be explicit.
+func TestDuelFlowPersists(t *testing.T) {
+	e, db := testEngine(t)
+	ctx := t.Context()
+	a, b := duelist(t, db), duelist(t, db)
+
+	d, err := e.CreateChallenge(ctx, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Accept(ctx, d.ID, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	row, err := db.Duels.Where(ant.Eq(&models.Duels.ID, d.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Status != models.DuelActive || len(row.Fighters.V) != 2 {
+		t.Fatalf("after accept: status %q, %d fighters", row.Status, len(row.Fighters.V))
+	}
+
+	fight, err := e.Fight(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, p := range []*models.Player{a, b} {
+		choice := ChoiceString(fight.Choices(duel.Side(i))[0])
+		if _, err := e.Pick(ctx, d.ID, p.ID, choice); err != nil {
+			t.Fatal(err)
+		}
+	}
+	row, err = db.Duels.Where(ant.Eq(&models.Duels.ID, d.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Status == models.DuelActive && len(row.Choices.V) != 1 {
+		t.Fatalf("after one turn: %d choices stored", len(row.Choices.V))
+	}
+
+	if row.Status == models.DuelActive {
+		if _, _, err := e.Forfeit(ctx, d.ID, a.ID); err != nil {
+			t.Fatal(err)
+		}
+		row, err = db.Duels.Where(ant.Eq(&models.Duels.ID, d.ID)).Single(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if row.Status != models.DuelFinished || row.WinnerID == nil {
+		t.Fatalf("after forfeit: status %q, winner %v", row.Status, row.WinnerID)
+	}
+}

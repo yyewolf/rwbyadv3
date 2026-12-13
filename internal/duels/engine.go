@@ -298,7 +298,7 @@ func (e *Engine) Accept(ctx context.Context, duelID uuid.UUID, userID string) (*
 		d.TurnDeadline = time.Now().Add(TurnTimeout)
 		state.Apply(d)
 
-		if err := tx.SaveChanges(ctx); err != nil {
+		if err := saveDuel(ctx, tx, d); err != nil {
 			return err
 		}
 		accepted = d
@@ -332,7 +332,7 @@ func (e *Engine) Decline(ctx context.Context, duelID uuid.UUID, userID string) (
 		}
 		state.Apply(d)
 
-		if err := tx.SaveChanges(ctx); err != nil {
+		if err := saveDuel(ctx, tx, d); err != nil {
 			return err
 		}
 		declined = d
@@ -378,7 +378,7 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 		notes = rewards.Lines()
 		levels = granted
 
-		if err := tx.SaveChanges(ctx); err != nil {
+		if err := saveDuel(ctx, tx, d); err != nil {
 			return err
 		}
 		forfeited = d
@@ -462,7 +462,7 @@ func (e *Engine) Pick(ctx context.Context, duelID uuid.UUID, userID, choice stri
 		if state.Pending[0] == nil || state.Pending[1] == nil {
 			// The turn is not complete yet.
 			state.Apply(d)
-			if err := tx.SaveChanges(ctx); err != nil {
+			if err := saveDuel(ctx, tx, d); err != nil {
 				return err
 			}
 			out.Duel = d
@@ -542,7 +542,7 @@ func (e *Engine) resolveLockedTx(ctx context.Context, tx *models.DB, d *models.D
 		state.Apply(d)
 	}
 
-	if err := tx.SaveChanges(ctx); err != nil {
+	if err := saveDuel(ctx, tx, d); err != nil {
 		return nil, nil, levelUps{}, err
 	}
 	return events, notes, levels, nil
@@ -569,7 +569,7 @@ func (e *Engine) endDrawTx(ctx context.Context, tx *models.DB, d *models.Duel, n
 	state := FromDuel(d).Draw(models.DuelEndScriptError)
 	state.Apply(d)
 
-	if err := tx.SaveChanges(ctx); err != nil {
+	if err := saveDuel(ctx, tx, d); err != nil {
 		return err
 	}
 	e.log().Warn("duel ended as a draw", "err", cause, "duel_id", d.ID)
@@ -601,7 +601,7 @@ func (e *Engine) ExpirePending(ctx context.Context, duelID uuid.UUID) error {
 		}
 		state.Apply(d)
 
-		if err := tx.SaveChanges(ctx); err != nil {
+		if err := saveDuel(ctx, tx, d); err != nil {
 			return err
 		}
 		expired = d
@@ -713,4 +713,25 @@ func fallbackChoices(fight *duel.Fight) [2]string {
 		}
 	}
 	return out
+}
+
+// saveDuel writes a duel row's mutable fields. The DB contexts the bot uses
+// do not track changes, so a modified row has to be updated explicitly.
+func saveDuel(ctx context.Context, tx *models.DB, d *models.Duel) error {
+	_, err := tx.Duels.UpdateMany(ctx, []*models.Duel{d},
+		ant.F(&models.Duels.ChallengerCardID),
+		ant.F(&models.Duels.OpponentCardID),
+		ant.F(&models.Duels.Fighters),
+		ant.F(&models.Duels.Seed),
+		ant.F(&models.Duels.Choices),
+		ant.F(&models.Duels.PendingA),
+		ant.F(&models.Duels.PendingB),
+		ant.F(&models.Duels.MissedA),
+		ant.F(&models.Duels.MissedB),
+		ant.F(&models.Duels.Status),
+		ant.F(&models.Duels.WinnerID),
+		ant.F(&models.Duels.EndReason),
+		ant.F(&models.Duels.TurnDeadline),
+	)
+	return err
 }
