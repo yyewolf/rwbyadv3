@@ -592,3 +592,22 @@ func TestInputEventsReachNextSnapshot(t *testing.T) {
 		t.Fatalf("the roll was sent twice")
 	}
 }
+
+func TestArenaEmptyPoolWaitsForDatabase(t *testing.T) {
+	loadCards(t)
+	f := NewFight(fighter("boss", "beowolf"), Options{Seed: 1, Pool: &Pool{MaxHP: 1, TimeLeft: 60}})
+	f.Join(fighter("a", "ruby"))
+	f.boss.HP = 0.5
+	f.hitBoss(f.players["a"], 1000)
+	if !f.PoolEmpty() || f.Over() {
+		t.Fatalf("empty pool: PoolEmpty %v, Over %v; want true, false", f.PoolEmpty(), f.Over())
+	}
+	f.hitBoss(f.players["a"], 1000)
+	if len(f.DamageSince()) == 0 {
+		t.Fatal("damage at an empty pool must keep counting until the database decides")
+	}
+	f.End(true)
+	if !f.Over() {
+		t.Fatal("End(true) did not end the arena fight")
+	}
+}

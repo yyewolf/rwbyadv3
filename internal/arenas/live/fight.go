@@ -497,11 +497,19 @@ func (f *Fight) hitBoss(p *player, raw float64) {
 	f.dealtSince[p.PlayerID] += dmg
 	p.charge = math.Min(semblanceFull, p.charge+dmg*chargePerDmg)
 	f.events = append(f.events, event{K: "hit", X: b.Pos.X + f.rng.Float64()*30 - 15, Y: b.Pos.Y - b.R, N: int(dmg), ID: p.ID})
-	if b.HP <= 0 {
+	// In arena mode the database decides the win (the hub flushes as soon
+	// as the pool looks empty, then calls End): the boss stays at 0 and
+	// keeps taking damage until then, so whole-unit rounding never leaves
+	// the arena a hair short of won.
+	if b.HP <= 0 && f.pool == nil {
 		f.phase, f.phaseT = "won", endScreenTime
 		f.teles = nil
 	}
 }
+
+// PoolEmpty reports whether the boss's health reached 0: in arena mode the
+// hub flushes right away when it does.
+func (f *Fight) PoolEmpty() bool { return f.boss.HP <= 0 }
 
 func (f *Fight) hurtPlayer(p *player, raw float64) {
 	if p.down > 0 || (p.motion != nil && p.motion.invuln) {
