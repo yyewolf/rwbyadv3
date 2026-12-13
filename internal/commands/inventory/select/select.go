@@ -5,6 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -29,10 +30,9 @@ func SelectCommand(deps *deps.Deps) builder.Command {
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
-				discord.ApplicationCommandOptionInt{
+				discord.ApplicationCommandOptionString{
 					Name:        "card",
-					Description: "Which card do you want to select ?",
-					MinValue:    new(0),
+					Description: "Which card do you want to select ? A number, or latest.",
 					Required:    true,
 				},
 			},
@@ -47,18 +47,15 @@ func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	want := event.SlashCommandInteractionData().Int("card")
-	if want < 1 {
+	ref, err := cardref.Parse(event.SlashCommandInteractionData().String("card"))
+	if err != nil || ref.Number < 1 {
 		return event.CreateMessage(discord.NewMessageCreate().
 			WithContent("Please select a card with a number greater than 0...").
 			WithEphemeral(true),
 		)
 	}
 
-	card, err := cmd.deps.DB.PlayerCards(currentPlayer.ID).
-		Where(ant.Eq(&models.Cards.Available, true)).
-		Offset(want - 1).
-		First(event.Ctx)
+	card, err := cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, ref)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return event.CreateMessage(discord.NewMessageCreate().

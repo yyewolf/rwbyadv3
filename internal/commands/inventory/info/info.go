@@ -3,8 +3,8 @@ package info
 import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -29,10 +29,9 @@ func InfoCommand(deps *deps.Deps) builder.Command {
 			Name:        commandName,
 			Description: commandDescription,
 			Options: []discord.ApplicationCommandOption{
-				discord.ApplicationCommandOptionInt{
+				discord.ApplicationCommandOptionString{
 					Name:        "card",
-					Description: "Which card do you want to select ?",
-					MinValue:    new(0),
+					Description: "Which card do you want to see ? A number, or latest.",
 				},
 			},
 		},
@@ -41,21 +40,34 @@ func InfoCommand(deps *deps.Deps) builder.Command {
 }
 
 func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
-	var err error
-	var infoCard *models.Card
-
 	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
 	if err != nil {
 		return err
 	}
 
-	want := event.SlashCommandInteractionData().Int("card")
+	ref, err := cardref.Parse(event.SlashCommandInteractionData().String("card"))
+	if err != nil {
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("I did not understand the card number you sent...").
+			WithEphemeral(true),
+		)
+	}
 
-	if want >= 1 {
-		infoCard, err = models.WithCardDetails(cmd.deps.DB.PlayerCards(currentPlayer.ID)).
-			Where(ant.Eq(&models.Cards.Available, true)).
-			Offset(want - 1).
-			First(event.Ctx)
+	var infoCard *models.Card
+
+	switch {
+	case ref.Empty(), ref.Number < 1:
+		// No card given: show the selected card, as before.
+		if currentPlayer.SelectedCard == nil {
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("You need to select a card first, use `/select` command.").
+				WithEphemeral(true),
+			)
+		}
+
+		infoCard = currentPlayer.SelectedCard
+	default:
+		infoCard, err = cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, ref)
 		if err != nil {
 			if models.IsNotFound(err) {
 				return event.CreateMessage(discord.NewMessageCreate().
@@ -65,15 +77,6 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 			}
 			return err
 		}
-	} else {
-		if currentPlayer.SelectedCard == nil {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("You need to select a card first, use `/select` command.").
-				WithEphemeral(true),
-			)
-		}
-
-		infoCard = currentPlayer.SelectedCard
 	}
 
 	files, embed, component := infoCard.Message()
