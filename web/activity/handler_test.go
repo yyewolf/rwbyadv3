@@ -1,0 +1,319 @@
+package activity
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/skudra-go/ant"
+
+	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/values"
+	"github.com/yyewolf/rwbyadv3/web/auth"
+	websession "github.com/yyewolf/rwbyadv3/web/session"
+)
+
+// fakeOAuth answers with a fixed user id, or with the configured error.
+type fakeOAuth struct {
+	userID      string
+	exchangeErr error
+}
+
+func (f fakeOAuth) Exchange(ctx context.Context, code string) (string, error) {
+	if f.exchangeErr != nil {
+		return "", f.exchangeErr
+	}
+	return "access-" + code, nil
+}
+
+func (f fakeOAuth) UserID(ctx context.Context, accessToken string) (string, error) {
+	return f.userID, nil
+}
+
+// newActivityServer builds the Activity handler on its own mux, over a
+// disposable Postgres given by TEST_DATABASE_URL (the tests skip without
+// it), with a fake OAuth. It returns the server and the database.
+func newActivityServer(t *testing.T, mode values.Mode, oauth OAuth) (*httptest.Server, *models.DB) {
+	t.Helper()
+
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+
+	pool, err := pgxpool.New(t.Context(), dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	if err := models.Migrate(t.Context(), pool); err != nil {
+		t.Fatal(err)
+	}
+	db, err := models.Open(pool, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	config := &env.Config{Mode: mode}
+	config.Discord.App.ClientID = "app123"
+	d := &deps.Deps{Config: config, DB: db}
+
+	mux := http.NewServeMux()
+	api := humago.New(mux, huma.DefaultConfig("activity test", "1.0.0"))
+
+	// The session middleware comes from the shared Discord auth handler.
+	auth.NewAuthHandler(d, mux)
+
+	NewHandler(d, api, mux, oauth)
+
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv, db
+}
+
+// makePlayer inserts a player row, keeping reruns idempotent.
+func makePlayer(t *testing.T, db *models.DB, id, username string) {
+	t.Helper()
+	if _, err := db.Players.Upsert(t.Context(), models.NewPlayer(id, username), ant.OnConflict(&models.Players.ID)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// giveSelectedCard gives a player a selected Ruby card, like /select does.
+func giveSelectedCard(t *testing.T, db *models.DB, playerID string) {
+	t.Helper()
+	ctx := t.Context()
+
+	if _, err := db.CardTypes.Upsert(ctx, &models.CardType{ID: "ruby", Name: "Ruby Rose", SCategories: "team rwby;huntress"}, ant.OnConflict(&models.CardTypes.ID)); err != nil {
+		t.Fatal(err)
+	}
+	card := &models.Card{
+		PlayerID:        playerID,
+		CardType:        "ruby",
+		Available:       true,
+		Level:           10,
+		IndividualValue: 50,
+		Metadata:        models.CardMetadata{Location: "inventory"},
+		OwnedAt:         time.Now(),
+	}
+	card.ExperiencePointsThreshold = card.GetNextLevelXP()
+	if err := db.Cards.Insert(ctx, card); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.UpdatePlayer(ctx, playerID, ant.Set(&models.Players.SelectedCardID, &card.ID)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func doJSON(t *testing.T, srv *httptest.Server, method, path, body string) (*http.Response, []byte) {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp, b
+}
+
+func TestTokenCreatesSession(t *testing.T) {
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	makePlayer(t, db, "42", "tokentest")
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/token", `{"code":"the-code"}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+
+	var out struct {
+		AccessToken string `json:"accessToken"`
+		Session     string `json:"session"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("not a token response: %s", body)
+	}
+	if out.AccessToken != "access-the-code" {
+		t.Errorf("accessToken %q, want access-the-code", out.AccessToken)
+	}
+	if out.Session == "" {
+		t.Fatal("no session in the response")
+	}
+
+	row, err := db.Cookies.Find(t.Context(), out.Session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.PlayerID != "42" {
+		t.Errorf("session player %q, want 42", row.PlayerID)
+	}
+	now := time.Now()
+	if exp := row.ExpiresAt; exp.Before(now.Add(6*24*time.Hour)) || exp.After(now.Add(8*24*time.Hour)) {
+		t.Errorf("session expires %v, want about 7 days from %v", exp, now)
+	}
+}
+
+func TestTokenUnknownPlayer(t *testing.T) {
+	srv, _ := newActivityServer(t, values.Dev, fakeOAuth{userID: "43"})
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/token", `{"code":"c"}`)
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+	var e struct {
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal(body, &e); err != nil {
+		t.Fatalf("not an error body: %s", body)
+	}
+	if e.Error != "no_player" {
+		t.Errorf("error %q, want no_player", e.Error)
+	}
+}
+
+func TestBearerSessionAuthorizesAPI(t *testing.T) {
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	makePlayer(t, db, "42", "bearerfan")
+	giveSelectedCard(t, db, "42")
+
+	session, err := websession.CreateSession(t.Context(), db, "42")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/apis/activity/me", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+session)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+	var out struct {
+		ID           string `json:"id"`
+		Name         string `json:"name"`
+		SelectedCard *struct {
+			ID       string `json:"id"`
+			CardType string `json:"cardType"`
+			Name     string `json:"name"`
+			Level    int64  `json:"level"`
+		} `json:"selectedCard"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("not a me response: %s", body)
+	}
+	if out.ID != "42" {
+		t.Errorf("id %q, want 42", out.ID)
+	}
+	if out.Name != "bearerfan" {
+		t.Errorf("name %q, want bearerfan", out.Name)
+	}
+	if out.SelectedCard == nil {
+		t.Fatal("no selected card")
+	}
+	if out.SelectedCard.CardType != "ruby" || out.SelectedCard.Name != "Ruby Rose" || out.SelectedCard.Level != 10 {
+		t.Errorf("selected card %+v", out.SelectedCard)
+	}
+
+	// Without auth the request is refused, as the other authed routes do.
+	resp2, body2 := doJSON(t, srv, http.MethodGet, "/apis/activity/me", "")
+	if resp2.StatusCode != http.StatusUnauthorized && resp2.StatusCode != http.StatusFound {
+		t.Fatalf("got %d %s", resp2.StatusCode, body2)
+	}
+}
+
+func TestDevLoginOnlyInDev(t *testing.T) {
+	srv, _ := newActivityServer(t, values.Preprod, fakeOAuth{userID: "42"})
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-login", `{"playerId":"42"}`)
+	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+}
+
+func TestDevLoginWorksInDev(t *testing.T) {
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	makePlayer(t, db, "42", "devtester")
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-login", `{"playerId":"42"}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+	var out struct {
+		Session string `json:"session"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil || out.Session == "" {
+		t.Fatalf("not a dev-login response: %s", body)
+	}
+	row, err := db.Cookies.Find(t.Context(), out.Session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.PlayerID != "42" {
+		t.Errorf("session player %q, want 42", row.PlayerID)
+	}
+
+	// A player the bot never saw has no session to mint.
+	resp2, body2 := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-login", `{"playerId":"44"}`)
+	if resp2.StatusCode != http.StatusNotFound {
+		t.Fatalf("unknown player: got %d %s", resp2.StatusCode, body2)
+	}
+}
+
+func TestActivityConfig(t *testing.T) {
+	srv, _ := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+
+	resp, body := doJSON(t, srv, http.MethodGet, "/apis/activity/config", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+	var out struct {
+		ClientID string `json:"clientId"`
+		Dev      bool   `json:"dev"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("not a config response: %s", body)
+	}
+	if out.ClientID != "app123" {
+		t.Errorf("clientId %q, want app123", out.ClientID)
+	}
+	if !out.Dev {
+		t.Error("dev is false in dev mode")
+	}
+}

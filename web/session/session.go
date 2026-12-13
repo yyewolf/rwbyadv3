@@ -3,6 +3,9 @@ package session
 import (
 	"context"
 	"errors"
+	"net/http"
+	"strings"
+	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -16,6 +19,40 @@ func GetRedirectForW(w string) (redirectUri string, err error) {
 	}
 
 	return redirectUri, nil
+}
+
+// CreateSession mints a new 7-day session for the player: a Cookie row like
+// the web login creates. Its id is the bearer token the Activity sends.
+func CreateSession(ctx context.Context, db *models.DB, playerID string) (string, error) {
+	id := GenerateNewCookieId()
+
+	err := db.Cookies.Insert(ctx, &models.Cookie{
+		ID:        id,
+		PlayerID:  playerID,
+		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+	})
+	if err != nil {
+		return "", err
+	}
+
+	return id, nil
+}
+
+// SessionID reads a request's session: the Authorization bearer token when
+// one is sent — the Activity's iframe holds no cookies — else the web
+// session cookie, else "".
+func SessionID(r *http.Request) string {
+	if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		token = strings.TrimSpace(token)
+		if token != "" {
+			return token
+		}
+	}
+
+	if cookie, err := r.Cookie("session"); err == nil {
+		return cookie.Value
+	}
+	return ""
 }
 
 type sessionKey struct{}

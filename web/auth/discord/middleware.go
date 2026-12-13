@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -71,21 +72,31 @@ func (h *DiscordAuthHandler) RequireAuth(humaAPI huma.API, opts ...OptionsFunc) 
 	}
 
 	return func(ctx huma.Context, next func(huma.Context)) {
-		// Get the cookie from the request
-		currentCookie, err := huma.ReadCookie(ctx, "session")
-		if err != nil {
-			if !options.DoRedirect {
-				slog.Error("error getting session cookie", "err", err)
+		// The Activity's iframe holds no cookies: its session arrives as an
+		// Authorization bearer token, which comes before the web cookie.
+		sessionID := ""
+		if token, ok := strings.CutPrefix(ctx.Header("Authorization"), "Bearer "); ok {
+			sessionID = strings.TrimSpace(token)
+		}
+
+		if sessionID == "" {
+			// Get the cookie from the request
+			currentCookie, err := huma.ReadCookie(ctx, "session")
+			if err != nil {
+				if !options.DoRedirect {
+					slog.Error("error getting session cookie", "err", err)
+				}
+				unauthorized(ctx)
+				return
 			}
-			unauthorized(ctx)
-			return
+			sessionID = currentCookie.Value
 		}
 
 		// Get the session
 		session, err := h.deps.DB.Cookies.
 			Where(
 				ant.Gt(&models.Cookies.ExpiresAt, time.Now()),
-				ant.Eq(&models.Cookies.ID, currentCookie.Value),
+				ant.Eq(&models.Cookies.ID, sessionID),
 			).
 			IncludeOne(&models.Cookies.Player).
 			Single(ctx.Context())

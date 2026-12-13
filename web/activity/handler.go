@@ -1,0 +1,234 @@
+package activity
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/disgoorg/snowflake/v2"
+	"github.com/skudra-go/ant"
+
+	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/values"
+	"github.com/yyewolf/rwbyadv3/web/api"
+	"github.com/yyewolf/rwbyadv3/web/auth"
+	"github.com/yyewolf/rwbyadv3/web/auth/discord"
+	websession "github.com/yyewolf/rwbyadv3/web/session"
+)
+
+// Handler serves the Activity's API: what the page inside Discord calls to
+// learn who is playing, and to get a session.
+type Handler struct {
+	deps  *deps.Deps
+	oauth OAuth
+
+	// proxy guards every activity request with Discord's proxy signature
+	// check.
+	proxy func(http.Handler) http.Handler
+}
+
+// NewHandler registers the Activity API on the web mux: every endpoint is
+// behind the Discord proxy check, and /me behind the session auth too.
+func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth) {
+	h := &Handler{deps: d, oauth: oauth, proxy: RequireProxy(d.Config)}
+
+	// The Activity's own endpoints answer plain JSON, not the web API's
+	// envelope: the page needs exact shapes and codes.
+	mux.Handle("GET /apis/activity/config", h.proxy(http.HandlerFunc(h.config)))
+	mux.Handle("POST /apis/activity/token", h.proxy(http.HandlerFunc(h.token)))
+	if d.Config.Mode == values.Dev {
+		// A dev shortcut to open the Activity in a plain browser, logged
+		// in as any player: it never exists outside dev mode.
+		mux.Handle("POST /apis/activity/dev-login", h.proxy(http.HandlerFunc(h.devLogin)))
+	}
+
+	g := huma.NewGroup(api, "/apis/activity")
+	huma.Get(g, "/me", h.me, func(o *huma.Operation) {
+		o.Tags = []string{"Activity"}
+		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g)}
+		o.Security = discord.SessionSecurity
+	})
+}
+
+// proxyHuma runs the http proxy check for a huma operation: the check either
+// lets the request through untouched, or writes its refusal itself.
+func (h *Handler) proxyHuma() func(ctx huma.Context, next func(huma.Context)) {
+	check := h.proxy
+	return func(ctx huma.Context, next func(huma.Context)) {
+		r, w := humago.Unwrap(ctx)
+
+		passed := false
+		check(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { passed = true })).ServeHTTP(w, r)
+		if passed {
+			next(ctx)
+		}
+	}
+}
+
+func writeJSON(rw http.ResponseWriter, status int, body any) {
+	rw.Header().Set("Content-Type", "application/json")
+	rw.WriteHeader(status)
+	if err := json.NewEncoder(rw).Encode(body); err != nil {
+		slog.Error("activity could not write its response", "err", err)
+	}
+}
+
+func writeActivityError(rw http.ResponseWriter, status int, code string) {
+	writeJSON(rw, status, map[string]string{"error": code})
+}
+
+type activityConfig struct {
+	ClientID string `json:"clientId"`
+	Dev      bool   `json:"dev"`
+}
+
+// config tells the page which Discord application to authorize with, and
+// whether the dev-only login shortcut exists.
+func (h *Handler) config(rw http.ResponseWriter, r *http.Request) {
+	writeJSON(rw, http.StatusOK, activityConfig{
+		ClientID: h.deps.Config.Discord.App.ClientID,
+		Dev:      h.deps.Config.Mode == values.Dev,
+	})
+}
+
+type tokenRequest struct {
+	Code string `json:"code"`
+}
+
+type tokenResponse struct {
+	AccessToken string `json:"accessToken"`
+	Session     string `json:"session"`
+}
+
+// token trades the SDK's authorization code for Discord's access token and a
+// web session. The Discord user must already be a player: the page tells
+// them to play the bot once first otherwise.
+func (h *Handler) token(rw http.ResponseWriter, r *http.Request) {
+	var body tokenRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Code == "" {
+		writeActivityError(rw, http.StatusBadRequest, "bad_request")
+		return
+	}
+
+	accessToken, err := h.oauth.Exchange(r.Context(), body.Code)
+	if err != nil {
+		slog.Debug("activity token exchange failed", "err", err)
+		writeActivityError(rw, http.StatusForbidden, "bad_code")
+		return
+	}
+
+	userID, err := h.oauth.UserID(r.Context(), accessToken)
+	if err != nil {
+		slog.Error("activity could not read the Discord user", "err", err)
+		writeActivityError(rw, http.StatusInternalServerError, "internal")
+		return
+	}
+
+	player, err := h.deps.DB.Players.Where(ant.Eq(&models.Players.ID, userID)).Single(r.Context())
+	if err != nil {
+		if models.IsNotFound(err) {
+			writeActivityError(rw, http.StatusNotFound, "no_player")
+			return
+		}
+		slog.Error("activity could not load the player", "err", err)
+		writeActivityError(rw, http.StatusInternalServerError, "internal")
+		return
+	}
+
+	session, err := websession.CreateSession(r.Context(), h.deps.DB, player.ID)
+	if err != nil {
+		slog.Error("activity could not create the session", "err", err)
+		writeActivityError(rw, http.StatusInternalServerError, "internal")
+		return
+	}
+
+	writeJSON(rw, http.StatusOK, tokenResponse{AccessToken: accessToken, Session: session})
+}
+
+type devLoginRequest struct {
+	PlayerID string `json:"playerId"`
+}
+
+type devLoginResponse struct {
+	Session string `json:"session"`
+}
+
+// devLogin mints a session for an existing player. The route only exists in
+// dev mode, to test the Activity from a plain browser.
+func (h *Handler) devLogin(rw http.ResponseWriter, r *http.Request) {
+	var body devLoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.PlayerID == "" {
+		writeActivityError(rw, http.StatusBadRequest, "bad_request")
+		return
+	}
+
+	player, err := h.deps.DB.Players.Where(ant.Eq(&models.Players.ID, body.PlayerID)).Single(r.Context())
+	if err != nil {
+		if models.IsNotFound(err) {
+			writeActivityError(rw, http.StatusNotFound, "no_player")
+			return
+		}
+		slog.Error("activity dev-login could not load the player", "err", err)
+		writeActivityError(rw, http.StatusInternalServerError, "internal")
+		return
+	}
+
+	session, err := websession.CreateSession(r.Context(), h.deps.DB, player.ID)
+	if err != nil {
+		slog.Error("activity dev-login could not create the session", "err", err)
+		writeActivityError(rw, http.StatusInternalServerError, "internal")
+		return
+	}
+
+	writeJSON(rw, http.StatusOK, devLoginResponse{Session: session})
+}
+
+type activitySelectedCard struct {
+	ID       string `json:"id"`
+	CardType string `json:"cardType"`
+	Name     string `json:"name"`
+	Level    int64  `json:"level"`
+}
+
+type activityMe struct {
+	ID           string                `json:"id"`
+	Name         string                `json:"name"`
+	SelectedCard *activitySelectedCard `json:"selectedCard"`
+}
+
+type meOutput struct {
+	Body activityMe
+}
+
+// me tells the page who is playing and with which card. The card is the
+// selected one, or none yet.
+func (h *Handler) me(ctx context.Context, _ *struct{}) (*meOutput, error) {
+	session := websession.GetSessionFromContext(ctx)
+
+	playerID, err := snowflake.Parse(session.PlayerID)
+	if err != nil {
+		slog.Error("activity me: the session's player id is not a snowflake", "player", session.PlayerID)
+		return nil, api.InternalError("could not load the player")
+	}
+
+	player, err := h.deps.DB.LoadPlayer(ctx, playerID, models.WithSelectedCard)
+	if err != nil {
+		slog.Error("activity me: could not load the player", "err", err)
+		return nil, api.InternalError("could not load the player")
+	}
+
+	me := activityMe{ID: player.ID, Name: player.Username}
+	if player.SelectedCard != nil {
+		me.SelectedCard = &activitySelectedCard{
+			ID:       player.SelectedCard.ID.String(),
+			CardType: player.SelectedCard.CardType,
+			Name:     player.SelectedCard.Type.Name,
+			Level:    player.SelectedCard.Level,
+		}
+	}
+	return &meOutput{Body: me}, nil
+}

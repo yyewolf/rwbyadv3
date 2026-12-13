@@ -17,6 +17,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/web/activity"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
@@ -121,6 +122,9 @@ func (w *WebApp) RegisterRoutes() {
 
 	topgg.NewTopGgHandler(w.deps, w.API, "/topgg")
 
+	// The Discord Activity's API, behind its proxy signature check.
+	activity.NewHandler(w.deps, w.API, w.Mux, activity.NewDiscordOAuth(w.deps))
+
 	// The landing's invite button: the running client's application id.
 	w.Mux.HandleFunc("GET /invite", w.inviteHandler())
 
@@ -133,7 +137,19 @@ func (w *WebApp) RegisterRoutes() {
 		panic(err)
 	}
 
-	w.Mux.Handle("/", http.FileServerFS(www))
+	wwwHandler := http.FileServerFS(www)
+	w.Mux.Handle("/", wwwHandler)
+
+	// Discord opens the Activity at / with a frame_id in the query: send it
+	// to the Activity page, keeping the query. Anything else stays the
+	// landing page.
+	w.Mux.HandleFunc("GET /{$}", func(rw http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("frame_id") {
+			http.Redirect(rw, r, "/activity/?"+r.URL.RawQuery, http.StatusFound)
+			return
+		}
+		wwwHandler.ServeHTTP(rw, r)
+	})
 }
 
 // Start serves the web app until Stop.

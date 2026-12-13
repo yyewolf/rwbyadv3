@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -21,18 +23,38 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
+var (
+	testServerOnce sync.Once
+	sharedServer   *httptest.Server
+	serverErr      error
+)
+
+// newTestServer builds the web app over an unreachable database and serves
+// its mux. The metrics handler registers its collectors once per process, so
+// the server is built exactly once and shared by every test of the package;
+// its pool lives until the process ends.
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
-	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none?connect_timeout=1")
-	if err != nil {
-		t.Fatal(err)
+	testServerOnce.Do(func() {
+		sharedServer, serverErr = newSharedServer()
+	})
+	if serverErr != nil {
+		t.Fatal(serverErr)
 	}
-	t.Cleanup(pool.Close)
+	return sharedServer
+}
+
+func newSharedServer() (*httptest.Server, error) {
+	pool, err := pgxpool.New(context.Background(), "postgres://nobody@127.0.0.1:1/none?connect_timeout=1")
+	if err != nil {
+		return nil, err
+	}
 
 	db, err := models.Open(pool, slog.New(slog.DiscardHandler))
 	if err != nil {
-		t.Fatal(err)
+		pool.Close()
+		return nil, err
 	}
 
 	config := &env.Config{}
@@ -43,9 +65,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	// The database is unreachable: every query fails.
 	w := NewWebApp(WithDeps(&deps.Deps{Config: config, Events: events.New(), DB: db}))
 
-	srv := httptest.NewServer(w.Mux)
-	t.Cleanup(srv.Close)
-	return srv
+	return httptest.NewServer(w.Mux), nil
 }
 
 type envelope struct {
@@ -181,6 +201,26 @@ func TestRoutes(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestRootRedirectsDiscordFrame sends the Activity, which Discord opens at /
+// with a frame_id in the query, to the /activity/ page with the query kept.
+// Anything else stays the landing page.
+func TestRootRedirectsDiscordFrame(t *testing.T) {
+	srv := newTestServer(t)
+
+	resp, b := do(t, srv, http.MethodGet, "/?frame_id=abc&instance_id=i", "")
+	if resp.StatusCode != http.StatusFound {
+		t.Fatalf("got %d %s", resp.StatusCode, b)
+	}
+	if loc := resp.Header.Get("Location"); loc != "/activity/?frame_id=abc&instance_id=i" {
+		t.Fatalf("Location %q, want /activity/?frame_id=abc&instance_id=i", loc)
+	}
+
+	resp, b = do(t, srv, http.MethodGet, "/", "")
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, b)
+	}
 }
 
 func topggSignature(secret string, at time.Time, body string) string {

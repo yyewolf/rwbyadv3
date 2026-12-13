@@ -188,13 +188,7 @@ func (h *DiscordAuthHandler) CallbackLogin(rw http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	sessionID := websession.GenerateNewCookieId()
-
-	err = h.deps.DB.Cookies.Insert(r.Context(), &models.Cookie{
-		ID:        sessionID,
-		PlayerID:  user.ID.String(),
-		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
-	})
+	sessionID, err := websession.CreateSession(r.Context(), h.deps.DB, user.ID.String())
 	if err != nil {
 		slog.Error("error inserting session", "state", state.ID, "err", err)
 		ErrorPage(rw, r, http.StatusInternalServerError)
