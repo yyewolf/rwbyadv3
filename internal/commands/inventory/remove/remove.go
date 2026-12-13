@@ -180,6 +180,8 @@ func (cmd *removeCommand) removeAfterValidation(data discord.ButtonInteractionDa
 			Where(
 				ant.Eq(&models.Cards.ID, cardID),
 				ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
+				// Listed, auctioned or traded since the confirmation was shown.
+				ant.Eq(&models.Cards.Available, true),
 			).
 			Delete(event.Ctx)
 		if err != nil {
