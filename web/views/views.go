@@ -224,11 +224,9 @@ func ListingsAs(ls []*models.Listing, role Role) []*Listing {
 	return list(ls, func(l *models.Listing) *Listing { return ListingAs(l, role) })
 }
 
-// list maps a slice, keeping ent's habit of sending null for an empty one.
+// list maps a slice. An empty one is sent as [], never null: the market
+// pages read .length on these.
 func list[M, V any](in []*M, f func(*M) *V) []*V {
-	if len(in) == 0 {
-		return nil
-	}
 	out := make([]*V, len(in))
 	for i, m := range in {
 		out[i] = f(m)

@@ -22,7 +22,7 @@
 	const debouncedSearch = debounce((query) => {
 		getListings(searchQuery, 1)
 			.then((response) => {
-				listings = response.data;
+				listings = response.data ?? [];
 				hasNextPage = response.pagination.has_next;
 				currentPage = 1;
 				loading = false;
@@ -41,7 +41,7 @@
 		loading = true;
 		getListings(searchQuery, 1)
 			.then((response) => {
-				listings = response.data;
+				listings = response.data ?? [];
 				hasNextPage = response.pagination.has_next;
 				currentPage = 1;
 				loading = false;

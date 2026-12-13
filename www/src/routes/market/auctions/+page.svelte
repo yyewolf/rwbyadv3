@@ -44,7 +44,7 @@
 
 			// If it's a new search or filter change, replace the auctions list
 			if (page === 1) {
-				auctions = response.data;
+				auctions = response.data ?? [];
 			} else {
 				// Otherwise, append to the list
 				auctions = [...auctions, ...response.data];
@@ -119,7 +119,7 @@
 			if (result.meta.success) {
 				// Refresh the auctions list to show the updated bid
 				const refreshedAuctions = await getAuctions(searchQuery, currentPage);
-				auctions = refreshedAuctions.data;
+				auctions = refreshedAuctions.data ?? [];
 			}
 		} catch (err) {
 			console.error('Bid failed:', err);

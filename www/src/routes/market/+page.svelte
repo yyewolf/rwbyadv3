@@ -73,7 +73,7 @@
 		// Fetch latest listings initially (will be updated by SSE afterward)
 		try {
 			const listingsResponse = await getLatestListings();
-			latestListings = listingsResponse.data;
+			latestListings = listingsResponse.data ?? [];
 			isListingsLoading = false;
 
 			// Run animations after data is loaded
@@ -86,7 +86,7 @@
 		// Fetch latest auctions initially
 		try {
 			const auctionsResponse = await getLatestAuctions();
-			latestAuctions = auctionsResponse.data;
+			latestAuctions = auctionsResponse.data ?? [];
 			isAuctionsLoading = false;
 			// Animate auction cards after they load
 			animateCards(featuredAuctionCards);

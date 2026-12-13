@@ -66,9 +66,9 @@ func TestSelfCardJSON(t *testing.T) {
 	}
 }
 
-func TestEmptyListIsNull(t *testing.T) {
+func TestEmptyListIsArray(t *testing.T) {
 	got, _ := json.Marshal(ListingsAs(nil, Public))
-	if string(got) != "null" {
-		t.Fatalf("got %s, want null", got)
+	if string(got) != "[]" {
+		t.Fatalf("got %s, want []", got)
 	}
 }
