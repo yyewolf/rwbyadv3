@@ -2,6 +2,29 @@ import type { Response, PaginatedResponse } from './types';
 import { notifyError } from './stores/notificationStore';
 
 /**
+ * Bearer session of the Discord Activity: the iframe has no cookies, so the
+ * page keeps its session in memory and every API call carries it as a header.
+ */
+let bearer: string | null = null;
+
+/**
+ * Set the bearer session sent with API requests. Empty before the Activity's
+ * login, which keeps the helpers cookie-only for the rest of the site.
+ * @param session The session id from /apis/activity/token or dev-login
+ */
+export function setBearer(session: string): void {
+	bearer = session;
+}
+
+function withBearer(headers?: HeadersInit): Headers {
+	const h = new Headers(headers);
+	if (bearer !== null) {
+		h.set('Authorization', `Bearer ${bearer}`);
+	}
+	return h;
+}
+
+/**
  * Custom API request options
  */
 export interface RequestOptions extends RequestInit {
@@ -28,7 +51,10 @@ export async function apiRequest<T>(
 	};
 
 	try {
-		const response = await fetch(url, defaultOptions);
+		const response = await fetch(url, {
+			...defaultOptions,
+			headers: withBearer(defaultOptions.headers)
+		});
 		const data = (await response.json()) as Response<T>;
 		if (data.error?.redirect) {
 			window.location.href = data.error.redirect;
@@ -144,7 +170,8 @@ export async function getPaginated<T>(
 		const response = await fetch(url, {
 			credentials: 'include',
 			...options,
-			method: 'GET'
+			method: 'GET',
+			headers: withBearer(options.headers)
 		});
 
 		if (!response.ok) {

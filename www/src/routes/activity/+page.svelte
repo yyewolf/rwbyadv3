@@ -1,0 +1,145 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import {
+		connectActivity,
+		OutsideDiscordError,
+		NoPlayerError,
+		type ActivitySession
+	} from '../../lib/activity/discord';
+
+	type Me = {
+		id: string;
+		name: string;
+		selectedCard: { id: string; cardType: string; name: string; level: number } | null;
+	};
+
+	let session = $state<ActivitySession | null>(null);
+	let me = $state<Me | null>(null);
+	let error = $state<'outside' | 'no_player' | 'failed' | null>(null);
+
+	onMount(async () => {
+		try {
+			session = await connectActivity();
+		} catch (e) {
+			if (e instanceof OutsideDiscordError) {
+				error = 'outside';
+			} else if (e instanceof NoPlayerError) {
+				error = 'no_player';
+			} else {
+				console.error('the Activity login failed', e);
+				error = 'failed';
+			}
+			return;
+		}
+
+		// The Activity's API answers plain JSON, not the site's envelope.
+		const res = await fetch('/apis/activity/me', {
+			headers: { Authorization: `Bearer ${session.session}` }
+		});
+		if (!res.ok) {
+			console.error('the Activity could not read the player', res.status);
+			error = 'failed';
+			return;
+		}
+		me = await res.json();
+	});
+</script>
+
+<svelte:head>
+	<title>Activity · RWBY Adventures</title>
+	<meta
+		name="viewport"
+		content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+	/>
+</svelte:head>
+
+<main>
+	{#if error === 'outside'}
+		<div class="box">
+			<h1>Open this from Discord</h1>
+			<p>This arena runs inside a Discord channel. Launch it from Discord to play.</p>
+		</div>
+	{:else if error === 'no_player'}
+		<div class="box">
+			<h1>Play the bot once first</h1>
+			<p>
+				No player is linked to your Discord account yet. Open the bot in Discord, then reopen this
+				Activity.
+			</p>
+		</div>
+	{:else if error === 'failed'}
+		<div class="box">
+			<h1>The arena did not open</h1>
+			<p>Close this Activity and open it again.</p>
+		</div>
+	{:else if !session || !me}
+		<div class="box">
+			<h1>Connecting…</h1>
+			<p>Signing you in with Discord.</p>
+		</div>
+	{:else if me.selectedCard}
+		<div class="box">
+			<h1>Hello {me.name}</h1>
+			<img
+				src="/cdn/cards/{me.selectedCard.cardType}/icon.webp"
+				alt={me.selectedCard.name}
+				width="72"
+				height="72"
+			/>
+			<p>
+				{me.selectedCard.name} · level {me.selectedCard.level}
+			</p>
+		</div>
+	{:else}
+		<div class="box">
+			<h1>Hello {me.name}</h1>
+			<p>Select a card with /select first, then reopen this Activity.</p>
+		</div>
+	{/if}
+</main>
+
+<style>
+	main {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: 16px;
+		background: radial-gradient(ellipse at 50% 30%, #2a1840 0%, #0d0a14 70%);
+		color: #ece6f7;
+		font-family: 'Pixelify Sans', system-ui, sans-serif;
+		overflow: hidden;
+	}
+
+	.box {
+		width: min(420px, 100%);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 10px;
+		text-align: center;
+		background: rgb(22 16 34 / 0.88);
+		border: 2px solid #3b2d55;
+		border-radius: 10px;
+		padding: 22px;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: 26px;
+		letter-spacing: 1px;
+	}
+
+	p {
+		margin: 0;
+		color: #a99cc2;
+		line-height: 1.5;
+	}
+
+	img {
+		border-radius: 50%;
+		object-fit: cover;
+		background: #1d1530;
+		border: 2px solid #3b2d55;
+	}
+</style>
