@@ -269,25 +269,26 @@ function statSyncSafe(file) {
 // the kit components a page must render and the behaviour it must keep.
 const EXPECTATIONS = {
 	home: async (page) => {
-		const facts = await page.evaluate(() => ({
-			cards: document.querySelectorAll('.ra-card').length,
-			cardArt: [...document.querySelectorAll('.ra-card img')].every(
-				(img) => img.complete && img.naturalWidth > 0
-			),
-			lienGlyph: document.body.innerText.includes('Ⱡ'),
-			invite: document.querySelector(`a[href*="oauth2/authorize"]`)?.getAttribute('href') ?? null,
-			marketCta: [...document.querySelectorAll('a')].some((a) =>
-				a.getAttribute('href')?.startsWith('/market/listings')
-			),
-			dungeonCta: [...document.querySelectorAll('a')].some((a) =>
-				a.getAttribute('href')?.startsWith('/dungeons')
-			),
-			featurePanels: document.querySelectorAll('.ra-panel').length
-		}));
+		const facts = await page.evaluate(() => {
+			const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			return {
+				cards: [...document.querySelectorAll('.ra-card')].filter(visible).length,
+				cardArt: [...document.querySelectorAll('.ra-card img')]
+					.filter((img) => visible(img))
+					.every((img) => img.complete && img.naturalWidth > 0),
+				invite: document.querySelector(`a[href="/invite"]`)?.getAttribute('href') ?? null,
+				marketCta: [...document.querySelectorAll('a')].some((a) =>
+					a.getAttribute('href')?.startsWith('/market/listings')
+				),
+				dungeonCta: [...document.querySelectorAll('a')].some((a) =>
+					a.getAttribute('href')?.startsWith('/dungeons')
+				),
+				featurePanels: [...document.querySelectorAll('.ra-panel')].filter(visible).length
+			};
+		});
 		if (facts.cards !== 4) throw new Error(`expected 4 hero GameCards, got ${facts.cards}`);
 		if (!facts.cardArt) throw new Error('a hero card is missing its art');
-		if (!facts.lienGlyph) throw new Error('Lien glyph Ⱡ missing');
-		if (!facts.invite?.startsWith('https://discord.com/oauth2/authorize')) {
+		if (!facts.invite?.startsWith('/invite')) {
 			throw new Error(`invite link wrong: ${facts.invite}`);
 		}
 		if (!facts.marketCta) throw new Error('no market CTA');
@@ -393,8 +394,11 @@ for (const viewport of VIEWPORTS) {
 			const audit = await page.evaluate(
 				([canvas0, ink, accents]) => {
 					const doc = document.documentElement;
+					// Hidden responsive duplicates never fetch their lazy images.
+					const visible = (el) =>
+						!!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
 					const broken = [...document.images]
-						.filter((img) => !img.complete || img.naturalWidth === 0)
+						.filter((img) => visible(img) && (!img.complete || img.naturalWidth === 0))
 						.map((img) => new URL(img.src).pathname);
 					const root = document.querySelector('main, .ra-backdrop');
 					const heading = document.querySelector('h1, h2');

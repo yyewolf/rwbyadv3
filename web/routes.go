@@ -121,6 +121,9 @@ func (w *WebApp) RegisterRoutes() {
 
 	topgg.NewTopGgHandler(w.deps, w.API, "/topgg")
 
+	// The landing's invite button: the running client's application id.
+	w.Mux.HandleFunc("GET /invite", w.inviteHandler())
+
 	// Whatever no route takes is a static file of the frontend.
 	www, err := fs.Sub(rwbyadv3.GetWwwFS(), "www/build")
 	if w.deps.Config.Mode == "dev" {

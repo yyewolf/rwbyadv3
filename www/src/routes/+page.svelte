@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
-	import { GameCard, Panel, LienAmount, EASE_OUT } from '@rwby/design-core';
+	import { GameCard, Panel, EASE_OUT } from '@rwby/design-core';
 
-	// The bot's OAuth invite (app id is the one the daily vote link uses).
-	const INVITE_URL =
-		'https://discord.com/oauth2/authorize?client_id=375700234120200194&scope=bot%20applications.commands';
+	// The Go server redirects /invite to the bot's OAuth authorize URL with
+	// the running application's id (preprod runs its own Discord app).
+	const INVITE_URL = '/invite';
 
 	// Hero cards use card types the CDN really serves (cards/img): one card per
-	// tier, Common to Collector.
+	// tier, Common to Collector, same size on every screen.
 	const HERO_CARDS = [
 		{ icon: '/cdn/cards/nora/icon.webp', name: 'Nora Valkyrie', rarity: 0, level: 2, iv: 57 },
 		{ icon: '/cdn/cards/adam/icon.webp', name: 'Adam Taurus', rarity: 2, level: 13, iv: 90 },
@@ -126,8 +126,9 @@
 				{@render ctaButton(INVITE_URL, 'Add to Discord')}
 				{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
 			</div>
-			<div class="mt-14 flex flex-wrap items-start justify-center gap-4 sm:gap-6">
-				{#each HERO_CARDS as card, i (card.name)}
+			<!-- Two-up on phones, one bottom-aligned row from sm up. -->
+			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 sm:hidden">
+				{#each HERO_CARDS as card (card.name)}
 					<div class="hero-card">
 						<GameCard
 							icon={card.icon}
@@ -135,7 +136,21 @@
 							rarity={card.rarity}
 							level={card.level}
 							iv={card.iv}
-							size={i === HERO_CARDS.length - 1 ? 'lg' : 'md'}
+							size="sm"
+						/>
+					</div>
+				{/each}
+			</div>
+			<div class="mt-14 hidden items-end justify-center gap-6 sm:flex">
+				{#each HERO_CARDS as card (card.name)}
+					<div class="hero-card">
+						<GameCard
+							icon={card.icon}
+							name={card.name}
+							rarity={card.rarity}
+							level={card.level}
+							iv={card.iv}
+							size="md"
 						/>
 					</div>
 				{/each}
@@ -172,22 +187,15 @@
 						</Panel>
 					</div>
 				{/each}
-				<!-- The sixth tile is the invitation: prices move in real Lien. -->
+				<!-- The sixth tile is the invitation to the market. -->
 				<div class="feature-card">
 					<Panel variant="void">
-						<p
-							class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase"
-						>
-							The market runs on
-						</p>
-						<div class="mt-2">
-							<LienAmount amount={12500} size="lg" />
-						</div>
-						<p class="text-ink mt-3 text-sm leading-relaxed">
-							Listings and auctions move in Lien — the currency you earn playing the bot.
+						<h3 class="font-display text-ink-hi text-lg font-semibold">RWBYzon</h3>
+						<p class="text-ink mt-2 text-sm leading-relaxed">
+							The player-run market, straight from the bot: every listing and auction on the web.
 						</p>
 						<div class="mt-4">
-							{@render ctaButton('/market/', 'Browse RWBYzon', 'ghost')}
+							{@render ctaButton('/market/', 'Browse RWBYzon')}
 						</div>
 					</Panel>
 				</div>
