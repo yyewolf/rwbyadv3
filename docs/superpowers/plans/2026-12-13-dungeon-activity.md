@@ -443,6 +443,7 @@ func RegisterWorkers(d *deps.Deps)                                  // bot modul
 **Files:**
 - Create: `internal/dungeons/abandon.go`, `internal/dungeons/abandon_db_test.go`
 - Modify: `internal/app/cleanup.go` or the dungeons worker registration (periodic every 10 min), `.gitmodules`, `Dockerfile`, `web/routes.go`, CI workflows if they mention `dungeons`
+- Also: `www/src/routes/dungeons/` (the old page's shell) and the links to it in `www/src/routes/+page.svelte`, `redirect/` and `landing/error/` (point them at nothing or drop them); `internal/commands/dungeons/link.go` if only the old page used it. Task 10 rewrites `create.go`: leave its command handler alone here.
 - Delete: `dungeons` submodule (`git submodule deinit -f dungeons && git rm -f dungeons`), `web/dungeons/`, `internal/dungeons/dungeons.go`, `internal/maze/` (if unused), the dungeon-only loots in `internal/loots` (`exit.go`; keep what `daily` uses)
 
 - `AbandonArgs` (Kind `dungeon_abandon`), periodic 10 min: every `active` run with `LastSeenAt < now − 30 min` → `Finish(lost)` + result job. (The spec's "still active at the next limit reset" is covered: a run idle that long is idle ≥ 30 min.)
