@@ -1496,6 +1496,7 @@ Algorithm: <code>rng := rand.New(rand.NewSource(seed))</code>; target <code>n = 
 <p><strong>Files:</strong>
 - Create: <code>internal/dungeons/abandon.go</code>, <code>internal/dungeons/abandon_db_test.go</code>
 - Modify: <code>internal/app/cleanup.go</code> or the dungeons worker registration (periodic every 10 min), <code>.gitmodules</code>, <code>Dockerfile</code>, <code>web/routes.go</code>, CI workflows if they mention <code>dungeons</code>
+- Also: <code>www/src/routes/dungeons/</code> (the old page's shell) and the links to it in <code>www/src/routes/+page.svelte</code>, <code>redirect/</code> and <code>landing/error/</code> (point them at nothing or drop them); <code>internal/commands/dungeons/link.go</code> if only the old page used it. Task 10 rewrites <code>create.go</code>: leave its command handler alone here.
 - Delete: <code>dungeons</code> submodule (<code>git submodule deinit -f dungeons &amp;&amp; git rm -f dungeons</code>), <code>web/dungeons/</code>, <code>internal/dungeons/dungeons.go</code>, <code>internal/maze/</code> (if unused), the dungeon-only loots in <code>internal/loots</code> (<code>exit.go</code>; keep what <code>daily</code> uses)</p>
 <ul>
 <li><code>AbandonArgs</code> (Kind <code>dungeon_abandon</code>), periodic 10 min: every <code>active</code> run with <code>LastSeenAt &lt; now − 30 min</code> → <code>Finish(lost)</code> + result job. (The spec's "still active at the next limit reset" is covered: a run idle that long is idle ≥ 30 min.)</li>
