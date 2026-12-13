@@ -1,6 +1,6 @@
-// Package events is an in-process publish/subscribe bus. It replaces the
-// RabbitMQ exchange the bot used to fan market events out to the web
-// listeners, which is enough while the bot runs as a single replica.
+// Package events is an in-process publish/subscribe bus that fans market
+// events out to the web listeners. It only reaches its own process, so the
+// bot must run as a single replica.
 package events
 
 import (

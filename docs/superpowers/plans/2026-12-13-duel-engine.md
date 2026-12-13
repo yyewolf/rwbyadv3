@@ -69,17 +69,17 @@
   ```
 - Variant YAML uses the same keys. A variant's `attacks` entries are matched to the parent's by `id`: listed fields override, unlisted fields are inherited. Order follows the parent.
 
-- [ ] **Step 1: Write failing tests** in `internal/cards/parser_test.go`, loading `testdata/`:
+- [x] **Step 1: Write failing tests** in `internal/cards/parser_test.go`, loading `testdata/`:
   - `TestLoadValid`: `LoadCards("testdata/valid")` returns no error; card `base` has 4 attacks, `BaseStats.Aura == 80`, and `ScriptSource` is not empty.
   - `TestVariantDeepMerge`: variant `base/alt` sets only `base_stats.damage: 99` and `attacks: [{id: a1, power: 10}]`. Assert `Damage == 99`, `Health` equals the parent's, attack `a1` has `Power == 10` and the parent's `Name`, and the other 3 attacks equal the parent's.
   - `TestValidateErrors` (table): each file in `testdata/invalid/` returns an error containing the given text: `wrong_attack_count.yaml` → `"4 attacks"`, `dup_attack.yaml` → `"duplicate attack"`, `no_aura.yaml` → `"aura"`, `bad_status.yaml` → `"unknown status"`, `bad_state.yaml` (a list as default) → `"state"`, `missing_script_file.yaml` → `"script"`.
   - `TestValidateNeedsFreeAttack`: a card where every attack has `aura_cost > 0` or `cooldown > 0` gives an error containing `"free attack"`.
   - `TestRealCards`: `LoadCards("../../cards/yml")` returns no error.
-- [ ] **Step 2:** Run `go test ./internal/cards/`. Expected: FAIL (compile errors or assertions).
-- [ ] **Step 3: Implement.** `LoadCards` reads `.yml`/`.yaml` files, reads `Script` relative to the card file into `ScriptSource`, runs `doVariants` (deep merge as above, replacing the reflection loop), then `validate(card)` for every card, including variants. Return errors wrapped with the card id. Validation: `AttacksPerCard` is a constant 4; attack ids are unique; `Aura > 0` and `Health > 0`; statuses are in `Statuses`; `buff`/`debuff` have a valid `Stat` and other statuses have none; `Target` is `self` or `foe`; state values are int, float64, bool or string; there is at least one attack with `AuraCost == 0 && Cooldown == 0`. Duplicate card ids are still errors.
-- [ ] **Step 4: Update the real cards** in the submodule. Give `ruby.yaml` and `nora.yaml` an `aura` stat (around 40-50% of Health) and 4 attacks with distinct roles: a strong hit, a fast stun, a guard (`power: 0`, `aura_gain`, and a self `guard` effect), and a costly finisher (`aura_cost`). At least one attack must be free. No `semblance` or `script` yet: those come in Task 8.
-- [ ] **Step 5:** Run `go test ./internal/cards/ && go build ./...`. Expected: PASS, build OK.
-- [ ] **Step 6: Commit** in the submodule (`git -C cards commit -am "feat: add attacks and aura to ruby and nora"`), then here: `git add internal/cards cards && git commit -m "feat(cards): attacks, aura, semblance and script fields with deep variant merge"`.
+- [x] **Step 2:** Run `go test ./internal/cards/`. Expected: FAIL (compile errors or assertions).
+- [x] **Step 3: Implement.** `LoadCards` reads `.yml`/`.yaml` files, reads `Script` relative to the card file into `ScriptSource`, runs `doVariants` (deep merge as above, replacing the reflection loop), then `validate(card)` for every card, including variants. Return errors wrapped with the card id. Validation: `AttacksPerCard` is a constant 4; attack ids are unique; `Aura > 0` and `Health > 0`; statuses are in `Statuses`; `buff`/`debuff` have a valid `Stat` and other statuses have none; `Target` is `self` or `foe`; state values are int, float64, bool or string; there is at least one attack with `AuraCost == 0 && Cooldown == 0`. Duplicate card ids are still errors.
+- [x] **Step 4: Update the real cards** in the submodule. Give `ruby.yaml` and `nora.yaml` an `aura` stat (around 40-50% of Health) and 4 attacks with distinct roles: a strong hit, a fast stun, a guard (`power: 0`, `aura_gain`, and a self `guard` effect), and a costly finisher (`aura_cost`). At least one attack must be free. No `semblance` or `script` yet: those come in Task 8.
+- [x] **Step 5:** Run `go test ./internal/cards/ && go build ./...`. Expected: PASS, build OK.
+- [x] **Step 6: Commit** in the submodule (`git -C cards commit -am "feat: add attacks and aura to ruby and nora"`), then here: `git add internal/cards cards && git commit -m "feat(cards): attacks, aura, semblance and script fields with deep variant merge"`.
 
 ### Task 2: Stats computed when needed
 
@@ -97,13 +97,13 @@
   func (c *models.Card) ComputedStats() cards.Stats
   ```
 
-- [ ] **Step 1: Write failing tests** in `stats_test.go`:
+- [x] **Step 1: Write failing tests** in `stats_test.go`:
   - `TestComputeStatsMatchesLegacy`: for a card with base `{Health 175, Armor 15, Damage 52, Healing 0, Speed 5}`, at `level 10, iv 50, rarity 2, buffs 1`, each of Health, Armor, Damage, Healing and Speed equals the value of the current formula in `models.Card.GenerateStats` (copy the formula into the test as the expected value).
   - `TestComputeStatsAura`: Aura is `int(base.Aura + 10*level*(iv/100)*2^(rarity/6.0)*3^(buffs/9.0))`. Check `level 0` → base Aura, and one non-zero case.
-- [ ] **Step 2:** Run `go test ./internal/cards/ -run ComputeStats`. Expected: FAIL.
-- [ ] **Step 3: Implement** `ComputeStats` (move the formula from `models.Card.GenerateStats`; Aura uses the coefficients above). `models.Card.ComputedStats()` calls it with the card's `Level`, `IndividualValue`, `Rarity`, `Buffs`. `GenerateStats` keeps its signature (still used by the insert in `open.go`) and builds `CardStats` from `ComputeStats`. `Message()` displays `ComputedStats()` and adds an `Aura :` line. Leave `GiveXP` and the `card_stats` table untouched.
-- [ ] **Step 4:** Run `go test ./internal/... && go build ./...`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(cards): compute stats when needed, including aura`.
+- [x] **Step 2:** Run `go test ./internal/cards/ -run ComputeStats`. Expected: FAIL.
+- [x] **Step 3: Implement** `ComputeStats` (move the formula from `models.Card.GenerateStats`; Aura uses the coefficients above). `models.Card.ComputedStats()` calls it with the card's `Level`, `IndividualValue`, `Rarity`, `Buffs`. `GenerateStats` keeps its signature (still used by the insert in `open.go`) and builds `CardStats` from `ComputeStats`. `Message()` displays `ComputedStats()` and adds an `Aura :` line. Leave `GiveXP` and the `card_stats` table untouched.
+- [x] **Step 4:** Run `go test ./internal/... && go build ./...`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(cards): compute stats when needed, including aura`.
 
 ### Task 3: Engine core: fight state, choices, turn order, damage, Aura, dodge, stun, heal, cooldowns, end of fight
 
@@ -141,7 +141,7 @@
   - **End:** after each action, a fighter at 0 Health ends the fight (`EndKnockout`, the other side wins). After the turn, if `turn == TurnCap`, end with `EndTurnCap`: the higher `Health*1000/MaxHealth` wins, equal → draw (`-1`).
   - Choosing the semblance in this task emits an `action` event and pays the cost. Scripted effects come in Task 5.
 
-- [ ] **Step 1: Write failing tests** (use `Rules{DodgeBase: 0, DodgeCap: 0, TurnCap: 50, AuraRegenPct: 0}` unless the test is about dodge or regen):
+- [x] **Step 1: Write failing tests** (use `Rules{DodgeBase: 0, DodgeCap: 0, TurnCap: 50, AuraRegenPct: 0}` unless the test is about dodge or regen):
   - `TestDamageFormula`: attacker Damage 50, attack Power 80, defender Armor 25 → 32 damage (`40*100/125`).
   - `TestAuraAbsorbsFirst`: defender Aura 20 takes 32 → event `AuraDamage 20, HealthDamage 12`.
   - `TestTurnOrderBySpeed`: the attack with speed 30 acts before speed 10, whatever the side.
@@ -152,10 +152,10 @@
   - `TestKnockoutEndsFight` and `TestTurnCapHealthShare` (`TurnCap 3`).
   - `TestResolveRejectsIllegal`: an unknown attack id, an attack on cooldown, and any `Resolve` after the end each return an error, and `Snapshot` is unchanged.
   - `TestReplay`: two fights with the same seed and the same 20 choices produce `reflect.DeepEqual` events.
-- [ ] **Step 2:** Run `go test ./internal/duel/`. Expected: FAIL.
-- [ ] **Step 3: Implement** in `rules.go` (Rules, DefaultRules), `fight.go` (state, New, Choices, Resolve, Result, Snapshot), `damage.go` (hit pipeline: one function `applyDamage(src, dst Side, amount int, opts damageOpts, depth int) []Event` that Task 5 hooks into), `event.go`.
-- [ ] **Step 4:** Run `go test ./internal/duel/ -race`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(duel): rules engine core`.
+- [x] **Step 2:** Run `go test ./internal/duel/`. Expected: FAIL.
+- [x] **Step 3: Implement** in `rules.go` (Rules, DefaultRules), `fight.go` (state, New, Choices, Resolve, Result, Snapshot), `damage.go` (hit pipeline: one function `applyDamage(src, dst Side, amount int, opts damageOpts, depth int) []Event` that Task 5 hooks into), `event.go`.
+- [x] **Step 4:** Run `go test ./internal/duel/ -race`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(duel): rules engine core`.
 
 ### Task 4: Status effects
 
@@ -176,11 +176,11 @@
   - At turn end every duration goes down by 1; at 0 the status is removed with an `expire` event.
   - YAML `effects` on an attack apply after the hit. Effects targeting `foe` are skipped when the attack was dodged.
 
-- [ ] **Step 1: Write failing tests:** `TestBurnTicksAtTurnStart`, `TestBleedTicksOnAction`, `TestGuardReducesAfterArmor` (32 damage with guard 50 → 16), `TestBuffDebuffChangeEffectiveStat` (via `Snapshot`), `TestReapplyKeepsStronger`, `TestExpiry`, `TestFoeEffectSkippedOnDodge`, and `TestSimultaneousKnockout` (Review Focus 1: B acts first and knocks out A, so A's queued action and bleed never happen and B wins; both fighters burned to 0 at the same turn start → draw).
-- [ ] **Step 2:** Run `go test ./internal/duel/ -run 'Burn|Bleed|Guard|Buff|Reapply|Expiry|Dodge|Simultaneous'`. Expected: FAIL.
-- [ ] **Step 3: Implement** in `status.go`, and hook into the turn start, action and turn end in `fight.go`.
-- [ ] **Step 4:** Run `go test ./... -race`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(duel): status effects`.
+- [x] **Step 1: Write failing tests:** `TestBurnTicksAtTurnStart`, `TestBleedTicksOnAction`, `TestGuardReducesAfterArmor` (32 damage with guard 50 → 16), `TestBuffDebuffChangeEffectiveStat` (via `Snapshot`), `TestReapplyKeepsStronger`, `TestExpiry`, `TestFoeEffectSkippedOnDodge`, and `TestSimultaneousKnockout` (Review Focus 1: B acts first and knocks out A, so A's queued action and bleed never happen and B wins; both fighters burned to 0 at the same turn start → draw).
+- [x] **Step 2:** Run `go test ./internal/duel/ -run 'Burn|Bleed|Guard|Buff|Reapply|Expiry|Dodge|Simultaneous'`. Expected: FAIL.
+- [x] **Step 3: Implement** in `status.go`, and hook into the turn start, action and turn end in `fight.go`.
+- [x] **Step 4:** Run `go test ./... -race`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(duel): status effects`.
 
 ### Task 5: Starlark scripting
 
@@ -206,8 +206,8 @@
   - **State:** `ctx.state` is a custom `starlark.HasSetField`. Fields are the YAML `state` keys, initialised to their defaults for each fight. Reading or writing an unknown field, or assigning a different type (an int to an int field; a float field accepts an int), is an error.
   - **Limits:** `thread.SetMaxExecutionSteps(rules.StepLimit)` is reset before every hook call. Exceeding it, or any Starlark error, returns `*ScriptError` from `Resolve`, ends the fight with `EndScriptError` and `Winner -1`, and adds an `end` event.
 
-- [ ] **Step 1:** `go get go.starlark.net@latest`.
-- [ ] **Step 2: Write failing tests** with testdata cards:
+- [x] **Step 1:** `go get go.starlark.net@latest`.
+- [x] **Step 2: Write failing tests** with testdata cards:
   - `TestAdamStoresAndReleases`: Adam (state `taken: 0`, `on_damaged` adds `hit.amount*6//10`, semblance deals `taken` with `pierce_aura=True` then resets) takes hits of 50 and 30 → `taken == 48`. The semblance deals 48 to Health and `taken` returns to 0.
   - `TestUndeclaredStateFails`: a script reading `ctx.state.resetIn` when only `taken` is declared → `*ScriptError` whose message contains `resetIn`.
   - `TestStateTypeEnforced`: assigning `"x"` to an int field → error.
@@ -217,10 +217,10 @@
   - `TestBeforeHitModifies`: a defender's `before_hit` halving `hit.amount` halves the damage.
   - `TestHookDepthBounded`: two reflect cards (`on_damaged` deals `hit.amount` back) → the exchange stops after `HookDepth` levels and the fight goes on.
   - `TestScriptRandomnessReplays`: a script using `ctx.roll` gives identical events across two runs with the same seed.
-- [ ] **Step 3:** Run `go test ./internal/duel/ -run 'Adam|State|Step|Script|Hook|Missing|Load|BeforeHit'`. Expected: FAIL.
-- [ ] **Step 4: Implement.** `Fighter.program` is set by `Library.Fighter`. `New` runs each program's top level in a fresh thread and keeps its globals. `fight.go` calls hooks at the points above.
-- [ ] **Step 5:** Run `go test ./... -race`. Expected: PASS.
-- [ ] **Step 6: Commit:** `feat(duel): starlark card scripts`.
+- [x] **Step 3:** Run `go test ./internal/duel/ -run 'Adam|State|Step|Script|Hook|Missing|Load|BeforeHit'`. Expected: FAIL.
+- [x] **Step 4: Implement.** `Fighter.program` is set by `Library.Fighter`. `New` runs each program's top level in a fresh thread and keeps its globals. `fight.go` calls hooks at the points above.
+- [x] **Step 5:** Run `go test ./... -race`. Expected: PASS.
+- [x] **Step 6: Commit:** `feat(duel): starlark card scripts`.
 
 ### Task 6: Load-time check, wired into the bot
 
@@ -233,11 +233,11 @@
 - Produces: `func Check(cs map[string]*cards.Card, rules Rules) error`, and a built-in `dummyCard() *cards.Card` (4 plain attacks, no script, stats close to the real cards' averages).
 - Behaviour: `NewLibrary`, then for every card at `ComputeStats(level 10, iv 50, rarity 0, buffs 0)`, run 3 fights (seeds 1, 2, 3) on each side against the dummy (as side 0 and as side 1). The card under test picks, round-robin, the first legal choice it hasn't used yet in this fight, and otherwise cycles. The dummy always picks its first legal choice. Each fight runs to its end. Collect every error, joined with `errors.Join`, each naming the card.
 
-- [ ] **Step 1: Write failing tests:** `TestCheckPassesValidCards` (testdata Adam + base), `TestCheckCatchesRuntimeStateBug` (a card whose `on_damaged` reads undeclared state passes `NewLibrary`, but `Check` returns an error naming that card), `TestCheckRealCards` (`../../cards/yml` passes).
-- [ ] **Step 2:** Run `go test ./internal/duel/ -run Check`. Expected: FAIL.
-- [ ] **Step 3: Implement** `check.go`. In `cmd/bot/main.go`, after `cards.ParseCards(...)`, call `duel.Check(cards.Cards, duel.DefaultRules())`; on error, `slog.Error("Card check failed", "err", err)` and `os.Exit(1)`, as `ParseCards` does.
-- [ ] **Step 4:** Run `go test ./... && go build ./...`. Expected: PASS.
-- [ ] **Step 5: Commit:** `feat(duel): smoke-test every card at startup`.
+- [x] **Step 1: Write failing tests:** `TestCheckPassesValidCards` (testdata Adam + base), `TestCheckCatchesRuntimeStateBug` (a card whose `on_damaged` reads undeclared state passes `NewLibrary`, but `Check` returns an error naming that card), `TestCheckRealCards` (`../../cards/yml` passes).
+- [x] **Step 2:** Run `go test ./internal/duel/ -run Check`. Expected: FAIL.
+- [x] **Step 3: Implement** `check.go`. In `cmd/bot/main.go`, after `cards.ParseCards(...)`, call `duel.Check(cards.Cards, duel.DefaultRules())`; on error, `slog.Error("Card check failed", "err", err)` and `os.Exit(1)`, as `ParseCards` does.
+- [x] **Step 4:** Run `go test ./... && go build ./...`. Expected: PASS.
+- [x] **Step 5: Commit:** `feat(duel): smoke-test every card at startup`.
 
 ### Task 7: `cmd/duelsim`
 
@@ -257,11 +257,11 @@
   - `type Policy func(f *duel.Fight, s duel.Side, rng *rand.Rand) duel.Choice` with `random` and `greedy`. Greedy scores each legal choice by `Power*Damage/100*100/(100+foeArmor) + Heal*Healing/100`, and scores the semblance as `AuraCost*2`. The highest score wins; ties go to the first choice.
   - Benches use seeds `1..n`. The policies' rng is separate from the fight's, seeded with `seed+1_000_000`. Fighter sides alternate between even and odd seeds, so being side 0 isn't an advantage.
 
-- [ ] **Step 1: Write failing tests** (calling `run(args []string, stdout io.Writer) int`): `TestFightPrintsEventsAndResult`, `TestBenchDeterministic` (two runs with the same args give identical output), `TestCheckExitCode` (testdata with a broken card → 1), `TestUnknownCardErrors`.
-- [ ] **Step 2:** Run `go test ./cmd/duelsim/`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `main` calls `os.Exit(run(os.Args[1:], os.Stdout))`. Use stdlib `flag` with a sub-`FlagSet` per command.
-- [ ] **Step 4:** Run `go test ./cmd/duelsim/ && go run ./cmd/duelsim bench ruby nora -n 2000`. Expected: PASS and a printed report.
-- [ ] **Step 5: Commit:** `feat(duelsim): balancing simulator`.
+- [x] **Step 1: Write failing tests** (calling `run(args []string, stdout io.Writer) int`): `TestFightPrintsEventsAndResult`, `TestBenchDeterministic` (two runs with the same args give identical output), `TestCheckExitCode` (testdata with a broken card → 1), `TestUnknownCardErrors`.
+- [x] **Step 2:** Run `go test ./cmd/duelsim/`. Expected: FAIL.
+- [x] **Step 3: Implement.** `main` calls `os.Exit(run(os.Args[1:], os.Stdout))`. Use stdlib `flag` with a sub-`FlagSet` per command.
+- [x] **Step 4:** Run `go test ./cmd/duelsim/ && go run ./cmd/duelsim bench ruby nora -n 2000`. Expected: PASS and a printed report.
+- [x] **Step 5: Commit:** `feat(duelsim): balancing simulator`.
 
 ### Task 8: Sample scripted cards
 
@@ -276,7 +276,7 @@
   - **Ruby** semblance "Petal Burst": high `speed`; applies a `buff` to her own `speed` (+40%, 2 turns) and then hits for 60% of Damage.
   - **Nora** semblance "Lightning Charge": state `charged: false`. `on_damaged` sets `charged = True` if the hit's source is an attack. The semblance applies `buff damage` +50% for 2 turns, or +100% if charged (then resets it).
 
-- [ ] **Step 1:** Write the cards and scripts.
-- [ ] **Step 2:** Run `go run ./cmd/duelsim check` and `go test ./...`. Expected: exit 0, PASS.
-- [ ] **Step 3:** Run `go run ./cmd/duelsim matrix -n 2000`. Paste the table into the commit body. If one card's win rate is above 70% against every other card, adjust its numbers (not the engine) and re-run.
-- [ ] **Step 4: Commit** in the submodule (`feat: adam, scripted semblances for ruby and nora`), then the submodule pointer here (`feat(cards): sample scripted cards`).
+- [x] **Step 1:** Write the cards and scripts.
+- [x] **Step 2:** Run `go run ./cmd/duelsim check` and `go test ./...`. Expected: exit 0, PASS.
+- [x] **Step 3:** Run `go run ./cmd/duelsim matrix -n 2000`. Paste the table into the commit body. If one card's win rate is above 70% against every other card, adjust its numbers (not the engine) and re-run.
+- [x] **Step 4: Commit** in the submodule (`feat: adam, scripted semblances for ruby and nora`), then the submodule pointer here (`feat(cards): sample scripted cards`).
