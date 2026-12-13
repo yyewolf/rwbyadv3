@@ -129,8 +129,8 @@ func TestValidateRejects(t *testing.T) {
 
 func TestEmbeddedRoomsValid(t *testing.T) {
 	all := Rooms()
-	if len(all) < 18 {
-		t.Fatalf("len(Rooms()) = %d, want at least 18", len(all))
+	if len(all) < 27 {
+		t.Fatalf("len(Rooms()) = %d, want at least 27", len(all))
 	}
 	for i := 1; i < len(all); i++ {
 		if all[i-1].Name >= all[i].Name {
@@ -153,16 +153,16 @@ func TestEmbeddedRoomsValid(t *testing.T) {
 		}
 	}
 
-	if counts[RoleFight] < 12 {
-		t.Errorf("fight rooms = %d, want at least 12", counts[RoleFight])
+	if counts[RoleFight] < 20 {
+		t.Errorf("fight rooms = %d, want at least 20", counts[RoleFight])
 	}
 	for d := 1; d <= 3; d++ {
-		if difficulties[d] < 3 {
-			t.Errorf("fight rooms of difficulty %d = %d, want at least 3", d, difficulties[d])
+		if difficulties[d] < 5 {
+			t.Errorf("fight rooms of difficulty %d = %d, want at least 5", d, difficulties[d])
 		}
 	}
-	if counts[RoleBoss] < 2 {
-		t.Errorf("boss rooms = %d, want at least 2", counts[RoleBoss])
+	if counts[RoleBoss] < 3 {
+		t.Errorf("boss rooms = %d, want at least 3", counts[RoleBoss])
 	}
 	for _, role := range []Role{RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret} {
 		if counts[role] < 1 {

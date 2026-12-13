@@ -501,3 +501,146 @@ func TestEnterRoomLeavesOldRoomBehind(t *testing.T) {
 		t.Fatalf("telegraphs %d, projectiles %d carried over; want 0", len(r.teles), len(r.projs))
 	}
 }
+
+// rowsHave reports whether any template row holds the character c.
+func rowsHave(rows []string, c byte) bool {
+	for _, row := range rows {
+		for x := 0; x < len(row); x++ {
+			if row[x] == c {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// spotBeside returns a walkable spot dist pixels from e, never a door cell.
+// ok is false when the Grimm is walled in on every side.
+func spotBeside(r *Run, e *enemy, dist float64) (vec, bool) {
+	for _, off := range [4]vec{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
+		pos := e.Pos.add(off.mul(dist))
+		tx, ty := r.grid.TileAt(pos)
+		if t := r.grid.At(tx, ty); t != TileFloor && t != TileDecor {
+			continue
+		}
+		door := false
+		for _, c := range dungeons.DoorCells {
+			if c[0] == tx && c[1] == ty {
+				door = true
+			}
+		}
+		if door {
+			continue
+		}
+		return pos, true
+	}
+	return vec{}, false
+}
+
+// freezeGrimm stops every Grimm where it stands: no walking, no attacks,
+// no telegraphs left hanging in the air.
+func freezeGrimm(r *Run) {
+	r.teles = nil
+	for _, e := range r.enemies {
+		e.wake = 1e9
+		e.state = "idle"
+		e.timer = 0
+		e.charge = nil
+	}
+}
+
+// TestRunBalance is the first balance pass: with a level-20 Ruby-like card,
+// a level-matched beast dies in 3–8 uses of skill 0, and a beast's lunge
+// takes 5–15% of the player's max health. Several seeds are measured so
+// more than one Grimm card lands in the check.
+func TestRunBalance(t *testing.T) {
+	loadCards(t)
+	cases := 0
+	for s := int64(1); s < 300 && cases < 6; s++ {
+		floor := dungeons.Generate(s)
+		face, next := dungeons.DirNorth, -1
+		for d := dungeons.Dir(0); d < 4; d++ {
+			n := floor.Neighbor(0, d)
+			if n == nil || n.Role != dungeons.RoleFight || !rowsHave(n.Template.Rows, 'g') {
+				continue
+			}
+			face, next = d, n.Index
+			break
+		}
+		if next < 0 {
+			continue
+		}
+		r := NewRun(fighter("p", "ruby"), floor, nil)
+		walkThroughDoor(t, r, face)
+		var beast *enemy
+		for _, e := range r.liveEnemies() {
+			if e.Behavior == "beast" {
+				beast = e
+				break
+			}
+		}
+		if beast == nil {
+			continue
+		}
+		p := r.players["p"]
+
+		// The lunge: stand 70 px ahead of the beast with the aura drained
+		// and let it wind up. The Grimm starts at its spawn marker with its
+		// initial cooldown cut, so it attacks without wandering first.
+		freezeGrimm(r)
+		spot, ok := spotBeside(r, beast, 70)
+		if !ok {
+			continue
+		}
+		cases++
+		beast.wake = 0
+		p.Pos = spot
+		p.Face = beast.Pos.sub(spot).norm()
+		p.Aura = 0
+		p.HP = p.MaxHP
+		hurt := 0.0
+		for i := 0; i < 40 && hurt == 0; i++ {
+			hp := p.HP
+			r.Step(tick)
+			if p.HP < hp {
+				hurt = hp - p.HP
+			}
+		}
+		if hurt == 0 {
+			t.Fatalf("seed %d: the %s never lunged", s, beast.Card)
+		}
+		if frac := hurt / p.MaxHP; frac < 0.05 || frac > 0.15 {
+			t.Errorf("seed %d: the %s's lunge took %.1f%% of max health, want 5–15%%", s, beast.Card, frac*100)
+		}
+
+		// The kill: a level-matched beast dies in 3–8 uses of skill 0.
+		freezeGrimm(r)
+		beast.wake = 0
+		beast.HP = beast.MaxHP
+		p.HP, p.Aura = p.MaxHP, p.MaxAura
+		uses := 0
+		for !beast.dead && uses < 12 {
+			spot, ok := spotBeside(r, beast, 48)
+			if !ok {
+				t.Fatalf("seed %d: no floor beside the %s", s, beast.Card)
+			}
+			p.Pos = spot
+			p.Face = beast.Pos.sub(spot).norm()
+			r.Input("p", Input{T: "sk", I: 0, FX: p.Face.X, FY: p.Face.Y})
+			if p.cds[0] > 0 {
+				uses++
+			}
+			for i := 0; i < 16 && p.cds[0] > 0; i++ {
+				r.Step(tick)
+			}
+		}
+		if !beast.dead {
+			t.Errorf("seed %d: the %s survived %d uses of skill 0", s, beast.Card, uses)
+		} else if uses < 3 || uses > 8 {
+			t.Errorf("seed %d: the %s died in %d uses of skill 0, want 3–8", s, beast.Card, uses)
+		}
+	}
+	if cases == 0 {
+		t.Fatal("no seed has a beast in the fight room next to the start")
+	}
+}

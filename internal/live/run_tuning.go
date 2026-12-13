@@ -6,7 +6,7 @@ import "math"
 // the Grimm get from their cards, how hard they hit, what a cleared room
 // heals, the spike rhythm and each behaviour's speeds and wind-ups.
 const (
-	enemyHPScale     = 1.0  // a Grimm's health, as a multiple of its card's
+	enemyHPScale     = 2.0  // a Grimm's health, as a multiple of its card's
 	bossHPScale      = 6.0  // the boss room's Grimm, a much bigger share
 	enemyDamageScale = 0.6  // a Grimm's damage, as a multiple of its card's
 	clearHeal        = 0.15 // of max health, healed when a room clears
