@@ -495,6 +495,8 @@ const (
 
 // Expedition is a card away on a mission or a hunt. The card is unavailable
 // while it runs; the end job grants the rewards and makes it available again.
+// Flavor is the v2 story picked at start; empty on older rows, which then
+// get today's plain messages.
 // Deleting the card drops the expedition (cascade): the end job then finds
 // nothing and completes without rewards.
 type Expedition struct {
@@ -505,6 +507,7 @@ type Expedition struct {
 	PlayerID string
 	CardID   uuid.UUID
 	Kind     ExpeditionKind
+	Flavor   string
 	EndsAt   time.Time
 	Status   ExpeditionStatus
 

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00010_add_guild_settings",
+  "latest": "00011_expedition_flavor",
   "tables": [
     {
       "name": "auction_bids",
@@ -687,6 +687,10 @@
         },
         {
           "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "flavor",
           "type": "text"
         },
         {

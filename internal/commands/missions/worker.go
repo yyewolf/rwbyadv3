@@ -175,7 +175,7 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 			return err
 		}
 
-		result = expeditionResult{player: player, card: card, rewards: rewards, levelUp: levelUp}
+		result = expeditionResult{kind: locked.Kind, flavor: locked.Flavor, player: player, card: card, rewards: rewards, levelUp: levelUp}
 
 		return nil
 	})
@@ -203,6 +203,8 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 // expeditionResult carries what a completed expedition changed, for the
 // notifications sent after the transaction commits.
 type expeditionResult struct {
+	kind    models.ExpeditionKind
+	flavor  string
 	player  *models.Player
 	card    *models.Card
 	rewards Rewards
@@ -227,7 +229,7 @@ func (cmd *expeditionCommands) dispatchResult(result expeditionResult) {
 					WithDescription(utils.Joinln(
 						fmt.Sprintf("`%s`", result.card.FullString()),
 						"",
-						utils.Joinln(rewardLines(result.rewards)...),
+						utils.Joinln(RewardStory(result.kind, result.flavor, result.rewards)...),
 					)).
 					WithThumbnail(cards.IconURI(cmd.deps.Config.App.BaseURI, result.card.CardType)).
 					WithColor(cmd.deps.Config.App.BotColor),
@@ -237,17 +239,29 @@ func (cmd *expeditionCommands) dispatchResult(result expeditionResult) {
 
 // rewardLines renders the rewards as short result lines.
 func rewardLines(rewards Rewards) []string {
-	var lines []string
+	lines := []string{earnedLine(rewards)}
+	lines = append(lines, extraLines(rewards)...)
+
+	return lines
+}
+
+// earnedLine is the single line that says what the expedition paid: it is
+// the one a flavour's {earned} placeholder replaces.
+func earnedLine(rewards Rewards) string {
 	if rewards.Failed {
-		lines = append(lines, fmt.Sprintf("The hunt failed : your card comes back with **%d** XP and nothing else.", rewards.CardXP))
-	} else {
-		lines = append(lines, fmt.Sprintf("You earned : **%d** XP and **%d** Ⱡ.", rewards.CardXP, rewards.Liens))
-		if rewards.ClassicBoxes > 0 {
-			lines = append(lines, fmt.Sprintf("%d Classic Box(es)", rewards.ClassicBoxes))
-		}
-		if rewards.RareBoxes > 0 {
-			lines = append(lines, fmt.Sprintf("%d Rare Box(es)", rewards.RareBoxes))
-		}
+		return fmt.Sprintf("The hunt failed : your card comes back with **%d** XP and nothing else.", rewards.CardXP)
+	}
+	return fmt.Sprintf("You earned : **%d** XP and **%d** Ⱡ.", rewards.CardXP, rewards.Liens)
+}
+
+// extraLines renders the remaining reward lines: boxes and dropped notes.
+func extraLines(rewards Rewards) []string {
+	var lines []string
+	if rewards.ClassicBoxes > 0 {
+		lines = append(lines, fmt.Sprintf("%d Classic Box(es)", rewards.ClassicBoxes))
+	}
+	if rewards.RareBoxes > 0 {
+		lines = append(lines, fmt.Sprintf("%d Rare Box(es)", rewards.RareBoxes))
 	}
 	if rewards.BoxesDropped {
 		lines = append(lines, "Some boxes did not fit in your backpack.")

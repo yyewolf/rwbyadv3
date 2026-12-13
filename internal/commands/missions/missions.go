@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
 	"strings"
 	"time"
 
@@ -118,6 +119,9 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 
 		var expedition *models.Expedition
 
+		// The v2 story the card is living; shown on start and in the DM.
+		flavor := PickFlavor(kind, rand.New(rand.NewSource(time.Now().UnixNano())))
+
 		err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 			// Hold the player's row so two starts cannot both pass the
 			// one-expedition-per-kind check.
@@ -158,6 +162,7 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 				PlayerID: currentPlayer.ID,
 				CardID:   card.ID,
 				Kind:     kind,
+				Flavor:   flavor.ID,
 				EndsAt:   time.Now().Add(duration),
 				Status:   models.ExpeditionActive,
 			}
@@ -182,7 +187,7 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 			return err
 		}
 
-		return event.CreateMessage(ephemeral(fmt.Sprintf("Your card left on a %s, it will be back <t:%d:R>.", kind, expedition.EndsAt.Unix())))
+		return event.CreateMessage(ephemeral(fmt.Sprintf("Your card left on a **%s** %s, it will be back <t:%d:R>.", flavor.Title, kind, expedition.EndsAt.Unix())))
 	}
 }
 
@@ -210,9 +215,14 @@ func (cmd *expeditionCommands) status(event *handler.CommandEvent) error {
 
 	lines := make([]string, 0, len(expeditions))
 	for _, expedition := range expeditions {
+		// The flavour's title when the row has one, else the plain kind.
+		label := kindLabel(expedition.Kind)
+		if flavor, ok := FlavorByID(expedition.Kind, expedition.Flavor); ok {
+			label = flavor.Title
+		}
 		lines = append(lines, fmt.Sprintf(
 			"%s : `%s`, back <t:%d:R>.",
-			kindLabel(expedition.Kind),
+			label,
 			expedition.Card.PartialString(),
 			expedition.EndsAt.Unix(),
 		))
