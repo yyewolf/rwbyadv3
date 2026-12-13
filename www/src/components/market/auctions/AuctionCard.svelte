@@ -3,7 +3,12 @@
 	import { GameCard, Panel, Button, LienAmount, RarityBadge, Skeleton } from '@rwby/design-core';
 	import { gsap } from 'gsap';
 	import type { Auction, AuctionBid } from '#lib/types.js';
-	import { getCurrentPrice, isAuctionEndingSoon, calculateTimeRemaining } from '#lib/auctions.js';
+	import {
+		type TimeRemaining,
+		getCurrentPrice,
+		isAuctionEndingSoon,
+		calculateTimeRemaining
+	} from '#lib/auctions.js';
 	import { subscribeToAuctionBids, marketSSE } from '#lib/market.js';
 
 	export let auction: Auction | null = null;
@@ -163,6 +168,15 @@
 	}
 
 	$: bidCount = auction?.edges.bids?.length ?? 0;
+
+	// Compact countdown for the card badge: seconds only under one hour.
+	function compactTime(remaining: TimeRemaining | null): string {
+		if (!remaining) return 'Loading...';
+		if (remaining.hasEnded) return 'Ended';
+		if (remaining.days > 0) return `${remaining.days}d ${remaining.hours}h`;
+		if (remaining.hours > 0) return `${remaining.hours}h ${remaining.minutes}m`;
+		return `${remaining.minutes}m ${remaining.seconds}s`;
+	}
 </script>
 
 {#if !auction}
@@ -175,21 +189,24 @@
 	<div
 		bind:this={cardElement}
 		id="auction-card-{auction.id}"
-		class="relative transition-transform duration-300 hover:-translate-y-1"
+		class="card-root relative flex h-full flex-col transition-transform duration-300 hover:-translate-y-1"
 	>
 		<Panel variant="stone" rarity={auction.edges.card.rarity ?? 0}>
-			<div class="flex flex-col">
-				<div class="flex items-start justify-between gap-2">
-					<RarityBadge rarity={auction.edges.card.rarity ?? 0} />
+			<div class="flex h-full flex-col">
+				<!-- Header wraps as whole lines: badge line, then countdown line. -->
+				<div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+					<span class="whitespace-nowrap">
+						<RarityBadge rarity={auction.edges.card.rarity ?? 0} />
+					</span>
 					<!-- Time remaining badge -->
 					<div
 						bind:this={timerElement}
-						class="text-ink-hi rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium"
+						class="text-ink-hi rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium whitespace-nowrap"
 						style={timeRemaining?.hasEnded
 							? 'background-color: rgb(227 55 74 / 0.8);'
 							: 'background-color: var(--ra-canvas-3);'}
 					>
-						{timeRemaining?.formatted || 'Loading...'}
+						{compactTime(timeRemaining)}
 					</div>
 				</div>
 				<div class="mt-3 flex justify-center">
@@ -206,18 +223,20 @@
 					<p class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase">
 						Current bid
 					</p>
-					<LienAmount amount={getCurrentPrice(auction)} />
+					<div class="flex items-center gap-2 whitespace-nowrap">
+						<LienAmount amount={getCurrentPrice(auction)} />
+						<span class="text-ink text-xs font-semibold">
+							{bidCount ? bidCount : 'No'} bid{bidCount !== 1 ? 's' : ''}
+						</span>
+					</div>
 				</div>
 
-				<!-- Auction info -->
-				<div class="mt-1 flex items-center justify-between">
-					<span class="text-ink-faint text-xs">Ends: {formatEndDate(auction.ends_at)}</span>
-					<span class="text-ink text-xs font-semibold">
-						{bidCount ? bidCount : 'No'} bid{bidCount !== 1 ? 's' : ''}
-					</span>
+				<!-- Auction info: the end date gets its own line. -->
+				<div class="text-ink-faint mt-1 text-xs whitespace-nowrap">
+					Ends: {formatEndDate(auction.ends_at)}
 				</div>
 
-				<div class="mt-4 flex flex-col">
+				<div class="mt-auto flex flex-col pt-4">
 					{#if !isRemoved}
 						<Button size="sm" onclick={openBidModal}>Place Bid</Button>
 					{:else}
@@ -254,3 +273,10 @@
 		{/if}
 	</div>
 {/if}
+
+<style>
+	/* Cards in a row share one height: the panel stretches with its wrapper. */
+	.card-root :global(.ra-panel) {
+		height: 100%;
+	}
+</style>
