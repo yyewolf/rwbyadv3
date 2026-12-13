@@ -104,7 +104,7 @@ func TestTelegraphHitsOnlyInside(t *testing.T) {
 	f.Join(fighter("b", "ruby"))
 	pa, pb := f.players["a"], f.players["b"]
 	pa.Pos, pb.Pos = vec{400, 400}, vec{400, 100}
-	f.tele(&telegraph{Kind: "circle", X: 400, Y: 400, R: 30, Total: 0.5, mult: 5})
+	f.tele(f.boss, &telegraph{Kind: "circle", X: 400, Y: 400, R: 30, Total: 0.5, mult: 5})
 	stepFor(f, 0.55)
 	if pa.HP >= pa.MaxHP || pa.Aura >= pa.MaxAura {
 		t.Errorf("player A took no damage: hp %v/%v aura %v/%v", pa.HP, pa.MaxHP, pa.Aura, pa.MaxAura)
@@ -120,7 +120,7 @@ func TestRollDodges(t *testing.T) {
 	f.Join(fighter("b", "ruby"))
 	pa, pb := f.players["a"], f.players["b"]
 	pa.Pos, pb.Pos = vec{400, 400}, vec{400, 100}
-	f.tele(&telegraph{Kind: "circle", X: 400, Y: 400, R: 30, Total: 0.5, mult: 5})
+	f.tele(f.boss, &telegraph{Kind: "circle", X: 400, Y: 400, R: 30, Total: 0.5, mult: 5})
 	stepFor(f, 0.45)
 	f.Input("a", Input{T: "roll"})
 	if pa.motion == nil || !pa.motion.invuln {
@@ -308,7 +308,7 @@ func TestPracticeRoundCycles(t *testing.T) {
 	f := newFight(t, "beowolf")
 	f.Join(fighter("a", "ruby"))
 	pa := f.players["a"]
-	f.hitBoss(pa, 1e9)
+	f.hitEnemy(pa, f.boss, 1e9)
 	if f.phase != "won" {
 		t.Fatalf("phase %q, want won", f.phase)
 	}
@@ -598,11 +598,11 @@ func TestArenaEmptyPoolWaitsForDatabase(t *testing.T) {
 	f := NewFight(fighter("boss", "beowolf"), Options{Seed: 1, Pool: &Pool{MaxHP: 1, TimeLeft: 60}})
 	f.Join(fighter("a", "ruby"))
 	f.boss.HP = 0.5
-	f.hitBoss(f.players["a"], 1000)
+	f.hitEnemy(f.players["a"], f.boss, 1000)
 	if !f.PoolEmpty() || f.Over() {
 		t.Fatalf("empty pool: PoolEmpty %v, Over %v; want true, false", f.PoolEmpty(), f.Over())
 	}
-	f.hitBoss(f.players["a"], 1000)
+	f.hitEnemy(f.players["a"], f.boss, 1000)
 	if len(f.DamageSince()) == 0 {
 		t.Fatal("damage at an empty pool must keep counting until the database decides")
 	}

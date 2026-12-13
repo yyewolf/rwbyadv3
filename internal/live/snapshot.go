@@ -71,7 +71,7 @@ func (f *Fight) Snapshot(viewer string) []byte {
 	s := snapshot{
 		T: "s", Phase: f.phase, Left: r1(f.timeLeft),
 		Boss: bSnap{Card: b.Card, Name: b.Name, Body: b.Body, Pal: b.Palette, X: r1(b.Pos.X), Y: r1(b.Pos.Y), FX: r1(b.Face.X), FY: r1(b.Face.Y),
-			R: b.R, HP: int(math.Ceil(b.HP)), MaxHP: int(b.MaxHP), State: b.state, Flash: b.flash > 0, Rage: f.enraged()},
+			R: b.R, HP: int(math.Ceil(b.HP)), MaxHP: int(b.MaxHP), State: b.state, Flash: b.flash > 0, Rage: f.enraged(b)},
 		Teles: f.teles, Events: f.events,
 	}
 	if b.charge != nil {
@@ -122,14 +122,6 @@ type rosterEntry struct {
 	Body    string   `json:"body"`
 	Palette []string `json:"pal"`
 	Skills  []skill  `json:"skills"`
-}
-
-func (f *Fight) roster() []rosterEntry {
-	var out []rosterEntry
-	for _, p := range f.playersSorted() {
-		out = append(out, rosterEntry{ID: p.ID, Name: p.Name, Card: p.Card, Body: p.Body, Palette: p.Palette, Skills: p.Skills})
-	}
-	return out
 }
 
 // Roster renders the roster message the hub broadcasts when players join

@@ -869,8 +869,8 @@ func TestArenaFlushes(t *testing.T) {
 
 	rm := ht.room(t, st.ID)
 	rm.mu.Lock()
-	rm.fight.hitBoss(rm.fight.players["a"], 100)
-	rm.fight.hitBoss(rm.fight.players["b"], 100)
+	rm.fight.hitEnemy(rm.fight.players["a"], rm.fight.boss, 100)
+	rm.fight.hitEnemy(rm.fight.players["b"], rm.fight.boss, 100)
 	rm.mu.Unlock()
 
 	deadline := time.Now().Add(2 * time.Second)

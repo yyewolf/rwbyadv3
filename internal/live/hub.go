@@ -645,12 +645,6 @@ func (rm *room) stop(code int, reason string) {
 	}
 }
 
-// hasPendingDamage reports whether the fight holds damage or pool growth
-// not yet flushed. It is called under the room mutex.
-func (f *Fight) hasPendingDamage() bool {
-	return len(f.dealtSince) > 0 || f.growths > 0
-}
-
 // flushArena sends the fight's unflushed damage and pool growth to the
 // store, applies the row's truth back into the fight, and ends the room
 // when the store says the arena finished. Even an empty batch goes through,
