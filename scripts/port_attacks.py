@@ -59,22 +59,24 @@ def round_half_up(x):
     return math.floor(x + 0.5) if x >= 0 else math.ceil(x - 0.5)
 
 
-def power_of(damages, damage_stat):
-    """v2 flat attack damage -> v3 power, clamped 20..150.
+def power_of(damages):
+    """v2 attack damage -> v3 power, clamped 20..150.
 
-    Damages of 0 are pure utility attacks (heal-only) and keep power 0
-    instead of being clamped up to a fake 20-damage hit.
+    v2 already stores Damages as a percentage of the damage stat, the same
+    scale as v3's power, so the only change is a 1.6 balance multiplier for
+    v3's doubled effective health pool. Damages of 0 are pure utility attacks
+    (heal-only) and keep power 0 instead of being clamped up to a fake
+    20-damage hit.
     """
     if damages == 0:
         return 0
-    return clamp(round_half_up(100 * damages / max(damage_stat, 1)), POWER_MIN, POWER_MAX)
+    return clamp(round_half_up(1.6 * damages), POWER_MIN, POWER_MAX)
 
 
-def heal_of(heal, healing_stat):
-    """v2 Heal -> v3 heal percentage, 0 when Heal is 0 (spec table)."""
-    if heal == 0:
-        return 0
-    return round_half_up(100 * heal / max(healing_stat, 1))
+def heal_of(heal):
+    """v2 Heal -> v3 heal percentage; both are percentages of the healing
+    stat, so it carries over unchanged (0 stays 0)."""
+    return heal
 
 
 def cooldown_of(every):
@@ -192,7 +194,7 @@ def todo_summary(constants, other):
     return prefix + "; ".join(parts)
 
 
-def semblance_yaml(constants, other, damage_stat, healing_stat):
+def semblance_yaml(constants, other):
     """Build the YAML semblance fields from a Main body.
 
     Constants map through the attack formulae (d.Damage scales like attack
@@ -203,11 +205,11 @@ def semblance_yaml(constants, other, damage_stat, healing_stat):
     todo = todo_summary(constants, other) if other else None
     fields = {}
     if "Damage" in constants:
-        fields["power"] = power_of(constants["Damage"], damage_stat)
+        fields["power"] = power_of(constants["Damage"])
     elif not constants:
         fields["power"] = FALLBACK_SEMBLANCE_POWER
     if "Heal" in constants:
-        fields["heal"] = heal_of(constants["Heal"], healing_stat)
+        fields["heal"] = heal_of(constants["Heal"])
     if "StunChance" in constants:
         fields["stun"] = constants["StunChance"]
     return fields, todo
@@ -543,10 +545,10 @@ def port_card(card, v2char):
     mapped = [
         {
             "name": a["name"],
-            "power": power_of(a["damages"], stats.get("Damage", 0)),
+            "power": power_of(a["damages"]),
             "speed": a["speed"],
             "stun": a["stun"],
-            "heal": heal_of(a["heal"], stats.get("Healing", 0)),
+            "heal": heal_of(a["heal"]),
             "cooldown": cooldown_of(a["every"]),
         }
         for a in kept
@@ -560,7 +562,7 @@ def port_card(card, v2char):
 
     semb = v2char["semblance"] or {}
     constants, other = semblance_parts(semb.get("body", ""))
-    fields, todo = semblance_yaml(constants, other, stats.get("Damage", 0), stats.get("Healing", 0))
+    fields, todo = semblance_yaml(constants, other)
     existing = card["semblance"] if isinstance(card.get("semblance"), dict) else {}
     card["semblance"] = {
         "name": existing.get("name") or f"{card['name'].split()[0]}'s Semblance",

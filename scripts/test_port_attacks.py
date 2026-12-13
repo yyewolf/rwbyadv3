@@ -18,34 +18,30 @@ def v2attack(name="Hit", damages=40, speed=10, stun=0, heal=0, every=2):
 
 class TestPower(unittest.TestCase):
     def test_table(self):
-        # (damages, damage_stat, expected)
+        # (damages, expected): v2 percentages scale by 1.6, clamped 20..150
         cases = [
-            (34, 40, 85),      # An Ren's Lotus Attack
-            (53, 40, 133),     # Blossom Spirit, under the clamp
-            (55, 40, 138),     # above 100: strongest attacks clamp later
-            (0, 40, 0),        # utility attacks keep zero power
-            (200, 40, 150),    # clamped high
-            (2, 40, 20),       # clamped low
-            (100, 0, 150),     # zero damage stat guards against /0
-            (33, 40, 83),      # 82.5 rounds half up
+            (34, 54),      # An Ren's Lotus Attack: 34 * 1.6
+            (53, 85),      # Blossom Spirit: 84.8 rounds up
+            (55, 88),      # semblance-scale damage
+            (0, 0),        # utility attacks keep zero power
+            (100, 150),    # clamped high
+            (2, 20),       # clamped low
+            (12, 20),      # 19.2 clamps up
+            (13, 21),      # 20.8 just above the clamp
+            (33, 53),      # 52.8 rounds up
         ]
-        for damages, stat, want in cases:
-            with self.subTest(damages=damages, stat=stat):
-                self.assertEqual(pa.power_of(damages, stat), want)
+        for damages, want in cases:
+            with self.subTest(damages=damages):
+                self.assertEqual(pa.power_of(damages), want)
 
 
 class TestHeal(unittest.TestCase):
-    def test_table(self):
-        # (heal, healing_stat, expected)
-        cases = [
-            (0, 10, 0),      # no heal stays 0
-            (42, 20, 210),   # Jaune's Patch up
-            (5, 11, 45),     # 45.45 rounds down
-            (10, 0, 1000),   # healing stat 0 guards against /0
-        ]
-        for heal, stat, want in cases:
-            with self.subTest(heal=heal, stat=stat):
-                self.assertEqual(pa.heal_of(heal, stat), want)
+    def test_passthrough(self):
+        # v2 Heal and v3 heal are both percentages of the healing stat
+        cases = [(0, 0), (42, 42), (5, 5), (10, 10)]
+        for heal, want in cases:
+            with self.subTest(heal=heal):
+                self.assertEqual(pa.heal_of(heal), want)
 
 
 class TestCooldown(unittest.TestCase):
@@ -176,18 +172,18 @@ class TestSemblanceBodies(unittest.TestCase):
 
 
 class TestSemblanceYaml(unittest.TestCase):
-    def test_constant_damage_normalizes_like_attacks(self):
-        fields, todo = pa.semblance_yaml({"Damage": 55}, [], 40, 10)
-        self.assertEqual(fields, {"power": 138})
+    def test_constant_damage_scales_like_attacks(self):
+        fields, todo = pa.semblance_yaml({"Damage": 55}, [])
+        self.assertEqual(fields, {"power": 88})
         self.assertIsNone(todo)
 
     def test_heal_and_stun(self):
-        fields, todo = pa.semblance_yaml({"Heal": 10, "StunChance": 44}, [], 40, 10)
-        self.assertEqual(fields, {"heal": 100, "stun": 44})
+        fields, todo = pa.semblance_yaml({"Heal": 10, "StunChance": 44}, [])
+        self.assertEqual(fields, {"heal": 10, "stun": 44})
         self.assertIsNone(todo)
 
     def test_no_constants_falls_back(self):
-        fields, todo = pa.semblance_yaml({}, ["stats.Armor += stats.Armor"], 40, 0)
+        fields, todo = pa.semblance_yaml({}, ["stats.Armor += stats.Armor"])
         self.assertEqual(fields, {"power": pa.FALLBACK_SEMBLANCE_POWER})
         self.assertIn("armor", todo)
 
@@ -312,13 +308,13 @@ class TestParseV2Char(unittest.TestCase):
         self.assertEqual(card["base_stats"]["aura"], 88)
         self.assertEqual([a["id"] for a in card["attacks"]],
                          ["lotus_attack", "blossom_spirit", "bamboo_hit", "retaliate"])
-        self.assertEqual(card["attacks"][0]["power"], 85)
+        self.assertEqual(card["attacks"][0]["power"], 54)
         self.assertEqual(card["attacks"][0]["cooldown"], 2)
         self.assertEqual(card["attacks"][3]["cooldown"], 0)
         self.assertEqual(card["semblance"]["name"], "Sample's Semblance")
         self.assertEqual(card["semblance"]["aura_cost"], 60)
         self.assertEqual(card["semblance"]["speed"], 10)
-        self.assertEqual(card["semblance"]["power"], 138)
+        self.assertEqual(card["semblance"]["power"], 88)
         self.assertEqual(card["semblance"]["desc"], "Deals more damage than a normal ability.")
 
 
