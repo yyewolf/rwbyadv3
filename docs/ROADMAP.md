@@ -18,28 +18,31 @@ State as of 2026-12-13. Branch `refactor` is 75 commits ahead of `main` (38 of t
 
 Everything else should branch from `main` after this, so `refactor` stops growing.
 
-- [ ] Merge the `duel-engine` branch of the `cards` submodule (rwbyadv3-data) so the pointer
-      resolves in CI. Fast-forwarded locally, push pending. Same for `dungeons` (`refactor` → `main`).
+- [x] Fast-forward `main` of the `cards` (`duel-engine`) and `dungeons` (`refactor`) submodules
+      onto the commits `refactor` points to (local; pushed in 1b).
 - [ ] Rebase `feat/import-characters` (1 commit, off `1d97b16`) onto `refactor`, or leave it for
       Phase 3.
 
-### 1a. Preprod in the homelab (before the merge)
+### 1a. Preprod in the homelab
 
-Nothing in `~/workspace/infra` deploys rwbyadv3 yet. Preprod is the beta channel: it follows every
-`X.Y.Z-rc.N` and runs the bot in `Preprod` mode. Same layout as `flux/apps/k7`.
+Preprod is the beta channel: it follows every `X.Y.Z-rc.N` and runs the bot in `Preprod` mode at
+`https://rwby-preprod.yewolf.fr`. Manifests are on the infra branch `feat/rwbyadv3-preprod`
+(`flux/apps/rwbyadv3-preprod`, `flux/platform/postgres/applications/rwbyadv3-preprod`).
 
-- [ ] Separate Discord application and bot token for preprod, plus a test guild.
-- [ ] Postgres: `flux/platform/postgres/applications/rwbyadv3-preprod` (database, role, SOPS
-      credentials, ESO PushSecret into the app namespace).
-- [ ] App: `flux/apps/rwbyadv3-preprod` with an OCIRepository on the GHCR chart following
-      semver `>=0.0.0-0`, a HelmRelease (`replicaCount: 1`), `secret-sops.yaml` (Discord, top.gg,
-      GitHub), ingress for the web, network policy, `ks.yaml`.
-- [ ] GHCR: chart and images readable by the cluster (public package or a pull secret).
+- [x] Postgres database and role, generated password in SOPS, ESO PushSecret into the namespace.
+- [x] Flux app: OCIRepository on `>=0.0.0-0`, HelmRelease, HTTPRoute via the chart, network policy.
+- [x] GHCR chart and image are public, so no pull secret.
 - [x] Data: preprod starts empty. No real v3 database exists, so there is no migration to test.
+- [ ] Create a separate Discord application for preprod, plus a test guild.
+- [ ] Fill `flux/apps/rwbyadv3-preprod/secret-sops.yaml` (`sops` it; values are `REPLACE_ME`).
+- [ ] Merge the infra branch **after** 1b's merge: GHCR already holds `1.1.0-rc.1` from the old
+      stack, and preprod would deploy it into the empty database first.
 
 ### 1b. Merge
 
-- [ ] Push `refactor`, open the PR into `main`, CI green.
+- [ ] Push `main` of the `cards` and `dungeons` submodules (fast-forwarded locally).
+- [ ] Push `refactor`, open the PR into `main`, CI green, merge: CI tags the next rc.
+- [ ] Merge the infra branch `feat/rwbyadv3-preprod`.
 - [ ] The first rc lands on preprod: migrations apply on the empty DB, River tables created, bot
       online, web pages load, Docker build with the workspace `www` stage works.
 - [ ] Smoke-test the bot in the test guild: `/begin`, daily, boxes, market, trade, dungeons.
