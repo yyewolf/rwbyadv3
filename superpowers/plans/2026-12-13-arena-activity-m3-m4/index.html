@@ -1,0 +1,1197 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-arena-activity-m1-m2/">
+      
+      
+        <link rel="next" href="../2026-12-13-duel-engine/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Arena Activity milestones 3–4 Implementation Plan - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#arena-activity-milestones-34-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Arena Activity milestones 3–4 Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-activity-instance-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Activity instance client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-arena-persistence-for-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Arena persistence for the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-arena-mode-for-the-live-fight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Arena mode for the live fight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-join-launches-the-activity-the-chat-arena-fight-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Join launches the Activity; the chat arena fight goes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-card-kind-and-look" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Card kind and look
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-hub-arena-rooms-and-the-state-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Hub arena rooms and the state endpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-activity-page-arena-practice-and-end-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Activity page: arena, practice and end screen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#execution-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execution order
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-activity-instance-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Activity instance client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-arena-persistence-for-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Arena persistence for the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-arena-mode-for-the-live-fight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Arena mode for the live fight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-join-launches-the-activity-the-chat-arena-fight-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Join launches the Activity; the chat arena fight goes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-card-kind-and-look" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Card kind and look
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-hub-arena-rooms-and-the-state-endpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Hub arena rooms and the state endpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-activity-page-arena-practice-and-end-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Activity page: arena, practice and end screen
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#execution-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Execution order
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="arena-activity-milestones-34-implementation-plan">Arena Activity milestones 3–4 Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Real arenas in the Activity: the Join button launches it, the instance's guild picks the active arena, damage feeds the persisted pool, wins pay the existing loot, and the chat arena fight is gone; cards carry an optional <code>kind</code>/<code>look</code>.</p>
+<p><strong>Architecture:</strong> <code>internal/arenas</code> gains DB-only functions (enter, load, flush) that the live hub calls through its <code>Store</code> port; the live <code>Fight</code> learns an arena mode (pool from the row, clock from <code>EndsAt</code>, no round reset). An <code>internal/activities</code> client validates Activity instances against Discord's API. The www Activity page asks <code>/apis/arena/state</code> first, then plays the arena or offers practice.</p>
+<p><strong>Tech Stack:</strong> Go, ant ORM, River, disgo v0.20.0, gorilla/websocket, SvelteKit (Svelte 5), yaml.v3.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-13-arena-activity-design.md</code> (§3, §4, §4a, §5, §6, §7, milestones 3–4). Milestones 1–2 (plan <code>2026-12-13-arena-activity-m1-m2.md</code>) are on <code>main</code>.</p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>Server-authoritative: no client-reported damage, positions or cooldowns are trusted.</li>
+<li><code>internal/arenas/live</code> must not import any <code>github.com/yyewolf/rwbyadv3/web/...</code> package (check: <code>go list -deps ./internal/arenas/live | grep rwbyadv3/web</code> prints nothing).</li>
+<li>Every flush runs under the arena row lock (<code>ForUpdate</code>) and re-checks <code>Status</code>; damage after the end is dropped; <code>payLootTx</code> runs only on the transition to <code>won</code>.</li>
+<li>The deadline job stays the only one that marks a loss; the hub stops accepting damage once <code>EndsAt</code> has passed.</li>
+<li><code>MaxHealth</code> grows by the per-player amount the first time a player <em>deals damage</em> (not on connection), except for the arena's very first hitter; it never shrinks.</li>
+<li>No player cap. The page loads nothing from outside its origin.</li>
+<li>DB tests use <code>TEST_DATABASE_URL</code> and skip without it. Go commands run with <code>GOFLAGS=-p=2 GOMAXPROCS=4</code>.</li>
+<li>Commit messages: conventional (<code>feat(arenas): …</code>). Never commit <code>.env</code>.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<ol>
+<li>A player opens the Activity in a channel of a guild with no arena, or in a DM: the page offers practice, never an error. (Task 6 test <code>TestStateNoArena</code>, Task 7 lobby.)</li>
+<li>The deadline passes while players are mid-fight: damage after <code>EndsAt</code> never reaches the pool, and the page shows the defeat screen. (Task 2 <code>TestFlushAfterEndsAtDropped</code>, Task 3 <code>TestArenaClockStopsDamage</code>.)</li>
+<li>Two flushes race the pool to zero (fight flush and a late one): loot is paid once. (Task 2 <code>TestFlushPaysLootOnce</code>.)</li>
+<li>The bot restarts during an arena: the fight is rebuilt from the row, past hitters do not grow the pool again, players' damage keeps counting. (Task 3 <code>TestArenaRebuildKeepsHitters</code>, Task 6 <code>TestArenaRoomRebuildsFromStore</code>.)</li>
+<li>A forged instance id, or one the player is not in: refused, no arena joined. (Task 1 <code>TestInstanceUserNotIn</code>, Task 6 <code>TestArenaRefusesForeignInstance</code>.)</li>
+</ol>
+<hr />
+<h3 id="task-1-activity-instance-client">Task 1: Activity instance client</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/activities/instance.go</code>, <code>internal/activities/instance_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Produces:
+  - <code>type Instance struct { ID, GuildID, ChannelID string; Users []string }</code>
+  - <code>type Client struct { BaseURL, AppID, Token string; HTTP *http.Client }</code> (<code>BaseURL</code> defaults to <code>https://discord.com/api/v10</code>, <code>HTTP</code> to a 5 s-timeout client)
+  - <code>func (c *Client) Instance(ctx context.Context, instanceID string) (*Instance, error)</code> — <code>GET {BaseURL}/applications/{AppID}/activity-instances/{instanceID}</code> with <code>Authorization: Bot {Token}</code>; JSON <code>{instance_id, location: {guild_id, channel_id}, users: [string]}</code>.
+  - <code>var ErrNoInstance = errors.New("activities: no such activity instance")</code> for 404.
+  - <code>func (i *Instance) Has(userID string) bool</code></p>
+<ul>
+<li>[ ] <strong>Step 1: Tests</strong> with <code>httptest.Server</code>: <code>TestInstanceParses</code> (asserts path <code>/applications/42/activity-instances/i-1</code>, header <code>Bot tok</code>, returns guild <code>"g1"</code>, channel <code>"c1"</code>, users <code>["u1","u2"]</code>; <code>Has("u2")</code> true), <code>TestInstanceNotFound</code> (404 → <code>errors.Is(err, ErrNoInstance)</code>), <code>TestInstanceUserNotIn</code> (<code>Has("u3")</code> false), <code>TestInstanceRejectsBadID</code> (an id with <code>/</code> or <code>..</code> returns an error without any request).</li>
+<li>[ ] <strong>Step 2: Run</strong> <code>go test ./internal/activities/</code> — FAIL.</li>
+<li>[ ] <strong>Step 3: Implement.</strong> Escape the id with <code>url.PathEscape</code>; refuse ids not matching <code>^[A-Za-z0-9_-]{1,64}$</code>. Non-2xx other than 404 → error with the status.</li>
+<li>[ ] <strong>Step 4: Run</strong> — PASS. <strong>Commit</strong> <code>feat(activities): Discord activity instance client</code>.</li>
+</ul>
+<h3 id="task-2-arena-persistence-for-the-activity">Task 2: Arena persistence for the Activity</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/arenas/arenas.go</code> (pool constants, <code>MaxHealth</code>), <code>internal/arenas/spawn.go</code> (spawn uses <code>MaxHealth()</code>), <code>internal/arenas/worker.go</code> (<code>Deadline</code> finishes rows directly)
+- Create: <code>internal/arenas/activity.go</code>, <code>internal/arenas/activity_db_test.go</code>
+- Modify tests: <code>internal/arenas/arenas_test.go</code>, <code>internal/arenas/arena_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Produces (all take <code>*models.DB</code>, never <code>deps.Deps</code>):
+  - <code>const PoolBase = 9000</code>, <code>const PoolPerPlayer = 5000</code>; <code>func MaxHealth() int</code> returns <code>PoolBase</code> (the <code>expectedPlayers</code> parameter and <code>ExpectedPlayers</code> go away).
+  - <code>var ErrNoSelectedCard = errors.New("arenas: pick a card with /select first")</code>
+  - <code>type ArenaState struct { ID uuid.UUID; BossType string; BossLevel int64; MaxHealth, DamageDealt int; Status models.ArenaStatus; EndsAt time.Time; Damage map[string]int }</code> (<code>Damage</code>: per player id, from the arena's <code>PveFight.BossDamage</code>)
+  - <code>func ActiveForGuild(ctx context.Context, db *models.DB, guildID string) (*models.Arena, error)</code> — the arena with <code>Status = active</code> and <code>EndsAt &gt; now</code>; <code>nil, nil</code> when none.
+  - <code>func NextArenaAt(ctx context.Context, db *models.DB, guildID string) (*time.Time, error)</code> — <code>LastArenaAt + Cooldown</code>, nil when arenas are off or none ever ran.
+  - <code>func LoadArena(ctx context.Context, db *models.DB, arenaID uuid.UUID) (*ArenaState, error)</code>
+  - <code>func Enter(ctx context.Context, db *models.DB, arenaID uuid.UUID, playerID string) (*models.PveFight, error)</code> — <code>ErrArenaOver</code> if not active or past <code>EndsAt</code>; <code>ErrNoSelectedCard</code> if the player has no selected card; returns the player's existing row for this arena if any, else inserts <code>PveFight{PlayerID, CardID: selected card, Kind: arena, ArenaID, Status: active}</code> (<code>Fighters</code>, <code>Seed</code>, <code>Choices</code> empty).
+  - <code>type FlushResult struct { Status models.ArenaStatus; MaxHealth, DamageDealt int; Shares []Share }</code> (<code>Shares</code> only when this flush won)
+  - <code>func Flush(ctx context.Context, db *models.DB, arenaID uuid.UUID, damage map[string]int, grow int) (*FlushResult, error)</code> — one transaction: lock the arena row; if <code>Status != active</code> or <code>now &gt;= EndsAt</code>, change nothing and return the row's status; else <code>ant.Inc</code> each player's <code>PveFight.BossDamage</code> (rows of that arena and player; a player without a row is skipped), add the sum to <code>DamageDealt</code>, add <code>grow × PoolPerPlayer</code> to <code>MaxHealth</code>; at <code>DamageDealt &gt;= MaxHealth</code> set <code>won</code>, finish the arena's rows and call <code>payLootTx</code>. Calls <code>ScheduleRefresh</code> after commit when anything changed.
+  - <code>func finishArenaFightsTx(ctx, tx *models.DB, arenaID uuid.UUID, result models.PveResult) error</code> — sets <code>Status = finished</code>, <code>Result</code> on the arena's active rows with a plain update (no PvE engine: Activity rows have no <code>Fighters</code>). <code>Deadline</code> uses it with <code>PveResultTimeout</code> instead of <code>e.EndForArena</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1: Tests</strong> (<code>activity_db_test.go</code>, reuse the setup helpers of <code>arena_db_test.go</code>):</li>
+<li><code>TestEnterCreatesThenReuses</code> — two <code>Enter</code> calls return the same row id; one row in the table.</li>
+<li><code>TestEnterNoSelectedCard</code> — <code>errors.Is(err, ErrNoSelectedCard)</code>.</li>
+<li><code>TestEnterOverArena</code> — <code>EndsAt</code> in the past → <code>ErrArenaOver</code>.</li>
+<li><code>TestFlushAddsDamageAndGrowth</code> — pool 9000, flush <code>{a: 100, b: 50}</code> with <code>grow 1</code> → <code>DamageDealt 150</code>, <code>MaxHealth 14000</code>, a's row <code>BossDamage 100</code>.</li>
+<li><code>TestFlushWinsAndPays</code> — damage reaching <code>MaxHealth</code> → <code>Status won</code>, rows <code>finished</code>/<code>win</code>, the top share's player gained Liens and owns one classic Grimm box, <code>len(res.Shares) &gt; 0</code>.</li>
+<li><code>TestFlushPaysLootOnce</code> — a second flush after the win returns <code>Status won</code>, changes nothing, pays nothing more.</li>
+<li><code>TestFlushAfterEndsAtDropped</code> — <code>EndsAt</code> past, status still active → no change, returns <code>active</code>.</li>
+<li><code>TestActiveForGuildAndNext</code> — none → <code>nil, nil</code>; an active one is returned; a lost one is not; <code>NextArenaAt</code> = <code>LastArenaAt + 5h</code>.</li>
+<li>Update <code>TestMaxHealth</code> to <code>MaxHealth() == 9000</code>.</li>
+<li>[ ] <strong>Step 2: Run</strong> <code>go test ./internal/arenas/</code> — FAIL.</li>
+<li>[ ] <strong>Step 3: Implement</strong> in <code>activity.go</code>; adjust <code>spawn.go</code>, <code>worker.go</code>, existing tests.</li>
+<li>[ ] <strong>Step 4: Run</strong> <code>go test -race ./internal/arenas/</code> with <code>TEST_DATABASE_URL</code> — PASS. <strong>Commit</strong> <code>feat(arenas): enter, load and flush arenas for the Activity</code>.</li>
+</ul>
+<h3 id="task-3-arena-mode-for-the-live-fight">Task 3: Arena mode for the live fight</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/arenas/live/fight.go</code>, <code>internal/arenas/live/boss.go</code>, <code>internal/arenas/live/snapshot.go</code>
+- Test: <code>internal/arenas/live/fight_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: nothing new.
+- Produces:
+  - <code>Options</code> gains <code>Pool *Pool</code>: <code>type Pool struct { MaxHP, Dealt float64; Hitters []string; TimeLeft float64 }</code>. With a pool the fight is in <strong>arena mode</strong>: boss <code>MaxHP</code>/<code>HP</code> = <code>MaxHP</code> / <code>MaxHP − Dealt</code>; <code>hitOnce</code> starts with <code>Hitters</code> (so growth only counts new hitters, and the first hitter of a fresh arena does not grow it); <code>timeLeft = TimeLeft</code>. No pool keeps today's practice/round behaviour.
+  - <code>Fighter</code> gains <code>Dealt float64</code> (shown damage on rejoin after a restart).
+  - <code>func (f *Fight) TakeGrowth() int</code> — pool growths since the last call (each one adds <code>bossHPPerPlayer</code> locally).
+  - <code>func (f *Fight) SetPool(maxHP, dealt float64)</code> — the database's truth after a flush: boss <code>MaxHP = maxHP</code>, <code>HP = max(0, maxHP − dealt)</code> (does not change <code>phase</code>).
+  - <code>func (f *Fight) End(won bool)</code> — ends an arena fight: <code>phase</code> <code>won</code>/<code>lost</code>, telegraphs cleared, inputs and damage refused from then on.
+  - <code>func (f *Fight) Over() bool</code> — arena mode and <code>phase != "fight"</code>.
+  - <code>DamageSince</code> keeps the fractional remainder per player instead of dropping it.
+  - In arena mode a finished phase never resets: the fight stays <code>won</code>/<code>lost</code>.
+  - Keep <code>bossBaseHP</code>/<code>bossHPPerPlayer</code> local (Task 2 adds <code>arenas.PoolBase</code>/<code>PoolPerPlayer</code> in parallel; Task 6 makes them reference those).</p>
+<ul>
+<li>[ ] <strong>Step 1: Tests:</strong> <code>TestArenaPoolFromOptions</code> (MaxHP 20000, Dealt 5000 → boss HP 15000), <code>TestArenaGrowthOnlyNewHitters</code> (Hitters <code>["a"]</code>; a then b hit → <code>TakeGrowth() == 1</code>, then <code>0</code>), <code>TestArenaFirstHitterNoGrowth</code> (no Hitters; a hits → <code>TakeGrowth() == 0</code>), <code>TestArenaClockStopsDamage</code> (TimeLeft 1; step 1.1 s; a skill input deals no damage, <code>DamageSince</code> empty, phase <code>lost</code>), <code>TestArenaNoResetAfterEnd</code> (End(true); step 10 s; still <code>won</code>), <code>TestArenaRebuildKeepsHitters</code> (Hitters <code>["a","b"]</code>, a and b hit → <code>TakeGrowth() == 0</code>), <code>TestSetPool</code>, <code>TestDamageSinceKeepsRemainder</code> (two hits of 10.6 report 21 total over two calls, not 20).</li>
+<li>[ ] <strong>Step 2: Run</strong> <code>go test ./internal/arenas/live/</code> — FAIL.</li>
+<li>[ ] <strong>Step 3: Implement.</strong></li>
+<li>[ ] <strong>Step 4: Run</strong> <code>go test -race ./internal/arenas/live/</code> — PASS. <strong>Commit</strong> <code>feat(arenas): arena mode for the live fight</code>.</li>
+</ul>
+<h3 id="task-4-join-launches-the-activity-the-chat-arena-fight-goes">Task 4: Join launches the Activity; the chat arena fight goes</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/commands/grimm/components.go</code> (<code>ArenaJoin</code>), <code>internal/arenas/spawn.go</code> (remove <code>Join</code>), <code>internal/arenas/loot.go</code> (remove <code>onBossDamage</code>), <code>internal/arenas/arenas.go</code> (<code>Install</code> no longer sets the hook; remove <code>ErrAlreadyJoined</code>, <code>ErrNotReady</code>; add <code>UseDeps</code>), <code>internal/pve/engine.go</code> (remove <code>OnBossDamage</code> and its branch), <code>internal/arenas/render.go</code> (copy)
+- Test: <code>internal/arenas/arena_db_test.go</code> (drop tests of the removed code), <code>internal/arenas/render_test.go</code> (create)</p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 2's changes to <code>spawn.go</code>/<code>worker.go</code> (land after it).
+- Produces: <code>func UseDeps(d *deps.Deps)</code> — sets the deps <code>ScheduleRefresh</code>/<code>EditMessage</code> use, for a process running the game module without the bot module. <code>Install</code> calls it too.</p>
+<ul>
+<li>[ ] <strong>Step 1: Test</strong> <code>TestArenaEmbedMentionsActivity</code>: the active arena's embed description contains <code>"Press Join to fight in the Activity."</code>; the button label stays <code>Join the fight</code>.</li>
+<li>[ ] <strong>Step 2: Run</strong> — FAIL.</li>
+<li>[ ] <strong>Step 3: Implement.</strong> <code>ArenaJoin</code> answers <code>event.LaunchActivity()</code> (no defer before it: the launch is the interaction's response). If the arena is over (<code>Find</code> + status/<code>EndsAt</code> check), answer an ephemeral "The arena is over." instead. Remove the chat path: <code>arenas.Join</code>, <code>onBossDamage</code>, <code>pve.OnBossDamage</code> and the engine's arena branch; PvE <code>Kind = arena</code> rows are no longer created by the engine. Embed description gets the line above after the deadline line, only while active.</li>
+<li>[ ] <strong>Step 4: Run</strong> <code>go build ./... &amp;&amp; go vet ./... &amp;&amp; go test ./internal/arenas/ ./internal/pve/ ./internal/commands/...</code> — PASS. <strong>Commit</strong> <code>feat(arenas): Join launches the Activity; remove the chat arena fight</code>.</li>
+</ul>
+<h3 id="task-5-card-kind-and-look">Task 5: Card <code>kind</code> and <code>look</code></h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/cards/parser.go</code> (fields), <code>internal/cards/look.go</code> (prefer data)
+- Create: <code>cmd/cardlook/main.go</code>, <code>internal/cards/look_data_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Produces:
+  - <code>Attack.Kind SkillKind \</code>yaml:"kind"`<code>;</code>Card.Look *Look `yaml:"look"`<code>;</code>type Look struct { Body string `yaml:"body"`; Palette []string `yaml:"palette"` }<code>.
+  -</code>AttackKind<code>,</code>BodyOf<code>,</code>PaletteOf<code>return the data when valid (kind ∈ melee|ranged|dash; body ∈ light|heavy|caster|ranged for characters, beast|flyer|giant for Grimm; palette exactly 4</code>#rrggbb<code>), else the heuristic. Variants inherit the parent's</code>look<code>unless they set one.
+  -</code>cmd/cardlook<code>:</code>go run ./cmd/cardlook -dir cards/yml [-write]<code>— for each top-level card YAML, adds the guessed</code>look:<code>(after</code>semblance:<code>or at the end) and each attack's</code>kind:<code>(after</code>name:<code>) when missing, using</code>yaml.v3<code></code>Node<code>editing so comments and order survive. Without</code>-write` it prints the files it would change.</p>
+<ul>
+<li>[ ] <strong>Step 1: Tests:</strong> <code>TestAttackKindFromData</code> (<code>kind: dash</code> on "Scythe Sweep" → dash), <code>TestBodyAndPaletteFromData</code>, <code>TestInvalidLookFallsBack</code> (body <code>"tank"</code> → heuristic; palette of 3 → heuristic), <code>TestVariantInheritsLook</code>, and <code>TestCardlookRoundTrip</code> in <code>cmd/cardlook</code> (a temp YAML with a comment gains <code>look</code> and <code>kind</code>, keeps the comment, and a second run changes nothing).</li>
+<li>[ ] <strong>Step 2: Run</strong> — FAIL.</li>
+<li>[ ] <strong>Step 3: Implement.</strong> Do <strong>not</strong> run <code>-write</code> on <code>cards/yml</code>: the coordinator runs it in the cards submodule.</li>
+<li>[ ] <strong>Step 4: Run</strong> <code>go test -race ./internal/cards/ ./cmd/cardlook/</code> — PASS. <strong>Commit</strong> <code>feat(cards): optional kind and look in card data, cardlook tool</code>.</li>
+</ul>
+<h3 id="task-6-hub-arena-rooms-and-the-state-endpoint">Task 6: Hub arena rooms and the state endpoint</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/arenas/live/hub.go</code>, <code>internal/arenas/live/store.go</code>, <code>internal/arenas/live/server.go</code>, <code>web/routes.go</code>, <code>web/options.go</code> (none if <code>WithHub</code> suffices), <code>internal/app/app.go</code>
+- Test: <code>internal/arenas/live/hub_test.go</code>, <code>internal/arenas/live/store_db_test.go</code> (create)</p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 1 <code>activities.Client</code>, <code>Instance</code>, <code>ErrNoInstance</code>; Task 2 <code>ActiveForGuild</code>, <code>NextArenaAt</code>, <code>LoadArena</code>, <code>ArenaState</code>, <code>Enter</code>, <code>Flush</code>, <code>FlushResult</code>, <code>Share</code>, <code>ErrArenaOver</code>, <code>ErrNoSelectedCard</code>; Task 3 <code>Pool</code>, <code>TakeGrowth</code>, <code>SetPool</code>, <code>End</code>, <code>Over</code>, <code>Fighter.Dealt</code>; Task 4 <code>arenas.UseDeps</code>.
+- Produces:
+  - <code>Store</code> gains:
+    - <code>GuildOf(ctx, instanceID, playerID string) (string, error)</code> — the instance's guild id (<code>""</code> for a DM) after checking the player is in its users; <code>ErrForeignInstance</code> otherwise. In dev mode only, an instance id <code>dev-&lt;guildID&gt;</code> returns <code>&lt;guildID&gt;</code> without asking Discord.
+    - <code>ActiveArena(ctx, guildID string) (*arenas.ArenaState, *time.Time, error)</code> — the active arena (nil if none) and <code>NextArenaAt</code>.
+    - <code>Enter(ctx, arenaID uuid.UUID, playerID string) error</code>
+    - <code>Flush(ctx, arenaID uuid.UUID, damage map[string]int, grow int) (*arenas.FlushResult, error)</code>
+    - <code>LoadArena(ctx, arenaID uuid.UUID) (*arenas.ArenaState, error)</code>
+    - <code>PlayerNames(ctx, ids []string) (map[string]string, error)</code> (for the end screen)
+  - <code>NewDBStore(db *models.DB, instances *activities.Client, dev bool) Store</code>; <code>var ErrForeignInstance</code>.
+  - <code>func (h *Hub) StateHandler() http.Handler</code> serving <code>GET /apis/arena/state?session=&amp;instance=</code> → <code>200 {"arena": {"id","boss","bossName","endsAt"} | null, "nextAt": &lt;unix seconds&gt; | null}</code>; 401 for a bad session, 403 <code>{"error":"foreign_instance"}</code>.
+  - Websocket query: <code>mode=arena&amp;instance=&lt;id&gt;</code> or <code>mode=practice&amp;room=&lt;id&gt;</code> (practice unchanged). Arena rooms are keyed <code>arena:&lt;uuid&gt;</code>, practice rooms <code>practice:&lt;room&gt;</code>.
+  - New close codes: <code>4005</code> <code>no_arena</code> (no active arena for that guild), <code>4006</code> <code>foreign_instance</code>, <code>4010</code> <code>arena_over</code> (sent after the end screen).
+  - New server message, sent once when an arena fight ends: <code>{"t":"end","won":bool,"shares":[{"name":string,"damage":int,"liens":int,"top":bool}]}</code> (empty <code>shares</code> on a loss).
+  - Mounting: <code>/apis/arena/state</code> next to <code>/apis/arena/ws</code> in <code>web/routes.go</code> and <code>NewStandaloneServer</code>, behind <code>discordproxy.RequireProxy</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1: Tests</strong> (fake <code>Store</code>):</li>
+<li><code>TestStateNoArena</code> — <code>{"arena":null,"nextAt":&lt;unix&gt;}</code>.</li>
+<li><code>TestArenaRefusesForeignInstance</code> — close <code>4006</code>, no <code>Enter</code> call.</li>
+<li><code>TestArenaNoArenaCloses4005</code>.</li>
+<li><code>TestArenaTwoInstancesShareRoom</code> — two instances of the same guild land in one fight (both rosters list both players).</li>
+<li><code>TestArenaFlushes</code> — after a hit and one flush interval (<code>HubOptions.FlushEvery</code>, 50 ms in tests) the fake saw the damage and <code>grow</code>.</li>
+<li><code>TestArenaWinSendsEndThenCloses</code> — fake <code>Flush</code> returns <code>won</code> with one share → client reads <code>{"t":"end","won":true,...}</code> then close <code>4010</code> after <code>HubOptions.EndScreen</code> (50 ms in tests).</li>
+<li><code>TestArenaLostWhenStoreSaysSo</code> — fake returns <code>lost</code> → <code>End(false)</code>, end message with <code>won:false</code>.</li>
+<li><code>TestArenaRoomRebuildsFromStore</code> — <code>LoadArena</code> with <code>Damage {a: 300}</code> → room's fight has <code>Hitters ["a"]</code>, a's <code>Dealt</code> 300.</li>
+<li><code>TestDBStoreArena</code> (DB test): <code>Enter</code>, <code>Flush</code> and <code>LoadArena</code> through <code>NewDBStore</code> round-trip.</li>
+<li>[ ] <strong>Step 2: Run</strong> — FAIL.</li>
+<li>[ ] <strong>Step 3: Implement.</strong></li>
+<li>Arena room start: <code>LoadArena</code> → <code>NewFight(boss Fighter{Card: cards.Cards[BossType], Level: BossLevel, IV: practiceIV, Rarity: practiceRarity}, Options{Pool: &amp;Pool{MaxHP, Dealt, Hitters: keys of Damage with &gt;0, TimeLeft: until EndsAt}})</code>.</li>
+<li>On connect: <code>GuildOf</code> → <code>ActiveArena</code> → <code>Enter</code> (<code>ErrArenaOver</code> → 4010, <code>ErrNoSelectedCard</code> → 4003) → <code>Fighter</code> (+ <code>Dealt</code> from the state) → join.</li>
+<li>Flush every <code>FlushEvery</code> (default 3 s) and immediately when the boss HP hits 0: <code>Flush(DamageSince(), TakeGrowth())</code>; then <code>SetPool</code>; status <code>won</code>/<code>lost</code> → <code>End</code>, send <code>end</code>, close every client with 4010 after <code>EndScreen</code> (default 8 s) and stop the room. A flush error is logged and its damage re-queued for the next flush.</li>
+<li><code>tuning.go</code>: <code>bossBaseHP = arenas.PoolBase</code>, <code>bossHPPerPlayer = arenas.PoolPerPlayer</code>.</li>
+<li><code>internal/app/app.go</code>: the Discord client is built when <code>bot</code>, <code>web</code> or <code>game</code> runs; the game module calls <code>arenas.UseDeps(app.deps)</code> and builds the store with <code>activities.Client{AppID: cfg.Discord.AppID, Token: cfg.Discord.Token}</code> and <code>dev = cfg.Mode == values.Dev</code>.</li>
+<li>[ ] <strong>Step 4: Run</strong> <code>go vet ./... &amp;&amp; go test -race ./internal/arenas/... ./internal/app/ ./web/</code> (with <code>TEST_DATABASE_URL</code>) — PASS; <code>go list -deps ./internal/arenas/live | grep rwbyadv3/web</code> prints nothing. <strong>Commit</strong> <code>feat(arenas): arena rooms in the hub, persisted pool and loot</code>.</li>
+</ul>
+<h3 id="task-7-activity-page-arena-practice-and-end-screen">Task 7: Activity page: arena, practice and end screen</h3>
+<p><strong>Files:</strong>
+- Modify: <code>www/src/routes/activity/+page.svelte</code>, <code>www/src/lib/activity/discord.ts</code>, <code>www/src/lib/arena/Arena.svelte</code>, <code>www/src/lib/arena/net.ts</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 6's <code>/apis/arena/state</code> JSON, websocket query, close codes 4005/4006/4010 and the <code>end</code> message (shapes above).
+- Produces: <code>Arena.svelte</code> props <code>{ session: ActivitySession; mode: 'arena' | 'practice'; onLeave: () =&gt; void }</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1:</strong> <code>net.ts</code>: <code>ArenaNetOptions</code> gains <code>mode</code>; arena mode sends <code>mode=arena&amp;instance=&lt;instanceId&gt;</code>, practice <code>mode=practice&amp;room=&lt;instanceId&gt;</code>. Close reasons gain <code>noArena</code> (4005), <code>foreignInstance</code> (4006), <code>arenaOver</code> (4010), all terminal. <code>ServerMessage</code> gains <code>EndMsg = {t:'end'; won: boolean; shares: {name: string; damage: number; liens: number; top: boolean}[]}</code>.</li>
+<li>[ ] <strong>Step 2:</strong> Page: after <code>/apis/activity/me</code>, <code>GET /apis/arena/state?session=…&amp;instance=…</code> (bearer header too). Arena → <code>Arena mode="arena"</code>. No arena → a panel "No arena is running here." plus "The next one can appear <relative time>." when <code>nextAt</code> is set, and a <strong>Practice</strong> button → <code>Arena mode="practice"</code>. <code>noArena</code> from the socket returns to that panel; <code>foreignInstance</code> shows "This Activity session is not yours. Relaunch it from Discord."</li>
+<li>[ ] <strong>Step 3:</strong> <code>Arena.svelte</code>: on <code>end</code>, the banner shows "Victory!" or "The boss escaped." and, on a win, the shares table (name, damage, Liens, ★ for top); <code>arenaOver</code> keeps the banner up with a "Back" button calling <code>onLeave</code>.</li>
+<li>[ ] <strong>Step 4:</strong> <code>discord.ts</code>: the dev login reads <code>?guild=&lt;id&gt;</code> and sets <code>instanceId</code> to <code>dev-&lt;id&gt;</code> (else <code>dev</code>).</li>
+<li>[ ] <strong>Step 5: Run</strong> <code>cd www &amp;&amp; npm run check &amp;&amp; npx prettier --check src &amp;&amp; npm run build</code> — 0 errors, build done. <strong>Commit</strong> <code>feat(www): arena and practice in the Activity, end screen</code>.</li>
+</ul>
+<h2 id="execution-order">Execution order</h2>
+<p>Two agents at a time: <strong>2 + 3</strong>, then <strong>1 + 5</strong>, then <strong>4 + 6</strong> (6 needs 1, 2, 3; 4 needs 2), then <strong>7</strong> (needs 6). After 5 lands, the coordinator runs <code>go run ./cmd/cardlook -dir cards/yml -write</code> in the cards submodule, commits and pushes it there first, then bumps the submodule on <code>main</code>. Each landing on <code>main</code> ships to preprod through the rc pipeline.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
