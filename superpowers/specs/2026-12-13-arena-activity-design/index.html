@@ -1,0 +1,1433 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-12-duel-engine-design/">
+      
+      
+        <link rel="next" href="../2026-12-13-duels-in-game-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Arena Activity: design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#arena-activity-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Arena Activity: design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals-this-round" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals (this round)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-activity-shell-www" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Activity shell (www)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-auth-web" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Auth (web)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-which-arena-a-player-joins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Which arena a player joins
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-live-fight-server-internalarenaslive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Live fight server (internal/arenas/live)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4a-running-inside-the-bot-or-as-its-own-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4a. Running inside the bot or as its own service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-persistence-and-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Persistence and rewards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-card-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Card data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-discord-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Discord side
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-client-ported-prototype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Client (ported prototype)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#milestones-each-lands-on-preprod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Milestones (each lands on preprod)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calls-made-after-the-builder-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calls made after the builder check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals-this-round" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals (this round)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-activity-shell-www" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Activity shell (www)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-auth-web" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Auth (web)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-which-arena-a-player-joins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Which arena a player joins
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-live-fight-server-internalarenaslive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Live fight server (internal/arenas/live)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4a-running-inside-the-bot-or-as-its-own-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4a. Running inside the bot or as its own service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-persistence-and-rewards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Persistence and rewards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-card-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Card data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-discord-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Discord side
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-client-ported-prototype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Client (ported prototype)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#milestones-each-lands-on-preprod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Milestones (each lands on preprod)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#calls-made-after-the-builder-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Calls made after the builder check
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="arena-activity-design">Arena Activity: design</h1>
+<p>Date: 2026-12-13
+Status: draft for the owner's review. Builds on the arenas of
+<code>2026-12-13-grimm-arenas-missions-design.md</code> and the local prototype <code>cmd/arenaproto</code> (branch
+<code>spike/arena-activity</code>).</p>
+<h2 id="intent">Intent</h2>
+<p>Arena fights played with Discord buttons are clunky and not reactive: one message per turn, no
+sense of fighting together. v1/v2 felt different. The owner wants the web side of the game to move
+into <strong>Discord Activities</strong> (the embedded app that opens inside a channel), starting with the
+arena: a top-down 2D, RPG-style raid where every player walks around freely, dodges the boss's
+telegraphed attacks and hits it with their card's skills, in real time, together.</p>
+<p>The prototype proved the feel ("that's what I pictured"). This design turns it into the real
+feature: inside Discord, logged in as the real player, with their real card, against the arena the
+bot spawned, paying the loot the arenas already pay.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Launch from Discord:</strong> the arena message's <strong>Join</strong> button opens the Activity in that channel.
+   The app's entry command (the Activities "Launch" command) opens it too.</li>
+<li><strong>Real identity and card:</strong> the player is who Discord says they are; they fight with their
+   selected card at its real level, IV and rarity.</li>
+<li><strong>One shared fight per arena:</strong> everyone in the guild who opens the Activity while an arena runs
+   fights the same boss, whichever channel or Activity instance they opened it from.</li>
+<li><strong>The boss fights back:</strong> telegraphed patterns per Grimm body (beast, flyer, giant), a roll that
+   dodges, knockouts with respawn, enrage at low health (all as in the prototype).</li>
+<li><strong>Same rewards:</strong> damage feeds the arena's pool; the win at an empty pool or the loss at the
+   deadline goes through the existing <code>payLootTx</code> and shares.</li>
+<li><strong>Desktop and phone:</strong> the prototype's touch layout carries over; Discord's mobile client is a
+   first-class target.</li>
+<li><strong>Secure enough for loot:</strong> the server is authoritative for all damage and movement; a client
+   only sends inputs.</li>
+</ol>
+<h2 id="non-goals-this-round">Non-goals (this round)</h2>
+<ul>
+<li>Solo <code>/grimm fight</code> and dungeons in the Activity. They are the next steps, on the same game
+  client and server, in their own designs.</li>
+<li>Market, trades and other web pages as Activities.</li>
+<li>Hand-drawn sprite sheets: the procedural pixel bodies stay, recoloured per character. A sprite
+  format that real art can replace later is a goal; the art is not.</li>
+<li>Several game replicas: one process holds the live fights, whether that is the bot or the
+  standalone game service. Sharding arenas across replicas (sticky routing by arena) is later.</li>
+<li>Voice, chat or emotes inside the Activity.</li>
+</ul>
+<h2 id="anti-goals">Anti-goals</h2>
+<ul>
+<li>A fight a client can cheat: no client-reported damage, positions or cooldowns are trusted.</li>
+<li>A second UI the bot must keep in sync with the chat one: the Discord-chat arena fight goes away.</li>
+<li>Losing a whole arena on a bot restart: the pool, the participants and their damage survive it;
+  only the seconds since the last save are lost.</li>
+<li>3D, or anything that makes the client heavy on a phone.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li><strong>Discord's proxy:</strong> the Activity is served at <code>&lt;app id&gt;.discordsays.com</code> through URL mappings.
+  The page may load nothing from outside the mapped origins (Discord's CSP): no Google Fonts, no
+  CDN. Websockets go through the same proxy.</li>
+<li><strong>No cookies in the iframe:</strong> auth is a bearer token held in memory by the page.</li>
+<li><strong>Proxy signatures:</strong> every proxied request carries <code>X-Signature-Ed25519</code>,
+  <code>X-Signature-Timestamp</code> and <code>X-Discord-Proxy-Payload</code> (base64 JSON with <code>created_at</code>,
+  <code>expires_at</code> and the user's context), signed with the application's public key. Discord's docs
+  disagree on the signature's encoding (base64 in the JS sample, hex in the Python one): accept
+  both, then pin the one real requests use.</li>
+<li><strong>Stack:</strong> Go bot with the web server inside it (<code>web/</code>), SvelteKit <code>www</code> built into the binary,
+  ant ORM, goose migrations, River jobs. disgo v0.20.0 has <code>LaunchActivity</code> on component
+  interactions.</li>
+<li><strong>Deploys:</strong> trunk on <code>main</code>, rc → beta (preprod). Never prod without the owner.</li>
+<li><strong>Discord apps:</strong> each environment has its own application, all with Activities enabled by the
+  owner: the <strong>dev</strong> app below, the <strong>preprod</strong> app (URL mapping <code>/</code> → <code>rwby-preprod.yewolf.fr</code>,
+  its own client id, secret and public key in preprod's secrets), and later a prod app. Preprod
+  can therefore switch the Join button to the Activity with no gating.</li>
+<li><strong>Local testing:</strong> Tailscale Funnel exposes a dev machine (<code>https://home2.goby-beaufort.ts.net</code>)
+  to a separate <strong>test application</strong> (id <code>1233105329563238540</code>) whose URL mapping points at it.
+  Credentials live in the gitignored <code>.env</code>.</li>
+</ul>
+<h2 id="approaches">Approaches</h2>
+<p><strong>Where the fight runs</strong></p>
+<ul>
+<li><strong>A. A module of the monolith, in the bot process by default (chosen).</strong> A live-fight loop per
+  active arena, beside the arena rows, spawn, deadline and loot code. Nothing new to deploy today;
+  fits the single instance. A restart drops the live fight, but its state is saved every few
+  seconds and clients reconnect. The owner asked that the same module can also run <strong>as a separate
+  service</strong> when needed, from the same binary (§4a).</li>
+<li><strong>B. A separate game service only.</strong> Survives bot restarts, scales alone, but needs its own
+  deploy, Flux app and a channel to the bot from day one. Covered by A's standalone mode when it is
+  actually needed.</li>
+</ul>
+<p><strong>How the client draws</strong></p>
+<ul>
+<li><strong>A. Plain canvas, ported from the prototype (chosen).</strong> Works today, phones included; the code
+  moves into the SvelteKit app nearly unchanged. PixiJS waits for a real performance problem.</li>
+<li><strong>B. PixiJS from the start.</strong> Smoother effects and headroom, but a rewrite of rendering that works
+  before anyone has playtested it.</li>
+</ul>
+<p>The owner was offered both choices with A+A recommended and moved on to setting up the test app;
+A+A is recorded as the decision; the owner then asked for A's module to be able to run as a
+separate service, recorded in §4a.</p>
+<h2 id="design">Design</h2>
+<h3 id="1-activity-shell-www">1. Activity shell (www)</h3>
+<ul>
+<li>A new route <code>www/src/routes/activity/</code> (the URL mapping's root serves the www build; the Activity
+  opens <code>/activity</code>). It owns the Discord handshake and then mounts the game.</li>
+<li><code>@discord/embedded-app-sdk</code>, bundled. Flow: <code>new DiscordSDK(clientId)</code> → <code>ready()</code> →
+  <code>commands.authorize({ client_id, response_type: "code", prompt: "none", scope: ["identify"] })</code>
+  → <code>POST /apis/activity/token { code }</code> → <code>{ access_token, session }</code> →
+  <code>commands.authenticate({ access_token })</code>.</li>
+<li>The page keeps <code>session</code> in memory and sends it as <code>Authorization: Bearer &lt;session&gt;</code> on API
+  calls and as a query parameter on the websocket (browsers can't set websocket headers).</li>
+<li>The Pixelify Sans font is self-hosted in <code>www/static</code> (Google Fonts is blocked in the iframe).</li>
+<li>Outside Discord (no <code>frame_id</code> query parameter), the route shows "open this from Discord", except
+  in dev mode, where a <code>?dev=&lt;player id&gt;</code> login lets the owner test in a plain browser.</li>
+</ul>
+<h3 id="2-auth-web">2. Auth (web)</h3>
+<ul>
+<li><code>POST /apis/activity/token</code>: exchanges the code with Discord (client id and secret from
+  <code>DISCORD_APP_CLIENT_ID</code>/<code>_SECRET</code>, no <code>redirect_uri</code>), reads <code>/users/@me</code>, and creates a session
+  row exactly like the web login does (<code>models.Cookie</code>). Returns Discord's access token (the SDK's
+  <code>authenticate</code> needs it) and our session id. The player must exist (they have played the bot);
+  otherwise a clear error the page shows.</li>
+<li>The auth middleware accepts <code>Authorization: Bearer &lt;session id&gt;</code> as well as the <code>session</code> cookie,
+  so existing API routes work from the Activity.</li>
+<li><strong>Proxy signature check:</strong> a middleware on <code>/apis/activity/*</code> and the arena websocket verifies
+  the three proxy headers against <code>DISCORD_APP_PUBLIC_KEY</code> (new config, hex), checks
+  <code>created_at</code> equals the timestamp header and <code>expires_at</code> is in the future, and answers 401
+  otherwise. Skipped in dev mode when the key is empty, so the local browser test works.</li>
+<li><strong>OAuth redirect:</strong> the portal needs a placeholder redirect <code>https://127.0.0.1</code> (Discord's own
+  guide does this); no real redirect happens.</li>
+</ul>
+<h3 id="3-which-arena-a-player-joins">3. Which arena a player joins</h3>
+<ul>
+<li>The SDK exposes <code>instanceId</code>, <code>guildId</code> and <code>channelId</code>. On connect, the server calls
+  <code>GET /applications/{app}/activity-instances/{instance}</code> with the bot token and checks the
+  instance is live and the player is among its <code>users</code>. The instance's <code>location.guild_id</code> picks
+  the guild's <strong>active arena</strong>; there is at most one per guild.</li>
+<li>Every instance of the guild joins the same live fight: the fight is keyed by arena id, not
+  instance id.</li>
+<li>No active arena: the page shows the time until the next one is possible (cooldown) and a
+  <strong>practice</strong> button: the same fight against a training Grimm, no rewards, no records. It doubles
+  as the playtest mode.</li>
+</ul>
+<h3 id="4-live-fight-server-internalarenaslive">4. Live fight server (<code>internal/arenas/live</code>)</h3>
+<p>The prototype's <code>sim.go</code> moves here, cleaned up, with tests. Shape:</p>
+<ul>
+<li><code>type Fight</code> — one per active arena (or practice room): players, boss, telegraphs, events. Pure
+  simulation, no I/O, stepped at 20 Hz: <code>Step(dt)</code>, <code>Input(playerID, msg)</code>, <code>Snapshot()</code>.
+  Deterministic given its inputs and a seed, so the rules are unit-testable.</li>
+<li><code>type Hub</code> — owns the running fights (map arena id → fight + its goroutine and clients), starts a
+  fight on the first connection, stops it when the arena ends or nobody is connected for a minute.</li>
+<li><strong>Protocol:</strong> as the prototype — JSON over websocket, <code>welcome</code>, <code>roster</code>, snapshots at 20 Hz
+  with the input sequence echo, client prediction and reconciliation, other players interpolated.
+  A <code>v</code> protocol version in <code>welcome</code>; a mismatch reloads the page.</li>
+<li><strong>One connection per player and fight:</strong> a second tab replaces the first.</li>
+<li><strong>Real cards:</strong> the player's selected card, its <code>ComputeStats(def, level, iv, rarity, …)</code>; skills
+  from its attacks (kind: melee, ranged or dash, from the card data, §6); the semblance from its
+  semblance. No selected card → the page asks to pick one with <code>/select</code> (no in-Activity picker
+  this round).</li>
+<li><strong>Boss:</strong> <code>ComputeStats</code> of the arena's <code>BossType</code> at <code>BossLevel</code>; patterns by body; enrage below
+  30% of the pool.</li>
+<li><strong>Health pool:</strong> the boss's health <em>is</em> the arena's pool: <code>MaxHealth − DamageDealt</code>.
+  <code>MaxHealth</code> grows by a per-player amount the first time each distinct player joins and never
+  shrinks (no exploiting by leaving). The pool's units change from the chat fights' (1500 + 400 per
+  player) to the Activity's damage scale; the constants are tuned in playtests, starting from the
+  prototype's 9000 + 5000 per extra player.</li>
+<li><strong>No per-fight timer:</strong> the arena's <code>EndsAt</code> (15 minutes) is the clock, shown on the boss bar.</li>
+<li><strong>Knockouts:</strong> 6 s down, respawn at 60% health, as in the prototype. Knockouts cost nothing else.</li>
+</ul>
+<h3 id="4a-running-inside-the-bot-or-as-its-own-service">4a. Running inside the bot or as its own service</h3>
+<p>The app is a modular monolith (<code>app.New</code> with options such as <code>WithWeb</code>). The arena game becomes
+one more module, so the same binary runs it either way:</p>
+<ul>
+<li><strong><code>MODULES</code> setting</strong> (new, comma-separated, default <code>bot,web,game</code>): <code>bot</code> opens the gateway,
+  registers commands and River workers; <code>web</code> serves the site and API; <code>game</code> runs the live-fight
+  hub. Today's deploy keeps the default. A separate game service is the same image with
+  <code>MODULES=game</code>, its own Deployment and an ingress rule sending <code>/apis/arena/</code> to it.</li>
+<li><strong>The hub's dependencies are an interface, not <code>deps.Deps</code>:</strong> the database (<code>*models.DB</code>) and a
+  small <code>Discord</code> port: look up an Activity instance, edit the arena message, post the result.
+  Both modes back the port with a disgo REST client from the bot token; neither needs the gateway.</li>
+<li><strong>Routes:</strong> the hub exposes an <code>http.Handler</code> for <code>/apis/arena/ws</code> (and <code>/apis/arena/state</code>).
+  With <code>web</code> in the same process it mounts on the web mux; with <code>game</code> alone it serves its own
+  listener on <code>WEB_PORT</code>, with the same proxy-signature and bearer-session middlewares (sessions
+  are rows in the shared database, so a token from the web module works in the game service).</li>
+<li><strong>Coupling that crosses modules goes through the database:</strong> the deadline job (bot module)
+  marks the arena lost; the hub notices at its next flush. The hub's win pays loot in its own
+  transaction (<code>payLootTx</code>, plain DB code). The message refresh debouncer runs in whichever
+  process calls it, through the Discord port. No in-memory call between bot and game.</li>
+<li><strong>Jobs:</strong> River workers stay in the bot module; the game module never starts a job client
+  (it may insert jobs, which only needs the DB).</li>
+<li>Tests run the hub with an in-memory fake of the Discord port.</li>
+</ul>
+<h3 id="5-persistence-and-rewards">5. Persistence and rewards</h3>
+<ul>
+<li><strong>Participation record:</strong> a player's first connection to an arena creates their <code>PveFight</code> row
+  (<code>Kind = arena</code>, <code>ArenaID</code>, <code>CardID</code>, <code>Status = active</code>), as joining does today, minus the
+  turn-based engine (<code>Fighters</code>, <code>Seed</code>, <code>Choices</code> stay empty). <code>BossDamage</code> holds their damage.
+  This keeps <code>Shares</code>, <code>payLootTx</code> and <code>giveArenaXPTx</code> unchanged.</li>
+<li><strong>Flush:</strong> every 3 s, and when the pool empties, the hub writes each player's new damage with
+  <code>ant.Inc</code> on <code>PveFight.BossDamage</code> and on <code>Arena.DamageDealt</code> (plus a <code>MaxHealth</code> raise when
+  players joined), in one transaction that takes the arena row's lock, like <code>onBossDamage</code>.</li>
+<li><strong>Win:</strong> the flush that empties the pool sets <code>Status = won</code> and calls <code>payLootTx</code> in the same
+  transaction; the fight shows the victory screen with each share, then closes.</li>
+<li><strong>Loss:</strong> the existing deadline job ends the arena; the hub sees the status change at its next
+  flush, shows the defeat screen and closes.</li>
+<li><strong>Restart:</strong> on startup nothing runs; the first reconnect rebuilds the fight from the arena row
+  (pool) and the <code>PveFight</code> rows (who joined). Positions and cooldowns reset. The client retries the
+  websocket with backoff and shows "reconnecting".</li>
+<li><strong>Message refresh:</strong> each flush calls <code>ScheduleRefresh</code>, so the arena message's bar moves.</li>
+</ul>
+<h3 id="6-card-data">6. Card data</h3>
+<p><code>cards.Attack</code> gains an optional <code>kind: melee | ranged | dash</code>; <code>cards.Card</code> gains an optional
+<code>look: { body, palette }</code> (body: <code>light | heavy | caster | ranged</code> for characters,
+<code>beast | flyer | giant</code> for Grimm; palette: four hex colours, hair/outfit/accent/skin). Missing
+values fall back to the prototype's heuristics (<code>classify</code>, <code>charBody</code>, <code>grimmBody</code>,
+<code>computePalette</code>), which move to <code>internal/cards</code>. A one-off script writes the guessed values into
+the cards YAML (cards submodule) so the owner can correct them by hand.</p>
+<h3 id="7-discord-side">7. Discord side</h3>
+<ul>
+<li>The arena message's <strong>Join</strong> button answers with <code>LaunchActivity()</code> instead of starting a chat
+  fight. The chat arena fight code path is removed (<code>arenas.Join</code>'s engine start, its renders).</li>
+<li>The Activities entry command stays Discord's default "Launch".</li>
+<li>The arena message keeps its embed and health bar; its text tells players the fight happens in
+  the Activity.</li>
+<li>On win/loss, the bot posts the result (top shares) in the arena's channel as today.</li>
+</ul>
+<h3 id="8-client-ported-prototype">8. Client (ported prototype)</h3>
+<p><code>static/game.js</code> becomes TypeScript modules under <code>www/src/lib/arena/</code> (net, prediction, input,
+sprites, draw, HUD in Svelte). The canvas renderer, sprite templates, camera, telegraph drawing
+and touch controls carry over. Card art comes from the existing <code>/cdn</code> routes, not the prototype's
+<code>/img</code>. The lobby's card grid goes away (the card is the selected one); the HUD stays.</p>
+<h2 id="milestones-each-lands-on-preprod">Milestones (each lands on preprod)</h2>
+<ol>
+<li><strong>Shell:</strong> Activity route, SDK handshake, token exchange, bearer sessions, proxy signature
+   check; the page greets the logged-in player inside Discord via the Funnel test app.</li>
+<li><strong>Practice:</strong> the live fight server and the ported client, in practice mode, with real cards;
+   several people in one channel play together.</li>
+<li><strong>Arenas:</strong> Join launches the Activity, instance → guild → arena, pool and damage persisted,
+   win/loss loot, chat arena fight removed.</li>
+<li><strong>Card data and polish:</strong> <code>kind</code>/<code>look</code> in the cards YAML, balance from playtests, what the
+   owner flags.</li>
+</ol>
+<h2 id="calls-made-after-the-builder-check">Calls made after the builder check</h2>
+<p>Marked as the designer's calls; the owner can overturn any of them.</p>
+<ul>
+<li><strong>Entry rules:</strong> the first connection to an arena applies today's <code>arenas.Join</code> checks (arena
+  active and before <code>EndsAt</code>, a selected card, the PvE engine ready). "Already joined" no longer
+  refuses: it reconnects to the player's existing row. No cost, no level gate.</li>
+<li><strong>No player cap (owner's decision):</strong> anyone in the guild can join, however many. To keep that
+  cheap, snapshots stay compact (short keys, rounded positions, only what changed for players
+  further than a screen away is sent at a lower rate once a fight passes ~24 players), and the
+  server logs fight size and snapshot bytes so playtests show where it starts to hurt. Alts can't
+  farm: each joiner makes the pool bigger, and shares already need 2% of the pool.</li>
+<li><strong>Pool growth:</strong> <code>MaxHealth</code> grows the first time a player <em>deals damage</em>, not on connection, so
+  idle tabs don't inflate it.</li>
+<li><strong>Who ends an arena:</strong> every flush runs under the arena row lock and re-checks <code>Status</code>, as
+  <code>onBossDamage</code> does; damage that lands after the end is dropped. The deadline job stays the only
+  one that marks a loss. The hub also stops accepting damage once <code>EndsAt</code> has passed, so a late
+  job never lets the fight run on. <code>payLootTx</code> runs only on the transition to <code>won</code>, which the
+  lock makes happen once.</li>
+<li><strong>Pool units:</strong> the spawn owns <code>MaxHealth</code>. <code>arenas.MaxHealth</code> and its constants change to the
+  Activity scale (milestone 3), and the arena message renders whatever the row says. Arenas spawned
+  before the deploy keep their values; they last at most 15 minutes.</li>
+<li><strong>Cut-over:</strong> arena fights already running in chat at deploy time count their <code>BossDamage</code> for
+  shares as usual; their chat fight simply stops responding. If that player opens the Activity,
+  their existing row is reused.</li>
+<li><strong>Standalone mode, scope:</strong> this work builds and tests the <code>MODULES</code> setting, the Discord port and
+  the standalone listener, and runs <code>MODULES=game</code> locally in a test. The Flux app and the ingress
+  rule for a separate service are left for when the owner needs it.</li>
+<li><strong>Card data:</strong> the one-off script commits <code>kind</code>/<code>look</code> to the cards submodule (pushed first, as
+  usual); the heuristics stay as the fallback.</li>
+</ul>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<ul>
+<li>Exact file layout inside <code>internal/arenas/live</code> and <code>www/src/lib/arena/</code>, and the TypeScript
+  port's module split.</li>
+<li>Flush interval (3 s is a starting point), idle-stop delay, reconnect backoff.</li>
+<li>How the dev-mode login is guarded (dev mode only, never in prod builds).</li>
+<li>Tuning constants: carried over from the prototype, then tuned in playtests.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
