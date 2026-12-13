@@ -115,6 +115,21 @@ func TestFightReplay(t *testing.T) {
 	if again != rebuilt {
 		t.Error("the cache did not reuse the rebuilt fight")
 	}
+
+	// After Forget, the fight is rebuilt from the row, to the same state.
+	cache.Forget(row.ID)
+	fresh, err := cache.Get(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fresh == rebuilt {
+		t.Error("Forget kept the cached fight")
+	}
+	for _, s := range []duel.Side{duel.SideA, duel.SideB} {
+		if !reflect.DeepEqual(fresh.Snapshot(s), rebuilt.Snapshot(s)) {
+			t.Errorf("side %d: rebuilt after Forget differs", s)
+		}
+	}
 }
 
 // TestReplayStopsAtEnd replays a fight that ended early: the rebuild ends in

@@ -384,6 +384,7 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 		forfeited = d
 		return nil
 	})
+	e.cache.Forget(duelID) // the duel is over, or the transaction failed
 	if err != nil {
 		return nil, nil, err
 	}
@@ -478,6 +479,11 @@ func (e *Engine) Pick(ctx context.Context, duelID uuid.UUID, userID, choice stri
 		out.Duel = d
 		return nil
 	})
+	if err != nil || out.Finished {
+		// A failed transaction may have advanced the cached fight past the
+		// stored state; a finished one is never needed again.
+		e.cache.Forget(duelID)
+	}
 	if err != nil {
 		return out, err
 	}
@@ -675,6 +681,11 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 		finished = FromDuel(d).Finished
 		return nil
 	})
+	if err != nil || finished {
+		// A failed transaction may have advanced the cached fight past the
+		// stored state; a finished one is never needed again.
+		e.cache.Forget(duelID)
+	}
 	if err != nil {
 		return err
 	}

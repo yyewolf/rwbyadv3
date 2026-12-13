@@ -51,6 +51,15 @@ func (c *FightCache) Get(d *models.Duel) (*duel.Fight, error) {
 	return f, nil
 }
 
+// Forget drops a duel's fight. The next Get rebuilds it from the stored row,
+// which is the source of truth.
+func (c *FightCache) Forget(id fmt.Stringer) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	delete(c.m, id.String())
+}
+
 // rebuild builds a fresh fight by replaying the stored choices.
 func (c *FightCache) rebuild(d *models.Duel) (*duel.Fight, error) {
 	fa, fb, err := c.fighters(d)
