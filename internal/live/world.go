@@ -215,11 +215,13 @@ func (w *World) alivePlayers() []*player {
 	return out
 }
 
-// liveEnemies lists the enemies still standing, in wire id order.
+// liveEnemies lists the enemies still standing, in wire id order. Only a
+// mode marks an enemy dead: the arena's boss stays standing at 0 health
+// until the database decides the win, so the last hits still count.
 func (w *World) liveEnemies() []*enemy {
 	var out []*enemy
 	for _, e := range w.enemies {
-		if e.HP > 0 {
+		if !e.dead {
 			out = append(out, e)
 		}
 	}
@@ -250,7 +252,7 @@ func (w *World) Join(p Fighter) (id int, rejoined bool) {
 		Body: cards.BodyOf(def), Palette: cards.PaletteOf(def),
 		MaxHP: float64(st.Health), MaxAura: float64(st.Aura),
 		damage: float64(st.Damage), armor: float64(st.Armor), healing: float64(st.Healing),
-		speed: baseMoveSpeed + speedPerStat*float64(st.Speed),
+		speed:  baseMoveSpeed + speedPerStat*float64(st.Speed),
 		Skills: skillsFor(def), Face: vec{0, -1}, anim: "idle",
 		dealt: p.Dealt,
 	}
@@ -612,7 +614,8 @@ func (w *World) collide(p vec, r float64) vec {
 	for _, e := range w.liveEnemies() {
 		p = pushOut(p, r, circle{e.Pos, e.R})
 	}
-	return p
+	// An enemy may push the player back into a wall: collide once more.
+	return w.solids.Collide(p, r, false)
 }
 
 func (w *World) roster() []rosterEntry {

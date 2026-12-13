@@ -11,20 +11,21 @@ import (
 // today, the dungeon's lighter behaviours later); Flying lets a flyer
 // cross pits once the floors have them.
 type enemy struct {
-	ID       int // short wire id, echoed in snapshots
-	Card     string
-	Name     string
-	Body     string
-	Palette  []string
-	Pos, Face vec
-	R        float64
-	HP, MaxHP float64
+	ID            int // short wire id, echoed in snapshots
+	Card          string
+	Name          string
+	Body          string
+	Palette       []string
+	Pos, Face     vec
+	R             float64
+	HP, MaxHP     float64
 	damage, armor float64
 
 	Behavior string // "boss", "beast", "flyer", "giant"
 	Flying   bool
 
 	wake float64 // seconds before it may act (spawn delay)
+	dead bool    // set by the mode on a kill; dead enemies are skipped
 
 	state  string // idle, wind, charge
 	timer  float64

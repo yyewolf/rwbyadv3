@@ -611,3 +611,20 @@ func TestArenaEmptyPoolWaitsForDatabase(t *testing.T) {
 		t.Fatal("End(true) did not end the arena fight")
 	}
 }
+
+// An arena boss at an empty pool still takes real hits until the database
+// decides the win: the last hits must count.
+func TestArenaEmptyPoolStillTakesRealHits(t *testing.T) {
+	loadCards(t)
+	f := NewFight(fighter("boss", "beowolf"), Options{Seed: 1, Pool: &Pool{MaxHP: 1, TimeLeft: 60}})
+	f.Join(fighter("a", "ruby"))
+	f.boss.HP = 0
+	f.boss.wake = 100
+	pa := f.players["a"]
+	pa.Pos = f.boss.Pos.add(vec{0, f.boss.R + 20})
+	f.Input("a", Input{T: "sk", I: 0, FX: 0, FY: -1})
+	stepFor(f, 0.5)
+	if len(f.DamageSince()) == 0 {
+		t.Fatal("a hit on the boss at an empty pool did not count")
+	}
+}
