@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
+	import { Modal, Button, Input, LienAmount, GameCard, RarityBadge } from '@rwby/design-core';
 	import type { Auction, AuctionBid } from '#lib/types.js';
 	import {
 		type TimeRemaining,
@@ -11,12 +11,17 @@
 	} from '#lib/auctions.js';
 	import { bidOnAuction, subscribeToAuctionBids, marketSSE } from '#lib/market.js';
 
-	let { auction, show }: { auction: Auction; show: boolean } = $props();
-
-	const dispatch = createEventDispatcher<{
-		close: void;
-		bid: { auctionId: string; bidAmount: number };
-	}>();
+	let {
+		auction,
+		show,
+		onclose,
+		onbid
+	}: {
+		auction: Auction;
+		show: boolean;
+		onclose?: () => void;
+		onbid?: (bid: { auctionId: string; bidAmount: number }) => void;
+	} = $props();
 
 	// User's bid amount
 	let bidAmount = $state<string>('');
@@ -25,8 +30,7 @@
 
 	// GSAP animation references
 	let modalContainer: HTMLElement | null = $state<HTMLElement | null>(null);
-	let modalContent: HTMLElement | null = $state<HTMLElement | null>(null);
-	const modalTl = gsap.timeline({ paused: true });
+	let biddingForm: HTMLElement | null = $state<HTMLElement | null>(null);
 
 	// Countdown timer
 	let timeRemaining: TimeRemaining | null = $state<TimeRemaining | null>(null);
@@ -43,27 +47,7 @@
 
 	// Close modal function
 	function closeModal() {
-		const tl = gsap.timeline({
-			onComplete: () => {
-				dispatch('close');
-			}
-		});
-
-		tl.to(modalContent, {
-			y: 20,
-			opacity: 0,
-			scale: 0.95,
-			duration: 0.2,
-			ease: 'power2.in'
-		}).to(
-			modalContainer,
-			{
-				opacity: 0,
-				duration: 0.2,
-				ease: 'power2.in'
-			},
-			'-=0.1'
-		);
+		onclose?.();
 	}
 
 	// Format timeRemaining
@@ -85,7 +69,7 @@
 			// Animation for ended auction
 			if (timerElement) {
 				gsap.to(timerElement, {
-					backgroundColor: 'rgba(239, 68, 68, 0.8)', // red-500 with opacity
+					backgroundColor: 'rgba(227, 55, 74, 0.8)',
 					color: 'white',
 					duration: 1,
 					ease: 'power2.inOut'
@@ -103,7 +87,7 @@
 			if (timeRemaining.minutes === 0 && timeRemaining.seconds <= 60) {
 				gsap.to(timerElement, {
 					backgroundColor:
-						timeRemaining.seconds % 2 === 0 ? 'rgba(234, 88, 12, 0.9)' : 'rgba(217, 119, 6, 0.9)',
+						timeRemaining.seconds % 2 === 0 ? 'rgba(242, 169, 59, 0.9)' : 'rgba(242, 169, 59, 0.6)',
 					scale: 1.03,
 					duration: 0.3,
 					yoyo: true,
@@ -125,7 +109,7 @@
 	// Place bid
 	function placeBid() {
 		const numericBid = Number(bidAmount);
-		const bidInput = document.getElementById('bidAmount');
+		const bidInput = modalContainer?.querySelector('input[type="number"]');
 
 		if (!bidAmount || isNaN(numericBid)) {
 			bidError = 'Please enter a valid bid amount';
@@ -161,7 +145,7 @@
 			onComplete: () => {
 				// Clear error and dispatch bid event
 				bidError = '';
-				dispatch('bid', {
+				onbid?.({
 					auctionId: auction.id,
 					bidAmount: numericBid
 				});
@@ -170,23 +154,6 @@
 				closeModal();
 			}
 		});
-	}
-
-	// References for animated elements
-	let cardDetails: HTMLElement | null = $state<HTMLElement | null>(null);
-	let biddingForm: HTMLElement | null = $state<HTMLElement | null>(null);
-	let actionButtons: HTMLElement | null = $state<HTMLElement | null>(null);
-
-	// Function to scroll modal into view
-	function scrollModalIntoView() {
-		if (modalContent) {
-			setTimeout(() => {
-				modalContent?.scrollIntoView({
-					behavior: 'smooth',
-					block: 'center'
-				});
-			}, 50);
-		}
 	}
 
 	// Handle auction bid updates from SSE
@@ -218,18 +185,19 @@
 		// Create a notification element
 		const notification = document.createElement('div');
 		notification.className =
-			'absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-70 z-50';
+			'absolute inset-0 flex items-center justify-center bg-[rgb(18_10_28/0.8)] z-50';
 		notification.innerHTML = `
-			<div class="bg-gray-800 bg-opacity-90 p-4 rounded-lg text-center">
-				<svg class="mx-auto h-12 w-12 text-red-500 mb-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+			<div class="border-line bg-canvas-0 rounded-[var(--ra-radius-lg)] border p-4 text-center">
+				<svg class="text-danger mx-auto mb-2 h-12 w-12" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
 					<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
 				</svg>
-				<p class="text-lg font-bold text-white">Auction Removed</p>
-				<p class="text-gray-300 mt-1">This auction is no longer available</p>
+				<p class="font-display text-ink-hi text-lg font-bold">Auction Removed</p>
+				<p class="text-ink mt-1">This auction is no longer available</p>
 			</div>
 		`;
 
 		// Add notification to modal content
+		const modalContent = modalContainer?.querySelector('.ra-modal');
 		if (modalContent) {
 			modalContent.appendChild(notification);
 
@@ -276,30 +244,6 @@
 		// Subscribe to real-time bid updates and removal events
 		bidSubscription = subscribeToAuctionBids(auction.id, handleBidUpdate);
 		removalSubscription = marketSSE.subscribe(`auction_${auction.id}_remove`, handleAuctionRemoval);
-
-		// Animation setup for modal
-		modalTl
-			.fromTo(modalContainer, { opacity: 0 }, { opacity: 1, duration: 0.25, ease: 'power2.inOut' })
-			.fromTo(
-				modalContent,
-				{ y: 30, opacity: 0, scale: 0.95 },
-				{ y: 0, opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(1.2)' },
-				'<0.1'
-			)
-			.fromTo(
-				cardDetails?.children || [],
-				{ opacity: 0, y: 10 },
-				{
-					opacity: 1,
-					y: 0,
-					stagger: 0.05,
-					duration: 0.2,
-					ease: 'power1.out'
-				},
-				'-=0.2'
-			)
-			.fromTo(biddingForm, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3 }, '-=0.1')
-			.fromTo(actionButtons, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.2 }, '-=0.1');
 	});
 
 	// Clean up when component is destroyed
@@ -319,22 +263,9 @@
 		}
 	});
 
-	// Handle auction bid
-	async function handleBid() {
-		try {
-			// Place the bid
-			await bidOnAuction(auction.id, Number(bidAmount));
-			closeModal();
-		} catch (err) {
-			console.error('Bid failed:', err);
-		}
-	}
-
 	$effect(() => {
 		if (show) {
 			document.body.style.overflow = 'hidden'; // Prevent body scroll
-			modalTl.restart();
-			scrollModalIntoView();
 		} else {
 			document.body.style.overflow = ''; // Restore body scroll
 		}
@@ -342,157 +273,70 @@
 </script>
 
 {#if show}
-	<!-- Modal backdrop -->
-	<div
-		bind:this={modalContainer}
-		class="fixed inset-0 z-50 overflow-y-auto"
-		onclick={closeModal}
-		onkeydown={(e) => {
-			if (e.key === 'Escape') {
-				closeModal();
-			}
-		}}
-		aria-labelledby="modal-title"
-		role="dialog"
-		tabindex="0"
-		aria-modal="true"
-	>
-		<!-- Modal content -->
-		<div
-			class="flex min-h-screen items-center justify-center px-4 py-20 text-center sm:block sm:p-0"
+	<!-- Kit modal: backdrop, Escape and focus hand-off come from design-core -->
+	<div bind:this={modalContainer}>
+		<Modal
+			open={show}
+			title={auction.edges.card.edges.type.name}
+			rarity={auction.edges.card.rarity ?? 0}
+			onclose={closeModal}
 		>
-			<!-- Backdrop -->
-			<div class="fixed inset-0 bg-gray-500 opacity-75 transition-opacity"></div>
-
-			<!-- Modal positioning trick -->
-			<span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true"
-				>&#8203;</span
-			>
-
-			<!-- Modal content -->
 			<div
-				bind:this={modalContent}
-				class="relative z-50 inline-block transform overflow-hidden rounded-lg bg-white text-left align-bottom shadow-2xl sm:my-8 sm:w-full sm:max-w-lg sm:align-middle"
-				onclick={(e) => e.stopPropagation()}
+				class="relative"
+				role="dialog"
+				tabindex="0"
 				onkeydown={(e) => {
 					if (e.key === 'Enter') {
 						placeBid();
 					}
 				}}
-				role="dialog"
-				tabindex="0"
 			>
-				<!-- Modal header with card image -->
-				<div
-					class="relative z-50 h-52 bg-center bg-no-repeat"
-					style="background-image: url('{getCardIconUri(auction.edges.card.card_type)}');"
-				>
-					<!-- Close button -->
-					<button
-						class="absolute right-2 top-2 rounded-full bg-black bg-opacity-50 p-1 text-white hover:bg-opacity-70"
-						onclick={closeModal}
-						aria-label="Close modal"
-					>
-						<svg
-							class="h-5 w-5"
-							fill="currentColor"
-							viewBox="0 0 20 20"
-							xmlns="http://www.w3.org/2000/svg"
+				<div class="flex items-start gap-4">
+					<GameCard
+						icon={`/cdn/cards/${auction.edges.card.card_type}/icon.webp`}
+						name={auction.edges.card.edges.type.name}
+						rarity={auction.edges.card.rarity ?? 0}
+						level={auction.edges.card.level}
+						iv={auction.edges.card.individual_value}
+						size="sm"
+					/>
+					<div class="flex-1">
+						<RarityBadge rarity={auction.edges.card.rarity ?? 0} />
+						<div
+							bind:this={timerElement}
+							class="text-ink-hi mt-3 inline-block rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium"
+							style="background-color: var(--ra-canvas-3);"
 						>
-							<path
-								fill-rule="evenodd"
-								d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-								clip-rule="evenodd"
-							></path>
-						</svg>
-					</button>
-
-					<!-- Card rarity badge -->
-					<div
-						class="absolute left-2 top-2 rounded-full px-2 py-1 text-xs font-bold text-white"
-						style="background-color: {rarityToColor(auction.edges.card.rarity)}"
-					>
-						{getCardRarityName(auction.edges.card.rarity)}
-					</div>
-
-					<!-- Time remaining badge -->
-					<div
-						bind:this={timerElement}
-						class="absolute bottom-2 right-2 rounded-md bg-black bg-opacity-70 px-3 py-1 text-sm font-medium text-white transition-colors"
-					>
-						{timeRemaining?.formatted || 'Loading...'}
+							{timeRemaining?.formatted || 'Loading...'}
+						</div>
+						<!-- Card details -->
+						<div class="text-ink mt-3 grid grid-cols-2 gap-x-2 gap-y-1 text-sm">
+							<div class="text-ink-faint">Current price:</div>
+							<div>
+								<LienAmount amount={getCurrentPrice(auction)} />
+							</div>
+							<div class="text-ink-faint">Total bids:</div>
+							<div class="font-medium">{auction.edges.bids?.length || 0}</div>
+						</div>
 					</div>
 				</div>
 
-				<!-- Modal body -->
-				<div class="p-6">
-					<h3 class="mb-2 text-xl font-bold text-gray-900">{auction.edges.card.edges.type.name}</h3>
+				<!-- Bidding form -->
+				<div bind:this={biddingForm} class="border-line mt-4 border-t pt-4">
+					<Input
+						label="Your bid (minimum {minimumBid} Ⱡ)"
+						type="number"
+						error={bidError ?? undefined}
+						bind:value={bidAmount}
+					/>
+				</div>
 
-					<!-- Card details -->
-					<div bind:this={cardDetails} class="mb-4 grid grid-cols-2 gap-2 text-sm">
-						<div class="text-gray-600">Value:</div>
-						<div class="font-medium">{auction.edges.card.individual_value.toFixed(2)}%</div>
-
-						<div class="text-gray-600">Current Price:</div>
-						<div class="font-bold text-amber-600">{getCurrentPrice(auction)} Ⱡ</div>
-
-						<div class="text-gray-600">Total Bids:</div>
-						<div class="font-medium">{auction.edges.bids?.length || 0}</div>
-					</div>
-
-					<!-- Bidding form -->
-					<div bind:this={biddingForm} class="mt-6">
-						<label for="bidAmount" class="mb-1 block text-sm font-medium text-gray-700">
-							Your Bid (minimum {minimumBid} Ⱡ)
-						</label>
-
-						<div class="relative mt-1 rounded-md shadow-sm">
-							<input
-								type="number"
-								name="bidAmount"
-								id="bidAmount"
-								class="block w-full rounded-md border-gray-300 pr-12 focus:border-amber-500 focus:ring-amber-500 sm:text-sm"
-								placeholder="Enter bid amount"
-								min={minimumBid}
-								bind:value={bidAmount}
-							/>
-							<div class="absolute inset-y-0 right-0 flex items-center pr-3">
-								<span class="text-gray-500 sm:text-sm">Ⱡ</span>
-							</div>
-						</div>
-
-						{#if bidError}
-							<p class="mt-1 text-sm text-red-600">{bidError}</p>
-						{/if}
-					</div>
-
-					<!-- Action buttons -->
-					<div bind:this={actionButtons} class="mt-6 flex justify-end space-x-3">
-						<button
-							type="button"
-							class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
-							onclick={closeModal}
-						>
-							Cancel
-						</button>
-						<button
-							type="button"
-							class="rounded-md border border-transparent bg-amber-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
-							onclick={handleBid}
-						>
-							Place Bid
-						</button>
-					</div>
+				<!-- Action buttons -->
+				<div class="mt-4 flex justify-end gap-3">
+					<Button variant="ghost" size="sm" onclick={closeModal}>Cancel</Button>
+					<Button size="sm" onclick={placeBid}>Place Bid</Button>
 				</div>
 			</div>
-		</div>
+		</Modal>
 	</div>
 {/if}
-
-<style>
-	/* Additional modal styling */
-	/* Use :global to style input elements from libraries */
-	:global(.modal-open) {
-		overflow: hidden;
-	}
-</style>

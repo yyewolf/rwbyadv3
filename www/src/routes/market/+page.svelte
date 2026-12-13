@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
+	import { Panel, RarityBadge } from '@rwby/design-core';
 	import { getLatestListings, getLatestAuctions, marketSSE } from '#lib/market.js';
 	import type { Listing, Auction } from '#lib/types.js';
 	import ListingModal from '../../components/market/listings/ListingModal.svelte';
@@ -44,7 +45,7 @@
 
 		setTimeout(() => {
 			gsap.fromTo(
-				container?.querySelectorAll('.card'),
+				container?.querySelectorAll('.featured-card'),
 				{ opacity: 0, y: 20, scale: 0.95 },
 				{
 					opacity: 1,
@@ -103,47 +104,55 @@
 	});
 </script>
 
+{#snippet ctaButton(href: string, label: string, kind: 'primary' | 'ghost' = 'primary')}
+	<a
+		{href}
+		class="font-display inline-flex items-center justify-center rounded-[var(--ra-radius-md)] border font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] select-none hover:brightness-110 active:translate-y-px {kind ===
+		'primary'
+			? 'border-torch-dim text-canvas-0 bg-[linear-gradient(180deg,var(--ra-torch-bright),var(--ra-torch)_55%,var(--ra-torch-dim))] px-6 py-2.5 text-base'
+			: 'border-line bg-surface text-ink px-5 py-2.5 text-sm'}"
+	>
+		{label}
+	</a>
+{/snippet}
+
 <div>
 	<!-- Hero Section -->
 	<section
 		bind:this={heroSection}
-		class="mb-12 overflow-hidden rounded-lg bg-gradient-to-r from-indigo-700 to-purple-600 shadow-lg"
+		class="relative mb-12 overflow-hidden rounded-[var(--ra-radius-lg)]"
 	>
-		<div class="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+		<Panel variant="void">
 			<div class="relative">
-				<h1 class="text-4xl font-extrabold tracking-tight text-white sm:text-5xl md:text-6xl">
-					Welcome to RWBYzon
-				</h1>
-				<p class="mt-6 max-w-3xl text-xl text-indigo-100">
-					The premier marketplace for RWBY card trading. Find rare cards, complete your collection,
-					and connect with fellow enthusiasts.
+				<div class="flex flex-wrap items-center justify-between gap-4">
+					<h1
+						class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl"
+					>
+						Welcome to RWBYzon
+					</h1>
+					<RarityBadge rarity={5} />
+				</div>
+				<p class="text-ink mt-4 max-w-3xl text-lg">
+					The player-run market for RWBY cards. Find rare cards, complete your collection, and
+					connect with fellow hunters.
 				</p>
 				<div class="mt-8 flex flex-wrap gap-4">
-					<a
-						href="/market/listings"
-						class="inline-flex items-center justify-center rounded-md border border-transparent bg-white px-5 py-3 text-base font-medium text-indigo-700 shadow-sm transition-colors duration-200 hover:bg-indigo-50"
-					>
-						Browse Listings
-					</a>
-					<a
-						href="/market/auctions"
-						class="inline-flex items-center justify-center rounded-md border border-white px-5 py-3 text-base font-medium text-white transition-colors duration-200 hover:bg-indigo-500"
-					>
-						View Auctions
-					</a>
+					{@render ctaButton('/market/listings/', 'Browse Listings')}
+					{@render ctaButton('/market/auctions/', 'View Auctions', 'ghost')}
 				</div>
 			</div>
-		</div>
 
-		<!-- Decorative element -->
-		<div class="absolute bottom-0 right-0 h-48 w-48 translate-x-1/3 translate-y-1/3 transform">
-			<div class="h-full w-full rounded-full bg-indigo-400 opacity-50 blur-3xl filter"></div>
-		</div>
+			<!-- Decorative torch glow -->
+			<div
+				class="pointer-events-none absolute -right-8 -bottom-16 h-48 w-48 rounded-full opacity-20 blur-3xl"
+				style="background-color: var(--ra-torch);"
+			></div>
+		</Panel>
 	</section>
 
 	<!-- Latest Auctions Section -->
 	<section class="mb-16">
-		<h2 class="mb-8 text-2xl font-bold text-gray-900">Latest Auctions</h2>
+		<h2 class="font-display text-ink-hi mb-6 text-2xl font-bold tracking-tight">Latest Auctions</h2>
 		<FeaturedAuctions
 			auctions={latestAuctions}
 			isLoading={isAuctionsLoading}
@@ -158,7 +167,7 @@
 
 	<!-- Latest Listings Section -->
 	<section class="mb-16">
-		<h2 class="mb-8 text-2xl font-bold text-gray-900">Latest Listings</h2>
+		<h2 class="font-display text-ink-hi mb-6 text-2xl font-bold tracking-tight">Latest Listings</h2>
 		<FeaturedListings
 			listings={latestListings}
 			isLoading={isListingsLoading}
@@ -183,7 +192,7 @@
 		<AuctionModal
 			auction={selectedAuction}
 			show={showAuctionModal}
-			on:close={() => (showAuctionModal = false)}
+			onclose={() => (showAuctionModal = false)}
 		/>
 	{/if}
 </div>

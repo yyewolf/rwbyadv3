@@ -107,8 +107,8 @@
 	}
 
 	// Handle auction bid
-	async function handleBid(event: CustomEvent) {
-		const { auctionId, bidAmount } = event.detail;
+	async function handleBid(bid: { auctionId: string; bidAmount: number }) {
+		const { auctionId, bidAmount } = bid;
 		try {
 			// Hide the modal first for better UX
 			showModal = false;
@@ -156,12 +156,7 @@
 	});
 </script>
 
-<MarketBrowseLayout
-	title="Auctions"
-	{searchQuery}
-	placeholderText="Begin Typing To Search Auctions..."
-	accentColor="amber"
->
+<MarketBrowseLayout title="Auctions">
 	<AuctionsFilter on:filter={handleFilterChange} bind:filters />
 
 	<AuctionGrid {auctions} {loading} {hasNextPage} {loadMore} on:bid={selectAuction} />
@@ -170,11 +165,11 @@
 		<AuctionModal
 			auction={selectedAuction}
 			show={showModal}
-			on:close={() => {
+			onclose={() => {
 				showModal = false;
 				selectedAuction = null;
 			}}
-			on:bid={handleBid}
+			onbid={handleBid}
 		/>
 	{/if}
 </MarketBrowseLayout>

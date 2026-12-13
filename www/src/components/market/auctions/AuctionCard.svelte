@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
+	import { GameCard, Panel, Button, LienAmount, RarityBadge, Skeleton } from '@rwby/design-core';
 	import { gsap } from 'gsap';
 	import type { Auction, AuctionBid } from '#lib/types.js';
 	import { getCurrentPrice, isAuctionEndingSoon, calculateTimeRemaining } from '#lib/auctions.js';
@@ -49,7 +49,7 @@
 			// For auctions ending soon, highlight the timer
 			if (!prevTimeRemaining || prevTimeRemaining.minutes !== timeRemaining.minutes) {
 				gsap.to(timerElement, {
-					backgroundColor: 'rgba(234, 88, 12, 0.9)',
+					backgroundColor: 'rgba(242, 169, 59, 0.9)',
 					scale: 1.05,
 					duration: 0.3,
 					yoyo: true,
@@ -64,7 +64,7 @@
 			clearInterval(countdownTimer);
 			if (timerElement) {
 				gsap.to(timerElement, {
-					backgroundColor: 'rgba(239, 68, 68, 0.8)', // red-500 with opacity
+					backgroundColor: 'rgba(227, 55, 74, 0.8)',
 					color: 'white',
 					duration: 0.5
 				});
@@ -90,11 +90,11 @@
 			gsap.fromTo(
 				cardElement,
 				{
-					boxShadow: '0 0 0 3px rgba(217, 119, 6, 0.8)',
+					boxShadow: '0 0 0 3px rgba(242, 169, 59, 0.8)',
 					scale: 1.03
 				},
 				{
-					boxShadow: '0 0 0 0px rgba(217, 119, 6, 0)',
+					boxShadow: '0 0 0 0px rgba(242, 169, 59, 0)',
 					scale: 1,
 					duration: 0.8,
 					ease: 'elastic.out(1, 0.3)'
@@ -161,133 +161,82 @@
 
 		dispatch('bid', { auctionId: auction?.id ?? '' });
 	}
+
+	$: bidCount = auction?.edges.bids?.length ?? 0;
 </script>
 
 {#if !auction}
 	<!-- Skeleton loader for auction card -->
-	<div class="card overflow-hidden rounded-lg bg-gray-100 opacity-60 shadow-md">
-		<div class="h-48 bg-gray-200"></div>
-		<div class="p-4">
-			<div class="h-6 w-3/4 rounded bg-gray-200"></div>
-			<div class="mt-2 flex items-center justify-between">
-				<div class="h-4 w-1/3 rounded bg-gray-200"></div>
-				<div class="h-4 w-1/4 rounded bg-gray-200"></div>
-			</div>
-			<div class="mt-2 h-4 w-1/2 rounded bg-gray-200"></div>
-			<div class="mt-4 h-10 rounded bg-gray-200"></div>
-		</div>
-	</div>
+	<Panel variant="stone">
+		<Skeleton variant="card" />
+	</Panel>
 {:else}
 	<!-- Render the auction card -->
 	<div
 		bind:this={cardElement}
 		id="auction-card-{auction.id}"
-		class="card relative overflow-hidden rounded-lg bg-white shadow-md transition-shadow duration-300 hover:shadow-lg"
+		class="relative transition-transform duration-300 hover:-translate-y-1"
 	>
-		<div
-			class="relative h-48"
-			style="background-image: url('{getCardIconUri(
-				auction.edges.card.card_type
-			)}'); background-repeat: no-repeat; background-position: center;"
-		>
-			<!-- Card rarity badge -->
-			<div
-				class="absolute right-2 top-2 rounded-full px-2 py-1 text-xs font-semibold"
-				style="background-color: {rarityToColor(auction.edges.card.rarity)}"
-			>
-				{getCardRarityName(auction.edges.card.rarity)}
-			</div>
-			<!-- Time remaining badge -->
-			<div
-				bind:this={timerElement}
-				class="absolute bottom-2 right-2 rounded-md bg-black bg-opacity-70 px-2 py-1 text-xs font-medium text-white transition-colors duration-300"
-				class:bg-amber-600={timeRemaining &&
-					isAuctionEndingSoon(timeRemaining, 5) &&
-					!timeRemaining.hasEnded}
-				class:bg-red-500={timeRemaining?.hasEnded}
-			>
-				{timeRemaining?.formatted || 'Loading...'}
-			</div>
-		</div>
-		<div class="p-4">
-			<!-- Card name with ellipsis overflow -->
-			<h3
-				class="overflow-hidden text-ellipsis whitespace-nowrap text-lg font-semibold text-gray-900"
-				title={auction.edges.card.edges.type.name}
-			>
-				{auction.edges.card.edges.type.name}
-			</h3>
-
-			<!-- Card stats and current bid -->
-			<div class="mt-2 flex items-center justify-between">
-				<span class="text-sm text-gray-500"
-					>Value: {auction.edges.card.individual_value.toFixed(2)}%</span
-				>
-				<span class="font-bold text-amber-600">{getCurrentPrice(auction)} Ⱡ</span>
-			</div>
-
-			<!-- Auction info -->
-			<div class="mt-1 flex items-center justify-between">
-				<span class="text-xs text-gray-500">
-					Ends: {formatEndDate(auction.ends_at)}
-				</span>
-				<span class="text-xs font-semibold">
-					{auction.edges.bids && auction.edges.bids.length ? auction.edges.bids.length : 'No'} bid{auction
-						.edges.bids && auction.edges.bids.length !== 1
-						? 's'
-						: ''}
-				</span>
-			</div>
-
-			<!-- Bid button -->
-			{#if !isRemoved}
-				<button
-					on:click={openBidModal}
-					class="mt-3 flex w-full items-center justify-center rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-amber-700"
-				>
-					<svg
-						class="mr-2 h-4 w-4"
-						fill="currentColor"
-						viewBox="0 0 20 20"
-						xmlns="http://www.w3.org/2000/svg"
+		<Panel variant="stone" rarity={auction.edges.card.rarity ?? 0}>
+			<div class="flex flex-col">
+				<div class="flex items-start justify-between gap-2">
+					<RarityBadge rarity={auction.edges.card.rarity ?? 0} />
+					<!-- Time remaining badge -->
+					<div
+						bind:this={timerElement}
+						class="text-ink-hi rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium"
+						style={timeRemaining?.hasEnded
+							? 'background-color: rgb(227 55 74 / 0.8);'
+							: 'background-color: var(--ra-canvas-3);'}
 					>
-						<path
-							fill-rule="evenodd"
-							d="M12 7a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0V8.414l-4.293 4.293a1 1 0 01-1.414 0L8 10.414l-4.293 4.293a1 1 0 01-1.414-1.414l5-5a1 1 0 011.414 0L11 10.586 14.586 7H12z"
-							clip-rule="evenodd"
-						></path>
-					</svg>
-					Place Bid
-				</button>
-			{:else}
-				<div
-					class="mt-3 flex w-full items-center justify-center rounded-md bg-gray-500 px-4 py-2 text-sm font-medium text-white"
-				>
-					<svg
-						class="mr-2 h-4 w-4"
-						fill="currentColor"
-						viewBox="0 0 20 20"
-						xmlns="http://www.w3.org/2000/svg"
-					>
-						<path
-							fill-rule="evenodd"
-							d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z"
-							clip-rule="evenodd"
-						></path>
-					</svg>
-					No Longer Available
+						{timeRemaining?.formatted || 'Loading...'}
+					</div>
 				</div>
-			{/if}
-		</div>
+				<div class="mt-3 flex justify-center">
+					<GameCard
+						icon={`/cdn/cards/${auction.edges.card.card_type}/icon.webp`}
+						name={auction.edges.card.edges.type.name}
+						rarity={auction.edges.card.rarity ?? 0}
+						level={auction.edges.card.level}
+						iv={auction.edges.card.individual_value}
+						size="sm"
+					/>
+				</div>
+				<div class="mt-4 flex items-center justify-between gap-2">
+					<p class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase">
+						Current bid
+					</p>
+					<LienAmount amount={getCurrentPrice(auction)} />
+				</div>
+
+				<!-- Auction info -->
+				<div class="mt-1 flex items-center justify-between">
+					<span class="text-ink-faint text-xs">Ends: {formatEndDate(auction.ends_at)}</span>
+					<span class="text-ink text-xs font-semibold">
+						{bidCount ? bidCount : 'No'} bid{bidCount !== 1 ? 's' : ''}
+					</span>
+				</div>
+
+				<div class="mt-4 flex flex-col">
+					{#if !isRemoved}
+						<Button size="sm" onclick={openBidModal}>Place Bid</Button>
+					{:else}
+						<Button size="sm" variant="ghost" disabled>No longer available</Button>
+					{/if}
+				</div>
+			</div>
+		</Panel>
 
 		{#if isRemoved == auction?.id}
 			<!-- Overlay with "Auction Removed" message -->
-			<div class="absolute inset-0 flex items-center justify-center rounded-lg">
+			<div class="absolute inset-0 flex items-center justify-center">
 				<!-- backdrop -->
-				<div class="absolute inset-0 z-10 bg-gray-900 opacity-60"></div>
-				<div class="z-20 rounded-lg bg-gray-800 bg-opacity-80 px-4 py-3 text-center shadow-lg">
+				<div class="absolute inset-0 z-10 bg-[rgb(18_10_28/0.7)]"></div>
+				<div
+					class="border-line bg-canvas-0 z-20 rounded-[var(--ra-radius-lg)] border px-4 py-3 text-center"
+				>
 					<svg
-						class="mx-auto mb-2 h-12 w-12 text-gray-300"
+						class="text-ink-faint mx-auto mb-2 h-12 w-12"
 						fill="currentColor"
 						viewBox="0 0 20 20"
 						xmlns="http://www.w3.org/2000/svg"
@@ -298,21 +247,10 @@
 							clip-rule="evenodd"
 						></path>
 					</svg>
-					<p class="text-lg font-bold text-white">Auction Removed</p>
-					<p class="mt-1 text-sm text-gray-300">This auction is no longer available</p>
+					<p class="font-display text-ink-hi text-lg font-bold">Auction Removed</p>
+					<p class="text-ink mt-1 text-sm">This auction is no longer available</p>
 				</div>
 			</div>
 		{/if}
 	</div>
 {/if}
-
-<style>
-	/* Card hover effects */
-	.card {
-		transition: transform 0.3s ease;
-	}
-
-	.card:hover {
-		transform: translateY(-5px);
-	}
-</style>

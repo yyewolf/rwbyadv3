@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
-	import NotificationToast from '../../components/NotificationToast.svelte';
+	import { Toaster } from '@rwby/design-core';
 
 	// Register GSAP plugins
 	gsap.registerPlugin(ScrollTrigger);
@@ -73,7 +73,7 @@
 
 <div class="min-h-screen bg-gray-50">
 	<!-- Notification Toast Container -->
-	<NotificationToast />
+	<Toaster />
 
 	<!-- Navigation -->
 	<nav bind:this={navbar} class="fixed top-0 z-50 w-full bg-white shadow-md">
@@ -82,9 +82,9 @@
 				<!-- Logo and Brand -->
 				<div class="flex items-center">
 					<div class="flex flex-shrink-0 items-center">
-						<span bind:this={logoText} class="text-2xl font-bold tracking-tight text-purple-600"
-							>RWBY Trading</span
-						>
+						<span bind:this={logoText} class="text-2xl font-bold tracking-tight text-purple-600">
+							RWBY Trading
+						</span>
 					</div>
 
 					<!-- Desktop Navigation Links -->
@@ -111,7 +111,7 @@
 						<button
 							onclick={toggleMenu}
 							type="button"
-							class="inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-purple-600 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-purple-500"
+							class="inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-purple-600 focus:ring-2 focus:ring-purple-500 focus:outline-none focus:ring-inset"
 						>
 							<span class="sr-only">Open main menu</span>
 							{#if isMenuOpen}
@@ -158,7 +158,7 @@
 		<!-- Mobile Menu -->
 		{#if isMenuOpen}
 			<div class="animate-slideDown border-t border-gray-200 bg-white md:hidden">
-				<div class="space-y-1 px-2 pb-3 pt-2 sm:px-3">
+				<div class="space-y-1 px-2 pt-2 pb-3 sm:px-3">
 					{#each menuItems as item}
 						<a
 							href={item.href}
@@ -177,7 +177,7 @@
 	</nav>
 
 	<!-- Main Content -->
-	<div bind:this={mainContent} class="mx-auto max-w-7xl px-4 pb-10 pt-24 sm:px-6 lg:px-8">
+	<div bind:this={mainContent} class="mx-auto max-w-7xl px-4 pt-24 pb-10 sm:px-6 lg:px-8">
 		{@render children()}
 	</div>
 
@@ -192,7 +192,7 @@
 					</p>
 				</div>
 				<div>
-					<h3 class="text-sm font-semibold uppercase tracking-wider text-gray-600">Resources</h3>
+					<h3 class="text-sm font-semibold tracking-wider text-gray-600 uppercase">Resources</h3>
 					<ul role="list" class="mt-4 space-y-4">
 						<li>
 							<a href="/guide" class="text-base text-gray-500 hover:text-purple-600">
@@ -210,7 +210,7 @@
 					</ul>
 				</div>
 				<div>
-					<h3 class="text-sm font-semibold uppercase tracking-wider text-gray-600">Links</h3>
+					<h3 class="text-sm font-semibold tracking-wider text-gray-600 uppercase">Links</h3>
 					<ul role="list" class="mt-4 space-y-4">
 						<li>
 							<a href="/market" class="text-base text-gray-500 hover:text-purple-600">

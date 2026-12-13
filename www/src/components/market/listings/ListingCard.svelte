@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-	import { rarityToColor, getCardIconUri, getCardRarityName } from '#lib/card.js';
+	import { GameCard, Panel, Button, LienAmount, RarityBadge, Skeleton } from '@rwby/design-core';
 	import { gsap } from 'gsap';
 	import type { Listing } from '#lib/types.js';
 	import { marketSSE } from '#lib/market.js';
@@ -19,8 +19,7 @@
 	}>();
 
 	function openPurchaseModal() {
-		// This would trigger your modal opening logic
-		// For example, dispatching an event or setting a store value
+		// Announce to the page so it can open the purchase modal
 		const event = new CustomEvent('openModal', {
 			detail: { listingId: listing?.id }
 		});
@@ -65,96 +64,57 @@
 </script>
 
 {#if !listing}
-	<div class="card overflow-hidden rounded-lg bg-gray-100 opacity-60 shadow-md">
-		<div class="h-48 bg-gray-200"></div>
-		<div class="p-4">
-			<div class="h-6 w-3/4 rounded bg-gray-200"></div>
-			<div class="mt-2 flex items-center justify-between">
-				<div class="h-4 w-1/3 rounded bg-gray-200"></div>
-				<div class="h-4 w-1/4 rounded bg-gray-200"></div>
-			</div>
-			<div class="mt-4 h-10 rounded bg-gray-200"></div>
-		</div>
-	</div>
+	<Panel variant="stone">
+		<Skeleton variant="card" />
+	</Panel>
 {:else}
 	<!-- Render the listing card -->
 	<div
 		bind:this={cardElement}
 		id="listing-card-{listing.id}"
-		class="card relative overflow-hidden rounded-lg bg-white shadow-md transition-shadow duration-300 hover:shadow-lg"
+		class="relative transition-transform duration-300 hover:-translate-y-1"
 	>
-		<div
-			class="relative h-48"
-			style="background-image: url('{getCardIconUri(
-				listing.edges.card.card_type
-			)}'); background-repeat: no-repeat; background-position: center;"
-		>
-			<div
-				class="absolute right-2 top-2 rounded-full px-2 py-1 text-xs font-semibold"
-				style="background-color: {rarityToColor(listing.edges.card.rarity)}"
-			>
-				{getCardRarityName(listing.edges.card.rarity)}
-			</div>
-		</div>
-		<div class="p-4">
-			<h3
-				class="overflow-hidden text-ellipsis whitespace-nowrap text-lg font-semibold text-gray-900"
-				title={listing.edges.card.edges.type.name}
-			>
-				{listing.edges.card.edges.type.name}
-			</h3>
-			<div class="mt-2 flex items-center justify-between">
-				<span class="text-sm text-gray-500"
-					>Value: {listing.edges.card.individual_value.toFixed(2)}%</span
-				>
-				<span class="font-bold text-indigo-600">{listing.price} Ⱡ</span>
-			</div>
-			{#if !isRemoved}
-				<button
-					on:click={openPurchaseModal}
-					class="mt-3 flex w-full items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700"
-				>
-					<svg
-						class="mr-2 h-4 w-4"
-						fill="currentColor"
-						viewBox="0 0 20 20"
-						xmlns="http://www.w3.org/2000/svg"
-					>
-						<path
-							d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3z"
-						></path>
-					</svg>
-					Purchase
-				</button>
-			{:else}
-				<div
-					class="mt-3 flex w-full items-center justify-center rounded-md bg-gray-500 px-4 py-2 text-sm font-medium text-white"
-				>
-					<svg
-						class="mr-2 h-4 w-4"
-						fill="currentColor"
-						viewBox="0 0 20 20"
-						xmlns="http://www.w3.org/2000/svg"
-					>
-						<path
-							fill-rule="evenodd"
-							d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z"
-							clip-rule="evenodd"
-						></path>
-					</svg>
-					No Longer Available
+		<Panel variant="stone" rarity={listing.edges.card.rarity ?? 0}>
+			<div class="flex flex-col">
+				<div class="flex items-start justify-between gap-2">
+					<RarityBadge rarity={listing.edges.card.rarity ?? 0} />
 				</div>
-			{/if}
-		</div>
+				<div class="mt-3 flex justify-center">
+					<GameCard
+						icon={`/cdn/cards/${listing.edges.card.card_type}/icon.webp`}
+						name={listing.edges.card.edges.type.name}
+						rarity={listing.edges.card.rarity ?? 0}
+						level={listing.edges.card.level}
+						iv={listing.edges.card.individual_value}
+						size="sm"
+					/>
+				</div>
+				<div class="mt-4 flex items-center justify-between gap-2">
+					<p class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase">
+						Asking price
+					</p>
+					<LienAmount amount={listing.price} />
+				</div>
+				<div class="mt-4 flex flex-col">
+					{#if !isRemoved}
+						<Button size="sm" onclick={openPurchaseModal}>Purchase</Button>
+					{:else}
+						<Button size="sm" variant="ghost" disabled>No longer available</Button>
+					{/if}
+				</div>
+			</div>
+		</Panel>
 
 		{#if isRemoved == listing?.id}
 			<!-- Overlay with "Listing Removed" message -->
-			<div class="absolute inset-0 flex items-center justify-center rounded-lg">
+			<div class="absolute inset-0 flex items-center justify-center">
 				<!-- backdrop -->
-				<div class="absolute inset-0 z-10 bg-gray-900 opacity-60"></div>
-				<div class="z-20 rounded-lg bg-gray-800 bg-opacity-80 px-4 py-3 text-center shadow-lg">
+				<div class="absolute inset-0 z-10 bg-[rgb(18_10_28/0.7)]"></div>
+				<div
+					class="border-line bg-canvas-0 z-20 rounded-[var(--ra-radius-lg)] border px-4 py-3 text-center"
+				>
 					<svg
-						class="mx-auto mb-2 h-12 w-12 text-gray-300"
+						class="text-ink-faint mx-auto mb-2 h-12 w-12"
 						fill="currentColor"
 						viewBox="0 0 20 20"
 						xmlns="http://www.w3.org/2000/svg"
@@ -165,21 +125,10 @@
 							clip-rule="evenodd"
 						></path>
 					</svg>
-					<p class="text-lg font-bold text-white">Listing Removed</p>
-					<p class="mt-1 text-sm text-gray-300">This Listing is no longer available</p>
+					<p class="font-display text-ink-hi text-lg font-bold">Listing Removed</p>
+					<p class="text-ink mt-1 text-sm">This listing is no longer available</p>
 				</div>
 			</div>
 		{/if}
 	</div>
 {/if}
-
-<style>
-	/* Card hover effects */
-	.card {
-		transition: transform 0.3s ease;
-	}
-
-	.card:hover {
-		transform: translateY(-5px);
-	}
-</style>

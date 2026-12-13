@@ -111,12 +111,7 @@
 	});
 </script>
 
-<MarketBrowseLayout
-	title="Listings"
-	{searchQuery}
-	placeholderText="Begin Typing To Search Listings..."
-	accentColor="indigo"
->
+<MarketBrowseLayout title="Listings">
 	<ListingGrid {listings} {loading} {hasNextPage} {loadMore} />
 
 	{#if selectedListing && showModal}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher } from 'svelte';
+	import { Panel, Button } from '@rwby/design-core';
 
 	export let filters = {
 		minPrice: '',
@@ -32,51 +33,62 @@
 	}
 </script>
 
-<div class="mb-8 rounded-lg bg-white p-4 shadow-md">
-	<h3 class="mb-4 text-lg font-semibold text-gray-800">Filter & Sort</h3>
+<Panel variant="stone">
+	<h3 class="font-display text-ink-hi text-lg font-semibold">Filter &amp; Sort</h3>
 
-	<div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+	<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
 		<!-- Price Range -->
 		<div class="flex flex-col">
-			<label for="min-price" class="mb-1 block text-sm font-medium text-gray-700">
+			<label
+				for="min-price"
+				class="font-display text-ink-lo mb-1.5 text-xs font-semibold tracking-wider uppercase"
+			>
 				Min Price
 			</label>
 			<input
 				type="number"
 				id="min-price"
 				bind:value={filters.minPrice}
-				on:change={updateFilters}
+				onchange={updateFilters}
 				placeholder="0"
 				min="0"
-				class="rounded-md border border-gray-300 p-2 focus:border-amber-500 focus:outline-none focus:ring-amber-500"
+				class="bg-surface text-ink placeholder:text-ink-faint border-line focus:border-torch w-full rounded-[var(--ra-radius-md)] border px-3 py-2 text-sm transition-colors duration-150 ease-[var(--ra-ease-out)] focus:outline-none"
 			/>
 		</div>
 
 		<div class="flex flex-col">
-			<label for="max-price" class="mb-1 block text-sm font-medium text-gray-700">
+			<label
+				for="max-price"
+				class="font-display text-ink-lo mb-1.5 text-xs font-semibold tracking-wider uppercase"
+			>
 				Max Price
 			</label>
 			<input
 				type="number"
 				id="max-price"
 				bind:value={filters.maxPrice}
-				on:change={updateFilters}
+				onchange={updateFilters}
 				placeholder="No limit"
 				min="0"
-				class="rounded-md border border-gray-300 p-2 focus:border-amber-500 focus:outline-none focus:ring-amber-500"
+				class="bg-surface text-ink placeholder:text-ink-faint border-line focus:border-torch w-full rounded-[var(--ra-radius-md)] border px-3 py-2 text-sm transition-colors duration-150 ease-[var(--ra-ease-out)] focus:outline-none"
 			/>
 		</div>
 
 		<!-- Sort Options -->
 		<div class="flex flex-col">
-			<label for="sort-by" class="mb-1 block text-sm font-medium text-gray-700"> Sort By </label>
+			<label
+				for="sort-by"
+				class="font-display text-ink-lo mb-1.5 text-xs font-semibold tracking-wider uppercase"
+			>
+				Sort By
+			</label>
 			<select
 				id="sort-by"
 				bind:value={filters.sortBy}
-				on:change={updateFilters}
-				class="rounded-md border border-gray-300 p-2 focus:border-amber-500 focus:outline-none focus:ring-amber-500"
+				onchange={updateFilters}
+				class="bg-surface text-ink border-line focus:border-torch w-full rounded-[var(--ra-radius-md)] border px-3 py-2 text-sm transition-colors duration-150 ease-[var(--ra-ease-out)] focus:outline-none"
 			>
-				{#each sortOptions as option}
+				{#each sortOptions as option (option.value)}
 					<option value={option.value}>{option.label}</option>
 				{/each}
 			</select>
@@ -84,12 +96,7 @@
 	</div>
 
 	<!-- Action Buttons -->
-	<div class="flex justify-end">
-		<button
-			on:click={clearFilters}
-			class="rounded-md bg-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500"
-		>
-			Clear Filters
-		</button>
+	<div class="mt-4 flex justify-end">
+		<Button variant="ghost" size="sm" onclick={clearFilters}>Clear Filters</Button>
 	</div>
-</div>
+</Panel>

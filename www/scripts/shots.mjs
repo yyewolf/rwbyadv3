@@ -23,9 +23,9 @@ const PAGES = [
 	{ name: 'home', url: '/', migrated: true },
 	{ name: 'landing-discord', url: '/landing/discord/', migrated: true },
 	{ name: 'landing-error', url: '/landing/error/?error=market_error', migrated: true },
-	{ name: 'market', url: '/market/' },
-	{ name: 'market-listings', url: '/market/listings/' },
-	{ name: 'market-auctions', url: '/market/auctions/' },
+	{ name: 'market', url: '/market/', migrated: true },
+	{ name: 'market-listings', url: '/market/listings/', migrated: true },
+	{ name: 'market-auctions', url: '/market/auctions/', migrated: true },
 	{ name: 'trade', url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan' },
 	{ name: 'dungeons', url: '/dungeons/' }
 ];
@@ -307,6 +307,70 @@ const EXPECTATIONS = {
 		for (const needle of ['404', 'market item not found', 'return to home']) {
 			if (!text.includes(needle)) throw new Error(`missing text: ${needle}`);
 		}
+	},
+	market: async (page) => {
+		const facts = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			return {
+				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
+				lien: document.body.innerText.includes('Ⱡ'),
+				nav: [...document.querySelectorAll('nav a')].map((a) => a.textContent.trim())
+			};
+		});
+		if (facts.cards < 8) throw new Error(`expected featured cards, got ${facts.cards}`);
+		if (!facts.lien) throw new Error('no Lien prices');
+		for (const link of ['Home', 'Listings', 'Auctions']) {
+			if (!facts.nav.includes(link)) throw new Error(`nav missing ${link}`);
+		}
+	},
+	'market-listings': async (page) => {
+		const cards = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			return [...document.querySelectorAll('.ra-card')].filter(vis).length;
+		});
+		if (cards < 5) throw new Error(`expected listing cards, got ${cards}`);
+
+		// The purchase modal must open on click and close on Escape.
+		await page.evaluate(() => {
+			const button = [...document.querySelectorAll('button')].filter(
+				(b) => b.textContent.includes('Purchase') && !b.disabled
+			)[0];
+			button?.click();
+		});
+		await page.waitForSelector('.ra-modal', { timeout: 3000 });
+		const modal = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			const modal = [...document.querySelectorAll('.ra-modal')].filter(vis)[0];
+			return {
+				card: !!modal?.querySelector('.ra-card'),
+				lien: modal?.textContent.includes('Ⱡ'),
+				buttons: [...(modal?.querySelectorAll('button') ?? [])].map((b) => b.textContent.trim())
+			};
+		});
+		if (!modal.card) throw new Error('purchase modal has no card');
+		if (!modal.lien) throw new Error('purchase modal has no price');
+		if (!modal.buttons.some((b) => /purchase/i.test(b))) {
+			throw new Error(`purchase modal buttons wrong: ${modal.buttons}`);
+		}
+		await page.keyboard.press('Escape');
+		await page.waitForTimeout(300);
+		const closed = await page.evaluate(() => !document.querySelector('.ra-modal-backdrop'));
+		if (!closed) throw new Error('purchase modal did not close on Escape');
+	},
+	'market-auctions': async (page) => {
+		const facts = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			return {
+				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
+				bidButtons: [...document.querySelectorAll('button')].filter(
+					(b) => b.textContent.includes('Place Bid') && !b.disabled
+				).length,
+				filters: ['min-price', 'max-price', 'sort-by'].map((id) => !!document.getElementById(id))
+			};
+		});
+		if (facts.cards < 4) throw new Error(`expected auction cards, got ${facts.cards}`);
+		if (facts.bidButtons < 1) throw new Error('no Place Bid button');
+		if (facts.filters.some((present) => !present)) throw new Error('filter inputs missing');
 	}
 };
 
@@ -333,6 +397,7 @@ const INK = [
 ];
 const ACCENTS = [
 	'rgb(242, 169, 59)', // --ra-torch
+	'rgb(255, 197, 92)', // --ra-torch-bright
 	'rgb(227, 55, 74)', // --ra-danger / team red
 	'rgb(124, 252, 0)', // --ra-success
 	'rgb(18, 10, 28)', // --ra-canvas-0 (text on torch buttons)

@@ -18,8 +18,6 @@
 	export let hasNextPage = false;
 	export let loadMore = () => {}; // Function to load more auctions
 
-	let gridContainer: HTMLElement;
-
 	function createScrollTrigger() {
 		ScrollTrigger.create({
 			trigger: '#auction-grid',
@@ -47,12 +45,8 @@
 	}
 </script>
 
-<div
-	bind:this={gridContainer}
-	id="listing-grid"
-	class="container grid grid-cols-1 gap-10 p-4 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-4"
->
-	{#each auctions as auction}
+<div id="auction-grid" class="grid grid-cols-1 gap-6 p-4 sm:grid-cols-2 xl:grid-cols-4">
+	{#each auctions as auction (auction.id)}
 		<div class="h-full">
 			<AuctionCard {auction} />
 		</div>
@@ -61,23 +55,19 @@
 	{#if hasNextPage}
 		<div class="col-span-full flex justify-center py-4">
 			<div
-				class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"
+				class="border-torch inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"
 				role="status"
 			>
-				<span
-					class="!absolute !-m-px !h-px !w-px !overflow-hidden !whitespace-nowrap !border-0 !p-0 ![clip:rect(0,0,0,0)]"
-				>
-					Loading...
-				</span>
+				<span class="sr-only">Loading...</span>
 			</div>
 		</div>
 	{/if}
 
 	{#if !hasNextPage && !loading}
-		<div class="col-span-full py-8 text-center text-gray-500">No more auctions</div>
+		<div class="text-ink-faint col-span-full py-8 text-center">No more auctions</div>
 	{/if}
 
 	{#if auctions.length === 0 && !loading}
-		<div class="col-span-full py-8 text-center text-gray-500">No auctions found</div>
+		<div class="text-ink-faint col-span-full py-8 text-center">No auctions found</div>
 	{/if}
 </div>

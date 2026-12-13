@@ -12,8 +12,6 @@
 	export let hasNextPage = false;
 	export let loadMore = () => {}; // Function to load more listings
 
-	let gridContainer: HTMLElement;
-
 	function createScrollTrigger() {
 		ScrollTrigger.create({
 			trigger: '#listing-grid',
@@ -36,12 +34,8 @@
 	}
 </script>
 
-<div
-	bind:this={gridContainer}
-	id="listing-grid"
-	class="container grid grid-cols-1 gap-10 p-4 sm:grid-cols-2 md:grid-cols-2 xl:grid-cols-4"
->
-	{#each listings as listing}
+<div id="listing-grid" class="grid grid-cols-1 gap-6 p-4 sm:grid-cols-2 xl:grid-cols-4">
+	{#each listings as listing (listing.id)}
 		<div class="h-full">
 			<ListingCard {listing} />
 		</div>
@@ -50,23 +44,19 @@
 	{#if hasNextPage}
 		<div class="col-span-full flex justify-center py-4">
 			<div
-				class="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"
+				class="border-torch inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-r-transparent align-[-0.125em] motion-reduce:animate-[spin_1.5s_linear_infinite]"
 				role="status"
 			>
-				<span
-					class="!absolute !-m-px !h-px !w-px !overflow-hidden !whitespace-nowrap !border-0 !p-0 ![clip:rect(0,0,0,0)]"
-				>
-					Loading...
-				</span>
+				<span class="sr-only">Loading...</span>
 			</div>
 		</div>
 	{/if}
 
 	{#if !hasNextPage && !loading}
-		<div class="col-span-full py-8 text-center text-gray-500">No more listings</div>
+		<div class="text-ink-faint col-span-full py-8 text-center">No more listings</div>
 	{/if}
 
 	{#if listings.length === 0 && !loading}
-		<div class="col-span-full py-8 text-center text-gray-500">No listings found</div>
+		<div class="text-ink-faint col-span-full py-8 text-center">No listings found</div>
 	{/if}
 </div>
