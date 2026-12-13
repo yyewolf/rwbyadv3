@@ -2,37 +2,70 @@ package app
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 func (a *App) Start() {
-	go func() {
-		err := a.deps.Client.OpenGateway(context.TODO())
-		if err == nil {
-			return
-		}
+	// The bot module opens the gateway; the other modules never do.
+	if a.modules.Has(ModuleBot) {
+		go func() {
+			err := a.deps.Client.OpenGateway(context.TODO())
+			if err == nil {
+				return
+			}
 
-		select {
-		case a.errorChannel <- err:
-			slog.Error("An error stopped execution", "error", err)
-		default:
-		}
-	}()
+			select {
+			case a.errorChannel <- err:
+				slog.Error("An error stopped execution", "error", err)
+			default:
+			}
+		}()
+	}
+
+	// The web module serves from the start: it must not wait for a
+	// gateway that may never open.
+	if a.webApp != nil {
+		go a.startWeb()
+	}
+
+	// The game module alone listens on its own server.
+	if a.gameServer != nil {
+		go a.startGame()
+	}
 
 	select {
 	case <-a.shutdown:
-		if a.deps.Client != nil {
+		if a.modules.Has(ModuleBot) && a.deps.Client != nil {
 			a.deps.Client.Close(context.TODO())
 		}
-		if a.enableWeb && a.webApp != nil {
+
+		if a.webApp != nil {
 			a.webApp.Stop()
 		}
 
-		if err := a.deps.Jobs.Stop(context.TODO()); err != nil {
-			slog.Error("could not stop job queue", "err", err)
+		// The game module alone owns its hub: its websockets are hijacked
+		// connections a graceful shutdown would not see, so end its rooms
+		// before stopping the listener, as the web app does.
+		if a.gameServer != nil {
+			a.hub.Stop()
+
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			if err := a.gameServer.Shutdown(ctx); err != nil {
+				slog.Error("could not stop the game server", "err", err)
+			}
+		}
+
+		// The job client only ever started for the bot module.
+		if a.modules.Has(ModuleBot) {
+			if err := a.deps.Jobs.Stop(context.TODO()); err != nil {
+				slog.Error("could not stop job queue", "err", err)
+			}
 		}
 	case err := <-a.errorChannel:
 		slog.Error("An error stopped execution", "error", err)
@@ -49,20 +82,34 @@ func (a *App) StartLater() {
 		default:
 		}
 	}
+}
 
-	if a.enableWeb {
-		go func() {
-			err := a.webApp.Start()
-			if err == nil {
-				return
-			}
+func (a *App) startWeb() {
+	err := a.webApp.Start()
+	if err == nil {
+		return
+	}
 
-			select {
-			case a.errorChannel <- err:
-				slog.Error("An error stopped execution", "error", err)
-			default:
-			}
-		}()
+	select {
+	case a.errorChannel <- err:
+		slog.Error("An error stopped execution", "error", err)
+	default:
+	}
+}
+
+// startGame serves the standalone arena hub until the process ends.
+func (a *App) startGame() {
+	slog.Info("game hub listening", "addr", a.gameServer.Addr)
+
+	err := a.gameServer.ListenAndServe()
+	if err == nil || errors.Is(err, http.ErrServerClosed) {
+		return
+	}
+
+	select {
+	case a.errorChannel <- err:
+		slog.Error("An error stopped execution", "error", err)
+	default:
 	}
 }
 

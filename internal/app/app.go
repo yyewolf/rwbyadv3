@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"os"
 
 	"github.com/disgoorg/disgo"
@@ -12,6 +13,7 @@ import (
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
+	"github.com/yyewolf/rwbyadv3/internal/arenas/live"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
@@ -28,6 +30,10 @@ import (
 type App struct {
 	deps *deps.Deps
 
+	// modules is the set of modules this process runs: bot, web and/or
+	// game. Without any requested, it runs all three.
+	modules Modules
+
 	// discord stuff
 	handler *handler.Mux
 
@@ -35,14 +41,20 @@ type App struct {
 	shutdown     chan struct{}
 	errorChannel chan error
 
-	// options
-	enableWeb bool
-	webApp    *web.WebApp
+	// web module
+	webApp *web.WebApp
+
+	// game module: the hub runs inside the web app when the web module is
+	// here too, or on its own listener otherwise.
+	hub        *live.Hub
+	gameServer *http.Server
 }
 
 func New(options ...Option) *App {
 	var app = &App{
 		deps: &deps.Deps{},
+		// No WithModules means everything runs here, as before the flag.
+		modules: Modules{ModuleBot: true, ModuleWeb: true, ModuleGame: true},
 	}
 
 	for _, opt := range options {
@@ -51,63 +63,85 @@ func New(options ...Option) *App {
 
 	app.deps.Events = bus.New()
 
-	app.handler = handler.New()
-	app.handler.Use(builder.Interaction(app.deps))
-
-	discordClient, err := disgo.New(app.deps.Config.Discord.Token,
-		bot.WithLogger(discordLogger(slog.Default())),
-		bot.WithGatewayConfigOpts(
-			gateway.WithIntents(gateway.IntentsNonPrivileged),
-		),
-		bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagGuilds)),
-		bot.WithEventListenerFunc(app.OnReady),
-		bot.WithEventListenerFunc(botEvent.OnMessage(app.deps)),
-		bot.WithEventListeners(app.handler),
-	)
-	if err != nil {
-		slog.Error("could not start discord client", "error", err)
-		os.Exit(1)
-	}
-
-	app.deps.Client = discordClient
-
 	app.shutdown = make(chan struct{})
 	app.errorChannel = make(chan error)
 
-	app.deps.Github, err = repo.NewGithubClient(app.deps.Config)
-	if err != nil {
-		slog.Error("could not create github client", "error", err)
-		os.Exit(1)
-	}
-
-	// The duel engine serves the /duel command and its timeout workers.
-	if app.deps.DuelLib != nil {
-		engine, err := duels.NewEngine(app.deps)
+	// The Github client serves /bugs (bot commands) and the Github login
+	// (web): the game module alone never needs it.
+	if app.modules.Has(ModuleBot) || app.modules.Has(ModuleWeb) {
+		github, err := repo.NewGithubClient(app.deps.Config)
 		if err != nil {
-			slog.Error("could not build the duel engine", "error", err)
+			slog.Error("could not create github client", "error", err)
 			os.Exit(1)
 		}
-		duels.RegisterWorkers(engine)
-
-		// The PvE engine serves /grimm and its timeout workers.
-		pveEngine, err := pve.NewEngine(app.deps)
-		if err != nil {
-			slog.Error("could not build the grimm engine", "error", err)
-			os.Exit(1)
-		}
-		pve.RegisterWorkers(pveEngine)
-
-		// Arenas extend PvE fights with the shared boss pool.
-		arenas.Install(app.deps)
+		app.deps.Github = github
 	}
 
-	if app.enableWeb {
-		app.webApp = web.NewWebApp(
-			web.WithDeps(app.deps),
+	// The bot module owns everything Discord: the gateway, the commands,
+	// the fight engines and the job workers. Without it, the process never
+	// opens the gateway and never starts the job client.
+	if app.modules.Has(ModuleBot) {
+		app.handler = handler.New()
+		app.handler.Use(builder.Interaction(app.deps))
+
+		discordClient, err := disgo.New(app.deps.Config.Discord.Token,
+			bot.WithLogger(discordLogger(slog.Default())),
+			bot.WithGatewayConfigOpts(
+				gateway.WithIntents(gateway.IntentsNonPrivileged),
+			),
+			bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagGuilds)),
+			bot.WithEventListenerFunc(app.OnReady),
+			bot.WithEventListenerFunc(botEvent.OnMessage(app.deps)),
+			bot.WithEventListeners(app.handler),
 		)
+		if err != nil {
+			slog.Error("could not start discord client", "error", err)
+			os.Exit(1)
+		}
+
+		app.deps.Client = discordClient
+
+		// The duel engine serves the /duel command and its timeout workers.
+		if app.deps.DuelLib != nil {
+			engine, err := duels.NewEngine(app.deps)
+			if err != nil {
+				slog.Error("could not build the duel engine", "error", err)
+				os.Exit(1)
+			}
+			duels.RegisterWorkers(engine)
+
+			// The PvE engine serves /grimm and its timeout workers.
+			pveEngine, err := pve.NewEngine(app.deps)
+			if err != nil {
+				slog.Error("could not build the grimm engine", "error", err)
+				os.Exit(1)
+			}
+			pve.RegisterWorkers(pveEngine)
+
+			// Arenas extend PvE fights with the shared boss pool.
+			arenas.Install(app.deps)
+		}
+
+		app.registerPeriodicJobs()
 	}
 
-	app.registerPeriodicJobs()
+	// The game module owns the arena fights.
+	if app.modules.Has(ModuleGame) {
+		app.hub = live.NewHub(live.NewDBStore(app.deps.DB), live.HubOptions{Logger: slog.Default()})
+	}
+
+	// The web module serves the site and API, mounting the game module's
+	// hub when it shares the process. Alone, the game module serves the
+	// arena socket itself, on the web port.
+	if app.modules.Has(ModuleWeb) {
+		webOptions := []web.Option{web.WithDeps(app.deps)}
+		if app.hub != nil {
+			webOptions = append(webOptions, web.WithHub(app.hub))
+		}
+		app.webApp = web.NewWebApp(webOptions...)
+	} else if app.hub != nil {
+		app.gameServer = live.NewStandaloneServer(":"+app.deps.Config.Web.Port, app.hub, app.deps.Config)
+	}
 
 	return app
 }

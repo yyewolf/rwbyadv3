@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -130,10 +129,13 @@ func (w *WebApp) RegisterRoutes() {
 	// The Discord Activity's API, behind its proxy signature check.
 	activity.NewHandler(w.deps, w.API, w.Mux, activity.NewDiscordOAuth(w.deps))
 
-	// The arena websocket hub, behind the same proxy check. Until Task 8
-	// adds the -modules flag, the game module always runs in this process.
-	w.hub = live.NewHub(live.NewDBStore(w.deps.DB), live.HubOptions{Logger: slog.Default()})
-	w.Mux.Handle("GET /apis/arena/ws", activity.RequireProxy(w.deps.Config)(w.hub.Handler()))
+	// The arena websocket hub comes from the game module, which mounts it
+	// here through WithHub when it shares the process. Without it, the web
+	// app serves no arena socket. It sits behind the same proxy check as
+	// the Activity API.
+	if w.hub != nil {
+		w.Mux.Handle("GET /apis/arena/ws", activity.RequireProxy(w.deps.Config)(w.hub.Handler()))
+	}
 
 	// The landing's invite button: the running client's application id.
 	w.Mux.HandleFunc("GET /invite", w.inviteHandler())

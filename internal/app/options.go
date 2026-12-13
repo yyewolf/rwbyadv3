@@ -36,8 +36,11 @@ func WithJobs(client *jobs.Client, workers *river.Workers) Option {
 	}
 }
 
-func WithWeb() Option {
+// WithModules selects the modules this process runs: bot, web and/or
+// game. Without it, the app runs all three, as it did before the
+// -modules flag.
+func WithModules(m Modules) Option {
 	return func(a *App) {
-		a.enableWeb = true
+		a.modules = m
 	}
 }

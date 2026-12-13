@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"log/slog"
 	"net/url"
 	"os"
@@ -20,6 +21,18 @@ import (
 )
 
 func main() {
+	// -modules picks what this process runs: the bot (gateway, commands,
+	// job workers), the web app, the arena fight hub, or any combination,
+	// comma-separated. The default runs all three in one process.
+	modulesFlag := flag.String("modules", "bot,web,game", "comma-separated modules to run: bot, web, game")
+	flag.Parse()
+
+	modules, err := app.ParseModules(*modulesFlag)
+	if err != nil {
+		slog.Error(err.Error())
+		os.Exit(1)
+	}
+
 	cfg, err := env.Load()
 	if err != nil {
 		slog.Error(err.Error())
@@ -105,7 +118,7 @@ func main() {
 
 	app := app.New(
 		app.WithConfig(appConfig),
-		app.WithWeb(),
+		app.WithModules(modules),
 		app.WithJobs(jobClient, workers),
 		app.WithDatabase(db),
 		app.WithDuelLibrary(duelLib),
