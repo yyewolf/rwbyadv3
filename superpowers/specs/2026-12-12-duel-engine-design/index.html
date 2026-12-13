@@ -1,0 +1,1139 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../../plans/2026-12-13-duel-engine/">
+      
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.29">
+    
+    
+      
+        <title>Duel engine and card scripting: design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.76a95c52.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#duel-engine-and-card-scripting-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Duel engine and card scripting: design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Welcome to RWBY Adventures
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Refactor roadmap
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Superpowers
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Superpowers
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Plans
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            Plans
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Duel Engine Implementation Plan
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Specs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            Specs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Duel engine and card scripting: design
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Duel engine and card scripting: design
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      Intent
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Intent">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-success-looks-like" class="md-nav__link">
+    <span class="md-ellipsis">
+      What success looks like
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      Goals
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals-for-this-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      Non-goals (for this step)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals-failure-even-if-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      Anti-goals (failure even if it works)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      Constraints
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      Approaches considered
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decided-with-the-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      Decided with the owner
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#combat-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      Combat rules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#card-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      Card format
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scripting-api-starlark" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scripting API (Starlark)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#engine-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      Engine shape
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simulator-cmdduelsim" class="md-nav__link">
+    <span class="md-ellipsis">
+      Simulator: cmd/duelsim
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      Testing
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      Left to the builder
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      Intent
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Intent">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-success-looks-like" class="md-nav__link">
+    <span class="md-ellipsis">
+      What success looks like
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      Goals
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals-for-this-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      Non-goals (for this step)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals-failure-even-if-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      Anti-goals (failure even if it works)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      Constraints
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      Approaches considered
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decided-with-the-owner" class="md-nav__link">
+    <span class="md-ellipsis">
+      Decided with the owner
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#combat-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      Combat rules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#card-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      Card format
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scripting-api-starlark" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scripting API (Starlark)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#engine-shape" class="md-nav__link">
+    <span class="md-ellipsis">
+      Engine shape
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simulator-cmdduelsim" class="md-nav__link">
+    <span class="md-ellipsis">
+      Simulator: cmd/duelsim
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      Testing
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      Left to the builder
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+<h1 id="duel-engine-and-card-scripting-design">Duel engine and card scripting: design</h1>
+<p>Date: 2026-12-12
+Status: draft, awaiting approval (revised 2026-12-13: stats computed when needed)</p>
+<h2 id="intent">Intent</h2>
+<p>v2 had turn-based player-vs-player duels (<code>RWBY-Adventuresv2/main/commands/duels</code>). v3 has none:
+cards in <code>cards/</code> (the <code>rwbyadv3-data</code> submodule) carry only base stats. The owner wants to bring
+duels back, but not all at once. This step is the <strong>foundation</strong>: a combat engine plus a card
+format that can describe attacks and semblances, so combat can be designed, written and balanced
+in the cards repo before any <code>/duel</code> command exists.</p>
+<p>v2's combat was basic, so this is also the moment to improve it. The card format is the expensive
+thing to change, so it should be designed once, with the new mechanics in mind.</p>
+<p>The only person writing cards and scripts is the owner. The scripting can be powerful; it only
+has to be protected against mistakes, not against hostile authors.</p>
+<h3 id="what-success-looks-like">What success looks like</h3>
+<p>The owner writes a card with an unusual semblance in the cards repo, runs the simulator from a
+terminal, and gets win rates and a readable fight log back. Any mistake in the card is reported
+when the cards load, not halfway through a fight.</p>
+<h2 id="goals">Goals</h2>
+<ul>
+<li>An engine package with no Discord, database or network code that runs a 1v1 fight to the end
+  from two fighters, a seed, and each turn's choices.</li>
+<li>A card format: stats and attacks as plain YAML, unusual behaviour as Starlark scripts.</li>
+<li>Improved mechanics (see "Combat rules").</li>
+<li>Fights that can be replayed exactly from a seed and the list of choices.</li>
+<li>Load-time validation and a smoke-test fight for every card, so broken cards stop the bot at boot.</li>
+<li>A terminal simulator (<code>cmd/duelsim</code>) for balancing.</li>
+<li>A few sample cards exercising each feature, including a port of Adam Taurus's semblance
+  (it stores damage taken and releases it later), which tests per-fight state.</li>
+</ul>
+<h2 id="non-goals-for-this-step">Non-goals (for this step)</h2>
+<ul>
+<li>The <code>/duel</code> command, Discord buttons and embeds, challenges, matchmaking.</li>
+<li>Rewards, XP, persisting fights in the database, resuming fights after a restart.</li>
+<li>Team fights. Duels stay 1v1. Don't design the engine to make teams impossible, but don't build
+  for them either.</li>
+<li>Porting v2's ~200 characters. Only the sample cards are in scope.</li>
+<li>Grimm or PvE fights.</li>
+</ul>
+<h2 id="anti-goals-failure-even-if-it-works">Anti-goals (failure even if it works)</h2>
+<ul>
+<li><strong>Scripts that break replay</strong>, for example by reading the clock or using their own randomness.</li>
+<li><strong>Every card reimplementing the rules.</strong> If scripts compute damage themselves, rule changes
+  stop applying everywhere. The engine owns the rules; scripts make requests.</li>
+<li><strong>Ceremony for simple cards.</strong> An ordinary attack must be pure YAML, with no script.</li>
+<li><strong>Bugs that fail silently</strong>, like v2's Adam Taurus semblance, which writes <code>taken</code> but reads
+  <code>resetIn</code>, so the damage it's supposed to store never builds up.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>Go 1.27 module <code>github.com/yyewolf/rwbyadv3</code>. Cards load at runtime from
+  <code>appConfig.App.CardsLocation</code> (<code>cards/yml</code>) through <code>internal/cards.ParseCards</code>, which exits the
+  process on any error. Scripts load the same way, from the cards repo, not embedded.</li>
+<li>Owned cards' stats come from <code>models.Card.GenerateStats()</code>, which combines base stats, level,
+  individual value (IV), rarity and buffs. Today the result is stored once in <code>card_stats</code> when a
+  card drops (<code>internal/commands/boxes/open/open.go:149</code>), and level-ups never refresh it:
+  <code>GiveXP</code> (<code>internal/models/card.go:144</code>) throws away the result. The engine takes <strong>computed
+  stats</strong> as input and knows nothing about levels or IVs.</li>
+<li>The owner has been cutting dependencies recently. <code>go.starlark.net</code> is the one new dependency
+  this design adds, and it was chosen on purpose.</li>
+<li>Variants merge into their parent through <code>doVariants</code>, which replaces any field the variant sets
+  in full. That's already wrong for <code>base_stats</code> (a variant setting only <code>damage</code> would set
+  health, armor and the rest to 0) and wouldn't work for attack lists. It has to change (see
+  "Card format").</li>
+</ul>
+<h2 id="approaches-considered">Approaches considered</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Approach</th>
+<th>Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A, chosen</strong></td>
+<td><strong>Starlark</strong>, a Python-like language embedded in Go</td>
+<td>Built-in step limit; scripts can't reach the clock, files or randomness unless the engine provides them, so replay is guaranteed. Mistakes are caught when cards load, not in the editor.</td>
+</tr>
+<tr>
+<td>B</td>
+<td>TypeScript run by an embedded JavaScript engine</td>
+<td>Autocomplete and type checking in the editor, but needs a build step in the cards repo and a heavier runtime.</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Lua</td>
+<td>The classic choice for game scripting, but no real step limit (only cancellation by timeout), and more ways to accidentally break replay.</td>
+</tr>
+<tr>
+<td>dropped</td>
+<td>Semblances written in Go in the cards repo</td>
+<td>Turns the data repo into a code module and loses reloading cards without rebuilding.</td>
+</tr>
+<tr>
+<td>dropped</td>
+<td>A language of our own</td>
+<td>The most work for the least return.</td>
+</tr>
+</tbody>
+</table>
+<p>The owner picked A.</p>
+<h2 id="decided-with-the-owner">Decided with the owner</h2>
+<ul>
+<li>1v1 only for now.</li>
+<li>Starlark for scripting, and only the owner writes scripts.</li>
+<li>Stats and attacks are YAML. Scripts are optional and only used for unusual behaviour.</li>
+<li>The engine owns turn order, damage maths and randomness. Scripts read the fight and request
+  effects.</li>
+<li>Each script runs under a step limit. Per-fight state is declared, and reads or writes of
+  undeclared state are errors.</li>
+<li><strong>Stats are computed when needed, not stored.</strong> A single pure function (for example
+  <code>cards.ComputeStats(def, level, iv, rarity, buffs)</code>, including Aura) replaces reads of
+  <code>card_stats</code>. The duel engine, the simulator and the inventory display all use it, so balance
+  changes in the cards repo apply to every owned card straight away, and the level-up bug goes
+  away. In this step <code>card_stats</code> stays as it is (still written when a card drops, no longer read
+  for display). Removing the table and its insert is a later cleanup. Aura gets no database column.</li>
+<li>Improve v2's mechanics. The owner accepted these directions: attacks with distinct roles, Aura
+  as a resource, shared status effects, and a fixed damage formula. Exact numbers come from the
+  simulator.</li>
+</ul>
+<h2 id="combat-rules">Combat rules</h2>
+<p>These are the rules' shape. The constants are for the builder to choose and then tune with the
+simulator. Keep them in a single <code>Rules</code> struct so the simulator can change them.</p>
+<p><strong>Turn flow.</strong> As in v2, both players choose at the same time: an attack, or the semblance. The
+choices are then resolved in order, highest priority first, where priority is the attack's
+<code>speed</code> plus the fighter's speed stat. Ties are broken by the seeded random generator. A fighter
+knocked out before their action resolves doesn't act.</p>
+<p><strong>Aura</strong> (new stat <code>aura</code> in <code>base_stats</code>, with a maximum and a current value):
+- Incoming damage hits Aura first, and Health only once Aura is gone.
+- Attacks can cost Aura (<code>aura_cost</code>) or restore it (<code>aura_gain</code>). The semblance always costs Aura.
+- Aura regenerates by a small amount each turn.
+- The trade-off: Aura you spend is shield you no longer have. That replaces v2's flat semblance
+  cooldowns.
+- The engine needs to know a card's maximum Aura, so the stats function computes it. Owned cards
+  get Aura through the same level and IV scaling as the other stats (scaling constants are the
+  builder's call).</p>
+<p><strong>Damage:</strong> <code>raw = attack.power% × attacker.damage</code>, then multiplied by
+<code>100 / (100 + defender.armor)</code>, then by any status modifiers. This replaces v2's
+<code>armor - attacker.damage</code> subtraction, which made armor meaningless against strong attackers.</p>
+<p><strong>Dodge</strong> depends on the speed difference between the two fighters, with a small base chance and a
+cap. It replaces v2's flat <code>DodgeChance</code>.</p>
+<p><strong>Stun:</strong> the stunned fighter loses their next action. A fighter can't be stunned two turns in a
+row.</p>
+<p><strong>Cooldowns:</strong> attacks may have an optional <code>cooldown</code> in turns. Aura is the main limit, so most
+attacks won't need one.</p>
+<p><strong>Status effects.</strong> Scripts apply these through the engine; they don't invent their own.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>burn</code></td>
+<td>damage at the start of each turn, ignores armor</td>
+</tr>
+<tr>
+<td><code>bleed</code></td>
+<td>damage when the fighter acts</td>
+</tr>
+<tr>
+<td><code>guard</code></td>
+<td>% reduction of incoming damage</td>
+</tr>
+<tr>
+<td><code>buff</code> / <code>debuff</code></td>
+<td>% change to one stat (<code>damage</code>, <code>armor</code>, <code>speed</code>, <code>healing</code>)</td>
+</tr>
+<tr>
+<td><code>stun</code></td>
+<td>the stun above, as a status</td>
+</tr>
+</tbody>
+</table>
+<p>Each status has a duration in turns and a strength. Reapplying a status the fighter already has
+refreshes its duration and keeps the stronger strength (the builder may revise this).</p>
+<p><strong>End of fight:</strong> a fighter at 0 Health loses. There's a turn cap (roughly 50, builder's choice),
+after which the fighter with the higher share of remaining Health wins.</p>
+<h2 id="card-format">Card format</h2>
+<div class="highlight"><pre><span></span><code><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">adam</span>
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Adam Taurus</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">character</span>
+<span class="nt">team</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">White Fang</span>
+<span class="nt">categories</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">White Fang</span><span class="p p-Indicator">]</span>
+<span class="nt">base_stats</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">health</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">170</span>
+<span class="w">  </span><span class="nt">aura</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
+<span class="w">  </span><span class="nt">armor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="w">  </span><span class="nt">damage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">55</span>
+<span class="w">  </span><span class="nt">healing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">  </span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span>
+<span class="nt">attacks</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">slash</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Wilt</span>
+<span class="w">    </span><span class="nt">power</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span><span class="w">            </span><span class="c1"># % of damage stat</span>
+<span class="w">    </span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">draw</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Quick Draw</span>
+<span class="w">    </span><span class="nt">power</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">55</span>
+<span class="w">    </span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25</span>
+<span class="w">    </span><span class="nt">stun</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span><span class="w">             </span><span class="c1"># % chance</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">guard</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Sheathe</span>
+<span class="w">    </span><span class="nt">power</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span>
+<span class="w">    </span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
+<span class="w">    </span><span class="nt">aura_gain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15</span>
+<span class="w">    </span><span class="nt">effects</span><span class="p">:</span><span class="w">             </span><span class="c1"># statuses applied without a script</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> status</span><span class="p">:</span><span class="w"> </span><span class="nv">guard</span><span class="p p-Indicator">,</span><span class="nt"> target</span><span class="p">:</span><span class="w"> </span><span class="nv">self</span><span class="p p-Indicator">,</span><span class="nt"> strength</span><span class="p">:</span><span class="w"> </span><span class="nv">40</span><span class="p p-Indicator">,</span><span class="nt"> turns</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rend</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Rend</span>
+<span class="w">    </span><span class="nt">power</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">70</span>
+<span class="w">    </span><span class="nt">aura_cost</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<span class="w">    </span><span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rend_attack</span><span class="w">  </span><span class="c1"># optional hook function in the card&#39;s script</span>
+<span class="nt">semblance</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Moonslice</span>
+<span class="w">  </span><span class="nt">desc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Releases part of the damage taken since the last use.</span>
+<span class="w">  </span><span class="nt">aura_cost</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">40</span>
+<span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">adam.star</span><span class="w">        </span><span class="c1"># path relative to the card file</span>
+<span class="nt">state</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">taken</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span><span class="w">               </span><span class="c1"># declared per-fight state, with its type taken from the default value</span>
+</code></pre></div>
+<ul>
+<li>Attacks can also have <code>heal</code> (% of the healing stat, as in v2). The semblance has an optional
+  <code>speed</code> (default 0) used for turn order like an attack's.</li>
+<li>Exactly four attacks per card, as in v2 (because Discord buttons). The builder may relax this if
+  the engine has no reason for it.</li>
+<li>Attacks and <code>aura</code> are required, so the existing cards (<code>ruby</code>, <code>nora</code>, <code>ruby/summer</code>) get
+  attacks as part of this work, in the cards repo (a separate commit there, then a submodule bump
+  here).</li>
+<li><code>effects</code> covers ordinary statuses with no script.</li>
+<li><strong>Variant merging becomes a deep merge:</strong> <code>base_stats</code> field by field, <code>attacks</code> by <code>id</code>
+  (a variant can override a single attack's fields), <code>semblance</code> field by field, and <code>script</code> and
+  <code>state</code> replaced as a whole.</li>
+</ul>
+<h2 id="scripting-api-starlark">Scripting API (Starlark)</h2>
+<p>A card's script defines top-level functions. Every function is optional:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span> <span class="nf">on_turn_start</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>
+<span class="k">def</span> <span class="nf">on_damaged</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>       <span class="c1"># after taking damage; hit.amount, hit.source, hit.attack</span>
+<span class="k">def</span> <span class="nf">on_hit</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>           <span class="c1"># after this fighter deals damage</span>
+<span class="k">def</span> <span class="nf">before_hit</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>       <span class="c1"># may change hit.amount (multiply, add) before it&#39;s applied</span>
+<span class="k">def</span> <span class="nf">on_death</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>
+<span class="k">def</span> <span class="nf">semblance</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>             <span class="c1"># required if the card has a semblance</span>
+<span class="k">def</span> <span class="o">&lt;</span><span class="n">attack</span> <span class="n">script</span> <span class="n">name</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>  <span class="c1"># for attacks with `script:`</span>
+</code></pre></div>
+<p>Adam's semblance:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span> <span class="nf">on_damaged</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">taken</span> <span class="o">+=</span> <span class="n">hit</span><span class="o">.</span><span class="n">amount</span> <span class="o">*</span> <span class="mi">6</span> <span class="o">//</span> <span class="mi">10</span>
+
+<span class="k">def</span> <span class="nf">semblance</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">damage</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">foe</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">taken</span><span class="p">,</span> <span class="n">pierce_aura</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">taken</span> <span class="o">=</span> <span class="mi">0</span>
+</code></pre></div>
+<p>The <code>ctx</code> object:
+- <strong>Read-only views:</strong> <code>ctx.self</code> and <code>ctx.foe</code> (Health and Aura, current and maximum, stats with
+  statuses applied, active statuses), <code>ctx.turn</code>.
+- <strong>State:</strong> <code>ctx.state.&lt;name&gt;</code>, declared in YAML. Reading or writing an undeclared name, or
+  assigning the wrong type, is a script error.
+- <strong>Randomness:</strong> only through <code>ctx.roll(percent) -&gt; bool</code> and <code>ctx.randint(lo, hi)</code>, which use
+  the engine's seeded generator.
+- <strong>Effects:</strong> <code>ctx.damage(target, amount, ...)</code>, <code>ctx.heal(target, amount)</code>,
+  <code>ctx.apply(target, status, strength, turns)</code>, <code>ctx.cleanse(target, status)</code>,
+  <code>ctx.aura(target, delta)</code>, <code>ctx.log(text)</code>. Each one queues an event that the engine applies
+  under its own rules (armor, Aura, caps). Scripts never write Health directly.</p>
+<p><strong>Hook order</strong> (my call): <code>before_hit</code> runs on the attacker, then on the defender. After damage,
+<code>on_hit</code> runs on the attacker, then <code>on_damaged</code> on the defender. Damage requested by a hook goes
+through the same pipeline and fires hooks again, up to a depth of 3, after which it's applied
+without hooks. That keeps reflect-style semblances possible without loops.</p>
+<p><strong>Sandbox:</strong> no <code>load()</code> of other files, at least for now (a shared helpers file is the builder's
+call). Every hook call has a step limit (<code>thread.SetMaxExecutionSteps</code>). A script error or a
+script that hits the limit aborts the fight with a clear error naming the card, hook and turn. In
+the simulator and tests, this is a failure.</p>
+<p><strong>Loading:</strong> each script is compiled once when cards load. The engine checks that every attack
+<code>script:</code> name and <code>semblance</code> exists as a function, and that hook names are spelled correctly
+(an unknown top-level function starting with <code>on_</code> is an error). Then it runs a short smoke-test
+fight for every card against a reference dummy, with fixed seeds and every choice used at least
+once. Any error stops startup, as <code>ParseCards</code> does today.</p>
+<h2 id="engine-shape">Engine shape</h2>
+<ul>
+<li>Package <code>internal/duel</code> (builder's call to move it under <code>pkg/</code> instead).</li>
+<li><code>New(a, b Fighter, seed uint64, rules Rules) *Fight</code>. A <code>Fighter</code> is a card definition plus its
+  computed stats.</li>
+<li><code>fight.Choices(player)</code> lists the legal choices (affordable Aura, cooldowns, stun).</li>
+<li><code>fight.Resolve(choiceA, choiceB) ([]Event, error)</code> plays one turn and returns ordered events
+  (attack, dodge, damage split between Aura and Health, status applied or expired, log line,
+  knockout). Discord will later render these events; the simulator prints them.</li>
+<li><code>fight.Result()</code> gives the winner, the end reason and the number of turns.</li>
+<li>All randomness comes from one seeded generator (<code>math/rand/v2</code> PCG). Same seed and same choices
+  give identical events.</li>
+<li>Per-fight script state holds only plain values (int, float, bool, string), so a later step can
+  save fights to the database.</li>
+</ul>
+<h2 id="simulator-cmdduelsim">Simulator: <code>cmd/duelsim</code></h2>
+<ul>
+<li><code>duelsim fight ruby adam --seed 1</code>: one fight with the full event log.</li>
+<li><code>duelsim bench ruby adam -n 10000 --policy greedy</code>: win rate, average number of turns, share of
+  damage by source.</li>
+<li><code>duelsim matrix --policy greedy</code>: every card against every other card, as a win-rate table.</li>
+<li><code>duelsim check</code>: the load-time validation and smoke tests, for CI.</li>
+<li>Policies for picking moves: <code>random</code> and <code>greedy</code> (best expected value this turn). More can come
+  later.</li>
+<li>Fighters are built at a chosen <code>--level</code>, <code>--iv</code>, <code>--rarity</code> and <code>--buffs</code>, through the same
+  stats function the bot uses.</li>
+</ul>
+<h2 id="testing">Testing</h2>
+<ul>
+<li>Engine unit tests: damage formula, Aura absorbing damage, dodge, stun, statuses, turn order,
+  turn cap.</li>
+<li>A replay test: the same seed and choices produce identical events.</li>
+<li>Script tests: an undeclared state read fails at load or in the smoke test, the step limit
+  aborts a script that loops forever, and Adam's stored damage builds up and releases.</li>
+<li><code>duelsim check</code> runs on the real <code>cards/yml</code> in the test suite.</li>
+</ul>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<ul>
+<li>All numeric constants (Aura regeneration, dodge curve, turn cap, step limit).</li>
+<li>How statuses stack, if the default above turns out poorly in the simulator.</li>
+<li><code>internal/</code> or <code>pkg/</code>, and the internal layout of the engine.</li>
+<li>Exact event types and fields.</li>
+<li>What the greedy policy considers "expected value".</li>
+<li>Whether to keep exactly four attacks per card.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+      
+    
+  </body>
+</html>

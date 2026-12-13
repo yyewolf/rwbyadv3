@@ -1,0 +1,984 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../../../ROADMAP/">
+      
+      
+        <link rel="next" href="../../specs/2026-12-12-duel-engine-design/">
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.5.29">
+    
+    
+      
+        <title>Duel Engine Implementation Plan - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.76a95c52.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#duel-engine-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Duel Engine Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54Z"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Welcome to RWBY Adventures
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Refactor roadmap
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Superpowers
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Superpowers
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Plans
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            Plans
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Duel Engine Implementation Plan
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Duel Engine Implementation Plan
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      Global Constraints
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      Review Focus
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-card-format-deep-variant-merge-validation-existing-cards-get-attacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 1: Card format, deep variant merge, validation, existing cards get attacks
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-stats-computed-when-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 2: Stats computed when needed
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-engine-core-fight-state-choices-turn-order-damage-aura-dodge-stun-heal-cooldowns-end-of-fight" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 3: Engine core: fight state, choices, turn order, damage, Aura, dodge, stun, heal, cooldowns, end of fight
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-status-effects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 4: Status effects
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-starlark-scripting" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 5: Starlark scripting
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-load-time-check-wired-into-the-bot" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 6: Load-time check, wired into the bot
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-cmdduelsim" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 7: cmd/duelsim
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-sample-scripted-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 8: Sample scripted cards
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Specs
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            Specs
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Duel engine and card scripting: design
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      Global Constraints
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      Review Focus
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-card-format-deep-variant-merge-validation-existing-cards-get-attacks" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 1: Card format, deep variant merge, validation, existing cards get attacks
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-stats-computed-when-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 2: Stats computed when needed
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-engine-core-fight-state-choices-turn-order-damage-aura-dodge-stun-heal-cooldowns-end-of-fight" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 3: Engine core: fight state, choices, turn order, damage, Aura, dodge, stun, heal, cooldowns, end of fight
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-status-effects" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 4: Status effects
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-starlark-scripting" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 5: Starlark scripting
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-load-time-check-wired-into-the-bot" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 6: Load-time check, wired into the bot
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-cmdduelsim" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 7: cmd/duelsim
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-sample-scripted-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      Task 8: Sample scripted cards
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+<h1 id="duel-engine-implementation-plan">Duel Engine Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> A 1v1 duel engine with no Discord or database code, cards with attacks and Starlark semblances, stats computed when needed, load-time checks, and a <code>duelsim</code> balancing CLI.</p>
+<p><strong>Architecture:</strong> <code>internal/cards</code> gains the new card format (attacks, Aura, semblance, script, declared state), deep variant merging and a pure <code>ComputeStats</code>. A new <code>internal/duel</code> package holds the rules engine (<code>fight.go</code>, <code>damage.go</code>, <code>status.go</code>), the Starlark layer (<code>script*.go</code>), and the startup smoke test (<code>check.go</code>). <code>cmd/duelsim</code> drives the engine. The bot runs the check after loading cards.</p>
+<p><strong>Tech Stack:</strong> Go 1.27, <code>gopkg.in/yaml.v3</code> (already used), <code>go.starlark.net</code> (new), <code>math/rand/v2</code> PCG, stdlib <code>flag</code>.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-12-duel-engine-design.md</code></p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>Module <code>github.com/yyewolf/rwbyadv3</code>, Go 1.27. The only new dependency is <code>go.starlark.net</code>.</li>
+<li>The engine package imports nothing from <code>internal/models</code>, Discord, or the database.</li>
+<li>All randomness in a fight comes from one <code>rand.New(rand.NewPCG(seed, seed))</code>. Scripts reach it only through <code>ctx.roll</code> and <code>ctx.randint</code>.</li>
+<li>Scripts never write Health or Aura directly. Every effect goes through the engine's pipeline.</li>
+<li>Per-fight script state holds only int, float, bool and string values.</li>
+<li>1v1 only. No <code>/duel</code> command, no persistence, no rewards.</li>
+<li>Card files live in the <code>cards/</code> submodule (<code>rwbyadv3-data</code>). Card changes are committed <strong>inside the submodule</strong> first, then the submodule pointer is committed here. Never push either repo.</li>
+<li>Default rule values (<code>DefaultRules()</code>): <code>AuraRegenPct 5</code>, <code>DodgeBase 5</code>, <code>DodgePerSpeed 2</code>, <code>DodgeCap 30</code>, <code>TurnCap 50</code>, <code>StepLimit 100_000</code>, <code>HookDepth 3</code>, <code>AttacksPerCard 4</code>.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<ol>
+<li><strong>Both fighters could die in the same turn.</strong> Expect a deterministic outcome. The fight ends at the first knockout during an action, so the later action never happens. Burn ticks for both fighters at turn start are applied together and then checked: if both reach 0, it's a draw. Test: <code>TestSimultaneousKnockout</code> in Task 4.</li>
+<li><strong>A fighter has no legal choice</strong> (all attacks on cooldown or too expensive). Expect <code>Choices</code> to never be empty: the cheapest attack with no cooldown is always allowed, and the check rejects a card where no attack has <code>aura_cost: 0</code> and no cooldown. Tests: <code>TestChoicesNeverEmpty</code> (Task 3), <code>TestValidateNeedsFreeAttack</code> (Task 1).</li>
+<li><strong><code>Resolve</code> called with an illegal choice or after the fight ended.</strong> Expect an error and no state change. Test: <code>TestResolveRejectsIllegal</code> in Task 3.</li>
+<li><strong>A variant overrides one attack field or one stat.</strong> Expect the other attacks and stats to be inherited, not zeroed. Test: <code>TestVariantDeepMerge</code> in Task 1.</li>
+<li><strong>A script error halfway through a fight.</strong> Expect <code>Resolve</code> to return an error naming the card id, the hook and the turn, and the fight to be marked ended with reason <code>EndScriptError</code>. Test: <code>TestScriptErrorNamesCardHookTurn</code> in Task 5.</li>
+</ol>
+<hr />
+<h3 id="task-1-card-format-deep-variant-merge-validation-existing-cards-get-attacks">Task 1: Card format, deep variant merge, validation, existing cards get attacks</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/cards/parser.go</code> (replace the struct, <code>doVariants</code>, add <code>LoadCards</code>)
+- Create: <code>internal/cards/validate.go</code>
+- Create: <code>internal/cards/testdata/valid/{base.yaml,base.star}</code>, <code>internal/cards/testdata/invalid/*.yaml</code>
+- Modify: <code>internal/cards/parser_test.go</code>
+- Modify (submodule): <code>cards/yml/ruby.yaml</code>, <code>cards/yml/nora.yaml</code></p>
+<p><strong>Interfaces:</strong>
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">BaseStats</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Health</span><span class="p">,</span><span class="w"> </span><span class="nx">Aura</span><span class="p">,</span><span class="w"> </span><span class="nx">Armor</span><span class="p">,</span><span class="w"> </span><span class="nx">Damage</span><span class="p">,</span><span class="w"> </span><span class="nx">Healing</span><span class="p">,</span><span class="w"> </span><span class="nx">Speed</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// yaml tags lower-case</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Effect</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Status</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Target</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="cm">/* &quot;self&quot;|&quot;foe&quot; */</span><span class="p">;</span><span class="w"> </span><span class="nx">Strength</span><span class="p">,</span><span class="w"> </span><span class="nx">Turns</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Stat</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="cm">/* buff/debuff only: damage|armor|speed|healing */</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Attack</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="p">,</span><span class="w"> </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">Power</span><span class="p">,</span><span class="w"> </span><span class="nx">Speed</span><span class="p">,</span><span class="w"> </span><span class="nx">Stun</span><span class="p">,</span><span class="w"> </span><span class="nx">Heal</span><span class="w"> </span><span class="kt">int</span><span class="w">          </span><span class="c1">// Power, Stun, Heal are percentages</span>
+<span class="w">    </span><span class="nx">AuraCost</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`yaml:&quot;aura_cost&quot;`</span><span class="p">;</span><span class="w"> </span><span class="nx">AuraGain</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`yaml:&quot;aura_gain&quot;`</span>
+<span class="w">    </span><span class="nx">Cooldown</span><span class="w"> </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Effects</span><span class="w"> </span><span class="p">[]</span><span class="nx">Effect</span>
+<span class="w">    </span><span class="nx">Script</span><span class="w"> </span><span class="kt">string</span><span class="w">                          </span><span class="c1">// name of a function in the card&#39;s script</span>
+<span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Semblance</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Name</span><span class="p">,</span><span class="w"> </span><span class="nx">Desc</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">AuraCost</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`yaml:&quot;aura_cost&quot;`</span><span class="p">;</span><span class="w"> </span><span class="nx">Speed</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Card</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="p">,</span><span class="w"> </span><span class="nx">Name</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Type</span><span class="w"> </span><span class="nx">CardType</span><span class="p">;</span><span class="w"> </span><span class="nx">Team</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Categories</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">BaseStats</span><span class="w"> </span><span class="nx">BaseStats</span><span class="w"> </span><span class="s">`yaml:&quot;base_stats&quot;`</span>
+<span class="w">    </span><span class="nx">Attacks</span><span class="w"> </span><span class="p">[]</span><span class="nx">Attack</span><span class="p">;</span><span class="w"> </span><span class="nx">Semblance</span><span class="w"> </span><span class="o">*</span><span class="nx">Semblance</span>
+<span class="w">    </span><span class="nx">Script</span><span class="w"> </span><span class="kt">string</span><span class="w">                 </span><span class="c1">// path relative to the card file, as written in YAML</span>
+<span class="w">    </span><span class="nx">ScriptSource</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`yaml:&quot;-&quot;`</span><span class="w"> </span><span class="c1">// file contents, read at load</span>
+<span class="w">    </span><span class="nx">State</span><span class="w"> </span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">any</span><span class="w">          </span><span class="c1">// declared state with default values</span>
+<span class="w">    </span><span class="nx">Parent</span><span class="w"> </span><span class="o">*</span><span class="nx">Card</span><span class="w"> </span><span class="s">`yaml:&quot;-&quot;`</span><span class="p">;</span><span class="w"> </span><span class="nx">Variants</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">Card</span>
+<span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">LoadCards</span><span class="p">(</span><span class="nx">location</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">ParseCards</span><span class="p">(</span><span class="nx">location</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="c1">// unchanged behaviour: calls LoadCards, logs and os.Exit(1) on error, sets Cards</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">Statuses</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">&quot;burn&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;bleed&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;guard&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;buff&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;debuff&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;stun&quot;</span><span class="p">}</span>
+</code></pre></div>
+- Variant YAML uses the same keys. A variant's <code>attacks</code> entries are matched to the parent's by <code>id</code>: listed fields override, unlisted fields are inherited. Order follows the parent.</p>
+<ul>
+<li>[x] <strong>Step 1: Write failing tests</strong> in <code>internal/cards/parser_test.go</code>, loading <code>testdata/</code>:</li>
+<li><code>TestLoadValid</code>: <code>LoadCards("testdata/valid")</code> returns no error; card <code>base</code> has 4 attacks, <code>BaseStats.Aura == 80</code>, and <code>ScriptSource</code> is not empty.</li>
+<li><code>TestVariantDeepMerge</code>: variant <code>base/alt</code> sets only <code>base_stats.damage: 99</code> and <code>attacks: [{id: a1, power: 10}]</code>. Assert <code>Damage == 99</code>, <code>Health</code> equals the parent's, attack <code>a1</code> has <code>Power == 10</code> and the parent's <code>Name</code>, and the other 3 attacks equal the parent's.</li>
+<li><code>TestValidateErrors</code> (table): each file in <code>testdata/invalid/</code> returns an error containing the given text: <code>wrong_attack_count.yaml</code> → <code>"4 attacks"</code>, <code>dup_attack.yaml</code> → <code>"duplicate attack"</code>, <code>no_aura.yaml</code> → <code>"aura"</code>, <code>bad_status.yaml</code> → <code>"unknown status"</code>, <code>bad_state.yaml</code> (a list as default) → <code>"state"</code>, <code>missing_script_file.yaml</code> → <code>"script"</code>.</li>
+<li><code>TestValidateNeedsFreeAttack</code>: a card where every attack has <code>aura_cost &gt; 0</code> or <code>cooldown &gt; 0</code> gives an error containing <code>"free attack"</code>.</li>
+<li><code>TestRealCards</code>: <code>LoadCards("../../cards/yml")</code> returns no error.</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go test ./internal/cards/</code>. Expected: FAIL (compile errors or assertions).</li>
+<li>[x] <strong>Step 3: Implement.</strong> <code>LoadCards</code> reads <code>.yml</code>/<code>.yaml</code> files, reads <code>Script</code> relative to the card file into <code>ScriptSource</code>, runs <code>doVariants</code> (deep merge as above, replacing the reflection loop), then <code>validate(card)</code> for every card, including variants. Return errors wrapped with the card id. Validation: <code>AttacksPerCard</code> is a constant 4; attack ids are unique; <code>Aura &gt; 0</code> and <code>Health &gt; 0</code>; statuses are in <code>Statuses</code>; <code>buff</code>/<code>debuff</code> have a valid <code>Stat</code> and other statuses have none; <code>Target</code> is <code>self</code> or <code>foe</code>; state values are int, float64, bool or string; there is at least one attack with <code>AuraCost == 0 &amp;&amp; Cooldown == 0</code>. Duplicate card ids are still errors.</li>
+<li>[x] <strong>Step 4: Update the real cards</strong> in the submodule. Give <code>ruby.yaml</code> and <code>nora.yaml</code> an <code>aura</code> stat (around 40-50% of Health) and 4 attacks with distinct roles: a strong hit, a fast stun, a guard (<code>power: 0</code>, <code>aura_gain</code>, and a self <code>guard</code> effect), and a costly finisher (<code>aura_cost</code>). At least one attack must be free. No <code>semblance</code> or <code>script</code> yet: those come in Task 8.</li>
+<li>[x] <strong>Step 5:</strong> Run <code>go test ./internal/cards/ &amp;&amp; go build ./...</code>. Expected: PASS, build OK.</li>
+<li>[x] <strong>Step 6: Commit</strong> in the submodule (<code>git -C cards commit -am "feat: add attacks and aura to ruby and nora"</code>), then here: <code>git add internal/cards cards &amp;&amp; git commit -m "feat(cards): attacks, aura, semblance and script fields with deep variant merge"</code>.</li>
+</ul>
+<h3 id="task-2-stats-computed-when-needed">Task 2: Stats computed when needed</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/cards/stats.go</code>, <code>internal/cards/stats_test.go</code>
+- Modify: <code>internal/models/card.go</code> (<code>GenerateStats</code> delegates, display at lines 90-94 uses computed stats)</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>cards.Card</code>, <code>cards.BaseStats</code> (Task 1).
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="c1">// Stats are a fighter&#39;s effective stats. Same fields as BaseStats.</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Stats</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">BaseStats</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">ComputeStats</span><span class="p">(</span><span class="nx">def</span><span class="w"> </span><span class="o">*</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">level</span><span class="w"> </span><span class="kt">int64</span><span class="p">,</span><span class="w"> </span><span class="nx">iv</span><span class="w"> </span><span class="kt">float64</span><span class="p">,</span><span class="w"> </span><span class="nx">rarity</span><span class="p">,</span><span class="w"> </span><span class="nx">buffs</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="nx">Stats</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Card</span><span class="p">)</span><span class="w"> </span><span class="nx">ComputedStats</span><span class="p">()</span><span class="w"> </span><span class="nx">cards</span><span class="p">.</span><span class="nx">Stats</span>
+</code></pre></div></p>
+<ul>
+<li>[x] <strong>Step 1: Write failing tests</strong> in <code>stats_test.go</code>:</li>
+<li><code>TestComputeStatsMatchesLegacy</code>: for a card with base <code>{Health 175, Armor 15, Damage 52, Healing 0, Speed 5}</code>, at <code>level 10, iv 50, rarity 2, buffs 1</code>, each of Health, Armor, Damage, Healing and Speed equals the value of the current formula in <code>models.Card.GenerateStats</code> (copy the formula into the test as the expected value).</li>
+<li><code>TestComputeStatsAura</code>: Aura is <code>int(base.Aura + 10*level*(iv/100)*2^(rarity/6.0)*3^(buffs/9.0))</code>. Check <code>level 0</code> → base Aura, and one non-zero case.</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go test ./internal/cards/ -run ComputeStats</code>. Expected: FAIL.</li>
+<li>[x] <strong>Step 3: Implement</strong> <code>ComputeStats</code> (move the formula from <code>models.Card.GenerateStats</code>; Aura uses the coefficients above). <code>models.Card.ComputedStats()</code> calls it with the card's <code>Level</code>, <code>IndividualValue</code>, <code>Rarity</code>, <code>Buffs</code>. <code>GenerateStats</code> keeps its signature (still used by the insert in <code>open.go</code>) and builds <code>CardStats</code> from <code>ComputeStats</code>. <code>Message()</code> displays <code>ComputedStats()</code> and adds an <code>Aura :</code> line. Leave <code>GiveXP</code> and the <code>card_stats</code> table untouched.</li>
+<li>[x] <strong>Step 4:</strong> Run <code>go test ./internal/... &amp;&amp; go build ./...</code>. Expected: PASS.</li>
+<li>[x] <strong>Step 5: Commit:</strong> <code>feat(cards): compute stats when needed, including aura</code>.</li>
+</ul>
+<h3 id="task-3-engine-core-fight-state-choices-turn-order-damage-aura-dodge-stun-heal-cooldowns-end-of-fight">Task 3: Engine core: fight state, choices, turn order, damage, Aura, dodge, stun, heal, cooldowns, end of fight</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/duel/{rules.go,fight.go,damage.go,event.go}</code>, <code>internal/duel/fight_test.go</code>, <code>internal/duel/helpers_test.go</code> (test card builders)
+- Modify: <code>go.mod</code> is not touched in this task.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>cards.Card</code>, <code>cards.Attack</code>, <code>cards.Stats</code> (Tasks 1-2).
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Side</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="c1">// 0 or 1</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Rules</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AuraRegenPct</span><span class="p">,</span><span class="w"> </span><span class="nx">DodgeBase</span><span class="p">,</span><span class="w"> </span><span class="nx">DodgePerSpeed</span><span class="p">,</span><span class="w"> </span><span class="nx">DodgeCap</span><span class="p">,</span><span class="w"> </span><span class="nx">TurnCap</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">StepLimit</span><span class="w"> </span><span class="kt">uint64</span><span class="p">;</span><span class="w"> </span><span class="nx">HookDepth</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">DefaultRules</span><span class="p">()</span><span class="w"> </span><span class="nx">Rules</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Fighter</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Card</span><span class="w"> </span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">;</span><span class="w"> </span><span class="nx">Stats</span><span class="w"> </span><span class="nx">cards</span><span class="p">.</span><span class="nx">Stats</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// Task 5 adds an unexported program field</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">NewFighter</span><span class="p">(</span><span class="nx">card</span><span class="w"> </span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">stats</span><span class="w"> </span><span class="nx">cards</span><span class="p">.</span><span class="nx">Stats</span><span class="p">)</span><span class="w"> </span><span class="nx">Fighter</span><span class="w"> </span><span class="c1">// no script; Task 5 adds Library.Fighter</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Choice</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Attack</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Semblance</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">EndReason</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="c1">// EndNone, EndKnockout, EndTurnCap, EndScriptError</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Result</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Winner</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="cm">/* 0, 1, or -1 for a draw */</span><span class="p">;</span><span class="w"> </span><span class="nx">Reason</span><span class="w"> </span><span class="nx">EndReason</span><span class="p">;</span><span class="w"> </span><span class="nx">Turns</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">EventKind</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="c1">// &quot;turn&quot;, &quot;action&quot;, &quot;stunned&quot;, &quot;dodge&quot;, &quot;damage&quot;, &quot;heal&quot;, &quot;aura&quot;, &quot;status&quot;, &quot;expire&quot;, &quot;log&quot;, &quot;knockout&quot;, &quot;end&quot;</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Event</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Turn</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Kind</span><span class="w"> </span><span class="nx">EventKind</span><span class="p">;</span><span class="w"> </span><span class="nx">Actor</span><span class="p">,</span><span class="w"> </span><span class="nx">Target</span><span class="w"> </span><span class="nx">Side</span><span class="p">;</span><span class="w"> </span><span class="nx">Attack</span><span class="p">,</span><span class="w"> </span><span class="nx">Status</span><span class="p">,</span><span class="w"> </span><span class="nx">Source</span><span class="p">,</span><span class="w"> </span><span class="nx">Text</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Amount</span><span class="p">,</span><span class="w"> </span><span class="nx">AuraDamage</span><span class="p">,</span><span class="w"> </span><span class="nx">HealthDamage</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">New</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="nx">Fighter</span><span class="p">,</span><span class="w"> </span><span class="nx">seed</span><span class="w"> </span><span class="kt">uint64</span><span class="p">,</span><span class="w"> </span><span class="nx">rules</span><span class="w"> </span><span class="nx">Rules</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Fight</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Fight</span><span class="p">)</span><span class="w"> </span><span class="nx">Choices</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="nx">Side</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">Choice</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Fight</span><span class="p">)</span><span class="w"> </span><span class="nx">Resolve</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="nx">Choice</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">Event</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Fight</span><span class="p">)</span><span class="w"> </span><span class="nx">Result</span><span class="p">()</span><span class="w"> </span><span class="p">(</span><span class="nx">Result</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">Fight</span><span class="p">)</span><span class="w"> </span><span class="nx">Snapshot</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="nx">Side</span><span class="p">)</span><span class="w"> </span><span class="nx">FighterView</span><span class="w"> </span><span class="c1">// Health, MaxHealth, Aura, MaxAura, effective Stats, Statuses []StatusView</span>
+</code></pre></div>
+- Rules this task pins (spec "Combat rules"):
+  - <strong>Turn start:</strong> turn number +1, each fighter regains <code>MaxAura*AuraRegenPct/100</code> Aura (capped at max).
+  - <strong>Order:</strong> priority = attack <code>Speed</code> (or semblance <code>Speed</code>) + fighter <code>Speed</code>, highest first; ties by <code>rng.IntN(2)</code>.
+  - <strong>Action:</strong> a fighter at 0 Health does not act. Pay <code>AuraCost</code>. If <code>Power &gt; 0</code>, roll dodge with chance <code>clamp(DodgeBase + DodgePerSpeed*(defender.Speed - attacker.Speed), 0, DodgeCap)</code>. On a hit: <code>raw = Power*Damage/100</code>, then <code>raw*100/(100+Armor)</code> (integer division). Damage goes to Aura first, then Health. Then roll <code>Stun</code>%. Then heal self <code>Heal*Healing/100</code>, capped. Then <code>AuraGain</code>. Then <code>Effects</code> (Task 4).
+  - <strong>Stun:</strong> the stunned fighter's next action is replaced by a <code>stunned</code> event. A fighter whose last action was lost to a stun cannot be stunned again that turn or the next.
+  - <strong>Cooldown N:</strong> after use, the attack is missing from <code>Choices</code> for the next N turns.
+  - <strong>Legal choices:</strong> attacks off cooldown with <code>AuraCost &lt;= Aura</code>; the semblance if the card has one and <code>AuraCost &lt;= Aura</code>. Never empty (validation guarantees a free attack).
+  - <strong>End:</strong> after each action, a fighter at 0 Health ends the fight (<code>EndKnockout</code>, the other side wins). After the turn, if <code>turn == TurnCap</code>, end with <code>EndTurnCap</code>: the higher <code>Health*1000/MaxHealth</code> wins, equal → draw (<code>-1</code>).
+  - Choosing the semblance in this task emits an <code>action</code> event and pays the cost. Scripted effects come in Task 5.</p>
+<ul>
+<li>[x] <strong>Step 1: Write failing tests</strong> (use <code>Rules{DodgeBase: 0, DodgeCap: 0, TurnCap: 50, AuraRegenPct: 0}</code> unless the test is about dodge or regen):</li>
+<li><code>TestDamageFormula</code>: attacker Damage 50, attack Power 80, defender Armor 25 → 32 damage (<code>40*100/125</code>).</li>
+<li><code>TestAuraAbsorbsFirst</code>: defender Aura 20 takes 32 → event <code>AuraDamage 20, HealthDamage 12</code>.</li>
+<li><code>TestTurnOrderBySpeed</code>: the attack with speed 30 acts before speed 10, whatever the side.</li>
+<li><code>TestDodgeChance</code>: with <code>DodgeBase 30, DodgeCap 30</code>, over 1000 seeded hits the dodge count is between 250 and 350.</li>
+<li><code>TestStunSkipsNextAction</code> and <code>TestNoDoubleStun</code> (100% stun on both turns → the second stun is ignored).</li>
+<li><code>TestCooldownAndAuraCostLimitChoices</code>.</li>
+<li><code>TestChoicesNeverEmpty</code>: a fighter with 0 Aura still has the free attack.</li>
+<li><code>TestKnockoutEndsFight</code> and <code>TestTurnCapHealthShare</code> (<code>TurnCap 3</code>).</li>
+<li><code>TestResolveRejectsIllegal</code>: an unknown attack id, an attack on cooldown, and any <code>Resolve</code> after the end each return an error, and <code>Snapshot</code> is unchanged.</li>
+<li><code>TestReplay</code>: two fights with the same seed and the same 20 choices produce <code>reflect.DeepEqual</code> events.</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go test ./internal/duel/</code>. Expected: FAIL.</li>
+<li>[x] <strong>Step 3: Implement</strong> in <code>rules.go</code> (Rules, DefaultRules), <code>fight.go</code> (state, New, Choices, Resolve, Result, Snapshot), <code>damage.go</code> (hit pipeline: one function <code>applyDamage(src, dst Side, amount int, opts damageOpts, depth int) []Event</code> that Task 5 hooks into), <code>event.go</code>.</li>
+<li>[x] <strong>Step 4:</strong> Run <code>go test ./internal/duel/ -race</code>. Expected: PASS.</li>
+<li>[x] <strong>Step 5: Commit:</strong> <code>feat(duel): rules engine core</code>.</li>
+</ul>
+<h3 id="task-4-status-effects">Task 4: Status effects</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/duel/status.go</code>, <code>internal/duel/status_test.go</code>
+- Modify: <code>internal/duel/fight.go</code>, <code>internal/duel/damage.go</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 3's <code>Fight</code> and <code>applyDamage</code>.
+- Produces: <code>func (f *Fight) applyStatus(target Side, status string, strength, turns int) []Event</code> (Task 5's <code>ctx.apply</code> calls it) and <code>func (f *Fight) cleanse(target Side, status string) []Event</code>. <code>StatusView{Name string; Strength, Turns int; Stat string}</code>.
+- Pinned behaviour:
+  - <code>burn</code>: at turn start, <code>Strength</code> damage, ignores armor, Aura first, <code>Source "burn"</code>.
+  - <code>bleed</code>: when the fighter acts (even when stunned), <code>Strength</code> damage, <code>Source "bleed"</code>.
+  - <code>guard</code>: incoming attack and script damage is multiplied by <code>(100-Strength)/100</code>, applied after armor.
+  - <code>buff</code>/<code>debuff</code>: change <code>Effect.Stat</code> by <code>±Strength%</code> while active.
+  - <code>stun</code>: <code>Turns</code> is ignored; the same as an attack stun, including the no-double-stun rule.
+  - Reapplying: <code>Turns = max(old, new)</code>, <code>Strength = max(old, new)</code>. Buff and debuff are tracked per stat.
+  - At turn end every duration goes down by 1; at 0 the status is removed with an <code>expire</code> event.
+  - YAML <code>effects</code> on an attack apply after the hit. Effects targeting <code>foe</code> are skipped when the attack was dodged.</p>
+<ul>
+<li>[x] <strong>Step 1: Write failing tests:</strong> <code>TestBurnTicksAtTurnStart</code>, <code>TestBleedTicksOnAction</code>, <code>TestGuardReducesAfterArmor</code> (32 damage with guard 50 → 16), <code>TestBuffDebuffChangeEffectiveStat</code> (via <code>Snapshot</code>), <code>TestReapplyKeepsStronger</code>, <code>TestExpiry</code>, <code>TestFoeEffectSkippedOnDodge</code>, and <code>TestSimultaneousKnockout</code> (Review Focus 1: B acts first and knocks out A, so A's queued action and bleed never happen and B wins; both fighters burned to 0 at the same turn start → draw).</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go test ./internal/duel/ -run 'Burn|Bleed|Guard|Buff|Reapply|Expiry|Dodge|Simultaneous'</code>. Expected: FAIL.</li>
+<li>[x] <strong>Step 3: Implement</strong> in <code>status.go</code>, and hook into the turn start, action and turn end in <code>fight.go</code>.</li>
+<li>[x] <strong>Step 4:</strong> Run <code>go test ./... -race</code>. Expected: PASS.</li>
+<li>[x] <strong>Step 5: Commit:</strong> <code>feat(duel): status effects</code>.</li>
+</ul>
+<h3 id="task-5-starlark-scripting">Task 5: Starlark scripting</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/duel/{library.go,script.go,script_ctx.go,script_state.go}</code>, <code>internal/duel/script_test.go</code>, <code>internal/duel/testdata/*.yaml|*.star</code>
+- Modify: <code>internal/duel/fight.go</code>, <code>internal/duel/damage.go</code>, <code>go.mod</code>, <code>go.sum</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: Tasks 1-4.
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Library</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* compiled programs by card id */</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">NewLibrary</span><span class="p">(</span><span class="nx">cs</span><span class="w"> </span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">rules</span><span class="w"> </span><span class="nx">Rules</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Library</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// compiles every ScriptSource and validates hook names</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">l</span><span class="w"> </span><span class="o">*</span><span class="nx">Library</span><span class="p">)</span><span class="w"> </span><span class="nx">Fighter</span><span class="p">(</span><span class="nx">cardID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">stats</span><span class="w"> </span><span class="nx">cards</span><span class="p">.</span><span class="nx">Stats</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">Fighter</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">ScriptError</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">CardID</span><span class="p">,</span><span class="w"> </span><span class="nx">Hook</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Turn</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Err</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// Error() = &quot;card &lt;id&gt;: &lt;hook&gt; on turn &lt;n&gt;: &lt;err&gt;&quot;</span>
+</code></pre></div>
+- Pinned behaviour:
+  - Compile with <code>starlark.ExecFileOptions</code> and <code>syntax.FileOptions{}</code> (no <code>load</code>: the thread's <code>Load</code> returns an error). Programs are compiled once in <code>NewLibrary</code>. Each <code>Fight</code> executes them in its own thread to get fresh globals.
+  - <strong>Hooks:</strong> <code>on_turn_start(ctx)</code>, <code>before_hit(ctx, hit)</code>, <code>on_hit(ctx, hit)</code>, <code>on_damaged(ctx, hit)</code>, <code>on_death(ctx)</code>, <code>semblance(ctx)</code>, plus every attack's <code>script</code> name, called as <code>fn(ctx)</code> <strong>after</strong> that attack's YAML resolution. A top-level function starting with <code>on_</code> that isn't a known hook is a load error. A card with a <code>semblance</code> must define <code>semblance</code>, and every <code>Attack.Script</code> must exist.
+  - <strong>Order:</strong> <code>before_hit</code> on the attacker, then the defender (each may set <code>hit.amount</code>, an int &gt;= 0). Then damage is applied, then <code>on_hit</code> on the attacker, then <code>on_damaged</code> on the defender. Damage requested by a hook goes back through <code>applyDamage</code> with <code>depth+1</code>. At <code>depth &gt;= HookDepth</code>, damage is applied without hooks. <code>on_death</code> fires once when Health reaches 0, and its effects still apply.
+  - <strong>ctx:</strong> <code>ctx.self</code>, <code>ctx.foe</code> (read-only views from <code>Snapshot</code>, plus <code>.side</code>), <code>ctx.turn</code>, <code>ctx.state</code>, <code>ctx.roll(pct) -&gt; bool</code>, <code>ctx.randint(lo, hi) -&gt; int</code> (inclusive), <code>ctx.damage(target, amount, pierce_aura=False, ignore_armor=False)</code>, <code>ctx.heal(target, amount)</code>, <code>ctx.apply(target, status, strength, turns, stat="")</code>, <code>ctx.cleanse(target, status)</code>, <code>ctx.aura(target, delta)</code>, <code>ctx.log(text)</code>. The target is <code>ctx.self</code> or <code>ctx.foe</code>; anything else is an error.
+  - <strong>hit:</strong> <code>amount</code> (read/write in <code>before_hit</code>, read-only elsewhere), <code>source</code> (attack id, <code>"semblance"</code>, <code>"burn"</code>, <code>"bleed"</code>, or <code>"script"</code>), <code>attacker</code> (a view).
+  - <strong>State:</strong> <code>ctx.state</code> is a custom <code>starlark.HasSetField</code>. Fields are the YAML <code>state</code> keys, initialised to their defaults for each fight. Reading or writing an unknown field, or assigning a different type (an int to an int field; a float field accepts an int), is an error.
+  - <strong>Limits:</strong> <code>thread.SetMaxExecutionSteps(rules.StepLimit)</code> is reset before every hook call. Exceeding it, or any Starlark error, returns <code>*ScriptError</code> from <code>Resolve</code>, ends the fight with <code>EndScriptError</code> and <code>Winner -1</code>, and adds an <code>end</code> event.</p>
+<ul>
+<li>[x] <strong>Step 1:</strong> <code>go get go.starlark.net@latest</code>.</li>
+<li>[x] <strong>Step 2: Write failing tests</strong> with testdata cards:</li>
+<li><code>TestAdamStoresAndReleases</code>: Adam (state <code>taken: 0</code>, <code>on_damaged</code> adds <code>hit.amount*6//10</code>, semblance deals <code>taken</code> with <code>pierce_aura=True</code> then resets) takes hits of 50 and 30 → <code>taken == 48</code>. The semblance deals 48 to Health and <code>taken</code> returns to 0.</li>
+<li><code>TestUndeclaredStateFails</code>: a script reading <code>ctx.state.resetIn</code> when only <code>taken</code> is declared → <code>*ScriptError</code> whose message contains <code>resetIn</code>.</li>
+<li><code>TestStateTypeEnforced</code>: assigning <code>"x"</code> to an int field → error.</li>
+<li><code>TestStepLimit</code>: <code>while True: pass</code> in <code>on_turn_start</code> → <code>*ScriptError</code> mentioning the step limit, within 1 second.</li>
+<li><code>TestScriptErrorNamesCardHookTurn</code> (Review Focus 5): the error string equals <code>card bad: on_turn_start on turn 1: ...</code>, and <code>Result()</code> returns <code>EndScriptError</code>.</li>
+<li><code>TestUnknownHookRejected</code> (<code>on_hitt</code>), <code>TestMissingSemblanceFn</code>, <code>TestMissingAttackScript</code>, <code>TestLoadForbidden</code>: each is a <code>NewLibrary</code> error.</li>
+<li><code>TestBeforeHitModifies</code>: a defender's <code>before_hit</code> halving <code>hit.amount</code> halves the damage.</li>
+<li><code>TestHookDepthBounded</code>: two reflect cards (<code>on_damaged</code> deals <code>hit.amount</code> back) → the exchange stops after <code>HookDepth</code> levels and the fight goes on.</li>
+<li><code>TestScriptRandomnessReplays</code>: a script using <code>ctx.roll</code> gives identical events across two runs with the same seed.</li>
+<li>[x] <strong>Step 3:</strong> Run <code>go test ./internal/duel/ -run 'Adam|State|Step|Script|Hook|Missing|Load|BeforeHit'</code>. Expected: FAIL.</li>
+<li>[x] <strong>Step 4: Implement.</strong> <code>Fighter.program</code> is set by <code>Library.Fighter</code>. <code>New</code> runs each program's top level in a fresh thread and keeps its globals. <code>fight.go</code> calls hooks at the points above.</li>
+<li>[x] <strong>Step 5:</strong> Run <code>go test ./... -race</code>. Expected: PASS.</li>
+<li>[x] <strong>Step 6: Commit:</strong> <code>feat(duel): starlark card scripts</code>.</li>
+</ul>
+<h3 id="task-6-load-time-check-wired-into-the-bot">Task 6: Load-time check, wired into the bot</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/duel/check.go</code>, <code>internal/duel/check_test.go</code>
+- Modify: <code>cmd/bot/main.go</code> (after <code>cards.ParseCards</code>, around line 67)</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>NewLibrary</code>, <code>Library.Fighter</code>, <code>cards.ComputeStats</code>.
+- Produces: <code>func Check(cs map[string]*cards.Card, rules Rules) error</code>, and a built-in <code>dummyCard() *cards.Card</code> (4 plain attacks, no script, stats close to the real cards' averages).
+- Behaviour: <code>NewLibrary</code>, then for every card at <code>ComputeStats(level 10, iv 50, rarity 0, buffs 0)</code>, run 3 fights (seeds 1, 2, 3) on each side against the dummy (as side 0 and as side 1). The card under test picks, round-robin, the first legal choice it hasn't used yet in this fight, and otherwise cycles. The dummy always picks its first legal choice. Each fight runs to its end. Collect every error, joined with <code>errors.Join</code>, each naming the card.</p>
+<ul>
+<li>[x] <strong>Step 1: Write failing tests:</strong> <code>TestCheckPassesValidCards</code> (testdata Adam + base), <code>TestCheckCatchesRuntimeStateBug</code> (a card whose <code>on_damaged</code> reads undeclared state passes <code>NewLibrary</code>, but <code>Check</code> returns an error naming that card), <code>TestCheckRealCards</code> (<code>../../cards/yml</code> passes).</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go test ./internal/duel/ -run Check</code>. Expected: FAIL.</li>
+<li>[x] <strong>Step 3: Implement</strong> <code>check.go</code>. In <code>cmd/bot/main.go</code>, after <code>cards.ParseCards(...)</code>, call <code>duel.Check(cards.Cards, duel.DefaultRules())</code>; on error, <code>slog.Error("Card check failed", "err", err)</code> and <code>os.Exit(1)</code>, as <code>ParseCards</code> does.</li>
+<li>[x] <strong>Step 4:</strong> Run <code>go test ./... &amp;&amp; go build ./...</code>. Expected: PASS.</li>
+<li>[x] <strong>Step 5: Commit:</strong> <code>feat(duel): smoke-test every card at startup</code>.</li>
+</ul>
+<h3 id="task-7-cmdduelsim">Task 7: <code>cmd/duelsim</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>cmd/duelsim/main.go</code>, <code>cmd/duelsim/policy.go</code>, <code>cmd/duelsim/report.go</code>, <code>cmd/duelsim/main_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>cards.LoadCards</code>, <code>cards.ComputeStats</code>, <code>duel.*</code>.
+- Produces: the CLI.
+  <div class="highlight"><pre><span></span><code>duelsim [--cards cards/yml] [--level 10 --iv 50 --rarity 0 --buffs 0] &lt;command&gt;
+  fight &lt;a&gt; &lt;b&gt; [--seed 1] [--policy greedy]   one fight, prints every event, then the result
+  bench &lt;a&gt; &lt;b&gt; [-n 10000] [--policy greedy]   win % per side, draw %, average turns, damage share by Source per side
+  matrix [-n 1000] [--policy greedy]           table of row-vs-column win % for every card
+  check                                        duel.Check; exit status 1 on failure
+</code></pre></div>
+  - <code>type Policy func(f *duel.Fight, s duel.Side, rng *rand.Rand) duel.Choice</code> with <code>random</code> and <code>greedy</code>. Greedy scores each legal choice by <code>Power*Damage/100*100/(100+foeArmor) + Heal*Healing/100</code>, and scores the semblance as <code>AuraCost*2</code>. The highest score wins; ties go to the first choice.
+  - Benches use seeds <code>1..n</code>. The policies' rng is separate from the fight's, seeded with <code>seed+1_000_000</code>. Fighter sides alternate between even and odd seeds, so being side 0 isn't an advantage.</p>
+<ul>
+<li>[x] <strong>Step 1: Write failing tests</strong> (calling <code>run(args []string, stdout io.Writer) int</code>): <code>TestFightPrintsEventsAndResult</code>, <code>TestBenchDeterministic</code> (two runs with the same args give identical output), <code>TestCheckExitCode</code> (testdata with a broken card → 1), <code>TestUnknownCardErrors</code>.</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go test ./cmd/duelsim/</code>. Expected: FAIL.</li>
+<li>[x] <strong>Step 3: Implement.</strong> <code>main</code> calls <code>os.Exit(run(os.Args[1:], os.Stdout))</code>. Use stdlib <code>flag</code> with a sub-<code>FlagSet</code> per command.</li>
+<li>[x] <strong>Step 4:</strong> Run <code>go test ./cmd/duelsim/ &amp;&amp; go run ./cmd/duelsim bench ruby nora -n 2000</code>. Expected: PASS and a printed report.</li>
+<li>[x] <strong>Step 5: Commit:</strong> <code>feat(duelsim): balancing simulator</code>.</li>
+</ul>
+<h3 id="task-8-sample-scripted-cards">Task 8: Sample scripted cards</h3>
+<p><strong>Files:</strong>
+- Create (submodule): <code>cards/yml/adam.yaml</code>, <code>cards/yml/adam.star</code>
+- Modify (submodule): <code>cards/yml/ruby.yaml</code>, <code>cards/yml/nora.yaml</code> (add semblances and scripts), new <code>.star</code> files</p>
+<p><strong>Interfaces:</strong>
+- Consumes: the format from Task 1 and the API from Task 5.
+- Cards:
+  - <strong>Adam Taurus</strong> (<code>adam</code>), as in the spec: state <code>taken</code>, <code>on_damaged</code> stores 60% of damage taken, semblance "Moonslice" releases it with <code>pierce_aura=True</code>. Add <code>cards/img/adam/</code> only if images already exist for him; otherwise note that images are missing.
+  - <strong>Ruby</strong> semblance "Petal Burst": high <code>speed</code>; applies a <code>buff</code> to her own <code>speed</code> (+40%, 2 turns) and then hits for 60% of Damage.
+  - <strong>Nora</strong> semblance "Lightning Charge": state <code>charged: false</code>. <code>on_damaged</code> sets <code>charged = True</code> if the hit's source is an attack. The semblance applies <code>buff damage</code> +50% for 2 turns, or +100% if charged (then resets it).</p>
+<ul>
+<li>[x] <strong>Step 1:</strong> Write the cards and scripts.</li>
+<li>[x] <strong>Step 2:</strong> Run <code>go run ./cmd/duelsim check</code> and <code>go test ./...</code>. Expected: exit 0, PASS.</li>
+<li>[x] <strong>Step 3:</strong> Run <code>go run ./cmd/duelsim matrix -n 2000</code>. Paste the table into the commit body. If one card's win rate is above 70% against every other card, adjust its numbers (not the engine) and re-run.</li>
+<li>[x] <strong>Step 4: Commit</strong> in the submodule (<code>feat: adam, scripted semblances for ruby and nora</code>), then the submodule pointer here (<code>feat(cards): sample scripted cards</code>).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.fe8b6f2b.min.js"></script>
+      
+    
+  </body>
+</html>
