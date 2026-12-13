@@ -1,0 +1,237 @@
+// The arena websocket: connects to the fight hub, parses its protocol and
+// reconnects with backoff when the socket drops without a closing answer.
+
+export type SkillKind = 'melee' | 'ranged' | 'dash';
+
+export type Skill = {
+	name: string;
+	kind: SkillKind;
+	power: number;
+	cd: number;
+};
+
+export type RosterEntry = {
+	id: number;
+	name: string;
+	card: string;
+	body: string;
+	pal: string[];
+	skills: Skill[];
+};
+
+export type Circle = { p: { X: number; Y: number }; r: number };
+
+export type Welcome = {
+	t: 'welcome';
+	v: number;
+	id: number;
+	w: number;
+	h: number;
+	wall: number;
+	pillars: Circle[];
+	skills: Skill[];
+	speed: number;
+	r: number;
+	roster: RosterEntry[];
+	rollCd: number;
+	semFull: number;
+};
+
+export type RosterMsg = { t: 'roster'; roster: RosterEntry[] };
+
+export type PlayerSnap = {
+	id: number;
+	x: number;
+	y: number;
+	fx: number;
+	fy: number;
+	hp: number;
+	mhp: number;
+	au: number;
+	mau: number;
+	dn?: number;
+	a: string;
+	mv?: boolean;
+	rl?: boolean;
+	cd: number[];
+	rcd: number;
+	ch: number;
+	dl: number;
+	sq: number;
+};
+
+export type BossSnap = {
+	card: string;
+	name: string;
+	body: string;
+	pal: string[];
+	x: number;
+	y: number;
+	fx: number;
+	fy: number;
+	r: number;
+	hp: number;
+	mhp: number;
+	st: string;
+	fl?: boolean;
+	rage?: boolean;
+};
+
+export type Telegraph = {
+	id: number;
+	k: string;
+	x: number;
+	y: number;
+	dx: number;
+	dy: number;
+	r: number;
+	r2?: number;
+	arc?: number;
+	w?: number;
+	t: number;
+	tt: number;
+};
+
+export type Event = {
+	k: string;
+	x: number;
+	y: number;
+	n?: number;
+	id?: number;
+	dx?: number;
+	dy?: number;
+};
+
+export type Snapshot = {
+	t: 's';
+	ph: string;
+	tl: number;
+	b: BossSnap;
+	p: PlayerSnap[];
+	tg?: Telegraph[];
+	pr?: [number, number, number][];
+	ev?: Event[];
+};
+
+export type ServerMessage = Welcome | RosterMsg | Snapshot;
+
+export type InputMsg = {
+	t: 'mv' | 'sk' | 'roll' | 'sem';
+	x?: number;
+	y?: number;
+	fx?: number;
+	fy?: number;
+	i?: number;
+	sq?: number;
+};
+
+/** Why the socket ended. replaced, noCard and badSession are terminal; retry reconnects on its own. */
+export type CloseReason =
+	| { kind: 'replaced' }
+	| { kind: 'noCard' }
+	| { kind: 'badSession' }
+	| { kind: 'retry' }
+	| { kind: 'stopped' };
+
+export type ArenaNetOptions = {
+	session: string;
+	room: string;
+	onMessage: (m: ServerMessage) => void;
+	onClose: (reason: CloseReason) => void;
+};
+
+// Reconnect delays: 0.5, 1, 2, 4, then 8 s, capped there.
+const BACKOFF_MS = [500, 1000, 2000, 4000, 8000];
+
+const CLOSE_REPLACED = 4001;
+const CLOSE_NO_CARD = 4003;
+const CLOSE_BAD_SESSION = 4004;
+
+/** One arena connection, with its own retries. */
+export class ArenaNet {
+	private ws: WebSocket | null = null;
+	private timer: ReturnType<typeof setTimeout> | null = null;
+	private attempt = 0;
+	private stopped = false;
+
+	constructor(private opts: ArenaNetOptions) {
+		this.connect();
+	}
+
+	/** The socket is open and can carry inputs. */
+	get open(): boolean {
+		return this.ws?.readyState === WebSocket.OPEN;
+	}
+
+	/** A welcome arrived: the connection works, so the next drop retries from 0.5 s. */
+	connected(): void {
+		this.attempt = 0;
+	}
+
+	send(o: InputMsg): void {
+		if (this.open) this.ws?.send(JSON.stringify(o));
+	}
+
+	/** Leave for good: no reconnect, no close reason reported. */
+	stop(): void {
+		this.stopped = true;
+		if (this.timer !== null) clearTimeout(this.timer);
+		this.timer = null;
+		const ws = this.ws;
+		this.ws = null;
+		if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
+			ws.close();
+		}
+	}
+
+	private connect(): void {
+		if (this.stopped) return;
+		const ws = new WebSocket(this.url());
+		this.ws = ws;
+		ws.onmessage = (e) => {
+			try {
+				this.opts.onMessage(JSON.parse(e.data as string) as ServerMessage);
+			} catch {
+				// a message the protocol does not carry: ignored
+			}
+		};
+		ws.onclose = (e) => {
+			if (this.ws !== ws) return;
+			this.ws = null;
+			this.closed(e.code);
+		};
+	}
+
+	private url(): string {
+		const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+		const q = new URLSearchParams({
+			session: this.opts.session,
+			room: this.opts.room,
+			mode: 'practice'
+		});
+		return `${proto}://${location.host}/apis/arena/ws?${q}`;
+	}
+
+	private closed(code: number): void {
+		if (this.stopped) return;
+		if (code === CLOSE_REPLACED) {
+			this.opts.onClose({ kind: 'replaced' });
+			return;
+		}
+		if (code === CLOSE_NO_CARD) {
+			this.opts.onClose({ kind: 'noCard' });
+			return;
+		}
+		if (code === CLOSE_BAD_SESSION) {
+			this.opts.onClose({ kind: 'badSession' });
+			return;
+		}
+		this.opts.onClose({ kind: 'retry' });
+		const wait = BACKOFF_MS[Math.min(this.attempt, BACKOFF_MS.length - 1)];
+		this.attempt++;
+		this.timer = setTimeout(() => {
+			this.timer = null;
+			this.connect();
+		}, wait);
+	}
+}

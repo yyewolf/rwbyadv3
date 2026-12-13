@@ -6,6 +6,7 @@
 		NoPlayerError,
 		type ActivitySession
 	} from '../../lib/activity/discord';
+	import Arena from '../../lib/arena/Arena.svelte';
 
 	type Me = {
 		id: string;
@@ -78,18 +79,7 @@
 			<p>Signing you in with Discord.</p>
 		</div>
 	{:else if me.selectedCard}
-		<div class="box">
-			<h1>Hello {me.name}</h1>
-			<img
-				src="/cdn/cards/{me.selectedCard.cardType}/icon.webp"
-				alt={me.selectedCard.name}
-				width="72"
-				height="72"
-			/>
-			<p>
-				{me.selectedCard.name} · level {me.selectedCard.level}
-			</p>
-		</div>
+		<Arena session={session!} />
 	{:else}
 		<div class="box">
 			<h1>Hello {me.name}</h1>
@@ -134,12 +124,5 @@
 		margin: 0;
 		color: #a99cc2;
 		line-height: 1.5;
-	}
-
-	img {
-		border-radius: 50%;
-		object-fit: cover;
-		background: #1d1530;
-		border: 2px solid #3b2d55;
 	}
 </style>
