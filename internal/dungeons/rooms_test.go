@@ -1,0 +1,178 @@
+package dungeons
+
+import (
+	"strings"
+	"testing"
+)
+
+const openFightRoom = `roles: fight
+difficulty: 1
+###############
+#.............#
+#..P.......P..#
+#.............#
+#......g......#
+#.............#
+#..g.......g..#
+#.............#
+###############
+`
+
+const openBossRoom = `roles: boss
+###############
+#.............#
+#.............#
+#....P...P....#
+#......B......#
+#....P...P....#
+#.............#
+#.............#
+###############
+`
+
+func setCell(row string, x int, c byte) string {
+	b := []byte(row)
+	b[x] = c
+	return string(b)
+}
+
+func TestParseRoomOK(t *testing.T) {
+	room, err := ParseRoom("test-open", []byte(openFightRoom))
+	if err != nil {
+		t.Fatalf("ParseRoom: %v", err)
+	}
+	if room.Name != "test-open" {
+		t.Errorf("Name = %q, want %q", room.Name, "test-open")
+	}
+	if len(room.Roles) != 1 || room.Roles[0] != RoleFight {
+		t.Errorf("Roles = %v, want [fight]", room.Roles)
+	}
+	if room.Difficulty != 1 {
+		t.Errorf("Difficulty = %d, want 1", room.Difficulty)
+	}
+	if len(room.Rows) != RoomH {
+		t.Errorf("len(Rows) = %d, want %d", len(room.Rows), RoomH)
+	}
+	for y, row := range room.Rows {
+		if len(row) != RoomW {
+			t.Errorf("len(Rows[%d]) = %d, want %d", y, len(row), RoomW)
+		}
+	}
+	if !room.Has(RoleFight) {
+		t.Error("Has(fight) = false, want true")
+	}
+	if room.Has(RoleBoss) {
+		t.Error("Has(boss) = true, want false")
+	}
+	if err := room.Validate(); err != nil {
+		t.Errorf("Validate: %v", err)
+	}
+}
+
+func TestValidateRejects(t *testing.T) {
+	base, err := ParseRoom("base", []byte(openFightRoom))
+	if err != nil {
+		t.Fatalf("ParseRoom: %v", err)
+	}
+	boss, err := ParseRoom("base-boss", []byte(openBossRoom))
+	if err != nil {
+		t.Fatalf("ParseRoom: %v", err)
+	}
+
+	// Isolate the north door neighbour (7,1) with pillars on its three
+	// reachable sides: (6,1), (8,1) and (7,2).
+	blockedDoor := []string{
+		"###############",
+		"#.....P.P.....#",
+		"#..P...P...P..#",
+		"#.............#",
+		"#.............#",
+		"#.............#",
+		"#..g.......g..#",
+		"#.............#",
+		"###############",
+	}
+	bossWithoutB := make([]string, len(boss.Rows))
+	for y, row := range boss.Rows {
+		bossWithoutB[y] = strings.ReplaceAll(row, "B", ".")
+	}
+
+	cases := []struct {
+		name   string
+		mutate func(r *Room)
+	}{
+		{"wrong width", func(r *Room) { r.Rows[3] += "." }},
+		{"wrong height", func(r *Room) { r.Rows = r.Rows[:RoomH-1] }},
+		{"open border", func(r *Room) { r.Rows[0] = setCell(r.Rows[0], 7, '.') }},
+		{"blocked door neighbour", func(r *Room) { r.Rows[1] = setCell(r.Rows[1], 7, 'P') }},
+		{"unreachable door", func(r *Room) { r.Rows = blockedDoor }},
+		{"boss without B", func(r *Room) { r.Roles = boss.Roles; r.Difficulty = 0; r.Rows = bossWithoutB }},
+		{"fight without spawns", func(r *Room) {
+			for y, row := range r.Rows {
+				r.Rows[y] = strings.ReplaceAll(row, "g", ".")
+			}
+		}},
+		{"unknown tile", func(r *Room) { r.Rows[2] = setCell(r.Rows[2], 6, 'z') }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			room := *base
+			room.Roles = append([]Role(nil), base.Roles...)
+			room.Rows = append([]string(nil), base.Rows...)
+			tc.mutate(&room)
+			if err := room.Validate(); err == nil {
+				t.Errorf("Validate accepted a room that should be rejected")
+			}
+		})
+	}
+}
+
+func TestEmbeddedRoomsValid(t *testing.T) {
+	all := Rooms()
+	if len(all) < 18 {
+		t.Fatalf("len(Rooms()) = %d, want at least 18", len(all))
+	}
+	for i := 1; i < len(all); i++ {
+		if all[i-1].Name >= all[i].Name {
+			t.Fatalf("Rooms() is not sorted by Name: %q before %q", all[i-1].Name, all[i].Name)
+		}
+	}
+
+	counts := map[Role]int{}
+	difficulties := map[int]int{}
+	for _, room := range all {
+		if err := room.Validate(); err != nil {
+			t.Errorf("room %s: Validate: %v", room.Name, err)
+			continue
+		}
+		for _, role := range room.Roles {
+			counts[role]++
+		}
+		if room.Has(RoleFight) {
+			difficulties[room.Difficulty]++
+		}
+	}
+
+	if counts[RoleFight] < 12 {
+		t.Errorf("fight rooms = %d, want at least 12", counts[RoleFight])
+	}
+	for d := 1; d <= 3; d++ {
+		if difficulties[d] < 3 {
+			t.Errorf("fight rooms of difficulty %d = %d, want at least 3", d, difficulties[d])
+		}
+	}
+	if counts[RoleBoss] < 2 {
+		t.Errorf("boss rooms = %d, want at least 2", counts[RoleBoss])
+	}
+	for _, role := range []Role{RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret} {
+		if counts[role] < 1 {
+			t.Errorf("%s rooms = %d, want at least 1", role, counts[role])
+		}
+	}
+
+	for _, role := range []Role{RoleFight, RoleBoss, RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret} {
+		if len(RoomsFor(role)) != counts[role] {
+			t.Errorf("RoomsFor(%s) = %d rooms, want %d", role, len(RoomsFor(role)), counts[role])
+		}
+	}
+}
