@@ -1,0 +1,1274 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-duel-engine/">
+      
+      
+        <link rel="next" href="../../specs/2026-12-12-duel-engine-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Grimm, arenas and mission flavours Implementation Plan - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#grimm-arenas-and-mission-flavours-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Grimm, arenas and mission flavours Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-grimm-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Grimm cards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-shared-ai-and-exported-fight-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Shared AI and exported fight helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-mission-flavours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Mission flavours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-solo-pve-grimm-fight-grimm-flee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Solo PvE (/grimm fight, /grimm flee)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-arenas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Arenas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-grimm-as-collectibles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Grimm as collectibles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Docs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-grimm-cards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Grimm cards
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-shared-ai-and-exported-fight-helpers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Shared AI and exported fight helpers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-mission-flavours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Mission flavours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-solo-pve-grimm-fight-grimm-flee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: Solo PvE (/grimm fight, /grimm flee)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-arenas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Arenas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-grimm-as-collectibles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Grimm as collectibles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-docs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Docs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="grimm-arenas-and-mission-flavours-implementation-plan">Grimm, arenas and mission flavours Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Grimm cards to fight alone (<code>/grimm</code>) and as a server (arenas), and then to own and send
+on hunts; plus v2 flavours for missions and hunts.</p>
+<p><strong>Architecture:</strong> Grimm are <code>type: grimm</code> cards in the cards repo, run by the existing duel engine.
+A shared greedy AI plays the Grimm side. Solo and arena fights are rows of a new <code>pve_fights</code>
+table, replayed from seed + choices like duels. An arena is one <code>arenas</code> row whose shared pool
+adds up the boss damage from every participant's personal 1v1 fight.</p>
+<p><strong>Tech Stack:</strong> Go, disgo, ant ORM, goose migrations (<code>go run ./cmd/migrate diff &lt;name&gt;</code>), River
+jobs, Starlark cards, Python importer scripts.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-13-grimm-arenas-missions-design.md</code></p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>Work in Go 1.x as the repo does; <code>GOTMPDIR=$HOME/.cache/gotmp</code>. Never run <code>go clean -cache</code>,
+  never clear any cache, never <code>rm -rf</code>.</li>
+<li>Migrations only via <code>go run ./cmd/migrate diff &lt;snake_name&gt;</code> after editing <code>internal/models</code>.
+  Hand-edit the generated SQL only where a step says so.</li>
+<li>Card XP and rewards go through the existing helpers (<code>card.GetXPReward</code>, <code>card.GiveXP</code>, the
+  level-up notifications used by <code>internal/duels/rewards.go</code>).</li>
+<li>Every user-facing reply is ephemeral unless the step says public.</li>
+<li>Commit messages: conventional commits (<code>feat(grimm): ...</code>), one commit per task at least.</li>
+<li>Tests: <code>go test ./...</code>; DB tests need <code>TEST_DATABASE_URL</code> and a <strong>fresh</strong> database.</li>
+<li>Duels behaviour must not change: <code>go test ./internal/duels/... ./internal/commands/duels/...</code>
+  stays green after every task.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<ol>
+<li><strong>Two clicks on the same turn</strong> (double click, or a click racing the timeout job) must resolve
+   the turn once. Lock the <code>pve_fights</code> row <code>FOR UPDATE</code> and check the turn number (Task 4 test
+   <code>TestPickTwiceSameTurn</code>).</li>
+<li><strong>An arena pool hit by many fights at once</strong> must add every hit exactly once and finish the
+   arena once (Task 5 DB test <code>TestArenaConcurrentHits</code>).</li>
+<li><strong>A selected card that's on a mission, listed or deleted</strong> when <code>/grimm fight</code> or arena Join is
+   used: refuse with a message, never snapshot an unavailable card (Task 4 and 5 tests).</li>
+<li><strong>The bot restarting mid-fight or mid-arena:</strong> fights rebuild from the row, and arena deadline
+   jobs survive because they're River jobs (Task 4 replay test, Task 5 deadline test).</li>
+<li><strong>No Grimm in normal boxes, and no character in Grimm boxes</strong> (Task 1 and Task 7 tests).</li>
+</ol>
+<hr />
+<h3 id="task-1-grimm-cards">Task 1: Grimm cards</h3>
+<p><strong>Files:</strong>
+- Create: <code>scripts/port_grimm.py</code>, <code>scripts/test_port_grimm.py</code>
+- Modify: <code>internal/filters/cond.go</code> (add <code>IsType</code>), <code>internal/lootbox/utils.go</code>
+- Test: <code>internal/filters/cond_test.go</code>, <code>internal/lootbox/lootbox_test.go</code>
+- Output (cards submodule, committed by the coordinator): <code>cards/yml/&lt;grimm-id&gt;.yaml</code>,
+  <code>cards/img/&lt;grimm-id&gt;/battle.png</code></p>
+<p><strong>Interfaces:</strong>
+- Produces: 11 cards with <code>type: grimm</code>, ids = kebab-case of the v2 file names:
+  <code>beowolf, boarbatusk, cenitaur, nevermore, nuckelavee, petra-geist, queen-lancer,
+  regular-deathstalker, sabyr, teryx, wyvern</code> plus any other <code>CharacterStruct</code>-like file in
+  <code>RWBY-Adventuresv2/grimms/</code> except <code>Loader.go</code> and <code>Spe.go</code>.
+- Produces: <code>filters.IsType(t cards.CardType) SingleFilter</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1:</strong> Write <code>scripts/test_port_grimm.py</code> (unittest) on a sample <code>GrimmStruct</code> string
+  (copy <code>grimms/Beowolf.go</code>). Assert:</li>
+<li>id <code>beowolf</code>, <code>type: grimm</code>, <code>team: Grimm</code>, <code>categories: [Grimm, Classic]</code> (from v2
+    <code>Category</code>), <code>base_stats.health 180, armor 20, damage 48, healing 0</code>, <code>aura = round(0.5 ×
+    health) = 90</code>, <code>speed</code> like the character importer;</li>
+<li>attack <code>lunge</code> has <code>power = round(1.6 × 38) = 61</code>, <code>speed 26</code>, <code>stun 23</code>, <code>cooldown 2</code>
+    (<code>Every − 1</code> when <code>Every ≥ 3</code>);</li>
+<li>the semblance comes from <code>Special</code>: <code>power = round(1.6 × 53) = 85</code>, <code>aura_cost = clamp(15 ×
+    4, 20, 60) = 60</code>, <code>desc</code> from <code>Desc</code>.</li>
+<li>[ ] <strong>Step 2:</strong> <code>python3 -m pytest -q scripts/test_port_grimm.py</code> fails (no module).</li>
+<li>[ ] <strong>Step 3:</strong> Implement <code>scripts/port_grimm.py</code> by <strong>importing</strong> <code>scripts/port_attacks.py</code>
+  helpers (<code>power_of</code>, <code>heal_of</code>, <code>aura_cost_of</code>, <code>semblance_parts</code>, <code>semblance_yaml</code>,
+  <code>round_half_up</code>, <code>yaml_scalar</code>). Parse the Grimm struct fields (<code>GrimmStatsStruct</code>,
+  <code>GrimmAttacksStruct</code>, <code>Special: GrimmSpe{ Every, Main, Desc }</code>, <code>SpePriority</code>). CLI:
+  <code>python3 scripts/port_grimm.py --cards cards [--v2 ~/workspace/RWBY-Adventuresv2]</code>. It writes
+  one YAML per Grimm and copies
+  <code>RWBY-Adventuresv2/main/static/database/grimms/&lt;Name&gt;/Default.png</code> to
+  <code>cards/img/&lt;id&gt;/battle.png</code> when that file exists.</li>
+<li>[ ] <strong>Step 4:</strong> Tests pass. Run the script, then
+  <code>go run ./cmd/duelsim --cards cards/yml check</code> prints <code>check ok: &lt;N&gt; cards</code> with N = 184 + the
+  Grimm count.</li>
+<li>[ ] <strong>Step 5:</strong> Test first in <code>internal/filters/cond_test.go</code>:
+  <code>IsType(cards.CardTypeGrimm)</code> is true for a grimm card and false for a character. In
+  <code>internal/lootbox/lootbox_test.go</code>: <code>NormalLootBox</code>, <code>RareLootBox</code>, <code>SpecialLootBox</code> and
+  <code>LimitedLootBox</code> never pick a grimm card from a map with one character and one grimm (call
+  <code>PickCard</code> 200 times on fresh boxes built the same way; export a test helper if the package vars
+  cache <code>possibilities</code>). Then add <code>IsType</code>, and replace <code>filters.All()</code> in the four boxes with
+  <code>filters.IsType(cards.CardTypeCharacter)</code>. Note: an empty <code>type</code> must count as character (check
+  the parser default; if <code>Type</code> can be empty, <code>IsType(character)</code> matches <code>""</code> too).</li>
+<li>[ ] <strong>Step 6:</strong> <code>go test ./internal/filters/... ./internal/lootbox/... ./internal/cards/...</code>
+  passes. Commit (<code>feat(grimm): port v2 Grimm as grimm cards, keep them out of normal boxes</code>).</li>
+</ul>
+<h3 id="task-2-shared-ai-and-exported-fight-helpers">Task 2: Shared AI and exported fight helpers</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/duel/ai/greedy.go</code>, <code>internal/duel/ai/greedy_test.go</code>
+- Modify: <code>cmd/duelsim/policy.go</code> (use <code>ai.Greedy</code>), <code>internal/duels/fights.go</code>,
+  <code>internal/duels/render.go</code></p>
+<p><strong>Interfaces:</strong>
+- Produces: <code>ai.Greedy(f *duel.Fight, s duel.Side, card *cards.Card) duel.Choice</code> (the body of
+  today's <code>greedyPolicy</code>/<code>greedyScore</code>, moved).
+- Produces in <code>internal/duels</code> (exported, used by <code>internal/pve</code>):
+  - <code>BuildFight(lib *duel.Library, fighters []models.DuelFighter, seed int64, choices []models.DuelChoices) (*duel.Fight, error)</code>:
+    today's <code>rebuild</code> without the <code>*models.Duel</code>. <code>FightCache.rebuild</code> calls it.
+  - <code>ParseChoice(s string) duel.Choice</code>, <code>ChoiceString(c duel.Choice) string</code>,
+    <code>Legal(f *duel.Fight, s duel.Side, c duel.Choice) bool</code>: renamed exports of the existing
+    helpers.
+  - <code>FighterFields(snaps []models.DuelFighter, names [2]string, fight *duel.Fight) []discord.EmbedField</code>:
+    the field loop from <code>FightEmbed</code>. <code>FightEmbed</code> calls it.
+  - Keep <code>Render</code>, <code>Bar</code>, <code>ErrCardMissing</code> as they are.</p>
+<ul>
+<li>[ ] <strong>Step 1:</strong> <code>greedy_test.go</code>: for a fight built from <code>internal/duel/testdata</code> cards (or two
+  inline <code>cards.Card</code>s), <code>ai.Greedy</code> returns a choice contained in <code>f.Choices(s)</code>. It returns the
+  higher-power attack when both are legal, and a zero <code>duel.Choice{}</code> when there are no choices.
+  It is deterministic: the same fight state gives the same choice twice.</li>
+<li>[ ] <strong>Step 2:</strong> Run it: it fails.</li>
+<li>[ ] <strong>Step 3:</strong> Move the code, make duelsim's greedy policy call <code>ai.Greedy</code> with <code>cardOf[s]</code>,
+  and do the <code>internal/duels</code> exports listed above (rename call sites).</li>
+<li>[ ] <strong>Step 4:</strong> <code>go test ./internal/duel/... ./internal/duels/... ./cmd/duelsim/...</code> passes, and
+  <code>go run ./cmd/duelsim --cards cards/yml bench ruby nora -n 200</code> prints the same numbers before
+  and after (record both in the commit body).</li>
+<li>[ ] <strong>Step 5:</strong> Commit (<code>refactor(duel): shared greedy AI, exported fight helpers</code>).</li>
+</ul>
+<h3 id="task-3-mission-flavours">Task 3: Mission flavours</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/models.go</code> (<code>Expedition.Flavor string</code>), migration via <code>diff
+  expedition_flavor</code>
+- Create: <code>internal/commands/missions/flavors.go</code>, <code>internal/commands/missions/flavors_test.go</code>
+- Modify: <code>internal/commands/missions/missions.go</code> (start + status), <code>worker.go</code> / <code>rewards.go</code>
+  (return DM)</p>
+<p><strong>Interfaces:</strong>
+- Produces: <code>type Flavor struct{ ID, Title, WinText string }</code>;
+  <code>Flavors(kind models.ExpeditionKind) []Flavor</code>;
+  <code>FlavorByID(kind models.ExpeditionKind, id string) (Flavor, bool)</code>;
+  <code>PickFlavor(kind models.ExpeditionKind, rng *rand.Rand) Flavor</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1:</strong> Tests:</li>
+<li>mission ids are exactly <code>search_rescue, search_destroy, perimeter_defense, village_security,
+    bounty, escort</code>, and hunt ids are exactly <code>find_baby, destroy_town, kill_hero, salem_task,
+    restore_sleep, destroy_beacon</code>;</li>
+<li>titles are the v2 strings (<code>"Search and Rescue"</code>, ..., <code>"Find a Baby Grimm"</code>, ...,
+    <code>"Destroy Beacon"</code>);</li>
+<li>every flavour has a non-empty <code>WinText</code>;</li>
+<li><code>FlavorByID(kind, "")</code> returns <code>false</code>;</li>
+<li><code>PickFlavor</code> always returns a member of <code>Flavors(kind)</code>.</li>
+<li>[ ] <strong>Step 2:</strong> It fails. <strong>Step 3:</strong> Implement. Take the WinTexts from the v2 functions in
+  <code>RWBY-Adventuresv2/main/commands/missions/utilities.go</code> (<code>missionWinMessages</code>, the hunt
+  equivalent). Keep the <code>{mission.Earned}</code> placeholder, renamed <code>{earned}</code>, and fill it with
+  v3's reward summary.</li>
+<li>[ ] <strong>Step 4:</strong> Add <code>Flavor</code> to the model and generate the migration (column <code>flavor text NOT
+  NULL DEFAULT ''</code>; hand-add the default if diff omits it). Start picks a flavour, and the start
+  reply reads <code>Your card left on a **&lt;Title&gt;** &lt;kind&gt;, it will be back &lt;t:..:R&gt;.</code>. <code>/mission
+  status</code> shows the title, and the return DM uses <code>WinText</code> when the flavour is known, otherwise
+  today's text.</li>
+<li>[ ] <strong>Step 5:</strong> <code>go build ./... &amp;&amp; go test ./internal/commands/missions/...</code> pass. Commit.</li>
+</ul>
+<h3 id="task-4-solo-pve-grimm-fight-grimm-flee">Task 4: Solo PvE (<code>/grimm fight</code>, <code>/grimm flee</code>)</h3>
+<p>Depends on Tasks 1 and 2.</p>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/models.go</code> (<code>PveFight</code>, enums in <code>enums.go</code>, <code>PlayerLimit.GrimmRewardedToday int</code>), migration <code>diff pve_fights</code>
+- Modify: <code>internal/app/cleanup.go</code> (reset <code>GrimmRewardedToday</code> daily, next to <code>DuelsRewardedToday</code>)
+- Create: <code>internal/pve/engine.go</code>, <code>state.go</code>, <code>rewards.go</code>, <code>worker.go</code>, <code>render.go</code> + <code>_test.go</code> for each
+- Create: <code>internal/commands/grimm/command.go</code>, <code>components.go</code>; register in <code>internal/commands/commands.go</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 2's <code>duels.BuildFight</code>, <code>ParseChoice</code>, <code>ChoiceString</code>, <code>Legal</code>, <code>FighterFields</code>,
+  <code>Render</code>, and <code>ai.Greedy</code>. Grimm card ids come from <code>cards.Cards</code> filtered by <code>Type ==
+  cards.CardTypeGrimm</code>.
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">PveFight</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">CreatedAt</span><span class="p">,</span><span class="w"> </span><span class="nx">UpdatedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">PlayerID</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">CardID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span>
+<span class="w">    </span><span class="nx">Kind</span><span class="w"> </span><span class="nx">PveKind</span><span class="w">            </span><span class="c1">// &quot;solo&quot; | &quot;arena&quot;</span>
+<span class="w">    </span><span class="nx">ArenaID</span><span class="w"> </span><span class="o">*</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span>
+<span class="w">    </span><span class="nx">Fighters</span><span class="w"> </span><span class="nx">ant</span><span class="p">.</span><span class="nx">JSON</span><span class="p">[[]</span><span class="nx">DuelFighter</span><span class="p">]</span><span class="w"> </span><span class="c1">// [player card, grimm]</span>
+<span class="w">    </span><span class="nx">Seed</span><span class="w"> </span><span class="kt">int64</span>
+<span class="w">    </span><span class="nx">Choices</span><span class="w"> </span><span class="nx">ant</span><span class="p">.</span><span class="nx">JSON</span><span class="p">[[]</span><span class="nx">DuelChoices</span><span class="p">]</span><span class="w">   </span><span class="c1">// [player, grimm]</span>
+<span class="w">    </span><span class="nx">Missed</span><span class="w"> </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">PveStatus</span><span class="w">        </span><span class="c1">// &quot;active&quot; | &quot;finished&quot;</span>
+<span class="w">    </span><span class="nx">Result</span><span class="w"> </span><span class="o">*</span><span class="nx">PveResult</span><span class="w">       </span><span class="c1">// &quot;win&quot; | &quot;loss&quot; | &quot;draw&quot; | &quot;fled&quot; | &quot;timeout&quot;</span>
+<span class="w">    </span><span class="nx">BossDamage</span><span class="w"> </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">ChannelID</span><span class="p">,</span><span class="w"> </span><span class="nx">MessageID</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">TurnDeadline</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">Player</span><span class="w"> </span><span class="o">*</span><span class="nx">Player</span>
+<span class="p">}</span>
+</code></pre></div>
+  <div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">pve</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">TurnTimeout</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">MaxRewardsPerDay</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">10</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Engine</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="o">...</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">NewEngine</span><span class="p">(</span><span class="nx">d</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Engine</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Current</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">SetRenderer</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="nx">Renderer</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">Start</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">kind</span><span class="w"> </span><span class="nx">models</span><span class="p">.</span><span class="nx">PveKind</span><span class="p">,</span><span class="w"> </span><span class="nx">arena</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Arena</span><span class="p">,</span><span class="w"> </span><span class="nx">grimmType</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">grimmLevel</span><span class="w"> </span><span class="kt">int64</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">PveFight</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">Pick</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">fightID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">userID</span><span class="p">,</span><span class="w"> </span><span class="nx">choice</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">turn</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">PickOutcome</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">Flee</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">TurnTimeout</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">fightID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">turn</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">EndForArena</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tx</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">arenaID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="nx">models</span><span class="p">.</span><span class="nx">PveResult</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">PveFight</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="c1">// OnBossDamage is set by the arenas package (Task 5); nil for solo.</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">OnBossDamage</span><span class="w"> </span><span class="kd">func</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tx</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">f</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">PveFight</span><span class="p">,</span><span class="w"> </span><span class="nx">dmg</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">arenaWon</span><span class="w"> </span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">PickOutcome</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Fight</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">PveFight</span><span class="p">;</span><span class="w"> </span><span class="nx">Events</span><span class="w"> </span><span class="p">[]</span><span class="nx">duel</span><span class="p">.</span><span class="nx">Event</span><span class="p">;</span><span class="w"> </span><span class="nx">Finished</span><span class="w"> </span><span class="kt">bool</span><span class="p">;</span><span class="w"> </span><span class="nx">Notes</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">ErrNotOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrWrongPlayer</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrNoSelectedCard</span><span class="p">,</span><span class="w"> </span><span class="nx">ErrCardUnavailable</span><span class="w"> </span><span class="kt">error</span>
+</code></pre></div>
+  (<code>models.Arena</code> is declared in Task 5. In this task <code>Start</code> takes <code>arena *models.Arena</code>. Add a
+  minimal <code>Arena</code> model with only <code>ID</code> here if Task 5 hasn't landed, and Task 5 extends it.)</p>
+<ul>
+<li>[ ] <strong>Step 1: tests (pure, no DB)</strong> in <code>internal/pve/state_test.go</code> and <code>rewards_test.go</code>:</li>
+<li><code>TestGrimmLevel</code>: <code>grimmLevel(cardLevel=1, rng)</code> lies in <code>[1,3]</code>, <code>grimmLevel(10)</code> in
+    <code>[8,12]</code>; never below 1.</li>
+<li><code>TestLiensReward</code>: <code>liens(grimmLevel=10) == 80</code> (<code>30 + 5 × level</code>).</li>
+<li><code>TestRewardCap</code>: the 11th win in a day gives no rewards (<code>capped(limit=10) == true</code>).</li>
+<li><code>TestReplay</code>: build a fight against <code>beowolf</code> from testdata, play 5 turns with the player
+    taking the first legal choice and the Grimm <code>ai.Greedy</code>, store the choices, rebuild with
+    <code>duels.BuildFight</code>, and compare <code>fight.Snapshot</code> for both sides.</li>
+<li><code>TestMissedTwiceFlees</code>: the state transition after 2 consecutive timeouts gives <code>Result ==
+    fled</code>, <code>Finished == true</code>.</li>
+<li>[ ] <strong>Step 2:</strong> Tests fail. <strong>Step 3:</strong> Implement the model, enums, migration and the <code>pve</code>
+  package:</li>
+<li><code>Start</code> runs in a tx: lock the player row; refuse a second active <code>pve_fights</code> row
+    (<code>ErrNotOpen</code>); the selected card must exist and be <code>Available</code> (<code>ErrNoSelectedCard</code> /
+    <code>ErrCardUnavailable</code>); snapshot it with the same fields as <code>duels.snapshot</code>; the Grimm
+    snapshot uses <code>grimmType</code>, <code>grimmLevel</code>, <code>IV 50</code>, rarity rolled with
+    <code>stats.Roll(stats.NormalLootExp)</code> mapped like <code>lootbox.roll</code>. Schedule the turn timeout job.</li>
+<li><code>Pick</code>: lock the row, check <code>turn == len(Choices)+1</code>, check <code>Legal</code>, compute the Grimm move
+    with <code>ai.Greedy</code>, <code>Resolve</code>, append the pair, and add the boss's health lost this turn to
+    <code>BossDamage</code>. When <code>Kind == arena</code> and <code>OnBossDamage != nil</code>, call it in the same tx. On
+    finish, set the Result (win if the Grimm's health hit 0, loss if the player's did, draw on
+    the turn cap) and grant rewards for solo wins (card XP like a duel win, Liens, increment
+    <code>GrimmRewardedToday</code>, respecting the cap). Arena fights get no per-fight rewards (Task 5 pays
+    out). Reset <code>Missed</code> on a pick.</li>
+<li><code>TurnTimeout(id, turn)</code>: no-op if the turn moved on; otherwise play the player's first legal
+    choice, <code>Missed++</code>, and at 2 finish as <code>fled</code>.</li>
+<li>Fight cache: a small map like <code>duels.FightCache</code>, keyed by fight id, rebuilt via
+    <code>BuildFight</code>; forget on error or finish.</li>
+<li>[ ] <strong>Step 4: DB tests</strong> (<code>engine_db_test.go</code>, skip without <code>TEST_DATABASE_URL</code>):
+  <code>TestStartRefusesUnavailableCard</code> (card with <code>Available=false</code> → <code>ErrCardUnavailable</code>),
+  <code>TestStartOnlyOneActive</code>, and <code>TestPickTwiceSameTurn</code> (two <code>Pick</code> calls with the same turn →
+  the second returns an error and <code>len(Choices)==1</code>).</li>
+<li>[ ] <strong>Step 5: Discord command</strong> <code>internal/commands/grimm</code>:</li>
+<li><code>/grimm fight</code> picks a random grimm card id uniformly and posts the <strong>public</strong> fight embed:
+    title <code>⚔️ &lt;card&gt; vs &lt;Grimm&gt;</code>, built with <code>duels.FighterFields</code> and <code>duels.Render</code>. It has one
+    <code>Choose move</code> button, custom id <code>/grimm/choose/&lt;fightID&gt;</code>. The ephemeral move picker reuses
+    the duels pattern in <code>internal/commands/duels/components.go</code>. Each move button id is
+    <code>/grimm/pick/&lt;fightID&gt;/&lt;turn&gt;/&lt;choice&gt;</code>.</li>
+<li><code>/grimm flee</code> ends your active fight.</li>
+<li><code>/grimm status</code> re-posts it.</li>
+<li>Menu "Grimm". Errors map to short ephemeral messages.</li>
+<li>The renderer edits the public message after each turn and shows the rewards notes at the end.</li>
+<li>[ ] <strong>Step 6:</strong> <code>go build ./... &amp;&amp; go vet ./... &amp;&amp; go test ./...</code> (with a fresh test DB) pass.
+  Commit (<code>feat(grimm): solo Grimm fights</code>).</li>
+</ul>
+<h3 id="task-5-arenas">Task 5: Arenas</h3>
+<p>Depends on Task 4.</p>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/models.go</code> (<code>Arena</code>, <code>ArenaStatus</code>, <code>GuildSetting.ArenasEnabled bool</code>
+  default true via hand-edited migration, <code>GuildSetting.LastArenaAt *time.Time</code>), migration
+  <code>diff arenas</code>
+- Create: <code>internal/arenas/{arenas,spawn,loot,worker,render}.go</code> + tests
+- Modify: <code>internal/commands/events/events.go</code> (spawn hook after the XP grant),
+  <code>internal/commands/config/toggles.go</code> (add <code>arenas</code>), <code>internal/commands/preprod/command.go</code>
+  (<code>/preprod arena</code>), <code>internal/commands/grimm/components.go</code> (Join button handler)</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>pve.Engine.Start</code> with <code>kind=arena</code>, <code>pve.OnBossDamage</code>, <code>pve.EndForArena</code>.
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Arena</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">CreatedAt</span><span class="p">,</span><span class="w"> </span><span class="nx">UpdatedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">GuildID</span><span class="p">,</span><span class="w"> </span><span class="nx">ChannelID</span><span class="p">,</span><span class="w"> </span><span class="nx">MessageID</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">BossType</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">BossLevel</span><span class="w"> </span><span class="kt">int64</span>
+<span class="w">    </span><span class="nx">MaxHealth</span><span class="p">,</span><span class="w"> </span><span class="nx">DamageDealt</span><span class="w"> </span><span class="kt">int</span>
+<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">ArenaStatus</span><span class="w"> </span><span class="c1">// &quot;active&quot; | &quot;won&quot; | &quot;lost&quot;</span>
+<span class="w">    </span><span class="nx">EndsAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="p">}</span>
+<span class="kn">package</span><span class="w"> </span><span class="nx">arenas</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">Duration</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">;</span><span class="w"> </span><span class="nx">Cooldown</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">;</span><span class="w"> </span><span class="nx">SpawnChancePct</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span>
+<span class="w">       </span><span class="nx">BossLevel</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="nx">ExpectedPlayers</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="nx">MinSharePct</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">MaxHealth</span><span class="p">(</span><span class="nx">expectedPlayers</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="kt">int</span><span class="w">            </span><span class="c1">// 1500 + 400*n</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">ShouldSpawn</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">GuildSetting</span><span class="p">,</span><span class="w"> </span><span class="nx">now</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">,</span><span class="w"> </span><span class="nx">roll</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Spawn</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="p">,</span><span class="w"> </span><span class="nx">guildID</span><span class="p">,</span><span class="w"> </span><span class="nx">fallbackChannelID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Arena</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Join</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="p">,</span><span class="w"> </span><span class="nx">arenaID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">PveFight</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Share</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">PlayerID</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Damage</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Liens</span><span class="w"> </span><span class="kt">int64</span><span class="p">;</span><span class="w"> </span><span class="nx">Top</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Shares</span><span class="p">(</span><span class="nx">fights</span><span class="w"> </span><span class="p">[]</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">PveFight</span><span class="p">,</span><span class="w"> </span><span class="nx">maxHealth</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="nx">Share</span>
+</code></pre></div></p>
+<ul>
+<li>[ ] <strong>Step 1: pure tests:</strong></li>
+<li><code>MaxHealth(5) == 3500</code>.</li>
+<li><code>ShouldSpawn</code> is false when <code>ArenasEnabled</code> is false, false when <code>LastArenaAt</code> was 4h59m ago,
+    true at 5h with <code>roll &lt; 2</code>, and false with <code>roll == 2</code>.</li>
+<li><code>Shares</code>: with damages <code>{a: 2000, b: 1400, c: 50}</code> and maxHealth 3500, <code>a</code> gets <code>100 +
+    2000*1000/3500 = 671</code> Liens and <code>Top</code>, <code>b</code> gets 500, and <code>c</code> (under 2 %) gets nothing and
+    is omitted.</li>
+<li>[ ] <strong>Step 2:</strong> Tests fail. <strong>Step 3:</strong> Implement:</li>
+<li><strong>Spawn:</strong><ul>
+<li>lock the guild setting row and re-check <code>ShouldSpawn</code>;</li>
+<li>set <code>LastArenaAt</code>;</li>
+<li>pick a random grimm card, preferring <code>Limited</code> category ones half the time (v2 has 10 Classic and 1 Limited Grimm, no Rare);</li>
+<li>insert the arena;</li>
+<li>post the <strong>public</strong> message in the notification channel, else in the fallback channel.
+  The message shows the boss name and image, the pool bar <code>duels.Bar(max-dealt, max)</code>, <code>Ends
+  &lt;t:..:R&gt;</code>, and a <code>Join</code> button with id <code>/grimm/arena/join/&lt;arenaID&gt;</code>;</li>
+<li>schedule the River job <code>arena_deadline</code> at <code>EndsAt</code> (unique by args).</li>
+</ul>
+</li>
+<li><strong>Join:</strong> the arena must be active and not past <code>EndsAt</code>, and the player must not have
+    joined yet. Then call <code>pve.Start(kind=arena, arena, BossType, BossLevel)</code>. The reply is the
+    player's ephemeral fight message, which they play like a solo fight.</li>
+<li><strong><code>OnBossDamage</code>:</strong><ul>
+<li>lock the arena row and add the damage;</li>
+<li>when <code>DamageDealt &gt;= MaxHealth</code>, set <code>won</code>, call <code>pve.EndForArena(win)</code>, and pay loot in
+  the same tx: Liens from <code>Shares</code>, card XP like a duel win per participant with a share,
+  and the top contributor gets a classic box (Task 7 changes it to a Grimm box);</li>
+<li>schedule a debounced message refresh (at most one edit per 5 s per arena, using an
+  in-memory <code>time.AfterFunc</code> per arena id).</li>
+</ul>
+</li>
+<li><strong>Deadline worker:</strong> if the arena is still active, set <code>lost</code>, call
+    <code>pve.EndForArena(timeout)</code>, edit the message, no loot.</li>
+<li><strong>Events hook:</strong> in <code>OnMessage</code>, after the XP grant, for guild messages only, load or create
+    the guild setting and, if <code>ShouldSpawn(setting, now, rand.IntN(100))</code>, call <code>Spawn</code> in a
+    goroutine.</li>
+<li><strong><code>/config toggle arenas</code></strong> flips <code>ArenasEnabled</code>. <strong><code>/preprod arena</code></strong> spawns one in the
+    current channel and ignores the cooldown.</li>
+<li>[ ] <strong>Step 4: DB tests:</strong></li>
+<li><code>TestArenaConcurrentHits</code>: 10 goroutines call <code>OnBossDamage</code> with 400 each on an arena with
+    max 3500 → <code>DamageDealt == 4000</code>, status <code>won</code>, and loot paid exactly once (count of Liens
+    increases == number of participants with a share).</li>
+<li><code>TestArenaDeadlineLoses</code>: arena past <code>EndsAt</code> + deadline worker → <code>lost</code>, and the open fights
+    finish as <code>timeout</code>.</li>
+<li><code>TestJoinTwiceRefused</code>.</li>
+<li>[ ] <strong>Step 5:</strong> <code>go build ./... &amp;&amp; go vet ./... &amp;&amp; go test ./...</code> (fresh DB) pass. Commit
+  (<code>feat(arenas): server arenas against a Grimm boss</code>).</li>
+</ul>
+<h3 id="task-6-grimm-as-collectibles">Task 6: Grimm as collectibles</h3>
+<p>Depends on Task 1. It can run in parallel with Tasks 4 and 5, except for the last step.</p>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/enums.go</code> (<code>LootBoxClassicGrimm = "classic_grimm"</code>, <code>LootBoxRareGrimm
+  = "rare_grimm"</code>), <code>internal/lootbox/utils.go</code>, <code>internal/commands/boxes/open/open.go</code>,
+  <code>internal/commands/shop/*</code>, <code>internal/commands/general/begin/begin.go</code>, a data migration,
+  <code>internal/commands/missions/missions.go</code>, <code>internal/commands/inventory/filters.go</code>,
+  <code>internal/commands/inventory/embed.go</code>, <code>internal/commands/inventory/info*.go</code> (Grimm label)</p>
+<p><strong>Interfaces:</strong>
+- Produces: <code>lootbox.ClassicGrimmLootBox</code>, <code>lootbox.RareGrimmLootBox</code>. They use <code>filters.IsType(grimm)</code> (any Grimm, v2 has no
+  Rare-category Grimm), with the Normal / Rare dice respectively.
+- Produces: <code>models.LootBoxType</code> values usable in <code>lootbox.Grant</code>-style inserts.</p>
+<ul>
+<li>[ ] <strong>Step 1: tests:</strong></li>
+<li>Grimm boxes only ever pick grimm cards (same 200-pick pattern as Task 1).</li>
+<li>Hunt start refuses a character card and mission start refuses a grimm card. Test the pure
+    check <code>missions.cardAllowed(kind, def *cards.Card) bool</code>.</li>
+<li>The inventory filter <code>type=grimm</code> matches only grimm cards.</li>
+<li>[ ] <strong>Step 2:</strong> Tests fail. <strong>Step 3:</strong> Implement:</li>
+<li><strong>Opening boxes:</strong> <code>/open</code> lists and opens the two new box types like the others.</li>
+<li><strong>Shop:</strong> add two items in the same style as the existing box items: Classic Grimm box for
+    Liens at the classic box price, and Rare Grimm box for gold stars at the special box price.</li>
+<li><strong><code>/begin</code>:</strong> grants one <code>classic_grimm</code> box.</li>
+<li><strong>Data migration:</strong> a hand-written goose SQL file after the latest migration. It inserts one
+    <code>classic_grimm</code> loot box for every existing player. Copy the <code>loot_boxes</code> column list from
+    the models.</li>
+<li><strong><code>/inventory</code>:</strong> new option <code>type</code> with choices <code>characters</code> / <code>grimm</code>.</li>
+<li><strong><code>/info</code> and inventory rows:</strong> prefix <code>🐺</code> for grimm cards.</li>
+<li><strong>Missions and hunts:</strong> apply <code>cardAllowed</code> with the messages "Hunts are for Grimm, send a
+    character on /mission." and "Missions are for characters, send a Grimm on /hunt.".</li>
+<li>[ ] <strong>Step 4:</strong> Once Task 5 has landed, the arena top contributor gets a <code>classic_grimm</code> box
+  instead of a classic one.</li>
+<li>[ ] <strong>Step 5:</strong> <code>go build ./... &amp;&amp; go vet ./... &amp;&amp; go test ./...</code> pass. Commit
+  (<code>feat(grimm): Grimm boxes, starter Grimm, hunts take Grimm</code>).</li>
+</ul>
+<h3 id="task-7-docs">Task 7: Docs</h3>
+<ul>
+<li>[ ] Update <code>docs/index.md</code> (the <code>/grimm</code> commands, arenas, Grimm boxes, hunts take Grimm, the
+  <code>/config toggle</code> arenas option) and tick the "Later" items in <code>docs/ROADMAP.md</code>. Commit.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

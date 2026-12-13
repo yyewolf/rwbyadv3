@@ -1,0 +1,1279 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-duels-in-game-design/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Grimm, arenas and mission flavours: design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#grimm-arenas-and-mission-flavours-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Grimm, arenas and mission flavours: design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-grimm-cards-cards-repo-importer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Grimm cards (cards repo + importer)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-the-computer-controlled-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The computer-controlled side
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-solo-pve-grimm-fight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Solo PvE: /grimm fight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-arenas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Arenas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-grimm-as-collectibles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Grimm as collectibles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-mission-flavours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Mission flavours
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#order-of-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order of work
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-grimm-cards-cards-repo-importer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Grimm cards (cards repo + importer)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-the-computer-controlled-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. The computer-controlled side
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-solo-pve-grimm-fight" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Solo PvE: /grimm fight
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-arenas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Arenas
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-grimm-as-collectibles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Grimm as collectibles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-mission-flavours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Mission flavours
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#order-of-work" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order of work
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="grimm-arenas-and-mission-flavours-design">Grimm, arenas and mission flavours: design</h1>
+<p>Date: 2026-12-13
+Status: draft for the owner's approval. The "Later" items of <a href="../../../ROADMAP/">docs/ROADMAP.md</a>:
+Grimm/PvE and arenas (Phase 3), v2 mission flavours and Grimm hunts (Phase 4).</p>
+<h2 id="intent">Intent</h2>
+<p>v2 had Grimm cards, server arenas and flavoured missions, and v3 has none of them yet. The owner
+wants Grimm to be <strong>both</strong> enemies and collectibles, with enemies coming first. They left the shape
+of arenas to me, and I chose a Discord raid on the duel engine. So the duel engine
+(<code>internal/duel</code>, <code>internal/duels</code>) gains a computer-controlled side. Grimm become cards you fight
+alone or as a server, and later cards you own and send on hunts.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Grimm roster.</strong> The 11 v2 Grimm (<code>RWBY-Adventuresv2/grimms/*.go</code>) become <code>type: grimm</code> cards
+   in the cards repo, ported with the same mapping as the characters.</li>
+<li><strong>Solo PvE.</strong> <code>/grimm fight</code> sends your selected card against a random Grimm. You pick moves
+   with the duel buttons, and the Grimm picks its own.</li>
+<li><strong>Arenas.</strong> Now and then a boss Grimm appears in an active server. Players join with their
+   selected card, and together they wear down one shared health pool before a deadline. Loot is
+   shared by contribution.</li>
+<li><strong>Grimm as collectibles.</strong> Grimm cards drop from Grimm boxes. You own, trade, sell, select and
+   duel with them like characters.</li>
+<li><strong>Hunts send a Grimm</strong> (as in v2), and missions send a character.</li>
+<li><strong>Mission flavours.</strong> Each mission or hunt gets a v2 flavour ("Search and Rescue", "Destroy
+   Beacon", ...), shown when it starts and in its own return message.</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>A web arena page, websockets, or the v2 click-to-hit mechanic.</li>
+<li>Team fights inside the engine (N fighters in one <code>duel.Fight</code>).</li>
+<li>Ranked PvE, leaderboards, seasonal events.</li>
+<li>Spawning missions from chat messages, or durations counted in messages (both v2 mechanics).
+  v3 keeps command-started, timer-based expeditions.</li>
+</ul>
+<h2 id="anti-goals">Anti-goals</h2>
+<ul>
+<li>PvE must not become an XP or Liens printer that beats <code>/daily</code>, missions and duels. Every
+  reward source is capped per day.</li>
+<li>An arena must never block a channel or the bot. Arenas end on a deadline, whatever players do.</li>
+<li>No new engine rule just for Grimm. A Grimm is a card, and its special move is a semblance.</li>
+</ul>
+<h2 id="approaches-considered">Approaches considered</h2>
+<p><strong>Grimm's role.</strong> The options were enemies only, collectibles only (as in v2), or both. The owner
+picked <strong>both, enemies first</strong>.</p>
+<p><strong>Arenas.</strong>
+1. <em>A web click page, as in v2.</em> Fast and social, but your cards play no part, and it needs a live
+   websocket page in <code>www</code>.
+2. <em>A Discord raid on the duel engine (chosen, my pick, which the owner accepted).</em> Your card and
+   its moves matter, and it reuses the duel code. It is slower than clicking.
+3. <em>A true N-vs-1 fight in the engine.</em> It would be the most faithful raid, but it means rewriting
+   an engine that is two-sided throughout (<code>Side</code>, <code>other(s)</code>, hooks), for one feature. Rejected.</p>
+<p><strong>How a raid uses a 1v1 engine (my call).</strong> Each participant plays a <strong>personal 1v1 fight</strong>
+against their own copy of the boss. The damage the boss copies take is added up against one
+shared <strong>arena health pool</strong>. This keeps the engine unchanged, lets every player play at their own
+pace with no group turn to sync, and reuses PvE fights entirely.</p>
+<h2 id="design">Design</h2>
+<h3 id="1-grimm-cards-cards-repo-importer">1. Grimm cards (cards repo + importer)</h3>
+<ul>
+<li><code>scripts/port_grimm.py</code> (or a <code>--grimm</code> mode of <code>port_attacks.py</code>, builder's call) reads
+  <code>grimms/*.go</code> and writes <code>cards/yml/&lt;id&gt;.yaml</code> with <code>type: grimm</code>, <code>team: Grimm</code> and
+  <code>categories: [Grimm, Classic]</code> or <code>[Grimm, Rare]</code> from v2's <code>Category</code>. It uses the character
+  mapping: base stats, <code>power = round(1.6 × Damages)</code>, cooldowns, and the special move as a YAML
+  semblance (<code>Special.Every</code> → <code>aura_cost</code>, constants → power/heal/stun, stat changes → effects).
+  The importer already does all of this.</li>
+<li>Images: v2 has Grimm art in <code>cdn/</code> (the builder must check where). Cards without art use the
+  existing placeholder.</li>
+<li><code>duelsim check</code> passes on the full set. <code>duelsim matrix</code> is run with Grimm included, and Grimm
+  outliers go into <code>PORT_REPORT.md</code>.</li>
+<li><strong>Normal boxes must not drop Grimm</strong> (my call). The box filters gain <code>filters.IsType(t)</code>, and
+  every existing box adds <code>IsType(character)</code>.</li>
+</ul>
+<h3 id="2-the-computer-controlled-side">2. The computer-controlled side</h3>
+<ul>
+<li>Move the greedy policy from <code>cmd/duelsim/policy.go</code> into <code>internal/duel/ai</code> (or
+  <code>duel.GreedyChoice</code>), shared by duelsim and the game. It is deterministic given an rng, and the
+  rng is seeded from the fight seed.</li>
+<li>The game stores <strong>both sides' choices</strong>, the AI's included, so a replay never depends on the
+  policy code staying the same.</li>
+</ul>
+<h3 id="3-solo-pve-grimm-fight">3. Solo PvE: <code>/grimm fight</code></h3>
+<ul>
+<li>New table <code>pve_fights</code> (my call: a separate table, because <code>duels.opponent_id</code> is a non-null
+  player foreign key with challenge semantics):</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>column</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>uuid</td>
+</tr>
+<tr>
+<td>player_id, card_id</td>
+<td>the player and the card they chose</td>
+</tr>
+<tr>
+<td>kind</td>
+<td><code>solo</code> or <code>arena</code></td>
+</tr>
+<tr>
+<td>arena_id</td>
+<td>nullable, set for arena fights</td>
+</tr>
+<tr>
+<td>fighters</td>
+<td>jsonb snapshot <code>[player card, grimm]</code>, same shape as <code>duels.fighters</code></td>
+</tr>
+<tr>
+<td>seed</td>
+<td>bigint</td>
+</tr>
+<tr>
+<td>choices</td>
+<td>jsonb <code>[[player, grimm], ...]</code></td>
+</tr>
+<tr>
+<td>status</td>
+<td><code>active</code>, <code>finished</code></td>
+</tr>
+<tr>
+<td>result</td>
+<td><code>win</code>, <code>loss</code>, <code>draw</code>, <code>fled</code>, <code>timeout</code></td>
+</tr>
+<tr>
+<td>boss_damage</td>
+<td>int: damage the Grimm took, which arenas add up</td>
+</tr>
+<tr>
+<td>channel_id, message_id, turn_deadline</td>
+<td>as in duels</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Flow: <code>/grimm fight</code> picks a random Grimm. Its level is the card's level ±2 and its rarity is
+  rolled like a box (my call). The command posts the same fight embed as <code>/duel</code>, with a "Choose
+  move" button. Clicking a move resolves the turn <strong>immediately</strong>, because the Grimm picks at the
+  same moment. Turns time out after 2 minutes. On a timeout the default move is played, and two
+  misses mean you flee (a loss, no rewards). <code>/grimm flee</code> ends the fight.</li>
+<li>One active PvE fight per player, separate from duels.</li>
+<li>Rewards on a win: card XP like a duel win, and Liens <code>30 + 5 × Grimm level</code>. A loss gives
+  nothing. Capped at <strong>10 rewarded Grimm fights per day</strong> (a new <code>player_limits</code> counter, reset
+  by the existing daily cleanup).</li>
+<li>Code reuse: the builder extracts what <code>internal/duels</code> shares (fight cache keyed by id, replay
+  from fighters + seed + choices, render helpers, turn-timeout worker). A new <code>internal/pve</code>
+  package then uses it. Duels behaviour must not change, and their tests still pass.</li>
+</ul>
+<h3 id="4-arenas">4. Arenas</h3>
+<ul>
+<li>New table <code>arenas</code>: id, guild_id, channel_id, message_id, boss card type, boss level, max_health,
+  damage_dealt, status (<code>active</code>, <code>won</code>, <code>lost</code>), ends_at.</li>
+<li><strong>Spawn (my call, after v2):</strong></li>
+<li>On guild message activity (the existing message-XP handler), an arena spawns with a 2 %
+    chance per message.</li>
+<li>Only when the guild's <code>ArenasEnabled</code> setting is on (a new <code>GuildSetting</code> column, default on,
+    toggled with <code>/config toggle</code>), and no arena has run in that guild in the last 5 hours.</li>
+<li>It posts in the guild's notification channel if one is set, otherwise in the channel of the
+    triggering message.</li>
+<li>Preprod also gets <code>/preprod arena</code> to spawn one on demand.</li>
+<li><strong>Boss:</strong> a Grimm of the Rare category (Nuckelavee, Queen Lancer, ...) at level 20. The pool is
+  <code>max_health = 1500 + 400 × expected players</code>, with expected players fixed at 5 at first (my
+  call, tuned with duelsim later).</li>
+<li><strong>Join:</strong> the arena message has a <strong>Join</strong> button and a live pool bar. Joining starts a <code>kind =
+  arena</code> PvE fight for that player against the boss card, at the arena's boss level. You can join
+  once per arena, and you need a selected card.</li>
+<li><strong>Pool:</strong> every resolved turn of an arena fight adds the boss's damage taken that turn to
+  <code>arenas.damage_dealt</code>, with a row lock. When the pool reaches <code>max_health</code>:</li>
+<li>the arena is <code>won</code>;</li>
+<li>every still-running arena fight ends as <code>win</code>;</li>
+<li>the arena message is edited.</li>
+</ul>
+<p>A personal fight lost to the boss just ends that player's participation.
+- <strong>Deadline:</strong> 15 minutes, run as a River job. If the pool isn't empty by then, the arena is
+  <code>lost</code> and the open arena fights end (<code>timeout</code>).
+- <strong>Message updates:</strong> the pool bar is redrawn at most every 5 seconds (a debounced edit), so
+  many players don't hit Discord's rate limits.
+- <strong>Loot on a win</strong>, per participant, scaled by share of damage (my call):
+  - Liens <code>100 + share × 1000</code>;
+  - card XP like a duel win;
+  - the top contributor gets a Grimm box (when §5 exists, otherwise a classic box).</p>
+<p>Participants who dealt under 2 % of the pool get nothing. Arena loot isn't counted against the
+  daily PvE cap. Arenas are already rare.</p>
+<h3 id="5-grimm-as-collectibles">5. Grimm as collectibles</h3>
+<ul>
+<li><strong>Grimm boxes.</strong> New <code>LootBoxType</code> values <code>classic_grimm</code> and <code>rare_grimm</code>, filtered by
+  <code>IsType(grimm)</code> plus the category. They appear in <code>/shop</code> (Liens / gold stars, prices left to
+  the builder in line with the existing box prices), and as the arena top-contributor reward.</li>
+<li><strong>Starter Grimm.</strong> Otherwise no existing player could go on a hunt. Every player gets <strong>one free
+  classic Grimm box</strong>: a data migration for existing players, and in <code>/begin</code> for new ones (my
+  call).</li>
+<li><strong>Grimm are ordinary cards:</strong> inventory (<code>type</code> filter: <code>characters</code>, <code>grimm</code>), market,
+  trades, <code>/select</code>, duels. <code>/inventory</code> and <code>/info</code> label them as Grimm.</li>
+<li><strong>Hunts take a Grimm.</strong> <code>/hunt start</code> refuses a character card ("Hunts are for Grimm, send a
+  character on <code>/mission</code>"), and <code>/mission start</code> refuses a Grimm.</li>
+</ul>
+<h3 id="6-mission-flavours">6. Mission flavours</h3>
+<ul>
+<li><code>Expedition</code> gains <code>flavor</code> (string), picked at random at start from the kind's list:</li>
+<li>missions: <code>search_rescue</code>, <code>search_destroy</code>, <code>perimeter_defense</code>, <code>village_security</code>,
+    <code>bounty</code>, <code>escort</code>;</li>
+<li>hunts: <code>find_baby</code>, <code>destroy_town</code>, <code>kill_hero</code>, <code>salem_task</code>, <code>restore_sleep</code>,
+    <code>destroy_beacon</code>.</li>
+<li>The start message names the flavour ("Your card left on a <strong>Search and Rescue</strong> mission ...").
+  <code>/mission status</code> shows it, and the return DM uses that flavour's v2 win text
+  (<code>missionWinMessages</code> / the hunt equivalent in <code>RWBY-Adventuresv2/main/commands/missions</code>),
+  rewritten for v3's rewards. Rewards don't depend on the flavour.</li>
+<li>Older rows with an empty flavour render as today.</li>
+</ul>
+<h2 id="order-of-work">Order of work</h2>
+<ol>
+<li>Grimm cards: importer, cards repo, <code>filters.IsType</code>, normal boxes exclude Grimm.</li>
+<li>Shared AI policy, then extract shared fight code from <code>internal/duels</code>.</li>
+<li><code>pve_fights</code> and <code>/grimm fight</code> / <code>/grimm flee</code>, rewards, timeouts.</li>
+<li>Arenas: table, spawn, join, pool, deadline, loot, <code>/config toggle arenas</code>, <code>/preprod arena</code>.</li>
+<li>Mission flavours. These are independent and can run in parallel with 2 to 4.</li>
+<li>Grimm collectibles: Grimm boxes, the starter box, <code>/select</code> and inventory filters, hunts take
+   Grimm.</li>
+<li>Docs: player guide (<code>docs/index.md</code>), roadmap.</li>
+</ol>
+<h2 id="testing">Testing</h2>
+<ul>
+<li>Importer: the Grimm mapping (Python unit tests next to the script). <code>duelsim check</code> on the full
+  set.</li>
+<li>AI policy: deterministic for a seed, and always a legal choice.</li>
+<li>PvE: state transitions as pure functions with table tests, a replay test (rebuild from the row
+  after N turns, compare snapshots), and the reward cap.</li>
+<li>Arenas: pool accounting with concurrent turns (DB test with <code>TEST_DATABASE_URL</code>), win ends the
+  other fights, deadline loses, loot shares sum correctly, spawn cooldown and toggle.</li>
+<li>Boxes: normal boxes never yield Grimm, and Grimm boxes only yield Grimm.</li>
+<li>Duels: the existing tests stay green after the extraction.</li>
+</ul>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<p>Package names and the exact extraction boundary in <code>internal/duels</code>, Grimm box prices, embed
+wording, where v2 Grimm art lives, and the duelsim numbers (arena health, Liens) after a first
+matrix run.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
