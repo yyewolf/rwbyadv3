@@ -35,7 +35,6 @@ func (cmd *profileCommand) generator(currentPlayer *models.Player, discordUser d
 			fmt.Sprintf("Cards : **%d**/**%d** (**%d** reserved)", len(currentPlayer.Cards), currentPlayer.MaxSlots(cmd.deps.Config.App.BackpackSize), currentPlayer.BackpackReservedSlots),
 			fmt.Sprintf("Classic boxes : **%d**", counts[models.LootBoxClassic]),
 			fmt.Sprintf("Rare boxes : **%d**", counts[models.LootBoxRare]),
-			fmt.Sprintf("Limited boxes : **%d**", counts[models.LootBoxLimited]),
 			fmt.Sprintf("Special boxes : **%d**", counts[models.LootBoxSpecial]),
 		),
 		true,

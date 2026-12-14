@@ -13,38 +13,26 @@ const (
 type LootBoxType string
 
 const (
-	LootBoxClassic      LootBoxType = "classic"
-	LootBoxClassicGrimm LootBoxType = "classic_grimm"
-	LootBoxRare         LootBoxType = "rare"
-	LootBoxRareGrimm    LootBoxType = "rare_grimm"
-	LootBoxSpecial      LootBoxType = "special"
-	LootBoxLimited      LootBoxType = "limited"
+	LootBoxClassic LootBoxType = "classic"
+	LootBoxRare    LootBoxType = "rare"
+	LootBoxSpecial LootBoxType = "special"
 )
 
-// LootBoxTypes lists every box type, in the order /open shows them: each
-// rarity next to its Grimm counterpart.
+// LootBoxTypes lists every box tier, in the order /open shows them. A set
+// box is a special box with a set id, and a card box a special one with a
+// card type; both share the special tier.
 func LootBoxTypes() []LootBoxType {
 	return []LootBoxType{
 		LootBoxClassic,
-		LootBoxClassicGrimm,
 		LootBoxRare,
-		LootBoxRareGrimm,
 		LootBoxSpecial,
-		LootBoxLimited,
 	}
 }
 
 // Label is the user-facing name of a box type: the /open buttons and the
-// shop replies. The older types are one word; the Grimm ones need the space.
+// shop replies.
 func (t LootBoxType) Label() string {
-	switch t {
-	case LootBoxClassicGrimm:
-		return "classic grimm"
-	case LootBoxRareGrimm:
-		return "rare grimm"
-	default:
-		return string(t)
-	}
+	return string(t)
 }
 
 // PveKind says who a PvE fight is for.

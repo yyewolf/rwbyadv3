@@ -80,16 +80,16 @@ func (w *resultWorker) Work(ctx context.Context, job *river.Job[DungeonResultArg
 	return nil
 }
 
-// boxList renders a payout's boxes as a line: "1 classic box, 2 classic
-// grimm boxes", or "no boxes" when there are none.
+// boxList renders a payout's boxes as a line: "1 classic box, 2 rare
+// boxes", or "no boxes" when there are none.
 func boxList(boxes map[models.LootBoxType]int) string {
 	parts := make([]string, 0, len(boxes))
-	for _, kind := range []models.LootBoxType{models.LootBoxClassic, models.LootBoxClassicGrimm, models.LootBoxRare} {
+	for _, kind := range []models.LootBoxType{models.LootBoxClassic, models.LootBoxRare} {
 		n := boxes[kind]
 		if n <= 0 {
 			continue
 		}
-		label := strings.ReplaceAll(string(kind), "_", " ")
+		label := string(kind)
 		plural := "es"
 		if n == 1 {
 			plural = ""

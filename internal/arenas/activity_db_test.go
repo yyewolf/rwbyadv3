@@ -198,8 +198,8 @@ func TestFlushWinsAndPays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boxes) != 1 || boxes[0].Type != models.LootBoxClassicGrimm {
-		t.Fatalf("player a boxes = %+v, want one classic Grimm box", boxes)
+	if len(boxes) != 1 || boxes[0].Type != models.LootBoxClassic {
+		t.Fatalf("player a boxes = %+v, want one classic box", boxes)
 	}
 }
 

@@ -31,7 +31,6 @@ hub.go duelPoll = time.Second
 hub.go defaultRoom = "default"
 run_loot.go kindLiens = "liens"
 run_loot.go kindBoxClassic = "box:classic"
-run_loot.go kindBoxGrimm = "box:classic_grimm"
 run_loot.go kindBoxRare = "box:rare"
 run_tuning.go enemyHPScale = 2.0
 run_tuning.go bossHPScale = 6.0

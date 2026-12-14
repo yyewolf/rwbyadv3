@@ -11,11 +11,12 @@ import (
 )
 
 // The kinds a run's pickups are recorded under. The payout maps the box
-// kinds onto real loot boxes; no other kind exists this round.
+// kinds onto real loot boxes; no other kind exists this round. Grimm
+// boxes merged into the classic ones, so a chest's classic pickup
+// carries both counts.
 const (
 	kindLiens      = "liens"
 	kindBoxClassic = "box:classic"
-	kindBoxGrimm   = "box:classic_grimm"
 	kindBoxRare    = "box:rare"
 )
 
@@ -99,17 +100,13 @@ func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
 						grimm++
 					}
 				}
-				// One pickup per box kind, with its count.
-				for _, b := range []struct {
-					kind  string
-					count int
-				}{{kindBoxClassic, classic}, {kindBoxGrimm, grimm}} {
-					if b.count > 0 {
-						out = append(out, pickup{
-							ID: fmt.Sprintf("r%d-c", i), Kind: b.kind, Amount: b.count,
-							Pos: tileCentre(r, x, y),
-						})
-					}
+				// Grimm boxes merged into the classic ones: one pickup
+				// carries both counts, in the same draw order as before.
+				if classic+grimm > 0 {
+					out = append(out, pickup{
+						ID: fmt.Sprintf("r%d-c", i), Kind: kindBoxClassic, Amount: classic + grimm,
+						Pos: tileCentre(r, x, y),
+					})
 				}
 			case 'o':
 				p := pickup{ID: fmt.Sprintf("r%d-o%d", i, offers), Pos: tileCentre(r, x, y)}

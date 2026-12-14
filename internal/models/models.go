@@ -447,9 +447,13 @@ type LootBox struct {
 	PlayerID string
 	Type     LootBoxType
 
-	// CardTypeID is the card a special or limited box was granted for: opening
-	// one yields exactly that card. Nil means any card.
+	// CardTypeID is the card a special box was granted for: opening one
+	// yields exactly that card. Nil means any card.
 	CardTypeID *string
+
+	// SetID is the set a special set box rolls from: only cards whose
+	// categories carry it come out. Nil means any card.
+	SetID *string
 }
 
 func (LootBox) Configure(b *ant.ModelBuilder[LootBox]) {

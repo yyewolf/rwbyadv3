@@ -22,13 +22,13 @@ type Reward struct {
 	Won   bool
 }
 
-// boxKind maps a box pickup kind to the loot box it grants.
+// boxKind maps a box pickup kind to the loot box it grants. The legacy
+// grimm kind still maps to classic, for runs saved before the tiers
+// merged.
 func boxKind(kind string) (models.LootBoxType, bool) {
 	switch kind {
-	case "box:classic":
+	case "box:classic", "box:classic_grimm":
 		return models.LootBoxClassic, true
-	case "box:classic_grimm":
-		return models.LootBoxClassicGrimm, true
 	case "box:rare":
 		return models.LootBoxRare, true
 	}

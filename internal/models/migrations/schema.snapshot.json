@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00016_trade_offers",
+  "latest": "00017_loot_box_tiers",
   "tables": [
     {
       "name": "arenas",
@@ -1083,6 +1083,11 @@
         },
         {
           "name": "card_type_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "set_id",
           "type": "text",
           "nullable": true
         }

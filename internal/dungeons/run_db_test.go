@@ -110,7 +110,8 @@ func insertRun(t *testing.T, db *models.DB, playerID string, cardID uuid.UUID) *
 }
 
 // startPickups is what a run that cleared three rooms took: 151 Liens, one
-// classic box and three classic grimm boxes.
+// classic box and three classic grimm boxes, recorded before the tiers
+// merged. The legacy grimm kind still pays as classic.
 var startPickups = []models.DungeonPickup{
 	{ID: "r1-k0", Kind: "liens", Amount: 101},
 	{ID: "r2-k0", Kind: "liens", Amount: 50},
@@ -141,8 +142,8 @@ func TestFinishPaysOnce(t *testing.T) {
 	if reward == nil {
 		t.Fatal("Finish returned no reward")
 	}
-	if !reward.Won || reward.Liens != 151+BonusLiens || reward.Boxes[models.LootBoxClassic] != 2 {
-		t.Fatalf("reward = %+v, want won, %d Liens and 2 classic boxes", reward, 151+BonusLiens)
+	if !reward.Won || reward.Liens != 151+BonusLiens || reward.Boxes[models.LootBoxClassic] != 5 {
+		t.Fatalf("reward = %+v, want won, %d Liens and 5 classic boxes", reward, 151+BonusLiens)
 	}
 
 	row, err := db.Dungeons.Find(ctx, run.ID)
@@ -158,8 +159,8 @@ func TestFinishPaysOnce(t *testing.T) {
 	}
 
 	boxes := lootBoxesOf(t, db, p.ID)
-	if boxes[models.LootBoxClassic] != 2 || boxes[models.LootBoxClassicGrimm] != 3 {
-		t.Fatalf("loot boxes = %v, want 2 classic and 3 classic grimm", boxes)
+	if boxes[models.LootBoxClassic] != 5 {
+		t.Fatalf("loot boxes = %v, want 5 classic: the taken four plus the bonus", boxes)
 	}
 
 	got, err := db.Cards.Find(ctx, card.ID)
@@ -206,7 +207,7 @@ func TestFinishTwicePaysOnce(t *testing.T) {
 		t.Fatalf("liens = %d, want %d: paid once", got, liensBefore+151+BonusLiens)
 	}
 	boxes := lootBoxesOf(t, db, p.ID)
-	if boxes[models.LootBoxClassic] != 2 || boxes[models.LootBoxClassicGrimm] != 3 {
+	if boxes[models.LootBoxClassic] != 5 {
 		t.Fatalf("loot boxes = %v, want the first finish's only", boxes)
 	}
 	got, err := db.Cards.Find(ctx, card.ID)
@@ -443,8 +444,8 @@ func TestFinishLostPaysHalf(t *testing.T) {
 		t.Fatalf("liens = %d, want %d", got, liensBefore+75)
 	}
 	boxes := lootBoxesOf(t, db, p.ID)
-	if boxes[models.LootBoxClassic] != 0 || boxes[models.LootBoxClassicGrimm] != 1 {
-		t.Fatalf("loot boxes = %v, want 0 classic and 1 classic grimm", boxes)
+	if boxes[models.LootBoxClassic] != 2 {
+		t.Fatalf("loot boxes = %v, want 2 classic: half of four", boxes)
 	}
 
 	row, err := db.Dungeons.Find(ctx, run.ID)

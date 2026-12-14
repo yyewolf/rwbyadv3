@@ -132,7 +132,8 @@ type starter struct {
 }
 
 // newStarter builds a new player's rows: the player, a full set of
-// dungeons and one free Grimm box, so a new player can go on a hunt too.
+// dungeons and one free classic box, so a new player can open a card
+// right away.
 func newStarter(playerID, username string) starter {
 	player := models.NewPlayer(playerID, username)
 	player.ExperiencePointsThreshold = player.GetNextLevelXP()
@@ -141,6 +142,6 @@ func newStarter(playerID, username string) starter {
 		star:   &models.GithubStar{PlayerID: playerID},
 		daily:  &models.Daily{PlayerID: playerID},
 		limits: &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons},
-		boxes:  []*models.LootBox{{PlayerID: playerID, Type: models.LootBoxClassicGrimm}},
+		boxes:  []*models.LootBox{{PlayerID: playerID, Type: models.LootBoxClassic}},
 	}
 }

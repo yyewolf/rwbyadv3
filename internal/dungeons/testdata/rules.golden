@@ -7,8 +7,8 @@ room size: 15x9
 template legend: #.P~^dgGfB$CAo
 
 ## Payout of 301 Ⱡ, 3 classic, 1 grimm, 1 rare box
-won true: 801 Ⱡ, boxes {classic=4 classic_grimm=1 rare=1}
-won false: 150 Ⱡ, boxes {classic=1 classic_grimm=0 rare=0}
+won true: 801 Ⱡ, boxes {classic=5 rare=1}
+won false: 150 Ⱡ, boxes {classic=2 rare=0}
 
 ## Room templates
 ambrosius-offer-1 roles=[ambrosius] difficulty=0

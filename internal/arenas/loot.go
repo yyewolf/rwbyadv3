@@ -13,7 +13,7 @@ import (
 const arenaCardXPMultiplier = 5
 
 // payLootTx pays a won arena's loot, inside the transaction that ended it:
-// Liens and card XP by share of damage, a classic Grimm box for the top
+// Liens and card XP by share of damage, a classic box for the top
 // contributor. Every fight of the arena counts, so a player who fled after
 // dealing damage keeps their share.
 func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
@@ -50,7 +50,7 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 		if s.Top {
 			if err := tx.LootBoxes.Insert(ctx, &models.LootBox{
 				PlayerID: s.PlayerID,
-				Type:     models.LootBoxClassicGrimm,
+				Type:     models.LootBoxClassic,
 			}); err != nil {
 				return err
 			}

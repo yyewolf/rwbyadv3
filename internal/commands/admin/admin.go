@@ -87,12 +87,17 @@ func AdminCommand(deps *deps.Deps) builder.Command {
 								{Name: "Classic", Value: string(models.LootBoxClassic)},
 								{Name: "Rare", Value: string(models.LootBoxRare)},
 								{Name: "Special", Value: string(models.LootBoxSpecial)},
-								{Name: "Limited", Value: string(models.LootBoxLimited)},
 							},
 						},
 						discord.ApplicationCommandOptionString{
 							Name:         "card",
-							Description:  "The card the box yields (special and limited boxes)",
+							Description:  "The card the box yields (special boxes)",
+							Required:     false,
+							Autocomplete: true,
+						},
+						discord.ApplicationCommandOptionString{
+							Name:         "set",
+							Description:  "The set the box rolls from (special boxes)",
 							Required:     false,
 							Autocomplete: true,
 						},
@@ -125,6 +130,7 @@ func AdminCommand(deps *deps.Deps) builder.Command {
 			r.Command("/admin/give-xp", cmd.GiveXP)
 
 			r.Autocomplete("/admin/give-box/card", cmd.autocompleteCard)
+			r.Autocomplete("/admin/give-box/set", cmd.autocompleteSet)
 		},
 	}
 }
@@ -258,9 +264,14 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 		amount = 1
 	}
 	cardTypeID, _ := event.SlashCommandInteractionData().OptString("card")
+	setID, _ := event.SlashCommandInteractionData().OptString("set")
 
 	if !boxTypeValid(boxType) {
 		return event.CreateMessage(ephemeral("Unknown box type."))
+	}
+
+	if cardTypeID != "" && setID != "" {
+		return event.CreateMessage(ephemeral("Pick a card or a set, not both."))
 	}
 
 	switch cardModeFor(boxType) {
@@ -268,9 +279,8 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 		if cardTypeID != "" {
 			return event.CreateMessage(ephemeral("This box type cannot be tied to a card."))
 		}
-	case cardRequired:
-		if cardTypeID == "" {
-			return event.CreateMessage(ephemeral("This box type needs a card."))
+		if setID != "" {
+			return event.CreateMessage(ephemeral("This box type cannot be tied to a set."))
 		}
 	}
 	if cardTypeID != "" {
@@ -280,9 +290,9 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 	}
 
 	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		if boxType == models.LootBoxLimited {
+		if boxType == models.LootBoxSpecial {
 			for range amount {
-				if err := lootbox.GrantLimited(event.Ctx, tx, player.ID, cardTypeID); err != nil {
+				if err := lootbox.GrantSpecial(event.Ctx, tx, player.ID, cardTypeID, setID, cards.Cards); err != nil {
 					return err
 				}
 			}
@@ -292,19 +302,18 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 		boxes := make([]*models.LootBox, amount)
 		for i := range boxes {
 			boxes[i] = &models.LootBox{PlayerID: player.ID, Type: boxType}
-			if cardTypeID != "" {
-				cardID := cardTypeID
-				boxes[i].CardTypeID = &cardID
-			}
 		}
 
 		return tx.LootBoxes.Insert(event.Ctx, boxes...)
 	})
+	if errors.Is(err, lootbox.ErrSetTooSmall) {
+		return event.CreateMessage(ephemeral(err.Error()))
+	}
 	if err != nil {
 		return err
 	}
 
-	logAction(adminID, player.ID, "give_box", "type", boxType, "amount", amount, "card", cardTypeID)
+	logAction(adminID, player.ID, "give_box", "type", boxType, "amount", amount, "card", cardTypeID, "set", setID)
 
 	return event.CreateMessage(ephemeral(fmt.Sprintf("Added %d %s box(es) to %s.", amount, boxType, player.Username)))
 }
@@ -354,6 +363,49 @@ func (cmd *adminCommand) autocompleteCard(event *handler.AutocompleteEvent) erro
 	}
 
 	return nil
+}
+
+// autocompleteSet suggests set names for /admin give-box's set option.
+func (cmd *adminCommand) autocompleteSet(event *handler.AutocompleteEvent) error {
+	if err := event.AutocompleteResult(setChoices(event.Data.String("set"))); err != nil {
+		slog.Error("could not answer autocomplete", "err", err)
+		return nil
+	}
+
+	return nil
+}
+
+// setChoices lists up to 25 set names matching the query, sorted, only
+// sets a set box may roll from: at least two families.
+func setChoices(query string) []discord.AutocompleteChoice {
+	query = strings.ToLower(strings.TrimSpace(query))
+
+	sets := lootbox.Sets(cards.Cards)
+	names := make([]string, 0, len(sets))
+	for name, families := range sets {
+		if families < 2 {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	choices := make([]discord.AutocompleteChoice, 0, 25)
+	for _, name := range names {
+		if query != "" && !strings.Contains(strings.ToLower(name), query) {
+			continue
+		}
+
+		choices = append(choices, discord.AutocompleteChoiceString{
+			Name:  name,
+			Value: name,
+		})
+		if len(choices) == 25 {
+			break
+		}
+	}
+
+	return choices
 }
 
 // cardTypeChoices lists up to 25 card types matching the query, by id or

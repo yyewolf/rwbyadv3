@@ -21,14 +21,13 @@ var (
 	Special = Tier{IVDie: stats.LimitedLootDie, RarityDie: stats.LimitedLootExp, Floor: 2}
 )
 
-// TierOf maps a box row's type to its tier. The old Grimm names and
-// limited keep their tier's dice until the migration folds them away,
-// and an unknown type opens like classic.
+// TierOf maps a box row's type to its tier. Every type is a tier since the
+// three-tier migration; an unknown type opens like classic.
 func TierOf(t models.LootBoxType) Tier {
 	switch t {
-	case models.LootBoxRare, models.LootBoxRareGrimm:
+	case models.LootBoxRare:
 		return Rare
-	case models.LootBoxSpecial, models.LootBoxLimited:
+	case models.LootBoxSpecial:
 		return Special
 	default:
 		return Classic

@@ -28,10 +28,6 @@ func TestPrice(t *testing.T) {
 		{name: "backpack ignores amount", item: ItemBackpack, amount: 7, backpackLevel: 3, want: 41000},
 		{name: "special box", item: ItemSpecialBox, amount: 1, want: 5},
 		{name: "three special boxes", item: ItemSpecialBox, amount: 3, want: 15},
-		{name: "grimm boxes one pack", item: ItemGrimmBoxes, amount: 1, want: 1750},
-		{name: "grimm boxes two packs", item: ItemGrimmBoxes, amount: 2, want: 3500},
-		{name: "rare grimm box", item: ItemRareGrimmBox, amount: 1, want: 5},
-		{name: "three rare grimm boxes", item: ItemRareGrimmBox, amount: 3, want: 15},
 		{name: "unknown item", item: Item("grimm_box"), amount: 1, wantErr: errUnknownItem},
 		{name: "zero amount", item: ItemBoxes, amount: 0, wantErr: ErrBadAmount},
 		{name: "negative amount", item: ItemRareBoxes, amount: -2, wantErr: ErrBadAmount},
@@ -58,10 +54,8 @@ func TestCurrencyOf(t *testing.T) {
 		{ItemXPBoost, CurrencyLiens},
 		{ItemBoxes, CurrencyLiens},
 		{ItemRareBoxes, CurrencyLiens},
-		{ItemGrimmBoxes, CurrencyLiens},
 		{ItemBackpack, CurrencyLiens},
 		{ItemSpecialBox, CurrencyGoldStars},
-		{ItemRareGrimmBox, CurrencyGoldStars},
 		{ItemBoxExchange, CurrencyNone},
 	}
 
@@ -79,9 +73,7 @@ func TestBoxTypeOf(t *testing.T) {
 		wantErr error
 	}{
 		{ItemBoxes, models.LootBoxClassic, nil},
-		{ItemGrimmBoxes, models.LootBoxClassicGrimm, nil},
 		{ItemRareBoxes, models.LootBoxRare, nil},
-		{ItemRareGrimmBox, models.LootBoxRareGrimm, nil},
 		{ItemSpecialBox, models.LootBoxSpecial, nil},
 		{ItemXPBoost, "", errUnknownItem},
 	}
@@ -106,8 +98,6 @@ func TestBoxesGained(t *testing.T) {
 		{ItemBoxes, 2},
 		{ItemRareBoxes, 3},
 		{ItemSpecialBox, 1},
-		{ItemGrimmBoxes, 2},
-		{ItemRareGrimmBox, 1},
 		{ItemXPBoost, 0},
 		{ItemBoxExchange, 0},
 		{ItemBackpack, 0},

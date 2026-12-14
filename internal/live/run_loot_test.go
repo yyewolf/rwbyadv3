@@ -224,8 +224,8 @@ func TestChestGivesBoxes(t *testing.T) {
 			t.Errorf("unexpected pickup %q in the treasure room", pk.ID)
 			continue
 		}
-		if pk.Kind != "box:classic" && pk.Kind != "box:classic_grimm" {
-			t.Errorf("chest kind %q, want a classic box kind", pk.Kind)
+		if pk.Kind != "box:classic" {
+			t.Errorf("chest kind %q, want a classic box", pk.Kind)
 		}
 		kinds[pk.Kind] += pk.Amount
 	}

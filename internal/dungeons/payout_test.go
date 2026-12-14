@@ -6,8 +6,9 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// winPickups is a run's loot as Task 7 records it: three Liens pickups,
-// one classic box, three classic grimm boxes and a rare one.
+// winPickups is a run's loot as it was recorded before the box tiers
+// merged: three Liens pickups, one classic box, three classic grimm boxes
+// and a rare one. The legacy grimm kind still maps to classic.
 var winPickups = []models.DungeonPickup{
 	{ID: "r1-k0", Kind: "liens", Amount: 101},
 	{ID: "r2-k0", Kind: "liens", Amount: 50},
@@ -18,7 +19,7 @@ var winPickups = []models.DungeonPickup{
 }
 
 // TestPayoutWin: a won run pays every pickup, plus the completion bonus in
-// Liens and one classic box.
+// Liens and one classic box. The legacy grimm kind pays as classic.
 func TestPayoutWin(t *testing.T) {
 	r := Payout(winPickups, true)
 
@@ -28,14 +29,21 @@ func TestPayoutWin(t *testing.T) {
 	if want := int64(151 + BonusLiens); r.Liens != want {
 		t.Fatalf("Liens = %d, want %d", r.Liens, want)
 	}
-	if got := r.Boxes[models.LootBoxClassic]; got != 2 {
-		t.Fatalf("classic boxes = %d, want 2: the taken one plus the bonus", got)
-	}
-	if got := r.Boxes[models.LootBoxClassicGrimm]; got != 3 {
-		t.Fatalf("classic grimm boxes = %d, want 3", got)
+	if got := r.Boxes[models.LootBoxClassic]; got != 5 {
+		t.Fatalf("classic boxes = %d, want 5: the taken one, the grimm three and the bonus", got)
 	}
 	if got := r.Boxes[models.LootBoxRare]; got != 2 {
 		t.Fatalf("rare boxes = %d, want 2", got)
+	}
+}
+
+// TestPayoutLegacyGrimmKind: runs saved before the tiers merged record
+// box:classic_grimm pickups, and those still pay as classic boxes.
+func TestPayoutLegacyGrimmKind(t *testing.T) {
+	r := Payout([]models.DungeonPickup{{ID: "r1-c", Kind: "box:classic_grimm", Amount: 2}}, true)
+
+	if got := r.Boxes[models.LootBoxClassic]; got != 3 {
+		t.Fatalf("classic boxes = %d, want 3: the two taken plus the win bonus", got)
 	}
 }
 
@@ -49,14 +57,11 @@ func TestPayoutWinEmpty(t *testing.T) {
 	if got := r.Boxes[models.LootBoxClassic]; got != 1 {
 		t.Fatalf("classic boxes = %d, want 1", got)
 	}
-	if got := r.Boxes[models.LootBoxClassicGrimm]; got != 0 {
-		t.Fatalf("classic grimm boxes = %d, want 0", got)
-	}
 }
 
 // TestPayoutLossHalvesRoundingDown: a knockout pays half of each kind,
-// rounded down, and no bonus: 151 Liens → 75, 1 classic box → 0,
-// 3 classic grimm boxes → 1.
+// rounded down, and no bonus: 151 Liens → 75, 4 classic boxes → 2,
+// 2 rare boxes → 1.
 func TestPayoutLossHalvesRoundingDown(t *testing.T) {
 	r := Payout(winPickups, false)
 
@@ -66,11 +71,8 @@ func TestPayoutLossHalvesRoundingDown(t *testing.T) {
 	if r.Liens != 75 {
 		t.Fatalf("Liens = %d, want 75", r.Liens)
 	}
-	if got := r.Boxes[models.LootBoxClassic]; got != 0 {
-		t.Fatalf("classic boxes = %d, want 0: half a box is lost", got)
-	}
-	if got := r.Boxes[models.LootBoxClassicGrimm]; got != 1 {
-		t.Fatalf("classic grimm boxes = %d, want 1", got)
+	if got := r.Boxes[models.LootBoxClassic]; got != 2 {
+		t.Fatalf("classic boxes = %d, want 2: half of four", got)
 	}
 	if got := r.Boxes[models.LootBoxRare]; got != 1 {
 		t.Fatalf("rare boxes = %d, want 1", got)

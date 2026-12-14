@@ -1,9 +1,7 @@
 ## Items: currency, price for 1 and 5, boxes per amount, box type
 xp_boost: liens 325 1625, 0 box(es), -
 boxes: liens 1750 8750, 2 box(es), classic
-grimm_boxes: liens 1750 8750, 2 box(es), classic_grimm
 rare_boxes: liens 5000 25000, 3 box(es), rare
-rare_grimm_box: gold stars 5 25, 1 box(es), rare_grimm
 box_exchange: none 0 0, 0 box(es), -
 backpack: liens 17000 17000, 0 box(es), -
 special_box: gold stars 5 25, 1 box(es), special

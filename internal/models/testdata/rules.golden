@@ -22,11 +22,8 @@ rarity 5 buffs 2: ☆ Collector++ color=0xff0000
 
 ## Box types
 classic: classic
-classic_grimm: classic grimm
 rare: rare
-rare_grimm: rare grimm
 special: special
-limited: limited
 
 ## Card XP to next level
 level 1: 150

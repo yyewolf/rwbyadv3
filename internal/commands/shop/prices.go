@@ -11,23 +11,19 @@ import (
 type Item string
 
 const (
-	ItemXPBoost      Item = "xp_boost"
-	ItemBoxes        Item = "boxes"
-	ItemGrimmBoxes   Item = "grimm_boxes"
-	ItemRareBoxes    Item = "rare_boxes"
-	ItemRareGrimmBox Item = "rare_grimm_box"
-	ItemBoxExchange  Item = "box_exchange"
-	ItemBackpack     Item = "backpack"
-	ItemSpecialBox   Item = "special_box"
+	ItemXPBoost     Item = "xp_boost"
+	ItemBoxes       Item = "boxes"
+	ItemRareBoxes   Item = "rare_boxes"
+	ItemBoxExchange Item = "box_exchange"
+	ItemBackpack    Item = "backpack"
+	ItemSpecialBox  Item = "special_box"
 )
 
 // Items is every item the shop sells, in display order.
 var Items = []Item{
 	ItemXPBoost,
 	ItemBoxes,
-	ItemGrimmBoxes,
 	ItemRareBoxes,
-	ItemRareGrimmBox,
 	ItemBoxExchange,
 	ItemBackpack,
 	ItemSpecialBox,
@@ -64,11 +60,11 @@ var ErrBadAmount = errors.New("bad amount")
 // CurrencyOf returns what item is paid in.
 func CurrencyOf(item Item) Currency {
 	switch item {
-	case ItemSpecialBox, ItemRareGrimmBox:
+	case ItemSpecialBox:
 		return CurrencyGoldStars
 	case ItemBoxExchange:
 		return CurrencyNone
-	case ItemXPBoost, ItemBoxes, ItemGrimmBoxes, ItemRareBoxes, ItemBackpack:
+	case ItemXPBoost, ItemBoxes, ItemRareBoxes, ItemBackpack:
 		return CurrencyLiens
 	default:
 		panic(errUnknownItem)
@@ -85,7 +81,7 @@ func Price(item Item, amount int64, backpackLevel int64) (int64, error) {
 	switch item {
 	case ItemXPBoost:
 		return XPBoostPricePerHour * amount, nil
-	case ItemBoxes, ItemGrimmBoxes:
+	case ItemBoxes:
 		return BoxesPackPrice * amount, nil
 	case ItemRareBoxes:
 		return RareBoxesPackPrice * amount, nil
@@ -93,7 +89,7 @@ func Price(item Item, amount int64, backpackLevel int64) (int64, error) {
 		return 0, nil
 	case ItemBackpack:
 		return BackpackPricePer*backpackLevel + BackpackPriceFlat, nil
-	case ItemSpecialBox, ItemRareGrimmBox:
+	case ItemSpecialBox:
 		return SpecialBoxPrice * amount, nil
 	default:
 		return 0, errUnknownItem
@@ -103,11 +99,11 @@ func Price(item Item, amount int64, backpackLevel int64) (int64, error) {
 // BoxesGained returns how many boxes one purchase amount of item grants.
 func BoxesGained(item Item) int64 {
 	switch item {
-	case ItemBoxes, ItemGrimmBoxes:
+	case ItemBoxes:
 		return BoxesPackSize
 	case ItemRareBoxes:
 		return RareBoxesPackSize
-	case ItemSpecialBox, ItemRareGrimmBox:
+	case ItemSpecialBox:
 		return 1
 	default:
 		return 0
@@ -119,12 +115,8 @@ func BoxTypeOf(item Item) (models.LootBoxType, error) {
 	switch item {
 	case ItemBoxes:
 		return models.LootBoxClassic, nil
-	case ItemGrimmBoxes:
-		return models.LootBoxClassicGrimm, nil
 	case ItemRareBoxes:
 		return models.LootBoxRare, nil
-	case ItemRareGrimmBox:
-		return models.LootBoxRareGrimm, nil
 	case ItemSpecialBox:
 		return models.LootBoxSpecial, nil
 	default:

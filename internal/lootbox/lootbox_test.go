@@ -8,20 +8,16 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
-// TestTierOf pins which tier each box type opens with. The old Grimm
-// names and limited keep their tier until the migration folds them away,
-// and an unknown type opens like classic.
+// TestTierOf pins which tier each box type opens with. Every type is a
+// tier since the three-tier migration; an unknown type opens like classic.
 func TestTierOf(t *testing.T) {
 	tests := []struct {
 		boxType models.LootBoxType
 		want    Tier
 	}{
 		{models.LootBoxClassic, Classic},
-		{models.LootBoxClassicGrimm, Classic},
 		{models.LootBoxRare, Rare},
-		{models.LootBoxRareGrimm, Rare},
 		{models.LootBoxSpecial, Special},
-		{models.LootBoxLimited, Special},
 		{"mystery", Classic},
 	}
 	for _, tt := range tests {

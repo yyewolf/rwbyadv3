@@ -14,7 +14,6 @@ func TestBoxTypeValid(t *testing.T) {
 		{models.LootBoxClassic, true},
 		{models.LootBoxRare, true},
 		{models.LootBoxSpecial, true},
-		{models.LootBoxLimited, true},
 		{"", false},
 		{"mythic", false},
 	}
@@ -33,8 +32,7 @@ func TestCardModeFor(t *testing.T) {
 	}{
 		{models.LootBoxClassic, cardNone},
 		{models.LootBoxRare, cardNone},
-		{models.LootBoxSpecial, cardRequired},
-		{models.LootBoxLimited, cardOptional},
+		{models.LootBoxSpecial, cardOptional},
 		{"mythic", cardNone},
 	}
 

@@ -33,9 +33,9 @@ func Roll(t Tier, card *cards.Card) *models.Card {
 }
 
 // OpenBox opens one granted box row with its tier: a box granted for a
-// card yields exactly that card while it exists, and a vanished card,
-// or a box without a card type, falls back to an any-card pick. Set
-// boxes arrive with the set_id column.
+// card yields exactly that card while it exists, and a vanished card
+// falls back to the box's set, or to an any-card pick. A set box rolls
+// only from its set, seasonal variants included.
 func OpenBox(box *models.LootBox, cs map[string]*cards.Card, now time.Time) *models.Card {
 	tier := TierOf(box.Type)
 
@@ -45,7 +45,12 @@ func OpenBox(box *models.LootBox, cs map[string]*cards.Card, now time.Time) *mod
 		}
 	}
 
-	picked := Pick(cs, "", now)
+	setID := ""
+	if box.SetID != nil {
+		setID = *box.SetID
+	}
+
+	picked := Pick(cs, setID, now)
 	if picked == nil {
 		return nil
 	}

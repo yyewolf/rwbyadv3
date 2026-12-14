@@ -60,8 +60,8 @@ func TestAbandonFinishesIdleRuns(t *testing.T) {
 		t.Fatalf("liens = %d, want %d: half of the 151 taken, rounded down", got, idleLiensBefore+75)
 	}
 	boxes := lootBoxesOf(t, db, pIdle.ID)
-	if boxes[models.LootBoxClassic] != 0 || boxes[models.LootBoxClassicGrimm] != 1 {
-		t.Fatalf("loot boxes = %v, want 0 classic and 1 classic grimm", boxes)
+	if boxes[models.LootBoxClassic] != 2 {
+		t.Fatalf("loot boxes = %v, want 2 classic: half of four", boxes)
 	}
 
 	row, err = db.Dungeons.Find(ctx, fresh.ID)

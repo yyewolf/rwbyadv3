@@ -165,7 +165,7 @@ left: cleared=false phase=fight liens=712 boxes={}
 enter: p1 hp=515 aura=158 charge=44 at=480,480
 1s: p1 hp=515 aura=158 charge=44 at=480,480
 -1.00 pick id=0 n=1 at=480,352
-left: cleared=false phase=fight liens=712 boxes={box:classic_grimm=1}
+left: cleared=false phase=fight liens=712 boxes={box:classic=1}
 == room 6 fight fight-hall-1
 enter: p1 hp=515 aura=158 charge=44 at=480,96 | e43 boarbatusk hp=798 idle at=224,288 | e44 boarbatusk hp=798 idle at=736,288
 0.05 slash id=1 n=0 at=480,96
@@ -210,7 +210,7 @@ enter: p1 hp=515 aura=158 charge=44 at=480,96 | e43 boarbatusk hp=798 idle at=22
 3.80 pick id=0 n=37 at=400,155
 4s: p1 hp=515 aura=114 charge=63 at=387,147
 -1.00 pick id=0 n=28 at=324,213
-left: cleared=true phase=fight liens=777 boxes={box:classic_grimm=1}
+left: cleared=true phase=fight liens=777 boxes={box:classic=1}
 == room 7 fight fight-ring-1
 enter: p1 hp=515 aura=114 charge=63 at=864,288 | e52 boarbatusk hp=798 idle at=224,288 | e53 sabyr hp=738 idle at=736,288 | e54 nevermore hp=738 idle at=480,480
 0.05 roll id=1 n=0 at=864,288
@@ -257,7 +257,7 @@ enter: p1 hp=515 aura=114 charge=63 at=864,288 | e52 boarbatusk hp=798 idle at=2
 3.70 hit id=1 n=149 at=409,434
 4s: p1 hp=515 aura=170 charge=52 at=396,500
 -1.00 pick id=0 n=45 at=409,464
-left: cleared=true phase=fight liens=878 boxes={box:classic_grimm=1}
+left: cleared=true phase=fight liens=878 boxes={box:classic=1}
 == room 9 secret secret-hoard-1
 enter: p1 hp=515 aura=171 charge=52 at=480,96
 1s: p1 hp=515 aura=198 charge=52 at=480,96
@@ -265,7 +265,7 @@ enter: p1 hp=515 aura=171 charge=52 at=480,96
 -1.00 pick id=0 n=1 at=480,288
 -1.00 pick id=0 n=108 at=224,160
 -1.00 pick id=0 n=104 at=736,160
-left: cleared=false phase=fight liens=1304 boxes={box:classic_grimm=1 box:rare=1}
+left: cleared=false phase=fight liens=1304 boxes={box:classic=1 box:rare=1}
 == room 8 boss boss-pit-2
 enter: p1 hp=515 aura=203 charge=52 at=96,288 | e64 nevermore hp=2418 idle at=480,224 | e65 sabyr hp=738 idle at=160,352 | e66 sabyr hp=738 idle at=800,352
 0.05 slash id=1 n=0 at=96,288
@@ -329,7 +329,7 @@ enter: p1 hp=515 aura=203 charge=52 at=96,288 | e64 nevermore hp=2418 idle at=48
 4.40 clear id=0 n=0 at=480,288
 4.40 hit id=1 n=586 at=462,195
 4.40 heal id=1 n=61 at=440,225
-left: cleared=true phase=won liens=1330 boxes={box:classic_grimm=1 box:rare=1}
+left: cleared=true phase=won liens=1330 boxes={box:classic=1 box:rare=1}
 == end: phase=won won=true
 taken r1-k1 liens 40
 taken r1-k0 liens 28
@@ -340,7 +340,7 @@ taken r3-k0 liens 33
 taken r3-k1 liens 23
 taken r3-k2 liens 36
 taken r4-o0 liens 442
-taken r5-c box:classic_grimm 1
+taken r5-c box:classic 1
 taken r6-k1 liens 37
 taken r6-k0 liens 28
 taken r7-k1 liens 38
