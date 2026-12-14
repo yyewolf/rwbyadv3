@@ -55,21 +55,25 @@ func (s *Service) Create(ctx context.Context, senderID, receiverID string, o Off
 
 	var trade *models.Trade
 	err := s.DB.Tx(ctx, func(tx *models.DB) error {
-		// The sender's row serialises their own offers, so the count below
-		// cannot be beaten by two requests at once.
-		sender, err := tx.Players.Where(ant.Eq(&models.Players.ID, senderID)).ForUpdate().Single(ctx)
-		if err != nil {
-			if models.IsNotFound(err) {
-				return ErrNoPlayer
-			}
-			return err
+		// Both rows are locked, lowest id first, so crossing offers queue up
+		// instead of deadlocking, and the count and the pair check below see
+		// each other's inserts.
+		ids := []string{senderID, receiverID}
+		if receiverID < senderID {
+			ids[0], ids[1] = ids[1], ids[0]
 		}
-		if _, err := tx.Players.Find(ctx, receiverID); err != nil {
-			if models.IsNotFound(err) {
-				return ErrNoPlayer
+		locked := map[string]*models.Player{}
+		for _, id := range ids {
+			p, err := tx.Players.Where(ant.Eq(&models.Players.ID, id)).ForUpdate().Single(ctx)
+			if err != nil {
+				if models.IsNotFound(err) {
+					return ErrNoPlayer
+				}
+				return err
 			}
-			return err
+			locked[id] = p
 		}
+		sender := locked[senderID]
 
 		open, err := tx.Trades.Where(
 			ant.Eq(&models.Trades.InitiatorID, senderID),

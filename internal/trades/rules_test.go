@@ -12,8 +12,10 @@ func TestRulebook(t *testing.T) {
 	b.Section("Trades")
 	b.Rule("open offers per player", MaxOpenTrades)
 	b.Rule("offer lifetime (days)", int(OfferLifetime.Hours()/24))
-	b.Rule("one open offer per pair (either direction)", "yes")
-	b.Rule("trade tax (%)", 0)
+	if OneOpenPerPair {
+		b.Rule("one open offer per pair (either direction)", "yes")
+	}
+	b.Rule("trade tax (%)", TaxPercent)
 	b.Rule("intent lifetime (minutes)", int(IntentLifetime.Minutes()))
 	rulebook.Check(t, "rules", b)
 }

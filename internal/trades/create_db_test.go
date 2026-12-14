@@ -5,15 +5,20 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"strconv"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"uuid"
 
-	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
+
+// idSeq keeps player ids unique when two are made in the same instant.
+var idSeq atomic.Int64
 
 var testNow = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 
@@ -66,7 +71,7 @@ func newPlayer(t *testing.T, db *models.DB, liens int64) *models.Player {
 	t.Helper()
 	ctx := t.Context()
 
-	p := models.NewPlayer(snowflake.New(time.Now()).String(), "trades-db-test")
+	p := models.NewPlayer(strconv.FormatInt(time.Now().UnixNano()+idSeq.Add(1), 10), "trades-db-test")
 	p.Liens = liens
 	if err := db.Players.Insert(ctx, p); err != nil {
 		t.Fatal(err)
@@ -162,6 +167,14 @@ func TestCreateRejects(t *testing.T) {
 		self  bool
 		want  error
 	}{
+		{
+			name: "missing receiver",
+			setup: func(t *testing.T, s *Service, a, b *models.Player) Offer {
+				b.ID = "0"
+				return Offer{GiveLiens: 1}
+			},
+			want: ErrNoPlayer,
+		},
 		{
 			name: "self",
 			self: true,
@@ -308,5 +321,42 @@ func TestGetReportsExpired(t *testing.T) {
 	}
 	if got.Status != models.TradeExpired || IsOpen(got, testNow) {
 		t.Errorf("status = %q, open = %v", got.Status, IsOpen(got, testNow))
+	}
+}
+
+// Crossing offers between the same two players: exactly one is created, the
+// other is refused, and neither deadlocks.
+func TestCreateCrossingPairOnce(t *testing.T) {
+	s, _ := newService(t)
+
+	for range 20 {
+		a := newPlayer(t, s.DB, 100)
+		b := newPlayer(t, s.DB, 100)
+
+		errs := make([]error, 2)
+		var wg sync.WaitGroup
+		for i, pair := range [][2]string{{a.ID, b.ID}, {b.ID, a.ID}} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_, errs[i] = s.Create(context.Background(), pair[0], pair[1], Offer{GiveLiens: 1})
+			}()
+		}
+		wg.Wait()
+
+		ok, open := 0, 0
+		for _, err := range errs {
+			switch {
+			case err == nil:
+				ok++
+			case errors.Is(err, ErrPairOpen):
+				open++
+			default:
+				t.Fatalf("unexpected error: %v", err)
+			}
+		}
+		if ok != 1 || open != 1 {
+			t.Fatalf("created %d, refused %d; want 1 and 1", ok, open)
+		}
 	}
 }

@@ -15,4 +15,11 @@ const (
 
 	// IntentLifetime is how long a "open the trade Activity" wish lives.
 	IntentLifetime = 10 * time.Minute
+
+	// OneOpenPerPair says two players share at most one open offer, in either
+	// direction.
+	OneOpenPerPair = true
+
+	// TaxPercent is the cut taken from a trade. Trades are untaxed.
+	TaxPercent = 0
 )
