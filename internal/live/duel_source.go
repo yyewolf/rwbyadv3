@@ -63,6 +63,9 @@ func (s *engineSource) Find(ctx context.Context, playerID, duelID string) (uuid.
 		if err != nil {
 			return uuid.Nil(), err
 		}
+		if !playable(d.Status) {
+			return uuid.Nil(), ErrNoDuel
+		}
 		return d.ID, nil
 	}
 
@@ -74,6 +77,12 @@ func (s *engineSource) Find(ctx context.Context, playerID, duelID string) (uuid.
 		return uuid.Nil(), ErrNoDuel
 	}
 	return d.ID, nil
+}
+
+// playable reports whether a duel in that status can be shown: pending,
+// declined and expired duels never had a fight to render.
+func playable(status models.DuelStatus) bool {
+	return status == models.DuelActive || status == models.DuelFinished
 }
 
 func (s *engineSource) Version(ctx context.Context, id uuid.UUID) (string, error) {
