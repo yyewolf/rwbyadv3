@@ -1,6 +1,7 @@
 package duels
 
 import (
+	"encoding/json"
 	"reflect"
 	"strings"
 	"testing"
@@ -86,16 +87,6 @@ func TestRender(t *testing.T) {
 	}
 }
 
-func TestLastLines(t *testing.T) {
-	lines := []string{"a", "b", "c"}
-	if got := lastLines(lines, 2); !reflect.DeepEqual(got, []string{"b", "c"}) {
-		t.Errorf("lastLines = %q", got)
-	}
-	if got := lastLines(lines, 5); !reflect.DeepEqual(got, lines) {
-		t.Errorf("lastLines = %q", got)
-	}
-}
-
 func TestPrettyName(t *testing.T) {
 	tests := []struct{ in, want string }{
 		{"petal_dash", "Petal Dash"},
@@ -160,6 +151,35 @@ func TestActiveDuelEmbedHasNoLog(t *testing.T) {
 	}
 }
 
+func TestMessageUpdateComponents(t *testing.T) {
+	d, f := viewDuel(t)
+
+	active := messageUpdate(d, f, nil, nil)
+	if active.Components == nil || len(*active.Components) != 1 {
+		t.Fatalf("active components = %v, want the Join row", active.Components)
+	}
+
+	for _, status := range []models.DuelStatus{models.DuelFinished, models.DuelDeclined, models.DuelExpired} {
+		d.Status = status
+		u := messageUpdate(d, nil, nil, nil)
+		if u.Components == nil || *u.Components == nil || len(*u.Components) != 0 {
+			t.Errorf("%s components = %v, want an explicit empty list", status, u.Components)
+		}
+		b, err := json.Marshal(u)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), `"components":[]`) {
+			t.Errorf("%s json = %s, want components []", status, b)
+		}
+	}
+
+	d.Status = models.DuelPending
+	if u := messageUpdate(d, nil, nil, nil); u.Components == nil || len(*u.Components) != 1 {
+		t.Errorf("pending components = %v, want Accept/Decline", u.Components)
+	}
+}
+
 func TestOutcomeHasRecapLine(t *testing.T) {
 	d, _ := viewDuel(t)
 	d.Status = models.DuelFinished
@@ -170,7 +190,7 @@ func TestOutcomeHasRecapLine(t *testing.T) {
 	r.BiggestHit.Attack = "petal_dash"
 	r.BiggestHit.Amount = 84
 
-	embed := OutcomeEmbed(d, nil, nil, &r)
+	embed := OutcomeEmbed(d, nil, &r)
 	if !strings.Contains(embed.Description, "Clashes won 3–1 · Biggest hit Petal Dash 84") {
 		t.Errorf("description = %q", embed.Description)
 	}
@@ -181,7 +201,7 @@ func TestOutcomeHasRecapLine(t *testing.T) {
 		t.Errorf("no-hit recap = %q", line)
 	}
 
-	if embed := OutcomeEmbed(d, nil, nil, nil); strings.Contains(embed.Description, "Clashes won") {
+	if embed := OutcomeEmbed(d, nil, nil); strings.Contains(embed.Description, "Clashes won") {
 		t.Errorf("nil recap still rendered a line: %q", embed.Description)
 	}
 }

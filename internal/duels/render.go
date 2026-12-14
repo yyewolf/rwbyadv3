@@ -138,17 +138,6 @@ func fighterField(name string, level int64, rarity string, view duel.FighterView
 	return discord.EmbedField{Name: name, Value: b.String(), Inline: &inline}
 }
 
-// maxEventLines bounds how much of the last turn the embed shows.
-const maxEventLines = 12
-
-// lastLines keeps the end of a rendered turn, so long turns fit the embed.
-func lastLines(lines []string, max int) []string {
-	if len(lines) <= max {
-		return lines
-	}
-	return lines[len(lines)-max:]
-}
-
 // fighterLine is one fighter's compact line: name and Health.
 func fighterLine(name string, view duel.FighterView) string {
 	return fmt.Sprintf("**%s** %s %d/%d", name, Bar(view.Health, view.MaxHealth), view.Health, view.MaxHealth)
@@ -233,7 +222,7 @@ func ChallengeEmbed(d *models.Duel) discord.Embed {
 
 // OutcomeEmbed renders a finished, declined or expired duel.
 // A non-nil recap adds its one-line summary to a finished duel.
-func OutcomeEmbed(d *models.Duel, events []duel.Event, notes []string, recap *Recap) discord.Embed {
+func OutcomeEmbed(d *models.Duel, notes []string, recap *Recap) discord.Embed {
 	names := fighterNames(d)
 	embed := discord.NewEmbed().WithColor(0x2b2d31)
 
@@ -264,9 +253,6 @@ func OutcomeEmbed(d *models.Duel, events []duel.Event, notes []string, recap *Re
 		}
 
 		var lines strings.Builder
-		for _, line := range lastLines(Render(events, names), maxEventLines) {
-			lines.WriteString(line + "\n")
-		}
 		for _, note := range notes {
 			lines.WriteString("> " + note + "\n")
 		}
@@ -353,6 +339,25 @@ func JoinRow(d *models.Duel) discord.LayoutComponent {
 	)
 }
 
+// messageUpdate is the duel's public message for its status. Every status
+// sets its components explicitly: an omitted list would leave the previous
+// buttons on the message, so a finished duel clears them.
+func messageUpdate(d *models.Duel, fight *duel.Fight, notes []string, recap *Recap) discord.MessageUpdate {
+	switch d.Status {
+	case models.DuelPending:
+		return discord.NewMessageUpdate().
+			WithEmbeds(ChallengeEmbed(d)).
+			WithComponents(AcceptDeclineRow(d))
+	case models.DuelActive:
+		return discord.NewMessageUpdate().
+			WithEmbeds(FightEmbed(d, fight, notes)).
+			WithComponents(JoinRow(d))
+	}
+	return discord.NewMessageUpdate().
+		WithEmbeds(OutcomeEmbed(d, notes, recap)).
+		WithComponents([]discord.LayoutComponent{}...)
+}
+
 // restRenderer is the Renderer over the Discord REST client: it edits the
 // duel's public message in place.
 type restRenderer struct {
@@ -368,24 +373,17 @@ func (r *restRenderer) UpdateMessage(ctx context.Context, d *models.Duel, events
 		return
 	}
 
-	update := discord.NewMessageUpdate()
-	switch d.Status {
-	case models.DuelPending:
-		update.AddEmbeds(ChallengeEmbed(d)).
-			AddComponents(AcceptDeclineRow(d))
-	case models.DuelActive:
-		fight, err := r.e.cache.Get(d)
-		if err != nil {
+	var fight *duel.Fight
+	if d.Status == models.DuelActive {
+		var err error
+		if fight, err = r.e.cache.Get(d); err != nil {
 			// The message refresh is best-effort; the duel is being ended
 			// by the same code path.
 			slog.Warn("could not rebuild fight for render", "err", err, "duel_id", d.ID)
 			fight = nil
 		}
-		update.AddEmbeds(FightEmbed(d, fight, notes)).
-			AddComponents(JoinRow(d))
-	default:
-		update.AddEmbeds(OutcomeEmbed(d, events, notes, r.recap(d)))
 	}
+	update := messageUpdate(d, fight, notes, r.recap(d))
 
 	channel, err := snowflake.Parse(d.ChannelID)
 	if err != nil {

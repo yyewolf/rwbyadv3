@@ -3,7 +3,6 @@ engine.go ChallengeTimeout = 5 * time.Minute
 engine.go FirstTurnTimeout = 2 * time.Minute
 engine.go TurnTimeout = 30 * time.Second
 render.go barSegments = 10
-render.go maxEventLines = 12
 rewards.go MaxRewardsPerDay = 10
 rewards.go winnerCardXPMultiplier = 5
 rewards.go playerXPDifficulty = 1
