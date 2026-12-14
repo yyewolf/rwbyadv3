@@ -9,7 +9,8 @@
 		{
 			market: { route: '/market', params: [] },
 			home: { route: '/', params: [] },
-			trades: { route: '/activity', params: [] }
+			trades: { route: '/activity', params: [] },
+			boxes: { route: '/activity', params: [] }
 		};
 
 	// Loading state
