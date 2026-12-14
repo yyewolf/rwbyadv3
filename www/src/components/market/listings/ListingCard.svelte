@@ -94,7 +94,7 @@
 						<LienAmount amount={listing.price} size="sm" />
 						{#if listing.edges.owned_by?.username}
 							<span
-								class="min-w-0 truncate text-ink-faint text-xs"
+								class="text-ink-faint min-w-0 truncate text-xs"
 								title={`Sold by ${listing.edges.owned_by.username}`}
 							>
 								by {listing.edges.owned_by.username}

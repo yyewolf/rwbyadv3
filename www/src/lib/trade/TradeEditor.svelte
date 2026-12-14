@@ -145,7 +145,9 @@
 		{/if}
 		<div class="actions">
 			<Button variant="ghost" onclick={onCancel}>Cancel</Button>
-			<Button disabled={busy || !!problem} onclick={submit}>{busy ? 'Sending…' : submitLabel}</Button>
+			<Button disabled={busy || !!problem} onclick={submit}>
+				{busy ? 'Sending…' : submitLabel}
+			</Button>
 		</div>
 	</footer>
 </div>

@@ -13,7 +13,10 @@
 	</Panel>
 {:else}
 	<!-- One card: the game card is the whole surface. -->
-	<div id="card-{card.id}" class="w-full max-w-[180px] transition-transform duration-300 hover:-translate-y-0.5">
+	<div
+		id="card-{card.id}"
+		class="w-full max-w-[180px] transition-transform duration-300 hover:-translate-y-0.5"
+	>
 		<GameCard
 			icon={getCardIconUri(card.card_type)}
 			name={card.edges.type.name}
