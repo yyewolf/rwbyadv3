@@ -36,6 +36,9 @@ func TestRulebook(t *testing.T) {
 			}
 		}
 		s = s.TimeoutTurn([2]string{"f", "f"})
+		if !s.Finished {
+			s = s.ResolveTurn() // the engine plays the locked pair
+		}
 		b.Linef("%v %v -> finished=%v winner=%d reason=%s missed=%v turn=%d", c.missed, c.picked, s.Finished, s.Winner, s.EndReason, s.Missed, s.Turn())
 	}
 	s := State{Status: models.DuelActive, Winner: -1, Missed: [2]int{1, 0}}

@@ -158,3 +158,53 @@ func TestDuelFlowPersists(t *testing.T) {
 		t.Fatalf("after forfeit: status %q, winner %v", row.Status, row.WinnerID)
 	}
 }
+
+// TestTurnTimeoutResolvesTurn lets a turn deadline pass with one side
+// picked: the missing side gets the default, the turn is played once and
+// stored, and the duel goes on. The timeout once resolved the turn in the
+// state machine and again in the engine, which panicked on the cleared pair.
+func TestTurnTimeoutResolvesTurn(t *testing.T) {
+	e, db := testEngine(t)
+	ctx := t.Context()
+	a, b := duelist(t, db), duelist(t, db)
+
+	d, err := e.CreateChallenge(ctx, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Accept(ctx, d.ID, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	row, err := db.Duels.Where(ant.Eq(&models.Duels.ID, d.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fight, err := e.Fight(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Pick(ctx, d.ID, a.ID, ChoiceString(fight.Choices(duel.SideA)[0])); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := e.TurnTimeout(ctx, d.ID, 1); err != nil {
+		t.Fatal(err)
+	}
+
+	row, err = db.Duels.Where(ant.Eq(&models.Duels.ID, d.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(row.Choices.V) != 1 {
+		t.Fatalf("after the timeout: %d turns stored, want 1", len(row.Choices.V))
+	}
+	if row.Status == models.DuelActive {
+		state := FromDuel(row)
+		if state.Pending != [2]*string{nil, nil} {
+			t.Errorf("pending after the timeout = %v, want cleared", state.Pending)
+		}
+		if state.Missed != [2]int{0, 1} {
+			t.Errorf("missed = %v, want [0 1]", state.Missed)
+		}
+	}
+}

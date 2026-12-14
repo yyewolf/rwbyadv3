@@ -188,8 +188,9 @@ func (s State) Draw(reason models.DuelEndReason) State {
 // TimeoutTurn applies one missed turn deadline: each side that has not
 // picked gets the fallback move, one of the first legal choices, and its
 // missed counter goes up. Two consecutive misses forfeit; if both sides hit
-// the limit, the duel is a draw. The turn only resolves when the duel
-// continues; the caller replays the same pair through the engine then.
+// the limit, the duel is a draw. When the duel continues the pair is left
+// locked in Pending: the caller plays it through the engine, which then
+// calls ResolveTurn. Resolving it here too would clear the pair first.
 func (s State) TimeoutTurn(fallback [2]string) State {
 	for side := SideChallenger; side <= SideOpponent; side++ {
 		if s.Pending[side] == nil {
@@ -208,5 +209,5 @@ func (s State) TimeoutTurn(fallback [2]string) State {
 		return s.Finish(int(SideChallenger), models.DuelEndTimeout)
 	}
 
-	return s.ResolveTurn()
+	return s
 }

@@ -155,7 +155,7 @@ func TestTimeoutTurn(t *testing.T) {
 		wantMissed [2]int
 		wantStatus models.DuelStatus
 		wantWinner int
-		wantTurns  int
+		wantLocked bool
 		wantFirst  string
 	}{
 		{
@@ -164,7 +164,7 @@ func TestTimeoutTurn(t *testing.T) {
 			wantMissed: [2]int{1, 1},
 			wantStatus: models.DuelActive,
 			wantWinner: -1,
-			wantTurns:  1,
+			wantLocked: true,
 			wantFirst:  "take_cover",
 		},
 		{
@@ -174,7 +174,7 @@ func TestTimeoutTurn(t *testing.T) {
 			wantMissed: [2]int{0, 1},
 			wantStatus: models.DuelActive,
 			wantWinner: -1,
-			wantTurns:  1,
+			wantLocked: true,
 			wantFirst:  "petal_dash",
 		},
 		{
@@ -183,7 +183,6 @@ func TestTimeoutTurn(t *testing.T) {
 			wantMissed: [2]int{2, 1},
 			wantStatus: models.DuelFinished,
 			wantWinner: int(SideOpponent),
-			wantTurns:  0,
 		},
 		{
 			name:       "both miss twice: a draw",
@@ -191,7 +190,6 @@ func TestTimeoutTurn(t *testing.T) {
 			wantMissed: [2]int{2, 2},
 			wantStatus: models.DuelFinished,
 			wantWinner: -1,
-			wantTurns:  0,
 		},
 	}
 
@@ -212,28 +210,23 @@ func TestTimeoutTurn(t *testing.T) {
 			if state.Winner != tt.wantWinner {
 				t.Errorf("winner = %d, want %d", state.Winner, tt.wantWinner)
 			}
-			if len(state.Choices) != tt.wantTurns {
-				t.Errorf("turns resolved = %d, want %d", len(state.Choices), tt.wantTurns)
+			// The engine resolves the turn, so the state machine never does.
+			if len(state.Choices) != 0 {
+				t.Errorf("turns resolved = %d, want 0: the engine resolves the pair", len(state.Choices))
 			}
-			if tt.wantTurns == 1 {
-				if got := *statePendingAt(&state, 0); got != tt.wantFirst {
-					t.Errorf("the challenger's stored choice = %q, want %q", got, tt.wantFirst)
+			if tt.wantLocked {
+				if !state.bothLocked() {
+					t.Fatalf("pending = %v, want both sides locked for the engine", state.Pending)
 				}
-				if got := *statePendingAt(&state, 1); got != "take_cover" {
-					t.Errorf("the opponent's stored choice = %q, want take_cover", got)
+				if got := *state.Pending[0]; got != tt.wantFirst {
+					t.Errorf("the challenger's locked choice = %q, want %q", got, tt.wantFirst)
+				}
+				if got := *state.Pending[1]; got != "take_cover" {
+					t.Errorf("the opponent's locked choice = %q, want take_cover", got)
 				}
 			}
 		})
 	}
-}
-
-// statePendingAt reads a stored choice of the last resolved turn.
-func statePendingAt(s *State, side int) *string {
-	if len(s.Choices) == 0 {
-		return nil
-	}
-	c := s.Choices[len(s.Choices)-1][side]
-	return &c
 }
 
 func TestForfeit(t *testing.T) {
