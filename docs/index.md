@@ -32,11 +32,13 @@ Grimm.
 
 ## Duels
 
-`/duel challenge @player` fights with both players' selected cards. Each turn, both players press
-**Choose move** and pick an attack or their semblance at the same time; the faster action goes
-first. Aura absorbs damage before Health and pays for strong attacks and semblances, so spending it
-leaves you exposed. Two missed turns in a row lose the duel. Winning gives XP and Liens, at most ten
-rewarded duels per day.
+`/duel challenge @player` fights with both players' selected cards. **Accept** opens the duel in
+the Activity, and anyone in the channel can open it to watch. Each turn, both players pick an
+attack or their semblance at the same time; attacks clash, and the winner of the clash hits
+harder. Aura absorbs damage before Health and pays for strong attacks and semblances, so spending
+it leaves you exposed. Two missed turns in a row lose the duel. Winning gives XP and Liens: the
+first 3 rewarded duels of the day pay in full, the next 3 pay half, the rest a quarter, and
+nothing after 10.
 
 ## Trades
 
@@ -54,7 +56,7 @@ Trades have no tax.
 
 `/grimm fight` sends your selected card against a random Grimm close to its level. It plays like a
 duel, but the Grimm answers at once, so every move resolves a full turn. A win gives XP and Liens,
-at most ten rewarded fights per day. `/grimm flee` gives up; two missed turns count as fleeing.
+shrinking within the day like duel rewards. `/grimm flee` gives up; two missed turns count as fleeing.
 
 Now and then a boss Grimm appears in an active server: an **arena**. Press **Join** to fight your
 own copy of the boss with your selected card. All players' damage comes off one shared health bar.

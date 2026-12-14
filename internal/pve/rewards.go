@@ -7,6 +7,7 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 )
@@ -22,11 +23,6 @@ const (
 // liens is a solo win's Liens: 30 + 5 × Grimm level.
 func liens(grimmLevel int64) int64 {
 	return liensBase + liensPerGrimmLevel*grimmLevel
-}
-
-// capped reports whether a player's daily counter blocks the reward.
-func capped(rewardedToday, limit int) bool {
-	return rewardedToday >= limit
 }
 
 // levelUps carries what a granted reward changed, for the notifications sent
@@ -57,14 +53,16 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, f *models.PveFight) ([]s
 		return nil, levels, err
 	}
 
-	if capped(limit.GrimmRewardedToday, MaxRewardsPerDay) {
+	// Rewards fall off within the day like duels'.
+	percent := duels.RewardPercent(limit.GrimmRewardedToday, MaxRewardsPerDay)
+	if percent == 0 {
 		return []string{"The daily reward cap is reached: no rewards."}, levels, nil
 	}
 
 	// A bought XP boost lifts the card's XP reward.
 	boost := player.XPBoostActive(time.Now())
-	xp := card.GetXPReward(grimmCardXPMultiplier, boost)
-	paid := liens(f.Fighters.V[grimmSide].Level)
+	xp := card.GetXPReward(grimmCardXPMultiplier, boost) * percent / 100
+	paid := liens(f.Fighters.V[grimmSide].Level) * percent / 100
 
 	levels.cardLevelUp = card.GiveXP(xp)
 	if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card},
@@ -89,7 +87,11 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, f *models.PveFight) ([]s
 	levels.player = player
 	levels.card = card
 
-	return []string{fmt.Sprintf("Your card +**%d** XP and **%d** Ⱡ.", xp, paid)}, levels, nil
+	line := fmt.Sprintf("Your card +**%d** XP and **%d** Ⱡ.", xp, paid)
+	if percent < 100 {
+		line = fmt.Sprintf("Your card +**%d** XP and **%d** Ⱡ (%d%%: rewards shrink after a few fights a day).", xp, paid, percent)
+	}
+	return []string{line}, levels, nil
 }
 
 // lockLimits loads a player's daily limits and holds its row. Players begun

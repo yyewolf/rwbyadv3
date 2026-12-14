@@ -4,6 +4,10 @@ engine.go FirstTurnTimeout = 2 * time.Minute
 engine.go TurnTimeout = 30 * time.Second
 render.go barSegments = 10
 rewards.go MaxRewardsPerDay = 10
+rewards.go fullRewardFights = 3
+rewards.go halfRewardFights = 6
+rewards.go halfRewardPercent = 50
+rewards.go quarterRewardPercent = 25
 rewards.go winnerCardXPMultiplier = 5
 rewards.go playerXPDifficulty = 1
 rewards.go liensBase = 50
@@ -27,7 +31,21 @@ level 100: 1050
 a move in time clears its side's missed count: [0 0]
 forfeit by the challenger: 1 forfeit
 
+## Reward share by fights already rewarded today (%)
+after 0: 100
+after 1: 100
+after 2: 100
+after 3: 50
+after 4: 50
+after 5: 50
+after 6: 25
+after 7: 25
+after 8: 25
+after 9: 25
+after 10: 0
+
 ## Reward lines
-{WinnerCardXP:100 LoserCardXP:50 WinnerPlayerXP:30 WinnerLiens:60 WinnerCapped:false LoserCapped:false}: [Winner card +**100** XP, winner +**30** XP and **60** Ⱡ. Loser card +**50** XP.]
-{WinnerCardXP:0 LoserCardXP:50 WinnerPlayerXP:0 WinnerLiens:0 WinnerCapped:true LoserCapped:false}: [Winner: daily reward cap reached, no rewards. Loser card +**50** XP.]
-{WinnerCardXP:0 LoserCardXP:0 WinnerPlayerXP:0 WinnerLiens:0 WinnerCapped:true LoserCapped:true}: [The daily reward cap is reached: no rewards.]
+{WinnerCardXP:100 LoserCardXP:50 WinnerPlayerXP:30 WinnerLiens:60 WinnerCapped:false LoserCapped:false WinnerPercent:0 LoserPercent:0}: [Winner card +**100** XP, winner +**30** XP and **60** Ⱡ. Loser card +**50** XP.]
+{WinnerCardXP:0 LoserCardXP:50 WinnerPlayerXP:0 WinnerLiens:0 WinnerCapped:true LoserCapped:false WinnerPercent:0 LoserPercent:0}: [Winner: daily reward cap reached, no rewards. Loser card +**50** XP.]
+{WinnerCardXP:0 LoserCardXP:0 WinnerPlayerXP:0 WinnerLiens:0 WinnerCapped:true LoserCapped:true WinnerPercent:0 LoserPercent:0}: [The daily reward cap is reached: no rewards.]
+{WinnerCardXP:50 LoserCardXP:12 WinnerPlayerXP:15 WinnerLiens:30 WinnerCapped:false LoserCapped:false WinnerPercent:50 LoserPercent:25}: [Winner card +**50** XP, winner +**15** XP and **30** Ⱡ (50%: rewards shrink after a few fights a day). Loser card +**12** XP (25%: rewards shrink after a few fights a day).]

@@ -9,6 +9,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/duel/ai"
+	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
@@ -43,7 +44,9 @@ func TestRulebook(t *testing.T) {
 	for _, lvl := range []int64{1, 10, 50} {
 		b.Rule(fmt.Sprint("liens for a level ", lvl, " Grimm"), liens(lvl))
 	}
-	b.Rule("capped at 9/10/11 rewarded", fmt.Sprint(capped(9, MaxRewardsPerDay), capped(10, MaxRewardsPerDay), capped(11, MaxRewardsPerDay)))
+	for n := 0; n <= MaxRewardsPerDay; n++ {
+		b.Rule(fmt.Sprint("reward share after ", n, " rewarded today (%)"), duels.RewardPercent(n, MaxRewardsPerDay))
+	}
 
 	b.Section("Endings")
 	for _, r := range []duel.Result{{Winner: playerSide, Reason: duel.EndKnockout}, {Winner: grimmSide, Reason: duel.EndKnockout}, {Winner: -1, Reason: duel.EndTurnCap}, {Winner: playerSide, Reason: duel.EndScriptError}} {

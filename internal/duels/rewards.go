@@ -16,6 +16,37 @@ import (
 // limits alt-account farming without blocking play.
 const MaxRewardsPerDay = 10
 
+// Rewards fall off within the day, so spamming fights pays less and less:
+// the first fullRewardFights rewarded fights pay in full, the next ones pay
+// halfRewardPercent until halfRewardFights, then quarterRewardPercent until
+// the daily cap. Grimm fights use the same curve.
+const (
+	fullRewardFights     = 3
+	halfRewardFights     = 6
+	halfRewardPercent    = 50
+	quarterRewardPercent = 25
+)
+
+// RewardPercent is the share of a fight's rewards a player gets, given how
+// many fights of that kind already paid them today. It is 0 at the cap.
+func RewardPercent(rewardedToday, limit int) int64 {
+	switch {
+	case rewardedToday >= limit:
+		return 0
+	case rewardedToday < fullRewardFights:
+		return 100
+	case rewardedToday < halfRewardFights:
+		return halfRewardPercent
+	default:
+		return quarterRewardPercent
+	}
+}
+
+// scale applies a reward percentage, rounding down.
+func scale(amount, percent int64) int64 {
+	return amount * percent / 100
+}
+
 // The reward parameters: winner card XP like a dungeon win, loser card half
 // of it, winner player XP at difficulty 1, and liens that scale with the
 // winner's level.
@@ -26,8 +57,9 @@ const (
 	liensPerWinnerLevel    = 10
 )
 
-// Rewards is what a finished duel hands out. A capped side receives nothing
-// and its counter does not move.
+// Rewards is what a finished duel hands out, already scaled by each side's
+// reward percentage. A capped side receives nothing and its counter does not
+// move.
 type Rewards struct {
 	WinnerCardXP   int64
 	LoserCardXP    int64
@@ -35,6 +67,18 @@ type Rewards struct {
 	WinnerLiens    int64
 	WinnerCapped   bool
 	LoserCapped    bool
+	// WinnerPercent and LoserPercent are the shares paid, 100 for a full
+	// reward. Zero means 100 (a Rewards built without them).
+	WinnerPercent int64
+	LoserPercent  int64
+}
+
+// reduced renders a reduced share as a short note, empty for a full one.
+func reduced(percent int64) string {
+	if percent == 0 || percent >= 100 {
+		return ""
+	}
+	return fmt.Sprintf(" (%d%%: rewards shrink after a few fights a day)", percent)
 }
 
 // Lines renders the rewards as short result lines.
@@ -47,12 +91,12 @@ func (r Rewards) Lines() []string {
 	if r.WinnerCapped {
 		out = append(out, "Winner: daily reward cap reached, no rewards.")
 	} else {
-		out = append(out, fmt.Sprintf("Winner card +**%d** XP, winner +**%d** XP and **%d** Ⱡ.", r.WinnerCardXP, r.WinnerPlayerXP, r.WinnerLiens))
+		out = append(out, fmt.Sprintf("Winner card +**%d** XP, winner +**%d** XP and **%d** Ⱡ%s.", r.WinnerCardXP, r.WinnerPlayerXP, r.WinnerLiens, reduced(r.WinnerPercent)))
 	}
 	if r.LoserCapped {
 		out = append(out, "Loser: daily reward cap reached, no rewards.")
 	} else {
-		out = append(out, fmt.Sprintf("Loser card +**%d** XP.", r.LoserCardXP))
+		out = append(out, fmt.Sprintf("Loser card +**%d** XP%s.", r.LoserCardXP, reduced(r.LoserPercent)))
 	}
 	return out
 }
@@ -129,13 +173,17 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 	winnerBoost := winner.XPBoostActive(now)
 	loserBoost := loser.XPBoostActive(now)
 
+	winnerPercent := RewardPercent(winnerLimit.DuelsRewardedToday, MaxRewardsPerDay)
+	loserPercent := RewardPercent(loserLimit.DuelsRewardedToday, MaxRewardsPerDay)
 	out := Rewards{
-		WinnerCardXP:   winnerCard.GetXPReward(winnerCardXPMultiplier, winnerBoost),
-		LoserCardXP:    winnerCard.GetXPReward(winnerCardXPMultiplier, loserBoost) / 2,
-		WinnerPlayerXP: winner.GetXPReward(playerXPDifficulty, winnerBoost),
-		WinnerLiens:    liensBase + liensPerWinnerLevel*winner.Level,
-		WinnerCapped:   winnerLimit.DuelsRewardedToday >= MaxRewardsPerDay,
-		LoserCapped:    loserLimit.DuelsRewardedToday >= MaxRewardsPerDay,
+		WinnerCardXP:   scale(winnerCard.GetXPReward(winnerCardXPMultiplier, winnerBoost), winnerPercent),
+		LoserCardXP:    scale(winnerCard.GetXPReward(winnerCardXPMultiplier, loserBoost)/2, loserPercent),
+		WinnerPlayerXP: scale(winner.GetXPReward(playerXPDifficulty, winnerBoost), winnerPercent),
+		WinnerLiens:    scale(liensBase+liensPerWinnerLevel*winner.Level, winnerPercent),
+		WinnerCapped:   winnerPercent == 0,
+		LoserCapped:    loserPercent == 0,
+		WinnerPercent:  winnerPercent,
+		LoserPercent:   loserPercent,
 	}
 
 	levels := levelUps{

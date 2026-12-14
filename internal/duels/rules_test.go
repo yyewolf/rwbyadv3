@@ -43,11 +43,17 @@ func TestRulebook(t *testing.T) {
 	b.Rule("a move in time clears its side's missed count", s.Missed)
 	b.Rule("forfeit by the challenger", fmt.Sprint(State{}.Forfeit(SideChallenger).Winner, " ", State{}.Forfeit(SideChallenger).EndReason))
 
+	b.Section("Reward share by fights already rewarded today (%)")
+	for n := 0; n <= MaxRewardsPerDay; n++ {
+		b.Rule(fmt.Sprint("after ", n), RewardPercent(n, MaxRewardsPerDay))
+	}
+
 	b.Section("Reward lines")
 	for _, r := range []Rewards{
 		{WinnerCardXP: 100, LoserCardXP: 50, WinnerPlayerXP: 30, WinnerLiens: 60},
 		{WinnerCapped: true, LoserCardXP: 50},
 		{WinnerCapped: true, LoserCapped: true},
+		{WinnerCardXP: 50, LoserCardXP: 12, WinnerPlayerXP: 15, WinnerLiens: 30, WinnerPercent: 50, LoserPercent: 25},
 	} {
 		b.Rule(fmt.Sprintf("%+v", r), r.Lines())
 	}

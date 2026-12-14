@@ -1,6 +1,7 @@
 package pve
 
 import (
+	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"testing"
 )
 
@@ -21,16 +22,17 @@ func TestLiensReward(t *testing.T) {
 	}
 }
 
-// TestRewardCap: the daily cap blocks the 11th rewarded win.
+// TestRewardCap: the daily cap blocks the 11th rewarded win, and the
+// rewards shrink before it.
 func TestRewardCap(t *testing.T) {
-	if !capped(MaxRewardsPerDay, MaxRewardsPerDay) {
-		t.Error("a full counter must cap the reward")
+	if p := duels.RewardPercent(MaxRewardsPerDay, MaxRewardsPerDay); p != 0 {
+		t.Errorf("a full counter must cap the reward, got %d%%", p)
 	}
-	if capped(MaxRewardsPerDay-1, MaxRewardsPerDay) {
+	if p := duels.RewardPercent(MaxRewardsPerDay-1, MaxRewardsPerDay); p == 0 {
 		t.Error("a counter under the cap must not block the reward")
 	}
-	if capped(0, MaxRewardsPerDay) {
-		t.Error("an empty counter must not block the reward")
+	if p := duels.RewardPercent(0, MaxRewardsPerDay); p != 100 {
+		t.Errorf("the first fight of the day must pay in full, got %d%%", p)
 	}
 }
 

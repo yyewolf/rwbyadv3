@@ -20,7 +20,17 @@ Grimm snapshot: {CardType:beowolf Level:7 IV:50 Rarity:0 Buffs:0}
 liens for a level 1 Grimm: 35
 liens for a level 10 Grimm: 80
 liens for a level 50 Grimm: 280
-capped at 9/10/11 rewarded: false true true
+reward share after 0 rewarded today (%): 100
+reward share after 1 rewarded today (%): 100
+reward share after 2 rewarded today (%): 100
+reward share after 3 rewarded today (%): 50
+reward share after 4 rewarded today (%): 50
+reward share after 5 rewarded today (%): 50
+reward share after 6 rewarded today (%): 25
+reward share after 7 rewarded today (%): 25
+reward share after 8 rewarded today (%): 25
+reward share after 9 rewarded today (%): 25
+reward share after 10 rewarded today (%): 0
 
 ## Endings
 {Winner:0 Reason:1 Turns:0}: win
