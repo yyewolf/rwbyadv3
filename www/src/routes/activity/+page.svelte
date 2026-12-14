@@ -9,6 +9,9 @@
 	import Arena from '../../lib/arena/Arena.svelte';
 	import Dungeon from '../../lib/dungeon/Dungeon.svelte';
 	import Duel from '../../lib/duel/Duel.svelte';
+	import Trades from '../../lib/trade/Trades.svelte';
+	import { takeIntent } from '../../lib/trade/api';
+	import { landingTarget } from '../../lib/trade/offer';
 
 	type Me = {
 		id: string;
@@ -36,7 +39,7 @@
 	// Which view the page shows once the player is logged in: the live
 	// arena, the practice room, a dungeon (practice or the player's run), a duel,
 	// the no-arena lobby or a foreign session.
-	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'duel' | 'duels' | 'foreign';
+	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'duel' | 'duels' | 'trades' | 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
@@ -50,6 +53,9 @@
 	let channelDuels = $state<ChannelDuel[]>([]);
 	// Where the player lands when they skip the channel's duels.
 	let rest = $state<View>('lobby');
+	// The offer or player the trades view opens on; none opens the inbox.
+	let tradeId = $state<string | undefined>(undefined);
+	let tradeTargetId = $state<string | undefined>(undefined);
 	let dungeonMode = $state<'dungeon' | 'dungeon-practice'>('dungeon-practice');
 
 	onMount(async () => {
@@ -78,13 +84,29 @@
 		}
 		const player = (await res.json()) as Me;
 		me = player;
-		if (!player.selectedCard) return;
+		// Trades do not need a selected card: a player may have traded theirs away.
+		if (!player.selectedCard) {
+			await landOnTrade();
+			return;
+		}
 
 		await loadArenaState();
 	});
 
+	/** Open the trades view when a /trade command or an offer DM launched the Activity. */
+	async function landOnTrade(): Promise<boolean> {
+		const target = landingTarget(await takeIntent());
+		if (!target) return false;
+		tradeId = target.tradeId;
+		tradeTargetId = target.targetId;
+		view = 'trades';
+		return true;
+	}
+
 	async function loadArenaState(): Promise<void> {
 		if (!session) return;
+		// A trade intent comes first, ahead of the player's duel and everything else.
+		if (await landOnTrade()) return;
 		const q = new URLSearchParams({ session: session.session, instance: session.instanceId });
 		if (session.channelId) q.set('channel', session.channelId);
 		const res = await fetch(`/apis/arena/state?${q}`, {
@@ -134,6 +156,15 @@
 		duelId = undefined;
 		nextAt = null;
 		loadArenaState();
+	}
+
+	/** Leave the trades: the lobby, refreshed from the server. */
+	function leaveTrades(): void {
+		view = 'lobby';
+		tradeId = undefined;
+		tradeTargetId = undefined;
+		nextAt = null;
+		if (me?.selectedCard) loadArenaState();
 	}
 
 	/** Leave the dungeon practice: the same lobby, refreshed from the server. */
@@ -186,6 +217,8 @@
 			<h1>Connecting…</h1>
 			<p>Signing you in with Discord.</p>
 		</div>
+	{:else if view === 'trades'}
+		<Trades {tradeId} targetId={tradeTargetId} onLeave={leaveTrades} />
 	{:else if me.selectedCard}
 		{#if view === 'arena'}
 			<Arena session={session!} mode="arena" onLeave={leaveArena} />
@@ -239,6 +272,17 @@
 						}}
 					>
 						Dungeon practice
+					</button>
+					<button
+						type="button"
+						class="cta"
+						onclick={() => {
+							tradeId = undefined;
+							tradeTargetId = undefined;
+							view = 'trades';
+						}}
+					>
+						Trades
 					</button>
 				</div>
 				<p class="dungeons">Dungeons: {dungeonsLeft} left — use /dungeons enter</p>

@@ -1,0 +1,247 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { Button, Skeleton, Tabs } from '@rwby/design-core';
+	import { createOffer, counterOffer, getInbox, getOffer } from './api';
+	import { counterDraft, expiresIn } from './offer';
+	import OfferViewScreen from './OfferView.svelte';
+	import TradeEditor from './TradeEditor.svelte';
+	import type { Draft, Inbox, OfferView } from './types';
+
+	type Props = {
+		/** Open this offer first. */
+		tradeId?: string;
+		/** Start a new offer to this player. */
+		targetId?: string;
+		onLeave: () => void;
+	};
+	let { tradeId, targetId, onLeave }: Props = $props();
+
+	type Screen =
+		| { kind: 'inbox' }
+		| { kind: 'offer'; offer: OfferView }
+		| { kind: 'new'; targetId: string }
+		| { kind: 'counter'; offer: OfferView };
+
+	// The props only say where to start.
+	// svelte-ignore state_referenced_locally
+	let screen = $state<Screen>(targetId ? { kind: 'new', targetId } : { kind: 'inbox' });
+	let inbox = $state<Inbox | null>(null);
+	let tab = $state('received');
+	let error = $state('');
+	// svelte-ignore state_referenced_locally
+	let fromInbox = $state(!tradeId && !targetId);
+
+	async function loadInbox() {
+		const res = await getInbox();
+		if (res.ok) {
+			inbox = res.data;
+			error = '';
+		} else error = res.error;
+	}
+
+	onMount(async () => {
+		if (tradeId) {
+			const res = await getOffer(tradeId);
+			if (res.ok) screen = { kind: 'offer', offer: res.data };
+			else {
+				error = res.error;
+				fromInbox = true;
+			}
+		}
+		if (screen.kind === 'inbox') await loadInbox();
+	});
+
+	async function toInbox() {
+		screen = { kind: 'inbox' };
+		fromInbox = true;
+		await loadInbox();
+	}
+
+	// The inbox is where a closed screen goes back to, unless the Activity opened on this offer alone.
+	function back() {
+		if (fromInbox) toInbox();
+		else onLeave();
+	}
+
+	async function send(d: Draft): Promise<string | null> {
+		const s = screen;
+		const res =
+			s.kind === 'counter'
+				? await counterOffer(s.offer.id, d)
+				: s.kind === 'new'
+					? await createOffer(s.targetId, d)
+					: null;
+		if (!res) return 'Something went wrong. Try again.';
+		if (!res.ok) return res.error;
+		screen = { kind: 'offer', offer: res.data };
+		return null;
+	}
+
+	let items = $derived([
+		{ id: 'received', label: `Received${inbox ? ` (${inbox.received.length})` : ''}` },
+		{ id: 'sent', label: `Sent${inbox ? ` (${inbox.sent.length})` : ''}` },
+		{ id: 'history', label: 'History' }
+	]);
+	let list = $derived(inbox ? (inbox[tab as keyof Inbox] ?? []) : []);
+
+	function summary(o: OfferView): string {
+		const side = (n: number, liens: number) =>
+			[n ? `${n} card${n > 1 ? 's' : ''}` : '', liens ? `${liens} Ⱡ` : '']
+				.filter(Boolean)
+				.join(' + ') || 'nothing';
+		return `${side(o.give.length, o.giveLiens)} for ${side(o.get.length, o.getLiens)}`;
+	}
+</script>
+
+<div class="trades">
+	{#if screen.kind === 'inbox'}
+		<header>
+			<h2>Trades</h2>
+			<Button variant="ghost" size="sm" onclick={onLeave}>Back</Button>
+		</header>
+		{#if error}<p class="err" role="alert">{error}</p>{/if}
+		<Tabs {items} bind:value={tab} />
+		<div class="list">
+			{#if !inbox && !error}
+				<Skeleton />
+			{:else if list.length === 0}
+				<p class="empty">
+					{tab === 'history' ? 'No closed offers yet.' : 'No open offers. Start one with /trade.'}
+				</p>
+			{:else}
+				<ul>
+					{#each list as o (o.id)}
+						<li>
+							<button type="button" onclick={() => (screen = { kind: 'offer', offer: o })}>
+								<span class="who">{o.you === 'sender' ? 'To' : 'From'} {o.other.name}</span>
+								<span class="sum">{summary(o)}</span>
+								<span class="chip {o.status}">{o.status}</span>
+								{#if o.status === 'pending'}<span class="exp">{expiresIn(o.expiresAt)}</span>{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	{:else if screen.kind === 'offer'}
+		<OfferViewScreen
+			offer={screen.offer}
+			onChange={(o) => (screen = { kind: 'offer', offer: o })}
+			onCounter={() =>
+				screen.kind === 'offer' && (screen = { kind: 'counter', offer: screen.offer })}
+			onBack={back}
+		/>
+	{:else if screen.kind === 'counter'}
+		{@const o = screen.offer}
+		<TradeEditor
+			otherId={o.other.id}
+			otherName={o.other.name}
+			title={`Counter ${o.other.name}'s offer`}
+			submitLabel="Send counter"
+			initial={counterDraft(o)}
+			onSubmit={send}
+			onCancel={() => (screen = { kind: 'offer', offer: o })}
+		/>
+	{:else}
+		<TradeEditor
+			otherId={screen.targetId}
+			title="New trade offer"
+			submitLabel="Send offer"
+			onSubmit={send}
+			onCancel={back}
+		/>
+	{/if}
+</div>
+
+<style>
+	.trades {
+		width: min(1100px, 100%);
+		align-self: stretch;
+		justify-self: center;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		min-height: 0;
+		text-align: left;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	h2 {
+		margin: 0;
+		font-size: 22px;
+		color: var(--ra-ink-hi);
+	}
+	.list {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	li button {
+		width: 100%;
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		grid-template-areas: 'who chip exp' 'sum sum sum';
+		gap: 2px 10px;
+		align-items: center;
+		padding: 10px 12px;
+		font: inherit;
+		text-align: left;
+		color: var(--ra-ink);
+		background: var(--ra-canvas-2);
+		border: 1px solid var(--ra-line);
+		border-radius: var(--ra-radius-md);
+		cursor: pointer;
+	}
+	.who {
+		grid-area: who;
+		color: var(--ra-ink-hi);
+	}
+	.sum {
+		grid-area: sum;
+		font-size: 13px;
+		color: var(--ra-ink-lo);
+	}
+	.chip {
+		grid-area: chip;
+		padding: 1px 10px;
+		font-size: 12px;
+		border-radius: 999px;
+		color: var(--ra-canvas-0);
+		background: var(--ra-ink-lo);
+	}
+	.chip.pending {
+		background: var(--ra-torch);
+	}
+	.chip.accepted {
+		background: #6fcf97;
+	}
+	.chip.failed,
+	.chip.declined {
+		background: #ff8a8a;
+	}
+	.exp {
+		grid-area: exp;
+		font-size: 12px;
+		color: var(--ra-ink-lo);
+	}
+	.empty {
+		margin: 24px 0;
+		text-align: center;
+		color: var(--ra-ink-lo);
+	}
+	.err {
+		margin: 0;
+		color: #ff8a8a;
+	}
+</style>

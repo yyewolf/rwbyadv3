@@ -9,7 +9,7 @@
 		{
 			market: { route: '/market', params: [] },
 			home: { route: '/', params: [] },
-			trades: { route: '/trade', params: ['playerId'] }
+			trades: { route: '/activity', params: [] }
 		};
 
 	// Loading state
