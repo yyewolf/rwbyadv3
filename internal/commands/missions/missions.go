@@ -153,10 +153,11 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 				return err
 			}
 
-			// Listed, auctioned or traded since the card was resolved.
+			// Listed, auctioned or traded away since the card was resolved.
 			card, err := tx.Cards.
 				Where(
 					ant.Eq(&models.Cards.ID, card.ID),
+					ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
 					ant.Eq(&models.Cards.Available, true),
 				).
 				ForUpdate().

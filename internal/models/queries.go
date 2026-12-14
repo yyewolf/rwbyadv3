@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"errors"
 	"uuid"
 
 	"github.com/skudra-go/ant"
@@ -115,4 +116,28 @@ func (db *DB) IsCardFavorite(ctx context.Context, playerID string, cardID uuid.U
 // IsSelected reports whether a card is the player's selected card.
 func (p *Player) IsSelected(cardID uuid.UUID) bool {
 	return p.SelectedCardID != nil && *p.SelectedCardID == cardID
+}
+
+// ErrCardUnavailable is what ClaimCard returns when the card is no longer the
+// player's, or no longer available.
+var ErrCardUnavailable = errors.New("models: card is not yours or not available")
+
+// ClaimCard writes assignments to a card only while it is still the player's
+// and available, so a trade accepted since the card was loaded cannot leave
+// it owned by one player and listed, auctioned or sent away by another. It
+// returns ErrCardUnavailable when nothing matched, and the caller's
+// transaction should roll back.
+func (db *DB) ClaimCard(ctx context.Context, id uuid.UUID, playerID string, set ...ant.Assignment) error {
+	n, err := db.Cards.Where(
+		ant.Eq(&Cards.ID, id),
+		ant.Eq(&Cards.PlayerID, playerID),
+		ant.Eq(&Cards.Available, true),
+	).Update(ctx, set...)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrCardUnavailable
+	}
+	return nil
 }

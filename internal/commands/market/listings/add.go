@@ -1,6 +1,8 @@
 package listings
 
 import (
+	"errors"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
@@ -52,7 +54,9 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 
 		card.Metadata.Location = "listings"
 
-		err = tx.UpdateCard(event.Ctx, card.ID,
+		// Still mine and available? A trade accepted since the card was
+		// loaded would otherwise leave it listed by its old owner.
+		err = tx.ClaimCard(event.Ctx, card.ID, currentPlayer.ID,
 			ant.Set(&models.Cards.Metadata, card.Metadata),
 			ant.Set(&models.Cards.Available, false),
 		)
@@ -62,6 +66,12 @@ func (cmd *listingsCommand) AddListing(event *handler.CommandEvent) error {
 
 		return nil
 	})
+	if errors.Is(err, models.ErrCardUnavailable) {
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Sorry, you do not have this card available anymore...").
+			WithEphemeral(true),
+		)
+	}
 	if err != nil {
 		return err
 	}

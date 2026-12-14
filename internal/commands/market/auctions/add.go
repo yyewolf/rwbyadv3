@@ -1,6 +1,7 @@
 package auctions
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -110,7 +111,9 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 
 		card.Metadata.Location = "auctions"
 
-		err = tx.UpdateCard(event.Ctx, card.ID,
+		// Still mine and available? A trade accepted since the card was
+		// loaded would otherwise leave it auctioned by its old owner.
+		err = tx.ClaimCard(event.Ctx, card.ID, currentPlayer.ID,
 			ant.Set(&models.Cards.Metadata, card.Metadata),
 			ant.Set(&models.Cards.Available, false),
 		)
@@ -126,6 +129,12 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 
 		return nil
 	})
+	if errors.Is(err, models.ErrCardUnavailable) {
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Sorry, you do not have this card available anymore...").
+			WithEphemeral(true),
+		)
+	}
 	if err != nil {
 		return err
 	}
