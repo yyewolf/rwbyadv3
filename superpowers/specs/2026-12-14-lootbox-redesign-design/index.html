@@ -1,0 +1,1724 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-14-duel-activity-design/">
+      
+      
+        <link rel="next" href="../2026-12-14-trade-activity-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Loot box redesign - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#loot-box-redesign" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Loot box redesign
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notes/2026-12-14-clash-balance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clash balance check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-dungeon-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-duel-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-lootbox-redesign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loot Box Redesign Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-trade-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trade Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-dungeon-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-duel-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loot box redesign
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loot box redesign
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#box-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Box model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-card-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which card: weights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rarity-and-iv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rarity and IV
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rulebook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rulebook
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-1-backend-rework-behind-todays-open" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1: backend rework behind today's /open
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-2-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 2: the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-trade-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trades as a Discord Activity — design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#box-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Box model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#which-card-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which card: weights
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rarity-and-iv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rarity and IV
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rulebook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rulebook
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-1-backend-rework-behind-todays-open" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1: backend rework behind today's /open
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-2-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 2: the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="loot-box-redesign">Loot box redesign</h1>
+<p>Date: 2026-12-14 · Status: approved design, not yet planned</p>
+<h2 id="why">Why</h2>
+<p>Opening a box today is a Discord button that answers with a card embed. There's
+no build-up and no reveal, and it doesn't feel exciting. The box model behind it is a
+v2 leftover: six types, where the Grimm variants exist only because v2 could not
+mix Grimm and characters in one box, and <code>special</code> and <code>limited</code> roll exactly
+alike. Every pool entry is equally likely and each seasonal variant is its own
+entry, so a character with many variants (Ruby has 5) is several times <em>more</em>
+likely than a background Grimm. The tiers barely differ (Collector is 0.02 % in a classic
+box against 0.06 % in a rare one).</p>
+<p>The redesign makes opening an event in the Discord Activity and gives the box
+tiers and the cards real meaning.</p>
+<h2 id="goals">Goals</h2>
+<ul>
+<li>Seasonal variants (summer, xmas…) are a seasonal treat, not part of the all-year pool.</li>
+<li>Opening a box has a reveal: build-up, a rarity tell, then the card.</li>
+<li>Opening many boxes is quick and still fun (grid flip).</li>
+<li>One box family: tiers by quality, every box can roll characters or Grimm.</li>
+<li>Popular and new cards are rarer to pull; new cards' rarity fades over time.</li>
+<li>Higher tiers feel better, through a rarity floor, without inflating the top tiers.</li>
+<li>Set boxes: a box that only rolls cards from one set (team / faction).</li>
+</ul>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>Live spectating of someone else's reveal (possible later as a watch mode).</li>
+<li>A pity counter.</li>
+<li>Changing box sources (level-up, missions, dungeons, arenas, shop) beyond
+  remapping the types they grant. Chat drops stay with issue #136.</li>
+<li>Rebalancing Legendary / Collector odds.</li>
+</ul>
+<h2 id="anti-goals">Anti-goals</h2>
+<ul>
+<li>Overpowered boxes: higher tiers must not noticeably raise Legendary or
+  Collector rates.</li>
+<li>Rolling on the client: every roll happens on the server, the Activity only animates.</li>
+<li>A rollout that changes odds and UI at once without a chance to check the odds
+  on preprod first.</li>
+</ul>
+<h2 id="approaches-considered">Approaches considered</h2>
+<ul>
+<li><strong>A. REST view in the Activity, like trades. Picked.</strong> Huma endpoints
+  for the shelf and for opening. The server opens a batch in one transaction and
+  returns the cards, and a <code>boxes</code> view in the Activity animates them. This is the
+  least code for a request/response action and is easy to test. Spectators see a
+  channel announcement, not the reveal.</li>
+<li><strong>B. Live hub mode, like duels.</strong> A websocket room in <code>internal/live/hub.go</code>
+  that the server drives, so the channel could watch pulls live. Rejected: a lot of
+  code for a request/response action, and the hub is already large. It can be
+  added later as a watch mode on top of A.</li>
+<li><strong>C. A better reveal inside Discord only.</strong> Rejected: the owner chose the
+  Activity.</li>
+</ul>
+<h2 id="design">Design</h2>
+<h3 id="box-model">Box model</h3>
+<p>Three tiers: <code>classic</code>, <code>rare</code>, <code>special</code>. A box row can also carry:</p>
+<ul>
+<li><code>card_type_id</code> (exists): the box yields exactly this card. Used by the
+  level-25 reward.</li>
+<li><code>set_id</code> (new column, text, nullable): the box only rolls cards whose
+  <code>categories</code> contain this set. A <strong>set box</strong> is a special-tier box with a <code>set_id</code>.</li>
+</ul>
+<p>Card filters no longer split characters and Grimm: every tier rolls any card.</p>
+<p>Migration (next number after <code>00016</code>):</p>
+<ul>
+<li><code>classic_grimm</code> → <code>classic</code>, <code>rare_grimm</code> → <code>rare</code>, <code>limited</code> → <code>special</code>.
+  <code>limited</code> rows keep their <code>card_type_id</code>.</li>
+<li>Add <code>loot_boxes.set_id</code>.</li>
+</ul>
+<p>Code that grants or names old types is remapped: <code>models/enums.go</code>
+(<code>LootBoxTypes</code>, <code>Label</code>), <code>arenas/loot.go</code>, <code>live/run_loot.go</code>,
+<code>dungeons/payout.go</code> + <code>result.go</code>, <code>commands/general/begin</code> (starter box
+becomes a classic), <code>commands/admin</code> (<code>boxtypes.go</code>), <code>commands/general/profile/embed.go</code>,
+<code>commands/shop</code> (drop <code>grimm_boxes</code> and <code>rare_grimm_box</code>, keep prices and the
+10-classic→1-rare exchange), <code>lootbox/grant.go</code> (<code>GrantLimited</code> becomes a grant
+for a set or a card on the special tier), <code>notifications/playerLevelUp.go</code>
+(the level-25 reward picks its card with the new weighted, two-step pick,
+newness and seasons included, instead of uniformly: Claude's call). In-progress dungeon runs
+holding <code>box:classic_grimm</code> pickups map to classic. Their goldens are regenerated
+with <code>make rules-update</code> and the diffs reviewed.</p>
+<h3 id="sets">Sets</h3>
+<p>A set is a value of a card's <code>categories</code>. The categories need cleanup before
+they can serve as sets. The owner does this data work: <code>"/"</code>, <code>Random</code> and
+one-card categories (<code>Zwei</code>, <code>Maiden</code>, <code>Headmasters</code>) get merged or renamed,
+and the v2 box names leaked into Grimm (<code>[Grimm, Classic]</code>, <code>[Grimm, Limited]</code>)
+are removed. The cleaned <code>categories</code> field stays the only source; no
+separate <code>sets:</code> field.</p>
+<p><em>Builder's call:</em> granting a set box for a category with fewer than 2 cards is
+refused (a one-card set box is a card box).</p>
+<h3 id="which-card-weights">Which card: weights</h3>
+<p>New optional card yaml fields:</p>
+<ul>
+<li><code>scarcity: 1..5</code>: 1 = background character, 5 = most popular. Missing means 3.
+  The owner sets the values by hand, using the RWBY wiki (popularity). Claude
+  can suggest starting values per card for the owner to correct.</li>
+<li><code>released: YYYY-MM-DD</code>: release date of the card.</li>
+</ul>
+<p>Variants inherit both fields from their parent unless they set them.</p>
+<p>Newness fades: from <code>released</code>, the card gets <strong>+2 scarcity</strong> (capped at 5)
+for 14 days, then +1 for 7 days, then nothing. Cards without <code>released</code> never
+get a boost. The effective scarcity is computed at open time from the current
+time, so there is no cron and no stored state.</p>
+<p>Scarcity maps to a pick weight in one table, a starting point to tune:</p>
+<table>
+<thead>
+<tr>
+<th>scarcity</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>weight</td>
+<td>8</td>
+<td>6</td>
+<td>4</td>
+<td>3</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Picking happens in two steps (owner's decision).</strong> Today each variant is its own pool
+entry (105 base cards, about 195 entries; Team RWBY alone has 27), so a character's
+chance grows with its variant count. The new pick:</p>
+<ol>
+<li><strong>Pick a character</strong> (a base card and its family) with probability
+   weight / sum of weights over the characters that pass the box's filter.
+   Scarcity and <code>released</code> are read from the base card. A variant's own
+   <code>released</code> boosts only that variant, through the newness rule, in step 2.</li>
+<li><strong>Pick a variant</strong> of that character, uniformly, among the base card and the
+   variants <strong>eligible for this box</strong> (below).</li>
+</ol>
+<p><strong>Seasonal variants (owner's decision).</strong> In general (tier) boxes, seasonal variants are only
+eligible <strong>during their season</strong>. Outside it they drop only from set boxes,
+card boxes and event grants. The season is the part of the variant id after <code>/</code>, and windows
+live in one table in code. Proposed windows, which are Claude's call for the owner to tune:</p>
+<table>
+<thead>
+<tr>
+<th>kind</th>
+<th>window</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>summer, summer-v2</td>
+<td>Jul 1 – Aug 31</td>
+</tr>
+<tr>
+<td>halloween, halloween-v2</td>
+<td>Oct 15 – Nov 5</td>
+</tr>
+<tr>
+<td>xmas</td>
+<td>Dec 10 – Jan 6</td>
+</tr>
+<tr>
+<td>cny</td>
+<td>Jan 20 – Feb 20</td>
+</tr>
+<tr>
+<td>valentines-day</td>
+<td>Feb 7 – Feb 21</td>
+</tr>
+<tr>
+<td>easter</td>
+<td>Mar 25 – Apr 25</td>
+</tr>
+<tr>
+<td>birthday</td>
+<td>never (event grants only)</td>
+</tr>
+</tbody>
+</table>
+<p>A variant kind missing from the table is never in season, so a new kind added
+to the yaml does not leak into the general pool.</p>
+<ul>
+<li><strong>Set boxes</strong> include every variant of the set's characters, in season or not.
+  This is part of what makes them worth having.</li>
+<li><strong>Card boxes</strong> yield exactly their card, variant id included.</li>
+<li>During its season a character's variants join step 2. The character's own
+  chance in step 1 does not change.</li>
+</ul>
+<p>Because the weight depends on time, the current "possibilities cached on first
+pick" in <code>lootbox.Lootbox</code> goes away or is keyed on the time. The pick takes a
+<code>now</code> so tests can pin it.</p>
+<h3 id="rarity-and-iv">Rarity and IV</h3>
+<p>Rarity (Common → Collector) and IV stay separate rolls with today's per-tier
+dice (<code>stats.NormalLoot*</code>, <code>RareLoot*</code>, <code>LimitedLoot*</code> for classic, rare and special).
+New: a <strong>rarity floor</strong> that clamps results below it up to it, so the higher
+tiers stay unchanged:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Floor</th>
+<th>C</th>
+<th>U</th>
+<th>R</th>
+<th>VR</th>
+<th>L</th>
+<th>Coll</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>classic</td>
+<td>none</td>
+<td>81.4</td>
+<td>15.1</td>
+<td>2.8</td>
+<td>0.55</td>
+<td>0.09</td>
+<td>0.02</td>
+</tr>
+<tr>
+<td>rare</td>
+<td>Uncommon</td>
+<td>0</td>
+<td>95.0</td>
+<td>3.9</td>
+<td>0.85</td>
+<td>0.16</td>
+<td>0.06</td>
+</tr>
+<tr>
+<td>special (incl. set)</td>
+<td>Rare</td>
+<td>0</td>
+<td>0</td>
+<td>98.3</td>
+<td>1.23</td>
+<td>0.38</td>
+<td>0.12</td>
+</tr>
+</tbody>
+</table>
+<p>Clamping was picked over re-rolling: a re-roll would push Collector in a
+rare box from 0.06 % to about 0.27 %.</p>
+<h3 id="rulebook">Rulebook</h3>
+<p><code>commands/boxes/open</code> goldens (or the <code>lootbox</code> package's, wherever the logic
+lands) pin, over seeded openings:</p>
+<ul>
+<li>rarity and IV distribution per tier (with the floors),</li>
+<li>pick rate per scarcity step (per character, then variant share),</li>
+<li>seasonal variants absent from tier boxes out of season and present in
+  season (fixed dates), always present in set boxes,</li>
+<li>the newness boost at fixed dates (day 0, 15, 22),</li>
+<li>set boxes yielding only set cards,</li>
+<li>card boxes yielding the card, and a vanished card or set falling back to any card.</li>
+</ul>
+<h3 id="step-1-backend-rework-behind-todays-open">Step 1: backend rework behind today's <code>/open</code></h3>
+<p>Ships on its own so the odds and the migration can be checked on preprod first:</p>
+<ul>
+<li>everything above (model, migration, weights, newness, floors, remapped
+  grants, shop),</li>
+<li><code>/open</code> keeps its Discord buttons, now three tiers plus one button per set
+  the player holds.</li>
+</ul>
+<h3 id="step-2-the-activity">Step 2: the Activity</h3>
+<p><strong>Discord.</strong> <code>/open</code> sets an intent (the same mechanism as <code>trades.Service.SetIntent</code>)
+and calls <code>LaunchActivity()</code>, and the Activity lands on the <code>boxes</code> view. The
+old buttons go away.</p>
+<p><strong>API</strong> (huma, under the Activity auth like <code>web/trades</code>):</p>
+<ul>
+<li><code>GET /apis/boxes</code>: the shelf: count per tier, set boxes grouped by set (with
+  the set name), card boxes, free backpack slots, and running newness banners
+  (cards currently boosted, with their name).</li>
+<li><code>POST /apis/boxes/open {kind, count}</code>: <code>kind</code> is a tier, a set or a card box
+  group, and <code>count</code> is 1, 10 or <code>all</code>. Count 10 and <code>all</code> take boxes from the whole
+  shelf, worst tier first, and ignore <code>kind</code>. Opens at most the free slots, in one
+  transaction (claim rows, lock the player, insert cards, set the selected
+  card if none), the same way as today's <code>open.go</code>. Returns the cards with
+  rarity and IV, and how many boxes were left unopened because the backpack is full.</li>
+</ul>
+<p><strong>Bulk opens (Claude's call, owner OK'd).</strong> Open 10 and Open all take only <strong>classic and rare</strong>
+boxes, classic first. Special, set and card boxes open one at a time from
+their own row. They are bought with gold stars or come from events, so a
+bulk open must not burn through them. "Open all (n)" counts classic + rare only.</p>
+<p><strong>Announcements (Claude's call).</strong> A Legendary or Collector pull posts a bot message in the
+channel where <code>/open</code> was run. The intent stores that channel ID. If there is no
+intent (Activity launched another way, intent expired) or the context is a DM,
+nothing is announced. The server never takes a channel ID from the client. In step 1,
+Discord's <code>/open</code> announces in its own channel.</p>
+<p><strong>The <code>boxes</code> view</strong> (Svelte, in <code>www/src/lib/boxes/</code>, wired into
+<code>routes/activity/+page.svelte</code> as a new <code>View</code>):</p>
+<ul>
+<li><em>Shelf:</em> one row per tier, set and card box group, with box art in the tier color and a
+  count. Clicking a row opens one box of that kind. Buttons <strong>Open 10</strong> and
+  <strong>Open all (n)</strong>. Free slots shown. Newness banner when a boost is running.</li>
+<li><em>Single reveal:</em> the box shakes (harder for better pulls), a flash in the
+  rarity color, then the card flips in with rays. Commons play a short
+  ~0.5 s version. "Next box" and "Skip animations" are always there.</li>
+<li><em>Batch (Open 10 / Open all):</em> a grid flip. Cards flip in sequence and the grid
+  pauses briefly on Rare or better. Results are <strong>sorted by rarity by default</strong>,
+  with a per-rarity count and "Go to backpack".</li>
+<li>Colors and fonts come from <code>@rwby/design-core</code> tier tokens; card art comes from
+  the existing card art.</li>
+</ul>
+<p>The mockups the owner approved are at
+<code>.superpowers/brainstorm/1276642-1797272186/content/opening-flow-v2.html</code>
+(local, not committed).</p>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<ul>
+<li>Package layout for the weight, newness and floor logic (inside <code>internal/lootbox</code>).</li>
+<li>Exact animation timings and easing.</li>
+<li>The intent's storage (reuse the trades intent or a small sibling).</li>
+<li>Error copy (backpack full, box gone).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
