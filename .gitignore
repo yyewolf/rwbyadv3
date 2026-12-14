@@ -45,3 +45,7 @@ tmp/
 # IntelliJ
 .idea/
 __pycache__/
+
+# v1 player data: the dump and the extracted list never enter the repo
+veterans*.csv
+.superpowers/*.sql
