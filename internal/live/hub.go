@@ -305,33 +305,27 @@ func (h *Hub) getDuelRoom(id uuid.UUID) *duelRoom {
 	}
 	h.mu.Unlock()
 
-	// The version is read without the hub's lock: a slow database must not
-	// stall the other rooms. A failed read leaves it empty, so the first
-	// poll sends a state.
-	ctx, cancel := sourceCtx()
-	version, _ := h.duels.Version(ctx, id)
-	cancel()
-
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.stopped {
 		return nil
 	}
-	// A racing connection may have built the room while the version loaded.
+	// A racing connection may have built the room meanwhile.
 	if rm := h.duelRooms[key]; rm != nil && !rm.isDead() {
 		return rm
 	}
 	rm := &duelRoom{
-		hub:     h,
-		id:      key,
-		duelID:  id,
-		src:     h.duels,
-		clients: map[string]*client{},
-		sides:   map[string]int{},
-		seen:    map[*client]int{},
-		idle:    time.NewTimer(h.idle),
-		version: version,
-		over:    make(chan struct{}),
+		hub:       h,
+		id:        key,
+		duelID:    id,
+		src:       h.duels,
+		clients:   map[string]*client{},
+		sides:     map[string]int{},
+		seen:      map[*client]int{},
+		delivered: map[*client]string{},
+		gotEnd:    map[*client]bool{},
+		idle:      time.NewTimer(h.idle),
+		over:      make(chan struct{}),
 	}
 	h.duelRooms[key] = rm
 	h.wg.Add(1)

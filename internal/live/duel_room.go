@@ -36,9 +36,14 @@ type duelRoom struct {
 	seen    map[*client]int    // by client: the highest turn number it was sent; -1 before turn 1
 	idle    *time.Timer        // fires when the room has been empty long enough
 
-	version string // the duel's last seen fingerprint
-	ended   bool   // the end screen was sent; the close follows
-	over    chan struct{}
+	// delivered is the duel version each client last received a full
+	// render of. A client behind the duel's current version is rendered
+	// again on the next poll, so a failed render is retried, and a joiner
+	// that rendered before a poll moved on is caught up.
+	delivered map[*client]string
+	gotEnd    map[*client]bool // by client: the end screen was sent to it
+	ended     bool             // the end screen was sent; the close follows
+	over      chan struct{}
 }
 
 // sourceTimeout bounds every call the room makes to the duel source, so a
@@ -109,11 +114,8 @@ func (rm *duelRoom) poll() bool {
 		rm.mu.Unlock()
 		return false
 	}
-	if rm.ended {
-		rm.mu.Unlock()
-		return true
-	}
-	last := rm.version
+	// Once the duel ended the poll still runs: a client that joined late
+	// or failed a render is behind and must get the end screen.
 	rm.mu.Unlock()
 
 	ctx, cancel := sourceCtx()
@@ -127,9 +129,6 @@ func (rm *duelRoom) poll() bool {
 		rm.hub.log.Error("duel hub could not read the duel's version", "err", err, "duel", rm.duelID)
 		return true
 	}
-	if v == last {
-		return true
-	}
 
 	clients, watching := rm.snapshot()
 	type view struct {
@@ -138,10 +137,17 @@ func (rm *duelRoom) poll() bool {
 	}
 	views := make([]view, 0, len(clients))
 	for _, c := range clients {
+		rm.mu.Lock()
+		current := rm.delivered[c] == v
+		rm.mu.Unlock()
+		if current {
+			continue
+		}
 		ctx, cancel := sourceCtx()
 		state, turn, end, err := rm.src.Messages(ctx, rm.duelID, c.player, watching)
 		cancel()
 		if err != nil {
+			// Not marked delivered: the next poll tries this client again.
 			rm.hub.log.Error("duel hub could not render the duel", "err", err, "duel", rm.duelID, "player", c.player)
 			continue
 		}
@@ -150,20 +156,23 @@ func (rm *duelRoom) poll() bool {
 
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	rm.version = v
 	finished := false
 	for _, vw := range views {
 		last, ok := rm.seen[vw.c]
 		if !ok {
 			continue // left meanwhile
 		}
+		rm.delivered[vw.c] = v
 		if n, ok := turnNumber(vw.turn); ok && n > last {
 			vw.c.push(vw.turn)
 			rm.seen[vw.c] = n
 		}
 		vw.c.push(vw.state)
 		if vw.end != nil {
-			vw.c.push(vw.end)
+			if !rm.gotEnd[vw.c] {
+				vw.c.push(vw.end)
+				rm.gotEnd[vw.c] = true
+			}
 			finished = true
 		}
 	}
@@ -243,6 +252,14 @@ func (rm *duelRoom) addClient(c *client) bool {
 		return true
 	}
 
+	// The version is read before the render: the render is at least that
+	// fresh, and a poll that moved on meanwhile catches the joiner up.
+	version, err := rm.src.Version(ctx, rm.duelID)
+	if err != nil {
+		rm.refuse(c, err)
+		return true
+	}
+
 	// The count the client sees includes itself, and not its predecessor.
 	rm.mu.Lock()
 	watching := 0
@@ -269,12 +286,15 @@ func (rm *duelRoom) addClient(c *client) bool {
 	old := rm.clients[c.player]
 	if old != nil {
 		delete(rm.seen, old)
+		delete(rm.delivered, old)
+		delete(rm.gotEnd, old)
 	}
 	rm.clients[c.player] = c
 	rm.sides[c.player] = side
 	// The joiner is up to date as of its own state: only its own turn
 	// bookkeeping moves, so the others still get a turn they have not seen.
 	rm.seen[c] = -1
+	rm.delivered[c] = version
 	if n, ok := turnNumber(turn); ok {
 		rm.seen[c] = n
 	}
@@ -284,6 +304,7 @@ func (rm *duelRoom) addClient(c *client) bool {
 	c.push(state)
 	if end != nil {
 		c.push(end)
+		rm.gotEnd[c] = true
 		rm.finishLocked()
 	}
 	rm.idle.Stop()
@@ -348,6 +369,8 @@ func (rm *duelRoom) leave(c *client) {
 		delete(rm.clients, c.player)
 		delete(rm.sides, c.player)
 		delete(rm.seen, c)
+		delete(rm.delivered, c)
+		delete(rm.gotEnd, c)
 		if len(rm.clients) == 0 {
 			rm.idle.Reset(rm.hub.idle)
 		}
@@ -394,6 +417,8 @@ func (rm *duelRoom) stop(code int, reason string) {
 	rm.clients = map[string]*client{}
 	rm.sides = map[string]int{}
 	rm.seen = map[*client]int{}
+	rm.delivered = map[*client]string{}
+	rm.gotEnd = map[*client]bool{}
 	rm.mu.Unlock()
 
 	for _, c := range clients {

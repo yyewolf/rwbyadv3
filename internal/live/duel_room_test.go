@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,6 +31,9 @@ type fakeDuels struct {
 	picks    []string
 	channel  []ChannelDuel
 	watching []int
+
+	failFor  map[string]int      // viewer -> Messages calls still to fail
+	afterMsg func(viewer string) // called (unlocked) after each rendered Messages
 }
 
 func newFakeDuels() *fakeDuels {
@@ -71,10 +75,19 @@ func (f *fakeDuels) Side(ctx context.Context, id uuid.UUID, playerID string) (in
 
 func (f *fakeDuels) Messages(ctx context.Context, id uuid.UUID, viewer string, watching int) (state, turn, end []byte, err error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
+	if f.failFor[viewer] > 0 {
+		f.failFor[viewer]--
+		f.mu.Unlock()
+		return nil, nil, nil, errors.New("render failed")
+	}
 	f.watching = append(f.watching, watching)
 	state = []byte(fmt.Sprintf(`{"t":"state","for":%q,"v":%d,"watching":%d}`, viewer, f.version, watching))
-	return state, f.turn, f.end, nil
+	turn, end, hook := f.turn, f.end, f.afterMsg
+	f.mu.Unlock()
+	if hook != nil {
+		hook(viewer)
+	}
+	return state, turn, end, nil
 }
 
 func (f *fakeDuels) Pick(ctx context.Context, id uuid.UUID, playerID, choice string) error {
@@ -411,7 +424,7 @@ func TestDuelRoomStopsWhenIdle(t *testing.T) {
 func TestStateIncludesDuel(t *testing.T) {
 	ht, fd := duelHub(t, HubOptions{})
 	ht.store.addInstance("i-1", "g1", "a", "c")
-	fd.channel = []ChannelDuel{{ID: fd.id.String(), Names: [2]string{"Ruby", "Weiss"}, Turn: 2}}
+	fd.set(func() { fd.channel = []ChannelDuel{{ID: fd.id.String(), Names: [2]string{"Ruby", "Weiss"}, Turn: 2}} })
 
 	get := func(session, query string) map[string]json.RawMessage {
 		t.Helper()
@@ -449,10 +462,23 @@ func TestStateIncludesDuel(t *testing.T) {
 	}
 }
 
+// duelRoomOf is the running room of the fake's duel.
+func duelRoomOf(t *testing.T, ht *hubTest, fd *fakeDuels) *duelRoom {
+	t.Helper()
+	ht.hub.mu.Lock()
+	defer ht.hub.mu.Unlock()
+	rm := ht.hub.duelRooms["duel:"+fd.id.String()]
+	if rm == nil {
+		t.Fatal("no duel room")
+	}
+	return rm
+}
+
 // TestDuelRoomTurnSurvivesAJoin: a turn resolves, a client joins before the
-// next poll; the client already connected still receives the turn.
+// next poll; the client already connected still receives the turn. The
+// ticker is out of the way and the poll is run by hand.
 func TestDuelRoomTurnSurvivesAJoin(t *testing.T) {
-	ht, fd := duelHub(t, HubOptions{DuelPoll: 300 * time.Millisecond})
+	ht, fd := duelHub(t, HubOptions{DuelPoll: time.Hour})
 	a := ht.dialDuel(t, "sa", "")
 	wantDuel(t, a, "welcome")
 	wantDuel(t, a, "state")
@@ -464,6 +490,8 @@ func TestDuelRoomTurnSurvivesAJoin(t *testing.T) {
 		t.Fatalf("joiner state v = %d, want 1", s.V)
 	}
 
+	// The joiner was rendered at version 1, so only a is behind.
+	duelRoomOf(t, ht, fd).poll()
 	for {
 		m := readDuel(t, a, 2*time.Second)
 		if m.T == "turn" {
@@ -473,6 +501,71 @@ func TestDuelRoomTurnSurvivesAJoin(t *testing.T) {
 			return
 		}
 	}
+}
+
+// TestDuelRoomRetriesAFailedRender: a render that fails for one viewer is
+// not marked delivered; the next poll gives that viewer the new state and
+// the turn.
+func TestDuelRoomRetriesAFailedRender(t *testing.T) {
+	ht, fd := duelHub(t, HubOptions{DuelPoll: time.Hour})
+	a := ht.dialDuel(t, "sa", "")
+	wantDuel(t, a, "welcome")
+	wantDuel(t, a, "state")
+	b := ht.dialDuel(t, "sb", "")
+	wantDuel(t, b, "welcome")
+	wantDuel(t, b, "state")
+
+	fd.set(func() { fd.failFor = map[string]int{"b": 1} })
+	fd.advance(1)
+	rm := duelRoomOf(t, ht, fd)
+	rm.poll()
+	wantDuel(t, a, "turn")
+	if s := wantDuel(t, a, "state"); s.V != 1 {
+		t.Fatalf("a state v = %d, want 1", s.V)
+	}
+
+	// b got nothing: its render failed and the version did not advance for it.
+	rm.poll()
+	if m := wantDuel(t, b, "turn"); m.N != 1 {
+		t.Errorf("b turn n = %d, want 1", m.N)
+	}
+	if s := wantDuel(t, b, "state"); s.V != 1 {
+		t.Errorf("b state v = %d, want 1", s.V)
+	}
+}
+
+// TestDuelRoomCatchesUpAJoinerOvertakenByAPoll: the duel moves between the
+// joiner's render and its registration; the joiner still ends up on the
+// new state and gets the end screen.
+func TestDuelRoomCatchesUpAJoinerOvertakenByAPoll(t *testing.T) {
+	ht, fd := duelHub(t, HubOptions{DuelPoll: time.Hour})
+	a := ht.dialDuel(t, "sa", "")
+	wantDuel(t, a, "welcome")
+	wantDuel(t, a, "state")
+
+	// The duel finishes and a poll runs right after b's greeting was
+	// rendered, before b is registered, so the poll does not see b.
+	rm := duelRoomOf(t, ht, fd)
+	var fired atomic.Bool
+	fd.set(func() {
+		fd.afterMsg = func(viewer string) {
+			if viewer == "b" && fired.CompareAndSwap(false, true) {
+				fd.finish()
+				rm.poll()
+			}
+		}
+	})
+	b := ht.dialDuel(t, "sb", "")
+	wantDuel(t, b, "welcome")
+	if s := wantDuel(t, b, "state"); s.V != 0 {
+		t.Fatalf("joiner greeted at v = %d, want 0", s.V)
+	}
+
+	rm.poll()
+	if s := wantDuel(t, b, "state"); s.V != 1 {
+		t.Errorf("caught-up state v = %d, want 1", s.V)
+	}
+	wantDuel(t, b, "end")
 }
 
 // TestDuelRoomVanishedDuelCloses: the duel disappears under a running room.
