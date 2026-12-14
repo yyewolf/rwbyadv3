@@ -27,6 +27,7 @@ describe('beats', () => {
 		]);
 		expect(out.map((b) => b.kind)).toEqual(['clash', 'action', 'damage']);
 		expect(out[0].text).toBe('Petal Dash beats Glyph Shot');
+		expect(out[1].attack).toBe('petal_dash');
 		expect(out[2]).toMatchObject({ side: 1, from: 0, amount: 62, hp: -50, aura: -12 });
 	});
 

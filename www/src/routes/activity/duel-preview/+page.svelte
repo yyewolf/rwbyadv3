@@ -17,7 +17,10 @@
 
 	const session = { session: 'preview', instanceId: 'preview', channelId: null } as ActivitySession;
 
-	let spectator = $state(false);
+	// ?scene=victory|defeat|draw jumps straight to an end state; ?spectator=1 watches.
+	const params = import.meta.env.DEV ? new URLSearchParams(location.search) : new URLSearchParams();
+	const scene = params.get('scene') ?? '';
+	let spectator = $state(params.get('spectator') === '1');
 	let run = $state(0);
 	// Seconds to wait for a pick before the preview plays the turn itself.
 	const AUTO_PICK_S = 8;
@@ -149,7 +152,44 @@
 		};
 	}
 
+	function endFeed(side: number, winner: number): DuelFeed {
+		return {
+			subscribe(on: (m: DuelMessage) => void) {
+				const f: [DuelFighter, DuelFighter] = [
+					ruby(winner === 1 ? 0 : 118, 40),
+					weiss(winner === 0 ? 0 : winner < 0 ? 0 : 76, 55)
+				];
+				if (winner < 0) f[0] = ruby(0, 40);
+				const timers = [
+					setTimeout(() => on({ t: 'welcome', v: 1, mode: 'duel', id: 'preview', side }), 0),
+					setTimeout(() => on(duelState(side, 4, f, [true, true])), 50),
+					setTimeout(
+						() =>
+							on({
+								t: 'end',
+								winner,
+								reason: winner < 0 ? 'both fighters fell' : 'knockout',
+								notes: winner < 0 ? [] : ['+120 lien', '+35 xp for Ruby Rose'],
+								recap: {
+									clashes: [3, 1],
+									damage: [412, 296],
+									biggest: { side: 0, attack: 'sniper_shot', amount: 88 },
+									turns: 4
+								}
+							}),
+						200
+					)
+				];
+				return () => timers.forEach(clearTimeout);
+			},
+			pick() {}
+		};
+	}
+
 	function feed(side: number): DuelFeed {
+		if (scene === 'victory') return endFeed(side, 0);
+		if (scene === 'defeat') return endFeed(side, 1);
+		if (scene === 'draw') return endFeed(side, -1);
 		let next: () => void = () => {};
 		return {
 			subscribe(on: (m: DuelMessage) => void) {

@@ -189,7 +189,7 @@
 </script>
 
 <svelte:head>
-	<title>Activity · RWBY Adventures</title>
+	<title>RWBY Adventures Activity</title>
 	<meta
 		name="viewport"
 		content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
@@ -289,7 +289,7 @@
 						Trades
 					</button>
 				</div>
-				<p class="dungeons">Dungeons: {dungeonsLeft} left — use /dungeons enter</p>
+				<p class="dungeons">Dungeons: {dungeonsLeft} left. Use /dungeons enter</p>
 			</div>
 		{/if}
 	{:else}

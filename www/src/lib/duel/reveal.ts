@@ -18,6 +18,8 @@ export type Beat = {
 	aura?: number;
 	/** The side that hits, on a damage beat. */
 	from?: number;
+	/** The attack id, on an action beat. */
+	attack?: string;
 	durationMs: number;
 };
 
@@ -73,6 +75,7 @@ function beat(e: TurnEvent, n: Names): Beat | null {
 				kind: 'action',
 				side: e.a,
 				text: `${n.fighter(e.a)} uses ${n.attack(e.atk, e.a)}`,
+				attack: e.atk,
 				durationMs: BEAT_MS
 			};
 		case 'damage': {
