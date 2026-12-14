@@ -10,8 +10,10 @@
 	import Dungeon from '../../lib/dungeon/Dungeon.svelte';
 	import Duel from '../../lib/duel/Duel.svelte';
 	import Trades from '../../lib/trade/Trades.svelte';
+	import Boxes from '../../lib/boxes/Boxes.svelte';
 	import { takeIntent } from '../../lib/trade/api';
 	import { landingTarget } from '../../lib/trade/offer';
+	import { takeLanding } from '../../lib/boxes/api';
 
 	type Me = {
 		id: string;
@@ -38,8 +40,9 @@
 
 	// Which view the page shows once the player is logged in: the live
 	// arena, the practice room, a dungeon (practice or the player's run), a duel,
-	// the no-arena lobby or a foreign session.
-	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'duel' | 'duels' | 'trades' | 'foreign';
+	// the boxes, the no-arena lobby or a foreign session.
+	type View =
+		'lobby' | 'arena' | 'practice' | 'dungeon' | 'duel' | 'duels' | 'trades' | 'boxes' | 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
@@ -85,9 +88,11 @@
 		}
 		const player = (await res.json()) as Me;
 		me = player;
-		// Trades do not need a selected card: a player may have traded theirs away.
+		// Trades and boxes do not need a selected card: a player may have traded
+		// theirs away, and a box open picks one.
 		if (!player.selectedCard) {
-			await landOnTrade();
+			if (await landOnTrade()) return;
+			await landOnBoxes();
 			return;
 		}
 
@@ -105,10 +110,19 @@
 		return true;
 	}
 
+	/** Open the boxes view when a /open command launched the Activity. */
+	async function landOnBoxes(): Promise<boolean> {
+		if (!(await takeLanding())) return false;
+		view = 'boxes';
+		return true;
+	}
+
 	async function loadArenaState(): Promise<void> {
 		if (!session) return;
-		// A trade intent comes first, ahead of the player's duel and everything else.
+		// A trade intent comes first, ahead of a box landing, the player's duel
+		// and everything else.
 		if (await landOnTrade()) return;
+		if (await landOnBoxes()) return;
 		const q = new URLSearchParams({ session: session.session, instance: session.instanceId });
 		if (session.channelId) q.set('channel', session.channelId);
 		const res = await fetch(`/apis/arena/state?${q}`, {
@@ -170,6 +184,13 @@
 		if (me?.selectedCard) loadArenaState();
 	}
 
+	/** Leave the boxes: the lobby, refreshed from the server. */
+	function leaveBoxes(): void {
+		view = 'lobby';
+		nextAt = null;
+		if (me?.selectedCard) loadArenaState();
+	}
+
 	/** Leave the dungeon practice: the same lobby, refreshed from the server. */
 	function leaveDungeon(): void {
 		view = 'lobby';
@@ -222,6 +243,8 @@
 		</div>
 	{:else if view === 'trades'}
 		<Trades {tradeId} targetId={tradeTargetId} targetName={tradeTargetName} onLeave={leaveTrades} />
+	{:else if view === 'boxes'}
+		<Boxes onLeave={leaveBoxes} />
 	{:else if me.selectedCard}
 		{#if view === 'arena'}
 			<Arena session={session!} mode="arena" onLeave={leaveArena} />
@@ -287,6 +310,15 @@
 						}}
 					>
 						Trades
+					</button>
+					<button
+						type="button"
+						class="cta"
+						onclick={() => {
+							view = 'boxes';
+						}}
+					>
+						Boxes
 					</button>
 				</div>
 				<p class="dungeons">Dungeons: {dungeonsLeft} left. Use /dungeons enter.</p>
