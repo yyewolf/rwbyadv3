@@ -168,7 +168,11 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	// The Activity finds the run itself, through the state endpoint.
+	// The Activity finds the run itself, through the state endpoint: no
+	// pending /trade or /open landing may take it over.
+	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
+		return err
+	}
 	return event.LaunchActivity()
 }
 

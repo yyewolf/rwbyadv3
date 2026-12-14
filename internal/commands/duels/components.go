@@ -35,6 +35,9 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 		}
 		return err
 	}
+	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
+		return err
+	}
 	return event.LaunchActivity()
 }
 
@@ -60,6 +63,9 @@ func (cmd *duelsCommand) Decline(data discord.ButtonInteractionData, event *hand
 // Join handles the fight's Join duel button: it launches the Activity for
 // anyone, which decides between fighter and spectator.
 func (cmd *duelsCommand) Join(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
+		return err
+	}
 	return event.LaunchActivity()
 }
 

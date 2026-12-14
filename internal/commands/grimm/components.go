@@ -105,6 +105,10 @@ func (cmd *grimmCommand) ArenaJoin(data discord.ButtonInteractionData, event *ha
 	if a.Status != models.ArenaActive || time.Now().After(a.EndsAt) {
 		return event.CreateMessage(ephemeral("The arena is over."))
 	}
+	// The arena, not a pending /trade or /open landing, is what this opens.
+	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
+		return err
+	}
 
 	return event.LaunchActivity()
 }
