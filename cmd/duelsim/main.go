@@ -32,8 +32,9 @@ const usageText = `duelsim [--cards cards/yml] [--level 10 --iv 50 --rarity 0 --
   matrix [-n 1000] [--policy greedy]           table of row-vs-column win % for every card
   check                                        duel.Check; exit status 1 on failure
 
-Policies: random, greedy, clash (counters the opponent's likely clash type).
-fight, bench and matrix take [--clash-bonus N] [--no-clash] to change the
+Policies: random, greedy, clash (counters the opponent's likely clash type),
+mixed (clash or greedy, half each).
+fight, bench and matrix take [--clash-bonus N] [--no-clash] [--no-first-strike] to change the
 clash rules; matrix takes [--characters] [--sample K] to skip Grimm and face
 a seeded sample of K cards. Benches use seeds 1..n; a fight's policy rng is
 seeded with seed+1000000, separate from the fight's rng, and the fighters'
@@ -100,12 +101,14 @@ func run(args []string, stdout io.Writer) int {
 type clashFlags struct {
 	bonus   *int
 	noClash *bool
+	noFirst *bool
 }
 
 func addClashFlags(fs *flag.FlagSet) clashFlags {
 	return clashFlags{
 		bonus:   fs.Int("clash-bonus", duel.DefaultRules().Clash.BonusPct, "clash damage bonus in percent"),
 		noClash: fs.Bool("no-clash", false, "play without clashes"),
+		noFirst: fs.Bool("no-first-strike", false, "the clash winner does not act first"),
 	}
 }
 
@@ -113,6 +116,9 @@ func addClashFlags(fs *flag.FlagSet) clashFlags {
 func (c clashFlags) rules() duel.Rules {
 	r := duel.DefaultRules()
 	r.Clash.BonusPct = *c.bonus
+	if *c.noFirst {
+		r.Clash.FirstStrike = false
+	}
 	if *c.noClash {
 		r.Clash.Beats = nil
 	}
@@ -143,7 +149,7 @@ func runFight(args []string, opts simOpts, stdout, errOut io.Writer) int {
 	fs := flag.NewFlagSet("duelsim fight", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	seed := fs.Uint64("seed", 1, "fight seed")
-	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy or clash")
+	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy, clash or mixed")
 	cf := addClashFlags(fs)
 	positional, err := parseFlags(fs, args)
 	if err != nil {
@@ -212,7 +218,7 @@ func runBench(args []string, opts simOpts, stdout, errOut io.Writer) int {
 	fs := flag.NewFlagSet("duelsim bench", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	n := fs.Int("n", 10000, "number of fights")
-	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy or clash")
+	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy, clash or mixed")
 	cf := addClashFlags(fs)
 	positional, err := parseFlags(fs, args)
 	if err != nil {
@@ -272,7 +278,7 @@ func runMatrix(args []string, opts simOpts, stdout, errOut io.Writer) int {
 	fs := flag.NewFlagSet("duelsim matrix", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	n := fs.Int("n", 1000, "fights per matchup")
-	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy or clash")
+	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy, clash or mixed")
 	cf := addClashFlags(fs)
 	characters := fs.Bool("characters", false, "skip Grimm cards")
 	sample := fs.Int("sample", 0, "face only a seeded sample of this many cards (0 for all)")

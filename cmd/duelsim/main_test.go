@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"math/rand/v2"
 
 	"bytes"
@@ -128,5 +129,27 @@ func TestMatrixFlags(t *testing.T) {
 	}
 	if strings.Contains(out.String(), "clash") {
 		t.Errorf("--no-clash fight still printed a clash event:\n%s", out.String())
+	}
+}
+
+func TestNoFirstStrikeFlag(t *testing.T) {
+	for _, flags := range [][]string{{}, {"--no-first-strike"}} {
+		var out bytes.Buffer
+		args := append([]string{"--cards", "testdata/cards", "bench", "alpha", "beta", "-n", "6", "--policy", "mixed"}, flags...)
+		if code := run(args, &out); code != 0 {
+			t.Fatalf("bench %v exited %d:\n%s", flags, code, out.String())
+		}
+	}
+	rules := duel.DefaultRules()
+	if !rules.Clash.FirstStrike {
+		t.Fatal("default rules lost first strike")
+	}
+	fs := flag.NewFlagSet("t", flag.ContinueOnError)
+	cf := addClashFlags(fs)
+	if err := fs.Parse([]string{"--no-first-strike"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := cf.rules().Clash; got.FirstStrike || got.BonusPct != rules.Clash.BonusPct {
+		t.Errorf("--no-first-strike gave %+v", got)
 	}
 }

@@ -24,6 +24,14 @@ func newPolicy(name string, cardA, cardB *cards.Card, rules duel.Rules) (Policy,
 		return greedyPolicy(cardA, cardB), nil
 	case "clash":
 		return clashPolicy(cardA, cardB, rules.Clash), nil
+	case "mixed":
+		clash, greedy := clashPolicy(cardA, cardB, rules.Clash), greedyPolicy(cardA, cardB)
+		return func(f *duel.Fight, s duel.Side, rng *rand.Rand) duel.Choice {
+			if rng.IntN(2) == 0 {
+				return clash(f, s, rng)
+			}
+			return greedy(f, s, rng)
+		}, nil
 	default:
 		return nil, fmt.Errorf("unknown policy %q", name)
 	}
