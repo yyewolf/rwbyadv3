@@ -22,9 +22,9 @@ limited: 73.68% 19.32% 5.16% 1.37% 0.35% 0.12%
 limited rarity -1 (a roll of exactly 0): 0
 
 ## Helpers
-HasChance(0.25) is true this often: 75.0%
-HasChance(0) true out of 1000: 1000
-HasChance(1) true out of 1000: 0
-HasChance(6.5) true out of 1000: 0
-HasChance(12.5) true out of 1000: 0
+HasChance(25) is true this often: 25.0%
+HasChance(0) true out of 1000: 0
+HasChance(1) true out of 1000: 12
+HasChance(6.5) true out of 1000: 63
+HasChance(12.5) true out of 1000: 136
 RandN(3, 6) yields: false true true true false

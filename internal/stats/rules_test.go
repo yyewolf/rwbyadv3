@@ -60,11 +60,11 @@ func TestRulebook(t *testing.T) {
 	Seed(1)
 	hits := 0
 	for range n {
-		if HasChance(0.25) {
+		if HasChance(25) {
 			hits++
 		}
 	}
-	b.Rule("HasChance(0.25) is true this often", fmt.Sprintf("%.1f%%", float64(hits)*100/n))
+	b.Rule("HasChance(25) is true this often", fmt.Sprintf("%.1f%%", float64(hits)*100/n))
 	for _, p := range []float64{0, 1, 6.5, 12.5} {
 		Seed(1)
 		hits := 0
