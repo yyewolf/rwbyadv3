@@ -5,9 +5,9 @@ trade and sell on a web market, send cards on missions, explore dungeons in the 
 each other with turn-based fights. Player documentation: [docs/index.md](docs/index.md).
 
 This repository holds the bot (Go, [disgo](https://github.com/disgoorg/disgo)), the web pages it
-serves (`www/`, SvelteKit), the design system (`design/`), and two submodules: the card data
-(`cards/`) and the dungeon game (`dungeons/`). The plan and its progress are in
-[docs/ROADMAP.md](docs/ROADMAP.md).
+serves (`www/`, SvelteKit), the design system (`design/`), and the card data as a submodule
+(`cards/`). The roadmap lives in GitHub issues labelled
+[`roadmap`](https://github.com/yyewolf/rwbyadv3/issues?q=is%3Aissue+is%3Aopen+label%3Aroadmap).
 
 ## Running it locally
 
