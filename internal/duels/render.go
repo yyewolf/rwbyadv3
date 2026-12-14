@@ -151,7 +151,7 @@ func FightEmbed(d *models.Duel, fight *duel.Fight, notes []string) discord.Embed
 	names := fighterNames(d)
 
 	var desc strings.Builder
-	fmt.Fprintf(&desc, "Turn %d · ends <t:%d:R>\n", len(d.Choices.V)+1, d.TurnDeadline.Unix())
+	fmt.Fprintf(&desc, "Turn %d, ends <t:%d:R>\n", len(d.Choices.V)+1, d.TurnDeadline.Unix())
 	if fight != nil {
 		desc.WriteString("\n")
 		desc.WriteString(fighterLine(names[0], fight.Snapshot(duel.SideA)) + "\n")
@@ -240,7 +240,7 @@ func OutcomeEmbed(d *models.Duel, notes []string, recap *Recap) discord.Embed {
 		}
 		var title, desc string
 		if d.WinnerID == nil {
-			title = "⚔️ Duel — a draw!"
+			title = "⚔️ Duel: a draw!"
 			desc = fmt.Sprintf("%s vs %s: %s.", names[0], names[1], reason)
 		} else {
 			winner := d.ChallengerID
@@ -248,7 +248,7 @@ func OutcomeEmbed(d *models.Duel, notes []string, recap *Recap) discord.Embed {
 			if d.OpponentID == *d.WinnerID {
 				winner, winnerName = d.OpponentID, names[1]
 			}
-			title = "⚔️ Duel — " + winnerName + " wins!"
+			title = "⚔️ Duel: " + winnerName + " wins!"
 			desc = fmt.Sprintf("<@%s> wins: %s.", winner, reason)
 		}
 
@@ -281,16 +281,16 @@ func attackName(def *cards.Card, id string) string {
 }
 
 // RecapLine is the finished duel's one-line summary, like
-// "Clashes won 3–1 · Biggest hit Petal Dash 84". With no hit landed, the
+// "Clashes won 3 to 1, biggest hit Petal Dash 84". With no hit landed, the
 // biggest hit part is left out.
 func RecapLine(d *models.Duel, r Recap) string {
-	line := fmt.Sprintf("Clashes won %d–%d", r.ClashesWon[0], r.ClashesWon[1])
+	line := fmt.Sprintf("Clashes won %d to %d", r.ClashesWon[0], r.ClashesWon[1])
 	if r.BiggestHit.Amount > 0 {
 		var def *cards.Card
 		if side := r.BiggestHit.Side; side >= 0 && side < len(d.Fighters.V) {
 			def = cards.Cards[d.Fighters.V[side].CardType]
 		}
-		line += fmt.Sprintf(" · Biggest hit %s %d", attackName(def, r.BiggestHit.Attack), r.BiggestHit.Amount)
+		line += fmt.Sprintf(", biggest hit %s %d", attackName(def, r.BiggestHit.Attack), r.BiggestHit.Amount)
 	}
 	return line
 }

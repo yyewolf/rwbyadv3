@@ -191,13 +191,13 @@ func TestOutcomeHasRecapLine(t *testing.T) {
 	r.BiggestHit.Amount = 84
 
 	embed := OutcomeEmbed(d, nil, &r)
-	if !strings.Contains(embed.Description, "Clashes won 3–1 · Biggest hit Petal Dash 84") {
+	if !strings.Contains(embed.Description, "Clashes won 3 to 1, biggest hit Petal Dash 84") {
 		t.Errorf("description = %q", embed.Description)
 	}
 
 	r.BiggestHit.Amount = 0
 	line := RecapLine(d, r)
-	if line != "Clashes won 3–1" {
+	if line != "Clashes won 3 to 1" {
 		t.Errorf("no-hit recap = %q", line)
 	}
 

@@ -115,7 +115,7 @@ func CheckString(t testing.TB, name, got string) {
 	if string(want) == got {
 		return
 	}
-	t.Errorf("rulebook %s changed — a game rule moved. If intended, rerun with -update and review the diff:\n%s",
+	t.Errorf("rulebook %s changed: a game rule moved. If intended, rerun with -update and review the diff:\n%s",
 		path, Diff(string(want), got))
 }
 

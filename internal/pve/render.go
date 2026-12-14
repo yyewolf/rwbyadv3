@@ -104,9 +104,9 @@ func OutcomeEmbed(f *models.PveFight, events []duel.Event, notes []string) disco
 	names := fighterNames(f)
 	var title string
 	if f.Result == nil {
-		title = "⚔️ Fight — over"
+		title = "⚔️ Fight: over"
 	} else {
-		title = "⚔️ Fight — " + resultTitle(*f.Result)
+		title = "⚔️ Fight: " + resultTitle(*f.Result)
 	}
 
 	var lines strings.Builder

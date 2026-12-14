@@ -19,7 +19,7 @@ const (
 	legacyIdAccept  = "accept_trade"
 	legacyIdDecline = "decline_trade"
 
-	legacyNotice = "Trades are now handled in the Activity — use `/trades`."
+	legacyNotice = "Trades are now handled in the Activity. Use `/trades`."
 )
 
 func openCustomID(t *models.Trade) string {

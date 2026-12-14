@@ -65,7 +65,7 @@ func (cmd *duelsCommand) Join(data discord.ButtonInteractionData, event *handler
 
 // legacyNotice answers the move buttons of duel messages posted before duels
 // moved to the Activity.
-const legacyNotice = "Duels are now played in the Activity — press **Join duel**."
+const legacyNotice = "Duels are now played in the Activity. Press **Join duel**."
 
 // Legacy handles the old move buttons: it points the player to the
 // Activity and redraws the message with the Join duel layout.
