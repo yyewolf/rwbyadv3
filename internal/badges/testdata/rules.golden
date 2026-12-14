@@ -1,0 +1,20 @@
+## Registry
+count: 9
+veteran kind=granted name="Veteran" set=
+developer kind=granted name="Developer" set=
+team-rwby kind=earned name="RWBY Fan" set=Team RWBY
+team-jnpr kind=earned name="JNPR Fan" set=Team JNPR
+team-strq kind=earned name="STRQ Fan" set=Team STRQ
+team-cfvy kind=earned name="CFVY Fan" set=Team CFVY
+team-fnki kind=earned name="FNKI Fan" set=Team FNKI
+team-ndgo kind=earned name="NDGO Fan" set=Team NDGO
+team-sssn kind=earned name="SSSN Fan" set=Team SSSN
+
+## Team sets: the families (base cards) each requires
+Team RWBY requires [blake-belladonna ruby weiss-schnee yang-xiao-long]
+Team JNPR requires [jaune-arc lie-ren nora pyrrha-nikos]
+Team STRQ requires [qrow-branwen raven-branwen summer-rose taiyang-xiao-long]
+Team CFVY requires [coco-adel fox-alistair velvet-scarlatina yatsuhashi-daichi]
+Team FNKI requires [flynt-coal ivori kobalt neon-katt]
+Team NDGO requires [dew-gayl gwen-darcy nebula-violette octavia-ember]
+Team SSSN requires [neptune-vasilias sage-ayana scarlet-david sun-wukong]
