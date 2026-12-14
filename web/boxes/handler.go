@@ -73,11 +73,13 @@ type discordAnnouncer struct {
 	deps *deps.Deps
 }
 
+// Announce posts text with every mention disabled: the text carries a
+// username, which must never ping anyone.
 func (a *discordAnnouncer) Announce(ctx context.Context, channelID, text string) error {
 	id, err := snowflake.Parse(channelID)
 	if err != nil {
 		return fmt.Errorf("bad announcement channel %q: %w", channelID, err)
 	}
-	_, err = a.deps.Client.Rest.CreateMessage(id, discordapi.NewMessageCreate().WithContent(text))
+	_, err = a.deps.Client.Rest.CreateMessage(id, discordapi.NewMessageCreate().WithContent(text).WithAllowedMentions(&discordapi.AllowedMentions{}))
 	return err
 }
