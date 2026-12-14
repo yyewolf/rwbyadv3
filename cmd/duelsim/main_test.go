@@ -1,7 +1,11 @@
 package main
 
 import (
+	"math/rand/v2"
+
 	"bytes"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"io"
 	"strings"
 	"testing"
@@ -53,5 +57,76 @@ func TestUnknownCardErrors(t *testing.T) {
 	}
 	if code := run([]string{"--cards", "testdata/cards", "bench", "nope", "beta"}, io.Discard); code == 0 {
 		t.Errorf("bench with an unknown card exited 0, want nonzero")
+	}
+}
+
+// clashCard has one attack per clash type with different powers.
+func clashCard(id string) *cards.Card {
+	return &cards.Card{ID: id, Type: cards.CardTypeCharacter, Attacks: []cards.Attack{
+		{ID: id + "_melee", Name: "Slash", Kind: cards.SkillMelee, Power: 60, Speed: 10},
+		{ID: id + "_dash", Name: "Dash", Kind: cards.SkillDash, Power: 30, Speed: 10},
+		{ID: id + "_ranged", Name: "Shot", Kind: cards.SkillRanged, Power: 20, Speed: 10},
+	}}
+}
+
+func TestClashPolicyCountersLastType(t *testing.T) {
+	a, b := clashCard("a"), clashCard("b")
+	fa := duel.Fighter{Card: a, Stats: cards.Stats{Health: 500, Aura: 100, Damage: 100, Speed: 5}}
+	fb := duel.Fighter{Card: b, Stats: fa.Stats}
+	rules := duel.DefaultRules()
+	f, err := duel.New(fa, fb, 1, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, err := newPolicy("clash", a, b, rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rng := rand.New(rand.NewPCG(1, 1))
+
+	// No history yet: greedy, the strongest attack.
+	if got := policy(f, duel.SideA, rng); got.Attack != "a_melee" {
+		t.Errorf("first pick = %q, want a_melee (greedy)", got.Attack)
+	}
+	// The opponent plays ranged twice: counter with the attack that beats ranged.
+	for i := 0; i < 2; i++ {
+		if _, err := f.Resolve(duel.Choice{Attack: "a_melee"}, duel.Choice{Attack: "b_ranged"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := policy(f, duel.SideA, rng); got.Attack != "a_dash" {
+		t.Errorf("pick against [ranged ranged] = %q, want a_dash", got.Attack)
+	}
+}
+
+func TestPredictClashTieGoesToLatest(t *testing.T) {
+	card := clashCard("b")
+	got, ok := predictClash([]duel.Choice{{Attack: "b_dash"}, {Attack: "b_ranged"}}, card)
+	if !ok || got != "ranged" {
+		t.Errorf("predict = %q, %v, want ranged", got, ok)
+	}
+	got, _ = predictClash([]duel.Choice{{Attack: "b_dash"}, {Attack: "b_ranged"}, {Attack: "b_ranged"}}, card)
+	if got != "ranged" {
+		t.Errorf("predict = %q, want ranged", got)
+	}
+	if _, ok := predictClash(nil, card); ok {
+		t.Error("empty history gave a prediction")
+	}
+}
+
+func TestMatrixFlags(t *testing.T) {
+	var out bytes.Buffer
+	if code := run([]string{"--cards", "testdata/cards", "matrix", "-n", "6", "--policy", "clash", "--no-clash", "--clash-bonus", "10"}, &out); code != 0 {
+		t.Fatalf("matrix --no-clash exited %d:\n%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "types 0") {
+		t.Errorf("--no-clash left clash types in the rules:\n%s", out.String())
+	}
+	out.Reset()
+	if code := run([]string{"--cards", "testdata/cards", "fight", "alpha", "beta", "--no-clash"}, &out); code != 0 {
+		t.Fatalf("fight --no-clash exited %d:\n%s", code, out.String())
+	}
+	if strings.Contains(out.String(), "clash") {
+		t.Errorf("--no-clash fight still printed a clash event:\n%s", out.String())
 	}
 }
