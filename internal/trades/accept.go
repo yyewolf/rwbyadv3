@@ -6,6 +6,8 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -23,9 +25,13 @@ func (e *senderBroke) Unwrap() error { return e.err }
 // Accept makes the swap. Everything is checked again under locks on the
 // offer, both players and the cards, then moved in one transaction. A problem
 // on the accepter's side leaves the offer pending; a problem on the sender's
-// side fails it.
-func (s *Service) Accept(ctx context.Context, tradeID uuid.UUID, playerID string) (*models.Trade, error) {
+// side fails it. The collection check runs for both sides — a trade can
+// complete a team on either one — and returns the badges the accepter
+// (the receiver) newly earned; the sender's are awarded silently.
+func (s *Service) Accept(ctx context.Context, tradeID uuid.UUID, playerID string) (*models.Trade, []badges.Badge, error) {
 	var trade *models.Trade
+	var newBadges []badges.Badge
+
 	err := s.DB.Tx(ctx, func(tx *models.DB) error {
 		t, err := s.lockOpen(ctx, tx, tradeID)
 		if err != nil {
@@ -35,37 +41,40 @@ func (s *Service) Accept(ctx context.Context, tradeID uuid.UUID, playerID string
 			return ErrNotYours
 		}
 		trade = t
-		return s.swap(ctx, tx, t)
+		newBadges, err = s.swap(ctx, tx, t)
+		return err
 	})
 
 	var broke *senderBroke
 	if errors.As(err, &broke) {
 		s.fail(ctx, tradeID, broke)
-		return nil, broke.err
+		return nil, nil, broke.err
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	s.closed(ctx, trade)
-	return trade, nil
+	return trade, newBadges, nil
 }
 
-// swap runs inside the accept transaction, with the offer row locked.
-func (s *Service) swap(ctx context.Context, tx *models.DB, t *models.Trade) error {
+// swap runs inside the accept transaction, with the offer row locked. It
+// returns the badges the receiver newly earned; the sender's collection
+// check runs with theirs, its result dropped.
+func (s *Service) swap(ctx context.Context, tx *models.DB, t *models.Trade) ([]badges.Badge, error) {
 	locked, err := lockPlayers(ctx, tx, t.InitiatorID, t.ReceiverID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	sender, receiver := locked[t.InitiatorID], locked[t.ReceiverID]
 
 	// OfferCards leave the sender, ReceiveCards leave the receiver.
 	fromSender, err := parseIDs(t.OfferCards)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	fromReceiver, err := parseIDs(t.ReceiveCards)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// The cards are locked in id order: a listing or another trade touching
@@ -73,53 +82,63 @@ func (s *Service) swap(ctx context.Context, tx *models.DB, t *models.Trade) erro
 	all := append(append([]uuid.UUID{}, fromSender...), fromReceiver...)
 	if len(all) > 0 {
 		if _, err := tx.Cards.Where(ant.In(&models.Cards.ID, all...)).OrderBy(&models.Cards.ID).ForUpdate().All(ctx); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
 	// The accepter's own side first: if it fails the offer stays open.
 	if err := checkCards(ctx, tx, fromReceiver, receiver.ID, ErrNotYourCard); err != nil {
-		return err
+		return nil, err
 	}
 	if t.ReceiveLiens > receiver.AvailableBalance() {
-		return ErrNotEnoughLiens
+		return nil, ErrNotEnoughLiens
 	}
 	if err := s.checkSlots(ctx, tx, receiver, len(fromReceiver), len(fromSender), ErrYourSlots); err != nil {
-		return err
+		return nil, err
 	}
 
 	// Then the sender's: if it fails the offer is dead.
 	if err := checkCards(ctx, tx, fromSender, sender.ID, ErrTheirCard); err != nil {
-		return &senderBroke{err: err, reason: "A card they offered is no longer available."}
+		return nil, &senderBroke{err: err, reason: "A card they offered is no longer available."}
 	}
 	if t.OfferLiens > sender.AvailableBalance() {
-		return &senderBroke{err: ErrTheirLiens, reason: "They no longer have enough Liens."}
+		return nil, &senderBroke{err: ErrTheirLiens, reason: "They no longer have enough Liens."}
 	}
 	if err := s.checkSlots(ctx, tx, sender, len(fromSender), len(fromReceiver), ErrTheirSlots); err != nil {
-		return &senderBroke{err: err, reason: "They no longer have enough free backpack slots."}
+		return nil, &senderBroke{err: err, reason: "They no longer have enough free backpack slots."}
 	}
 
 	if err := moveCards(ctx, tx, fromSender, receiver.ID); err != nil {
-		return err
+		return nil, err
 	}
 	if err := moveCards(ctx, tx, fromReceiver, sender.ID); err != nil {
-		return err
+		return nil, err
 	}
 	if err := clearSelected(ctx, tx, sender, fromSender); err != nil {
-		return err
+		return nil, err
 	}
 	if err := clearSelected(ctx, tx, receiver, fromReceiver); err != nil {
-		return err
+		return nil, err
 	}
 
 	if err := moveLiens(ctx, tx, sender.ID, receiver.ID, t.OfferLiens); err != nil {
-		return err
+		return nil, err
 	}
 	if err := moveLiens(ctx, tx, receiver.ID, sender.ID, t.ReceiveLiens); err != nil {
-		return err
+		return nil, err
 	}
 
-	return s.finish(ctx, tx, t, models.TradeAccepted)
+	if err := s.finish(ctx, tx, t, models.TradeAccepted); err != nil {
+		return nil, err
+	}
+
+	// The cards are where they belong: both players' collection checks
+	// run in savepoints of the accept transaction, so a failure never
+	// rolls the trade back. Only the receiver's badges are reported.
+	receiverBadges := badges.Collect(ctx, tx, receiver.ID, cards.Cards, s.now())
+	badges.Collect(ctx, tx, sender.ID, cards.Cards, s.now())
+
+	return receiverBadges, nil
 }
 
 // checkSlots makes sure p has room after giving out cards and taking in. A

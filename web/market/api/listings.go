@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -105,11 +108,11 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 			return errNotEnoughLiens
 		}
 
-		cards, err := tx.Cards.Where(ant.Eq(&models.Cards.PlayerID, buyer.ID)).Count(ctx)
+		cardCount, err := tx.Cards.Where(ant.Eq(&models.Cards.PlayerID, buyer.ID)).Count(ctx)
 		if err != nil {
 			return err
 		}
-		if buyer.MaxSlots(h.deps.Config.App.BackpackSize)-cards-buyer.BackpackReservedSlots <= 0 {
+		if buyer.MaxSlots(h.deps.Config.App.BackpackSize)-cardCount-buyer.BackpackReservedSlots <= 0 {
 			return errNotEnoughSlots
 		}
 
@@ -123,11 +126,18 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 
 		listing.Card.Metadata.Location = "inventory"
 
-		return tx.UpdateCard(ctx, listing.CardID,
+		if err := tx.UpdateCard(ctx, listing.CardID,
 			ant.Set(&models.Cards.PlayerID, buyer.ID),
 			ant.Set(&models.Cards.Available, true),
 			ant.Set(&models.Cards.Metadata, listing.Card.Metadata),
-		)
+		); err != nil {
+			return err
+		}
+
+		// The card is the buyer's: their collection check runs in a
+		// savepoint of the purchase transaction, logged and never fatal.
+		badges.Collect(ctx, tx, buyer.ID, cards.Cards, time.Now())
+		return nil
 	})
 	switch {
 	case errors.Is(err, errListingGone):

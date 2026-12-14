@@ -2,6 +2,7 @@ package badges
 
 import (
 	"context"
+	"log/slog"
 	"sort"
 	"time"
 
@@ -127,4 +128,24 @@ func CheckCollections(ctx context.Context, tx *models.DB, playerID string, cs ma
 	}
 
 	return earned, nil
+}
+
+// Collect is what the card-gaining paths call: it runs CheckCollections
+// inside a savepoint of the transaction tx — a transaction of its own
+// when tx is not one — and never fails. An error is logged and the check
+// rolls back, leaving the badges for the next ownership change; the
+// action that gained the card succeeds either way. It returns the newly
+// earned badges, empty when the check failed.
+func Collect(ctx context.Context, tx *models.DB, playerID string, cs map[string]*cards.Card, now time.Time) []Badge {
+	var earned []Badge
+	if err := tx.Tx(ctx, func(btx *models.DB) error {
+		var err error
+		earned, err = CheckCollections(ctx, btx, playerID, cs, now)
+		return err
+	}); err != nil {
+		slog.Error("badges: collection check failed", "err", err)
+		return nil
+	}
+
+	return earned
 }

@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -55,6 +56,9 @@ type OpenRequest struct {
 type OpenResult struct {
 	Cards []*models.Card // in opening order
 	Left  int            // boxes requested but not opened because the backpack is full
+	// NewBadges lists the collection badges this open newly earned, empty
+	// when none or when the badge check failed.
+	NewBadges []badges.Badge
 }
 
 var (
@@ -149,10 +153,13 @@ func openTx(ctx context.Context, tx *models.DB, req OpenRequest) (*OpenResult, e
 		}
 	}
 
-	return &OpenResult{
+	res := &OpenResult{
 		Cards: opened,
 		Left:  bulkTotal - len(opened),
-	}, nil
+	}
+	res.NewBadges = badges.Collect(ctx, tx, player.ID, cards.Cards, req.Now)
+
+	return res, nil
 }
 
 // selectBoxes picks the boxes one open run takes: for Count 1 the oldest

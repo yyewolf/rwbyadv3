@@ -12,6 +12,8 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -164,6 +166,10 @@ func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, tx *models.DB, 
 		return err
 	}
 
+	// The seller holds the card again: their collection check runs in a
+	// savepoint of the end transaction, logged and never fatal.
+	badges.Collect(ctx, tx, auction.PlayerID, cards.Cards, time.Now())
+
 	return tx.Auctions.DeleteByID(ctx, auction.ID)
 }
 
@@ -193,6 +199,10 @@ func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB,
 	if err != nil {
 		return err
 	}
+
+	// The card is the winner's: their collection check runs in a
+	// savepoint of the end transaction, logged and never fatal.
+	badges.Collect(ctx, tx, latestBid.PlayerID, cards.Cards, time.Now())
 
 	// Bids go with the auction (ON DELETE CASCADE)
 	return tx.Auctions.DeleteByID(ctx, auction.ID)

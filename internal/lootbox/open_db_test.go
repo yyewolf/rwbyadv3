@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -35,6 +36,16 @@ func openTestEnv(t *testing.T) (*models.DB, map[string]*cards.Card) {
 
 	db := testDB(t)
 	cs := useTestCards(t)
+	seedCardTypes(t, db, cs)
+
+	return db, cs
+}
+
+// seedCardTypes writes the library's card type rows so inventory cards
+// satisfy the cards.card_type foreign key.
+func seedCardTypes(t *testing.T, db *models.DB, cs map[string]*cards.Card) {
+	t.Helper()
+
 	for id, c := range cs {
 		row := &models.CardType{
 			ID:          id,
@@ -45,12 +56,10 @@ func openTestEnv(t *testing.T) (*models.DB, map[string]*cards.Card) {
 			t.Fatal(err)
 		}
 	}
-
-	return db, cs
 }
 
-// openTestPlayer inserts a player and removes it, its boxes and its cards
-// when the test ends.
+// openTestPlayer inserts a player and removes it, its boxes, its cards
+// and its badges when the test ends.
 func openTestPlayer(t *testing.T, db *models.DB, id string) *models.Player {
 	t.Helper()
 
@@ -60,12 +69,31 @@ func openTestPlayer(t *testing.T, db *models.DB, id string) *models.Player {
 	}
 	t.Cleanup(func() {
 		ctx := context.Background()
+		_, _ = db.PlayerBadges.Where(ant.Eq(&models.PlayerBadges.PlayerID, id)).Delete(ctx)
 		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, id)).Delete(ctx)
 		_, _ = db.Cards.Where(ant.Eq(&models.Cards.PlayerID, id)).Delete(ctx)
 		_, _ = db.Players.Where(ant.Eq(&models.Players.ID, id)).Delete(ctx)
 	})
 
 	return p
+}
+
+// giveCard inserts one card of the given type for the player.
+func giveCard(t *testing.T, db *models.DB, playerID, cardType string) {
+	t.Helper()
+
+	card := &models.Card{
+		PlayerID:  playerID,
+		CardType:  cardType,
+		Available: true,
+		Level:     1,
+		Metadata:  models.CardMetadata{Location: "inventory"},
+		OwnedAt:   openNow,
+	}
+	card.ExperiencePointsThreshold = card.GetNextLevelXP()
+	if err := db.Cards.Insert(t.Context(), card); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // openTestBox grants one box row.
@@ -326,3 +354,43 @@ var teamRWBY = "Team RWBY"
 // openNow pins the pick's clock: nothing is in season and no test card
 // carries a release date, so tier boxes roll base cards.
 var openNow = time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
+
+// badgeTestCards is the open test library with all four RWBY members, so
+// the set needs four families to complete.
+func badgeTestCards() map[string]*cards.Card {
+	cs := grantTestCards()
+	cs["blake-belladonna"] = &cards.Card{ID: "blake-belladonna", Name: "Blake Belladonna", Categories: []string{teamRWBY}}
+	cs["yang-xiao-long"] = &cards.Card{ID: "yang-xiao-long", Name: "Yang Xiao Long", Categories: []string{teamRWBY}}
+	return cs
+}
+
+// TestOpenReportsNewBadge: the card that completes a team earns its
+// badge, and the open reports it.
+func TestOpenReportsNewBadge(t *testing.T) {
+	db := testDB(t)
+	cs := badgeTestCards()
+	old := cards.Cards
+	cards.Cards = cs
+	t.Cleanup(func() { cards.Cards = old })
+	seedCardTypes(t, db, cs)
+
+	p := openTestPlayer(t, db, "open-badge")
+	// Ruby, Weiss and Yang leave Blake as the missing member.
+	for _, cardType := range []string{"ruby", "weiss-schnee", "yang-xiao-long"} {
+		giveCard(t, db, p.ID, cardType)
+	}
+	cardID := "blake-belladonna"
+	openTestBox(t, db, p.ID, &models.LootBox{Type: models.LootBoxSpecial, CardTypeID: &cardID})
+
+	res, err := Open(t.Context(), db, openReq(p.ID, KindCard, 1, 20))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(res.Cards) != 1 || res.Cards[0].CardType != "blake-belladonna" {
+		t.Fatalf("opened %v, want the Blake card", res.Cards)
+	}
+	if !slices.ContainsFunc(res.NewBadges, func(b badges.Badge) bool { return b.ID == "team-rwby" }) {
+		t.Fatalf("NewBadges = %v, want team-rwby", res.NewBadges)
+	}
+}

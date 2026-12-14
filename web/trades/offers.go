@@ -175,7 +175,7 @@ func (h *TradeApiHandler) act(ctx context.Context, rawID string, do func(ctx con
 
 func (h *TradeApiHandler) Accept(ctx context.Context, in *OfferInput) (*api.Output[*OfferView], error) {
 	return h.act(ctx, in.ID, func(ctx context.Context, id uuid.UUID, me string) error {
-		_, err := h.deps.Trades.Accept(ctx, id, me)
+		_, _, err := h.deps.Trades.Accept(ctx, id, me)
 		return err
 	})
 }

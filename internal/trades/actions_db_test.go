@@ -2,12 +2,16 @@ package trades
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -66,7 +70,7 @@ func TestAcceptHappy(t *testing.T) {
 	theirs := newCard(t, s.DB, b.ID, true)
 	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{mine}, []uuid.UUID{theirs}, 200, 50)
 
-	got, err := s.Accept(t.Context(), tr.ID, b.ID)
+	got, _, err := s.Accept(t.Context(), tr.ID, b.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +101,7 @@ func TestAcceptReceiverSlotsKeepsPending(t *testing.T) {
 	}
 	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{mine}, nil, 0, 0)
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrYourSlots) {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrYourSlots) {
 		t.Fatalf("err = %v, want ErrYourSlots", err)
 	}
 	if st := reload(t, s, tr.ID).Status; st != models.TradePending {
@@ -122,7 +126,7 @@ func TestAcceptOverLimitButNetZero(t *testing.T) {
 	}
 	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{mine}, []uuid.UUID{theirs}, 0, 0)
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); err != nil {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); err != nil {
 		t.Fatal(err)
 	}
 	if owner(t, s, mine) != b.ID {
@@ -138,7 +142,7 @@ func TestAcceptSenderCardListed(t *testing.T) {
 	theirs := newCard(t, s.DB, b.ID, true)
 	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{mine}, []uuid.UUID{theirs}, 0, 0)
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrCardBusy) {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrCardBusy) {
 		t.Fatalf("err = %v, want ErrCardBusy", err)
 	}
 	got := reload(t, s, tr.ID)
@@ -160,7 +164,7 @@ func TestAcceptSenderLiensGone(t *testing.T) {
 	theirs := newCard(t, s.DB, b.ID, true)
 	tr := insertOffer(t, s, a.ID, b.ID, nil, []uuid.UUID{theirs}, 100, 0)
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrTheirLiens) {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrTheirLiens) {
 		t.Fatalf("err = %v, want ErrTheirLiens", err)
 	}
 	if got := reload(t, s, tr.ID); got.Status != models.TradeFailed || got.FailReason == nil {
@@ -181,7 +185,7 @@ func TestAcceptReceiverLiensKeepsPending(t *testing.T) {
 	mine := newCard(t, s.DB, a.ID, true)
 	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{mine}, nil, 0, 50)
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrNotEnoughLiens) {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrNotEnoughLiens) {
 		t.Fatalf("err = %v, want ErrNotEnoughLiens", err)
 	}
 	if st := reload(t, s, tr.ID).Status; st != models.TradePending {
@@ -196,7 +200,7 @@ func TestAcceptExpired(t *testing.T) {
 	tr := insertOffer(t, s, a.ID, b.ID, nil, nil, 10, 0)
 	s.Now = func() time.Time { return testNow.Add(OfferLifetime + time.Second) }
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrNotOpen) {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); !errors.Is(err, ErrNotOpen) {
 		t.Fatalf("err = %v, want ErrNotOpen", err)
 	}
 	if liens(t, s, a.ID) != 100 {
@@ -210,7 +214,7 @@ func TestAcceptWrongPlayer(t *testing.T) {
 	b := newPlayer(t, s.DB, 0)
 	tr := insertOffer(t, s, a.ID, b.ID, nil, nil, 10, 0)
 
-	if _, err := s.Accept(t.Context(), tr.ID, a.ID); !errors.Is(err, ErrNotYours) {
+	if _, _, err := s.Accept(t.Context(), tr.ID, a.ID); !errors.Is(err, ErrNotYours) {
 		t.Fatalf("err = %v, want ErrNotYours", err)
 	}
 }
@@ -228,7 +232,7 @@ func TestAcceptConcurrentOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, errs[i] = s.Accept(t.Context(), tr.ID, b.ID)
+			_, _, errs[i] = s.Accept(t.Context(), tr.ID, b.ID)
 		}()
 	}
 	wg.Wait()
@@ -265,8 +269,8 @@ func TestAcceptCrossingNoDeadlock(t *testing.T) {
 		ba := insertOffer(t, s, b.ID, a.ID, []uuid.UUID{cb}, nil, 1, 0)
 
 		done := make(chan error, 2)
-		go func() { _, err := s.Accept(t.Context(), ab.ID, b.ID); done <- err }()
-		go func() { _, err := s.Accept(t.Context(), ba.ID, a.ID); done <- err }()
+		go func() { _, _, err := s.Accept(t.Context(), ab.ID, b.ID); done <- err }()
+		go func() { _, _, err := s.Accept(t.Context(), ba.ID, a.ID); done <- err }()
 		for range 2 {
 			select {
 			case err := <-done:
@@ -298,10 +302,10 @@ func TestAcceptSharedCard(t *testing.T) {
 	one := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{card}, nil, 0, 0)
 	two := insertOffer(t, s, a.ID, c.ID, []uuid.UUID{card}, nil, 0, 0)
 
-	if _, err := s.Accept(t.Context(), one.ID, b.ID); err != nil {
+	if _, _, err := s.Accept(t.Context(), one.ID, b.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Accept(t.Context(), two.ID, c.ID); err == nil {
+	if _, _, err := s.Accept(t.Context(), two.ID, c.ID); err == nil {
 		t.Fatal("second accept of a traded card succeeded")
 	}
 	if st := reload(t, s, two.ID).Status; st != models.TradeFailed {
@@ -322,7 +326,7 @@ func TestAcceptClearsSelectedCard(t *testing.T) {
 	}
 	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{mine}, nil, 0, 0)
 
-	if _, err := s.Accept(t.Context(), tr.ID, b.ID); err != nil {
+	if _, _, err := s.Accept(t.Context(), tr.ID, b.ID); err != nil {
 		t.Fatal(err)
 	}
 	p, err := s.DB.Players.Find(t.Context(), a.ID)
@@ -418,5 +422,114 @@ func TestCounterRejectsBadOfferKeepsOld(t *testing.T) {
 	}
 	if _, err := s.Counter(t.Context(), old.ID, a.ID, Offer{GiveLiens: 1}); !errors.Is(err, ErrNotYours) {
 		t.Errorf("sender countering: %v", err)
+	}
+}
+
+// badgeTestCards is the library the accept badge test runs against: four
+// Team RWBY families and four Team JNPR ones.
+func badgeTestCards() map[string]*cards.Card {
+	team := func(name string, members ...string) map[string]*cards.Card {
+		out := make(map[string]*cards.Card, len(members))
+		for _, id := range members {
+			out[id] = &cards.Card{ID: id, Name: id, Categories: []string{name}}
+		}
+		return out
+	}
+
+	cs := map[string]*cards.Card{}
+	for _, part := range []map[string]*cards.Card{
+		team("Team RWBY", "ruby", "weiss-schnee", "blake-belladonna", "yang-xiao-long"),
+		team("Team JNPR", "jaune-arc", "nora-valkyrie", "pyrrha-nikos", "lie-ren"),
+	} {
+		for id, c := range part {
+			cs[id] = c
+		}
+	}
+	return cs
+}
+
+// newTypedCard gives the player a card of the given type, seeding the
+// card type row the cards.card_type foreign key needs.
+func newTypedCard(t *testing.T, db *models.DB, playerID, cardType string) uuid.UUID {
+	t.Helper()
+	ctx := t.Context()
+
+	c := badgeTestCards()[cardType]
+	if c == nil {
+		t.Fatalf("no test card %q", cardType)
+	}
+	row := &models.CardType{ID: cardType, Name: c.Name, SCategories: strings.ToLower(strings.Join(c.Categories, ";"))}
+	if _, err := db.CardTypes.Upsert(ctx, row, ant.OnConflict(&models.CardTypes.ID)); err != nil {
+		t.Fatal(err)
+	}
+
+	card := &models.Card{
+		PlayerID:  playerID,
+		CardType:  cardType,
+		Available: true,
+		Level:     1,
+		OwnedAt:   time.Now(),
+	}
+	card.ExperiencePointsThreshold = card.GetNextLevelXP()
+	if err := db.Cards.Insert(ctx, card); err != nil {
+		t.Fatal(err)
+	}
+	return card.ID
+}
+
+// holdsBadge reports whether the player holds the badge.
+func holdsBadge(t *testing.T, db *models.DB, playerID, badgeID string) bool {
+	t.Helper()
+
+	held, err := badges.ForPlayer(t.Context(), db, playerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return slices.ContainsFunc(held, func(e badges.Earned) bool { return e.ID == badgeID })
+}
+
+// TestAcceptAwardsBothSides: a trade can complete a team on either side.
+// The receiver's new badges come back from Accept; the initiator's are
+// awarded silently.
+func TestAcceptAwardsBothSides(t *testing.T) {
+	s, _ := newService(t)
+	old := cards.Cards
+	cards.Cards = badgeTestCards()
+	t.Cleanup(func() { cards.Cards = old })
+
+	a := newPlayer(t, s.DB, 0) // the initiator
+	b := newPlayer(t, s.DB, 0) // the receiver
+
+	// Three of four RWBY on the receiver's side, the missing Blake in the
+	// offer; three of four JNPR on the initiator's side, the missing
+	// Jaune in the request.
+	for _, cardType := range []string{"weiss-schnee", "blake-belladonna", "yang-xiao-long"} {
+		newTypedCard(t, s.DB, b.ID, cardType)
+	}
+	for _, cardType := range []string{"nora-valkyrie", "pyrrha-nikos", "lie-ren"} {
+		newTypedCard(t, s.DB, a.ID, cardType)
+	}
+	ruby := newTypedCard(t, s.DB, a.ID, "ruby")
+	jaune := newTypedCard(t, s.DB, b.ID, "jaune-arc")
+	tr := insertOffer(t, s, a.ID, b.ID, []uuid.UUID{ruby}, []uuid.UUID{jaune}, 0, 0)
+
+	trade, newBadges, err := s.Accept(t.Context(), tr.ID, b.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trade.Status != models.TradeAccepted {
+		t.Errorf("status = %q, want accepted", trade.Status)
+	}
+	if len(newBadges) != 1 || newBadges[0].ID != "team-rwby" {
+		t.Fatalf("Accept returned %v, want [team-rwby]", newBadges)
+	}
+	if owner(t, s, ruby) != b.ID || owner(t, s, jaune) != a.ID {
+		t.Error("cards did not swap")
+	}
+	if !holdsBadge(t, s.DB, b.ID, "team-rwby") {
+		t.Error("the receiver does not hold team-rwby")
+	}
+	if !holdsBadge(t, s.DB, a.ID, "team-jnpr") {
+		t.Error("the initiator does not hold team-jnpr")
 	}
 }
