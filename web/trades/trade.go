@@ -2,179 +2,85 @@ package trades
 
 import (
 	"context"
-	"fmt"
+	"errors"
+	"net/http"
 	"uuid"
 
-	"github.com/disgoorg/disgo/discord"
-	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/notifications"
+	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/session"
 )
 
-type CreateTradeRequest struct {
-	Offer   []string `json:"offer" required:"false" nullable:"true" doc:"IDs of the cards given away"`
-	Receive []string `json:"receive" required:"false" nullable:"true" doc:"IDs of the cards asked for"`
+// OfferBody is what a sender proposes: Give is what they hand over, Get is
+// what they ask for.
+type OfferBody struct {
+	Give      []string `json:"give" required:"false" nullable:"true" doc:"IDs of the cards given away"`
+	Get       []string `json:"get" required:"false" nullable:"true" doc:"IDs of the cards asked for"`
+	GiveLiens int64    `json:"giveLiens" required:"false" doc:"Liens given away"`
+	GetLiens  int64    `json:"getLiens" required:"false" doc:"Liens asked for"`
 }
 
 type CreateTradeInput struct {
 	PlayerInput
-	Body CreateTradeRequest
+	Body OfferBody
 }
 
-// maxOpenTrades is how many trades a player may have offered at once.
-const maxOpenTrades = 5
+type CounterInput struct {
+	OfferInput
+	Body OfferBody
+}
 
-func stringListToUUIDList(strs []string) ([]uuid.UUID, error) {
-	var uuids []uuid.UUID
-	for _, str := range strs {
-		uuid, err := uuid.Parse(str)
+func parseCardIDs(strs []string) ([]uuid.UUID, error) {
+	ids := make([]uuid.UUID, 0, len(strs))
+	for _, s := range strs {
+		id, err := uuid.Parse(s)
 		if err != nil {
-			return nil, err
+			return nil, api.BadRequest("That is not a valid card.")
 		}
-		uuids = append(uuids, uuid)
+		ids = append(ids, id)
 	}
-	return uuids, nil
+	return ids, nil
 }
 
-func discordTradeMessage(offer []*models.Card, receive []*models.Card, recipient bool) (discord.MessageCreate, []discord.UnmarshalComponent) {
-	var fields []discord.EmbedField
-	var components []discord.UnmarshalComponent
-
-	if len(offer) > 0 {
-		offerField := discord.EmbedField{
-			Name: "You will lose :",
-		}
-		for _, card := range offer {
-			offerField.Value += fmt.Sprintf("`%s`", card.FullString()) + "\n"
-		}
-		fields = append(fields, offerField)
+func (b OfferBody) offer() (trades.Offer, error) {
+	give, err := parseCardIDs(b.Give)
+	if err != nil {
+		return trades.Offer{}, err
 	}
-
-	if len(receive) > 0 {
-		receiveField := discord.EmbedField{
-			Name: "You will receive :",
-		}
-		for _, card := range receive {
-			receiveField.Value += fmt.Sprintf("`%s`", card.FullString()) + "\n"
-		}
-		fields = append(fields, receiveField)
+	get, err := parseCardIDs(b.Get)
+	if err != nil {
+		return trades.Offer{}, err
 	}
-
-	title := "Trade Request Sent"
-	description := "You have sent a trade request"
-	if recipient {
-		title = "Trade Request Received"
-		description = "You have received a trade request"
-	}
-
-	msg := discord.NewMessageCreate().
-		AddEmbeds(
-			discord.NewEmbed().
-				WithTitle(title).
-				WithDescription(description).
-				WithColor(0x00FF00).
-				AddFields(fields...),
-		)
-
-	if recipient {
-		row := discord.NewActionRow(
-			discord.NewPrimaryButton("Accept Trade", "accept_trade").
-				WithEmoji(discord.ComponentEmoji{Name: "✅"}),
-			discord.NewDangerButton("Decline Trade", "decline_trade").
-				WithEmoji(discord.ComponentEmoji{Name: "❎"}),
-		)
-
-		components = notifications.MarshalComponents([]discord.LayoutComponent{row})
-	}
-
-	return msg, components
+	return trades.Offer{Give: give, Get: get, GiveLiens: b.GiveLiens, GetLiens: b.GetLiens}, nil
 }
 
-func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput) (*api.Output[any], error) {
-	deps := h.deps
-	session := session.GetSessionFromContext(ctx)
-	initiator := session.Player
+// tradeError is err as an API error: the trade rules' own errors show their
+// friendly text, anything else is an internal error.
+func tradeError(err error, fallback string) error {
+	msg := trades.FriendlyError(err)
+	switch {
+	case msg == "":
+		return HandleErrorJson(err, fallback)
+	case errors.Is(err, trades.ErrNotOpen):
+		return api.NewStatusError(http.StatusConflict, api.ErrorConflict, msg)
+	case errors.Is(err, trades.ErrNotYours):
+		return api.Forbidden(msg)
+	}
+	return api.BadRequest(msg)
+}
 
-	recipient, err := deps.DB.Players.Find(ctx, in.PlayerID)
+// CreateTrade opens an offer to the player in the path.
+func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput) (*api.Output[*OfferView], error) {
+	me := session.GetSessionFromContext(ctx).PlayerID
+
+	offer, err := in.Body.offer()
 	if err != nil {
-		if models.IsNotFound(err) {
-			return nil, HandleErrorJson(err, "Player not found")
-		}
-		return nil, HandleErrorJson(err, "Failed to fetch player")
+		return nil, err
 	}
 
-	initiatorTrades, err := deps.DB.Trades.
-		Where(ant.Eq(&models.Trades.InitiatorID, initiator.ID)).
-		All(ctx)
+	t, err := h.deps.Trades.Create(ctx, me, in.PlayerID, offer)
 	if err != nil {
-		return nil, HandleErrorJson(err, "Failed to fetch initiator's trades")
+		return nil, tradeError(err, "Failed to create the offer")
 	}
-
-	if len(initiatorTrades) >= maxOpenTrades {
-		return nil, HandleErrorJson(nil, fmt.Sprintf("You have reached the maximum number of trades (%d)", maxOpenTrades))
-	}
-
-	for _, trade := range initiatorTrades {
-		if trade.ReceiverID == recipient.ID {
-			return nil, HandleErrorJson(nil, "You already have a trade with this player")
-		}
-	}
-
-	req := in.Body
-
-	initatorCardsUuids, err := stringListToUUIDList(req.Offer)
-	if err != nil {
-		return nil, HandleErrorJson(err, "Invalid card UUID format in offer")
-	}
-	receiveCardsUuids, err := stringListToUUIDList(req.Receive)
-	if err != nil {
-		return nil, HandleErrorJson(err, "Invalid card UUID format in receive")
-	}
-
-	// Check initator's cards
-	initatorCards, err := deps.DB.PlayerCards(initiator.ID).
-		Where(ant.In(&models.Cards.ID, initatorCardsUuids...)).
-		IncludeOne(&models.Cards.Type).
-		All(ctx)
-	if err != nil {
-		return nil, HandleErrorJson(err, "Failed to fetch initiator's cards")
-	}
-
-	if len(initatorCards) != len(initatorCardsUuids) {
-		return nil, HandleErrorJson(nil, "Some cards in the offer do not belong to you")
-	}
-
-	// Check recipient's cards
-	recipientCards, err := deps.DB.PlayerCards(recipient.ID).
-		Where(ant.In(&models.Cards.ID, receiveCardsUuids...)).
-		IncludeOne(&models.Cards.Type).
-		All(ctx)
-	if err != nil {
-		return nil, HandleErrorJson(err, "Failed to fetch recipient's cards")
-	}
-
-	if len(recipientCards) != len(receiveCardsUuids) {
-		return nil, HandleErrorJson(nil, "Some cards in the receive do not belong to the recipient")
-	}
-
-	err = h.deps.DB.Trades.Insert(ctx, &models.Trade{
-		InitiatorID:  initiator.ID,
-		ReceiverID:   recipient.ID,
-		OfferCards:   req.Offer,
-		ReceiveCards: req.Receive,
-	})
-	if err != nil {
-		return nil, HandleErrorJson(err, "Failed to create trade")
-	}
-
-	msg, components := discordTradeMessage(initatorCards, recipientCards, false)
-	recipientMsg, recipientComponents := discordTradeMessage(recipientCards, initatorCards, true)
-
-	// Send Discord messages to both players
-	notifications.DispatchDm(h.deps, initiator, notifications.DmCategoryTrades, msg, components...)
-	notifications.DispatchDm(h.deps, recipient, notifications.DmCategoryTrades, recipientMsg, recipientComponents...)
-
-	return api.OkRedirect("/landing/discord/"), nil
+	return h.offerOut(ctx, me, t.ID)
 }
