@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00020_activity_launches",
+  "latest": "00021_activity_launch_game",
   "tables": [
     {
       "name": "activity_launches",
@@ -25,6 +25,11 @@
         },
         {
           "name": "trade_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "game_id",
           "type": "uuid",
           "nullable": true
         },

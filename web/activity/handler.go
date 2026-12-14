@@ -53,6 +53,11 @@ func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth) {
 		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g)}
 		o.Security = discord.SessionSecurity
 	})
+	huma.Get(g, "/launch", h.launch, func(o *huma.Operation) {
+		o.Tags = []string{"Activity"}
+		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g)}
+		o.Security = discord.SessionSecurity
+	})
 }
 
 // proxyHuma runs the http proxy check for a huma operation: the check either
@@ -232,4 +237,39 @@ func (h *Handler) me(ctx context.Context, _ *struct{}) (*meOutput, error) {
 		}
 	}
 	return &meOutput{Body: me}, nil
+}
+
+type launchInput struct {
+	Instance string `query:"instance" maxLength:"64"`
+}
+
+// gameLaunch is the game a launch opens: its kind (dungeon, duel or arena)
+// and the run, duel or arena id.
+type gameLaunch struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
+}
+
+type launchOutput struct {
+	Body struct {
+		Launch *gameLaunch `json:"launch"`
+	}
+}
+
+// launch says which game a dungeon, duel or arena launch of this instance
+// opens, once: the Activity opens that game ahead of the order it uses
+// without a launch. It answers null when no game launch is pending.
+func (h *Handler) launch(ctx context.Context, in *launchInput) (*launchOutput, error) {
+	session := websession.GetSessionFromContext(ctx)
+
+	l, err := h.deps.DB.TakeLaunch(ctx, in.Instance, session.PlayerID, models.GameLaunches...)
+	if err != nil {
+		slog.Error("activity launch: could not read the launch", "err", err)
+		return nil, api.InternalError("could not read the launch")
+	}
+	out := &launchOutput{}
+	if l != nil && l.GameID != nil {
+		out.Body.Launch = &gameLaunch{Kind: l.Kind, ID: l.GameID.String()}
+	}
+	return out, nil
 }

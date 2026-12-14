@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -315,5 +316,71 @@ func TestActivityConfig(t *testing.T) {
 	}
 	if !out.Dev {
 		t.Error("dev is false in dev mode")
+	}
+}
+
+// TestLaunchOpensTheGameOnce: a game launch of the instance names its game
+// once; another instance, a trade launch, or a second read name none.
+func TestLaunchOpensTheGameOnce(t *testing.T) {
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "43"})
+	makePlayer(t, db, "43", "launchfan")
+	t.Cleanup(func() {
+		_, _ = db.ActivityLaunches.Where(ant.Eq(&models.ActivityLaunches.PlayerID, "43")).Delete(context.Background())
+	})
+	session, err := websession.CreateSession(t.Context(), db, "43")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	duel := uuid.New()
+	for _, l := range []*models.ActivityLaunch{
+		{InstanceID: "i-duel", PlayerID: "43", Kind: models.LaunchDuel, GameID: &duel, CreatedAt: time.Now()},
+		{InstanceID: "i-trade", PlayerID: "43", Kind: models.LaunchTrade, CreatedAt: time.Now()},
+	} {
+		if err := db.RecordLaunch(t.Context(), l); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	read := func(instance string) *struct{ Kind, ID string } {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/apis/activity/launch?instance="+instance, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+session)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		body, _ := io.ReadAll(resp.Body)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("launch in %q: %d %s", instance, resp.StatusCode, body)
+		}
+		var out struct {
+			Launch *struct{ Kind, ID string } `json:"launch"`
+		}
+		if err := json.Unmarshal(body, &out); err != nil {
+			t.Fatalf("not a launch response: %s", body)
+		}
+		return out.Launch
+	}
+
+	if got := read("i-other"); got != nil {
+		t.Fatalf("launch in an instance nothing launched = %+v", got)
+	}
+	if got := read("i-trade"); got != nil {
+		t.Fatalf("a trade launch read as a game = %+v", got)
+	}
+	if got := read("i-duel"); got == nil || got.Kind != models.LaunchDuel || got.ID != duel.String() {
+		t.Fatalf("duel launch = %+v", got)
+	}
+	if got := read("i-duel"); got != nil {
+		t.Fatalf("second read = %+v", got)
+	}
+	// The trade launch was not spent by the game reads.
+	if l, err := db.TakeLaunch(t.Context(), "i-trade", "43", models.LaunchTrade); err != nil || l == nil {
+		t.Fatalf("trade launch after game reads = %+v, %v", l, err)
 	}
 }

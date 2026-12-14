@@ -149,7 +149,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		guildID = id.String()
 	}
 
-	_, _, err := EnterRun(event.Ctx, cmd.deps.DB, event.User().ID.String(), guildID, event.Channel().ID().String(), resetAfter)
+	run, _, err := EnterRun(event.Ctx, cmd.deps.DB, event.User().ID.String(), guildID, event.Channel().ID().String(), resetAfter)
 	if err != nil {
 		switch {
 		case errors.Is(err, ErrNoCard):
@@ -170,10 +170,10 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	// The Activity finds the run itself, through the state endpoint. The launch
-	// replaces a pending /trade or /open landing in the same instance.
+	// The launch opens this run, ahead of the player's duel or the guild's
+	// arena.
 	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
-		models.ActivityLaunch{Kind: models.LaunchArena})
+		models.ActivityLaunch{Kind: models.LaunchDungeon, GameID: &run.ID})
 }
 
 // resetWindow is how long after a player's first dungeon of a window their

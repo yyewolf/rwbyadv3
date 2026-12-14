@@ -503,13 +503,15 @@ func (Trade) Configure(b *ant.ModelBuilder[Trade]) {
 type ActivityLaunch struct {
 	InstanceID string
 	PlayerID   string
-	// Kind is the view the launch is for: LaunchTrade, LaunchBoxes or
-	// LaunchArena.
+	// Kind is the view the launch is for: one of the Launch* kinds.
 	Kind string
 	// TargetID and TradeID point a trade launch at an offer form or an
 	// offer; both nil means the inbox.
 	TargetID *string
 	TradeID  *uuid.UUID
+	// GameID is what a game launch is for: the dungeon run, the duel or the
+	// arena the player pressed for.
+	GameID *uuid.UUID
 	// ChannelID is the guild channel the command ran in, "" in a DM: a box
 	// launch announces big pulls there.
 	ChannelID string
@@ -523,10 +525,16 @@ type ActivityLaunch struct {
 const (
 	LaunchTrade = "trade"
 	LaunchBoxes = "boxes"
-	// LaunchArena lands from game state (a dungeon run, a duel, an arena):
-	// it only replaces an earlier launch in the same instance.
-	LaunchArena = "arena"
+	// The game launches: GameID names the dungeon run, the duel or the
+	// guild arena the Activity should open, ahead of the order it uses
+	// without a launch.
+	LaunchDungeon = "dungeon"
+	LaunchDuel    = "duel"
+	LaunchArena   = "arena"
 )
+
+// GameLaunches are the kinds of launch that land on a game.
+var GameLaunches = []string{LaunchDungeon, LaunchDuel, LaunchArena}
 
 func (ActivityLaunch) Configure(b *ant.ModelBuilder[ActivityLaunch]) {
 	b.Table("activity_launches")

@@ -108,8 +108,8 @@ func (cmd *grimmCommand) ArenaJoin(data discord.ButtonInteractionData, event *ha
 	if a.Status != models.ArenaActive || time.Now().After(a.EndsAt) {
 		return event.CreateMessage(ephemeral("The arena is over."))
 	}
-	// The Activity finds the arena itself, through the state endpoint. The launch
-	// replaces a pending /trade or /open landing in the same instance.
+	// The launch opens this arena, ahead of the player's duel or dungeon
+	// run.
 	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
-		models.ActivityLaunch{Kind: models.LaunchArena})
+		models.ActivityLaunch{Kind: models.LaunchArena, GameID: &a.ID})
 }

@@ -14,6 +14,7 @@
 	import { takeIntent } from '../../lib/trade/api';
 	import { landingTarget } from '../../lib/trade/offer';
 	import { takeLanding } from '../../lib/boxes/api';
+	import { takeGameLaunch, launchView } from '../../lib/activity/launch';
 
 	type Me = {
 		id: string;
@@ -124,6 +125,9 @@
 		// answers; both come ahead of the player's duel and everything else.
 		if (await landOnTrade()) return;
 		if (await landOnBoxes()) return;
+		// A dungeon, duel or arena launch names its game: it opens that one,
+		// ahead of the order below.
+		const launch = await takeGameLaunch(session.session, session.instanceId);
 		const q = new URLSearchParams({ session: session.session, instance: session.instanceId });
 		if (session.channelId) q.set('channel', session.channelId);
 		const res = await fetch(`/apis/arena/state?${q}`, {
@@ -142,14 +146,26 @@
 		nextAt = data.nextAt;
 		dungeonsLeft = data.dungeonsLeft;
 		channelDuels = data.channelDuels ?? [];
-		// The player's own duel comes first: it is what /duel launched this Activity for.
+		switch (launchView(launch, data)) {
+			case 'duel':
+				duelId = launch!.id;
+				view = 'duel';
+				return;
+			case 'dungeon':
+				dungeonMode = 'dungeon';
+				view = 'dungeon';
+				return;
+			case 'arena':
+				view = 'arena';
+				return;
+		}
+		// Without a launch, the player's own duel comes first.
 		if (data.duel) {
 			duelId = undefined;
 			view = 'duel';
 			return;
 		}
-		// An active run outranks the guild's arena: it is what /dungeons
-		// enter launched this Activity for.
+		// Then an active run outranks the guild's arena.
 		if (data.dungeon) {
 			dungeonMode = 'dungeon';
 			rest = 'dungeon';

@@ -39,10 +39,10 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 		}
 		return err
 	}
-	// The Activity finds the duel itself, through the state endpoint. The launch
-	// replaces a pending /trade or /open landing in the same instance.
+	// The launch opens this duel, ahead of the player's dungeon run or the
+	// guild's arena.
 	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
-		models.ActivityLaunch{Kind: models.LaunchArena})
+		models.ActivityLaunch{Kind: models.LaunchDuel, GameID: &id})
 }
 
 // Decline handles the challenge's Decline button.
@@ -67,10 +67,13 @@ func (cmd *duelsCommand) Decline(data discord.ButtonInteractionData, event *hand
 // Join handles the fight's Join duel button: it launches the Activity for
 // anyone, which decides between fighter and spectator.
 func (cmd *duelsCommand) Join(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	// The Activity finds the duel itself, through the state endpoint. The launch
-	// replaces a pending /trade or /open landing in the same instance.
+	id, err := parseDuelID(event)
+	if err != nil {
+		return err
+	}
+	// The launch opens this duel, as a fighter or a spectator.
 	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
-		models.ActivityLaunch{Kind: models.LaunchArena})
+		models.ActivityLaunch{Kind: models.LaunchDuel, GameID: &id})
 }
 
 // legacyNotice answers the move buttons of duel messages posted before duels

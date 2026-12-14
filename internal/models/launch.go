@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/skudra-go/ant"
@@ -22,10 +23,11 @@ func (db *DB) RecordLaunch(ctx context.Context, l *ActivityLaunch) error {
 }
 
 // TakeLaunch claims the landing of the player's launch in the instance: it
-// returns the launch once, the first time the Activity asks for that kind,
-// and nil after that, for another kind, or when no launch was recorded. The
-// row stays, so a box launch can still name its announcement channel.
-func (db *DB) TakeLaunch(ctx context.Context, instanceID, playerID, kind string) (*ActivityLaunch, error) {
+// returns the launch once, the first time the Activity asks for one of its
+// kinds, and nil after that, for other kinds, or when no launch was
+// recorded. The row stays, so a box launch can still name its announcement
+// channel.
+func (db *DB) TakeLaunch(ctx context.Context, instanceID, playerID string, kinds ...string) (*ActivityLaunch, error) {
 	var taken *ActivityLaunch
 	err := db.Tx(ctx, func(tx *DB) error {
 		taken = nil
@@ -44,7 +46,7 @@ func (db *DB) TakeLaunch(ctx context.Context, instanceID, playerID, kind string)
 		if err != nil {
 			return err
 		}
-		if l.Landed || l.Kind != kind {
+		if l.Landed || !slices.Contains(kinds, l.Kind) {
 			return nil
 		}
 
