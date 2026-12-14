@@ -3,28 +3,23 @@ package open
 import (
 	"errors"
 	"log/slog"
+	"net/url"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-)
-
-var (
-	errBoxGone = errors.New("loot box was opened meanwhile")
-	errNoSlots = errors.New("no available slots in the backpack")
 )
 
 const (
 	commandName        = "open"
 	commandDescription = "Open a lootbox"
 
-	componentId    = "/open/{player_id}/{box_type}"
+	componentId    = "/open/{player_id}/{kind}"
 	componentIdFmt = "/open/%s/%s"
 )
 
@@ -64,98 +59,37 @@ func (cmd *openCommand) HandleCommand(event *handler.CommandEvent) error {
 }
 
 func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	// Get route parameters
+	// Get route parameters. The kind is path-escaped in the custom id:
+	// set names carry spaces and apostrophes.
 	playerID := event.Vars["player_id"]
-	boxType := models.LootBoxType(event.Vars["box_type"])
+	kind, err := url.PathUnescape(event.Vars["kind"])
+	if err != nil {
+		return err
+	}
 
 	if playerID != event.User().ID.String() {
 		return nil
 	}
 
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes, models.WithSelectedCard)
-	if err != nil {
-		return err
-	}
-
-	currentLootbox, err := cmd.deps.DB.LootBoxes.
-		Where(
-			ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID),
-			ant.Eq(&models.LootBoxes.Type, boxType),
-		).
-		OrderBy(&models.LootBoxes.CreatedAt).
-		First(event.Ctx)
-	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("You don't have any more of these loot boxes :(").
-				WithEphemeral(true),
-			)
-		}
-		return err
-	}
-
+	// Acknowledge first: the transaction below can outlast the
+	// interaction window, and the box may be gone by the time it lands.
 	event.DeferUpdateMessage()
 
-	var newCard *models.Card
-
-	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		// Claim the box first: a second click finds it gone.
-		n, err := tx.LootBoxes.Where(ant.Eq(&models.LootBoxes.ID, currentLootbox.ID)).Delete(event.Ctx)
-		if err != nil {
-			return err
-		}
-		if n == 0 {
-			return errBoxGone
-		}
-
-		// Hold the player's row so slots cannot fill under this open.
-		currentPlayer, err = tx.Players.
-			Where(ant.Eq(&models.Players.ID, currentPlayer.ID)).
-			IncludeOne(&models.Players.SelectedCard).
-			ForUpdate().
-			Single(event.Ctx)
-		if err != nil {
-			return err
-		}
-
-		count, err := tx.PlayerCards(currentPlayer.ID).Count(event.Ctx)
-		if err != nil {
-			return err
-		}
-
-		if currentPlayer.MaxSlots(cmd.deps.Config.App.BackpackSize)-count-currentPlayer.BackpackReservedSlots <= 0 {
-			return errNoSlots
-		}
-
-		newCard = lootbox.OpenBox(currentLootbox, cards.Cards, time.Now())
-
-		newCard.PlayerID = event.User().ID.String()
-
-		newCard.Position = float64(count)
-
-		err = tx.Cards.Insert(event.Ctx, newCard)
-		if err != nil {
-			return err
-		}
-
-		// If user does not have a selected card, this is it :
-		if currentPlayer.SelectedCard == nil {
-			err = tx.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &newCard.ID))
-			if err != nil {
-				return err
-			}
-		}
-
-		return nil
+	res, err := lootbox.Open(event.Ctx, cmd.deps.DB, lootbox.OpenRequest{
+		PlayerID:     event.User().ID.String(),
+		Kind:         lootbox.Kind(kind),
+		Count:        1,
+		BackpackSize: cmd.deps.Config.App.BackpackSize,
+		Now:          time.Now(),
 	})
 	switch {
-	case errors.Is(err, errBoxGone):
+	case errors.Is(err, lootbox.ErrNoBox):
 		_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
 			WithContent("You don't have any more of these loot boxes :(").
 			WithEphemeral(true),
 		)
 		return err
-	case errors.Is(err, errNoSlots):
+	case errors.Is(err, lootbox.ErrNoSlots):
 		_, err = event.CreateFollowupMessage(discord.NewMessageCreate().
 			WithContent("You don't have any available slots in your backpack :(").
 			WithEphemeral(true),
@@ -165,6 +99,8 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 	if err != nil {
 		return err
 	}
+
+	newCard := res.Cards[0]
 
 	slog.Info("new card created from lootbox", "card_string", newCard.FullString())
 
@@ -179,8 +115,8 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 		slog.Error("error sending followup message", "err", err)
 	}
 
-	currentPlayer, err = cmd.deps.DB.Players.
-		Where(ant.Eq(&models.Players.ID, currentPlayer.ID)).
+	currentPlayer, err := cmd.deps.DB.Players.
+		Where(ant.Eq(&models.Players.ID, event.User().ID.String())).
 		Include(&models.Players.Lootboxes).
 		Single(event.Ctx)
 	if err == nil {
