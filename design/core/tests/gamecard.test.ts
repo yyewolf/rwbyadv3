@@ -94,6 +94,40 @@ describe('GameCard', () => {
     expect(stats!.textContent).toContain('LV 42');
   });
 
+  it('rounds a precise server iv to one decimal', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 21.04781503822545 },
+    });
+
+    const stats = container.querySelector('.ra-card-stats')!;
+    expect(stats.textContent).toContain('IV 21.0%');
+  });
+
+  it('keeps the stat row inside the card when the values are long', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 21.04781503822545, level: 4200 },
+    });
+
+    const stats = container.querySelector('.ra-card-stats')!;
+    expect(stats.className).toContain('min-w-0');
+    expect(stats.className).toContain('overflow-hidden');
+    expect(stats.querySelectorAll('.truncate').length).toBe(2);
+  });
+
+  it('renders header and footer snippets inside the card frame', () => {
+    const header = createRawSnippet(() => ({ render: () => 'Rarity badge' }));
+    const footer = createRawSnippet(() => ({ render: () => 'Buy now' }));
+    const { container } = render(GameCard, {
+      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, header, footer },
+    });
+
+    expect(container.querySelector('.ra-card-header')!.textContent).toBe('Rarity badge');
+    expect(container.querySelector('.ra-card-footer')!.textContent).toBe('Buy now');
+    // The snippets stay inside the bordered card, not outside it.
+    expect(container.querySelector('.ra-card')!.contains(container.querySelector('.ra-card-header')!)).toBe(true);
+    expect(container.querySelector('.ra-card')!.contains(container.querySelector('.ra-card-footer')!)).toBe(true);
+  });
+
   it('omits the stat row when neither iv nor level is provided', () => {
     const { container } = render(GameCard, {
       props: { icon: '🌹', name: 'Ruby Rose', rarity: 1 },

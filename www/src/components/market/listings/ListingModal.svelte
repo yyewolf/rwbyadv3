@@ -7,6 +7,7 @@
 	import { notifySuccess } from '#lib/stores/notificationStore.js';
 	import { purchaseListing } from '#lib/market.js';
 	import { marketSSE } from '#lib/sseClient.js';
+	import { formatIv } from '#lib/card.js';
 
 	export let listing: Listing;
 
@@ -16,8 +17,8 @@
 
 	let modalContent: HTMLElement;
 
-	// Format the individual value to 2 decimal places
-	$: formattedIV = listing.edges.card.individual_value.toFixed(2);
+	// Format the individual value with one decimal at most
+	$: formattedIV = formatIv(listing.edges.card.individual_value).toFixed(1);
 
 	// Subscription for listing removal events
 	let removalSubscription: { unsubscribe: () => void } | null = null;
@@ -149,7 +150,7 @@
 					name={listing.edges.card.edges.type.name}
 					rarity={listing.edges.card.rarity ?? 0}
 					level={listing.edges.card.level}
-					iv={listing.edges.card.individual_value}
+					iv={formatIv(listing.edges.card.individual_value)}
 					size="sm"
 				/>
 				<div class="flex-1">

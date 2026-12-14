@@ -10,6 +10,7 @@
 		getCurrentPrice
 	} from '#lib/auctions.js';
 	import { bidOnAuction, subscribeToAuctionBids, marketSSE } from '#lib/market.js';
+	import { formatIv } from '#lib/card.js';
 
 	let {
 		auction,
@@ -297,7 +298,7 @@
 						name={auction.edges.card.edges.type.name}
 						rarity={auction.edges.card.rarity ?? 0}
 						level={auction.edges.card.level}
-						iv={auction.edges.card.individual_value}
+						iv={formatIv(auction.edges.card.individual_value)}
 						size="sm"
 					/>
 					<div class="flex-1">

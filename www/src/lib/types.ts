@@ -39,6 +39,8 @@ export type Listing = {
 	price: number;
 	edges: {
 		card: Card;
+		/** The public listing view may name the seller; the id is always there. */
+		owned_by?: { id: string; username?: string };
 	};
 	create_time: string;
 	update_time: string;

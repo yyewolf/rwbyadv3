@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 
   import { tierLabelToken, tierToken } from '../rarity.js';
@@ -12,6 +13,10 @@
     level?: number;
     holo?: boolean;
     size?: 'sm' | 'md' | 'lg';
+    /** Rendered above the art, inside the card frame: badges, timers. */
+    header?: Snippet;
+    /** Rendered under the stats, inside the card frame: price, actions. */
+    footer?: Snippet;
   }
 
   let {
@@ -23,6 +28,8 @@
     level,
     holo = false,
     size = 'md',
+    header,
+    footer,
     class: className,
     style: styleAttr,
     ...rest
@@ -46,6 +53,8 @@
 
   let token = $derived(tierToken(rarity, grimm));
   let showHolo = $derived(holo === true || rarity >= 4);
+  // One decimal at most: a precise server float must never stretch the stat row.
+  let ivText = $derived(iv == null ? null : iv.toFixed(1));
 
   const MAX_TILT_DEG = 6;
 
@@ -114,6 +123,11 @@
   onpointermove={showHolo ? onCardPointerMove : undefined}
   onpointerleave={showHolo ? onCardPointerLeave : undefined}
 >
+  {#if header}
+    <div class="ra-card-header flex items-center justify-between gap-2 px-1">
+      {@render header()}
+    </div>
+  {/if}
   <div
     class="ra-card-art ra-card-icon relative flex aspect-square items-center justify-center overflow-hidden rounded-[var(--ra-radius-md)] {GLYPH_CLASSES[
       size
@@ -130,20 +144,25 @@
       <span class="ra-holo pointer-events-none absolute inset-0" aria-hidden="true"></span>
     {/if}
   </div>
-  <div class="flex flex-col gap-0.5 px-1 pb-1">
+  <div class="flex min-w-0 flex-col gap-0.5 px-1 pb-1">
     <h3
       class="ra-card-name truncate font-display font-semibold leading-tight text-ink-hi"
       title={name}
     >
       {name}
     </h3>
-    {#if iv != null || level != null}
+    {#if ivText != null || level != null}
       <div
-        class="ra-card-stats flex items-baseline justify-between gap-2 whitespace-nowrap font-mono text-xs tabular-nums text-ink-lo"
+        class="ra-card-stats flex min-w-0 items-baseline justify-between gap-2 overflow-hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-lo"
       >
-        {#if level != null}<span>LV {level}</span>{/if}
-        {#if iv != null}<span style="color: var({tierLabelToken(rarity, grimm)});">IV {iv}%</span>{/if}
+        {#if level != null}<span class="min-w-0 truncate">LV {level}</span>{/if}
+        {#if ivText != null}<span class="min-w-0 truncate" style="color: var({tierLabelToken(rarity, grimm)});">IV {ivText}%</span>{/if}
       </div>
     {/if}
   </div>
+  {#if footer}
+    <div class="ra-card-footer mt-auto px-1 pb-1">
+      {@render footer()}
+    </div>
+  {/if}
 </article>

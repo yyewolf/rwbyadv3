@@ -4,6 +4,7 @@
 	import { gsap } from 'gsap';
 	import type { Listing } from '#lib/types.js';
 	import { marketSSE } from '#lib/market.js';
+	import { formatIv } from '#lib/card.js';
 
 	export let listing: Listing | null = null;
 
@@ -68,44 +69,46 @@
 		<Skeleton variant="card" />
 	</Panel>
 {:else}
-	<!-- Render the listing card -->
+	<!-- One card per listing: the game card is the whole surface. -->
 	<div
 		bind:this={cardElement}
 		id="listing-card-{listing.id}"
 		class="card-root relative flex h-full flex-col transition-transform duration-300 hover:-translate-y-1"
 	>
-		<Panel variant="stone" rarity={listing.edges.card.rarity ?? 0}>
-			<div class="flex h-full flex-col">
-				<div class="flex items-start justify-between gap-2">
-					<span class="whitespace-nowrap">
-						<RarityBadge rarity={listing.edges.card.rarity ?? 0} />
-					</span>
-				</div>
-				<div class="mt-3 flex justify-center">
-					<GameCard
-						icon={`/cdn/cards/${listing.edges.card.card_type}/icon.webp`}
-						name={listing.edges.card.edges.type.name}
-						rarity={listing.edges.card.rarity ?? 0}
-						level={listing.edges.card.level}
-						iv={listing.edges.card.individual_value}
-						size="sm"
-					/>
-				</div>
-				<div class="mt-4 flex items-center justify-between gap-2">
-					<p class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase">
-						Asking price
-					</p>
-					<LienAmount amount={listing.price} />
-				</div>
-				<div class="mt-auto flex flex-col pt-4">
+		<GameCard
+			icon={`/cdn/cards/${listing.edges.card.card_type}/icon.webp`}
+			name={listing.edges.card.edges.type.name}
+			rarity={listing.edges.card.rarity ?? 0}
+			level={listing.edges.card.level}
+			iv={formatIv(listing.edges.card.individual_value)}
+			size="sm"
+		>
+			{#snippet header()}
+				<span class="whitespace-nowrap">
+					<RarityBadge rarity={listing.edges.card.rarity ?? 0} />
+				</span>
+			{/snippet}
+			{#snippet footer()}
+				<div class="flex w-full flex-col gap-1">
+					<div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
+						<LienAmount amount={listing.price} size="sm" />
+						{#if listing.edges.owned_by?.username}
+							<span
+								class="min-w-0 truncate text-ink-faint text-xs"
+								title={`Sold by ${listing.edges.owned_by.username}`}
+							>
+								by {listing.edges.owned_by.username}
+							</span>
+						{/if}
+					</div>
 					{#if !isRemoved}
 						<Button size="sm" onclick={openPurchaseModal}>Purchase</Button>
 					{:else}
 						<Button size="sm" variant="ghost" disabled>No longer available</Button>
 					{/if}
 				</div>
-			</div>
-		</Panel>
+			{/snippet}
+		</GameCard>
 
 		{#if isRemoved == listing?.id}
 			<!-- Overlay with "Listing Removed" message -->
@@ -136,8 +139,14 @@
 {/if}
 
 <style>
-	/* Cards in a row share one height: the panel stretches with its wrapper. */
-	.card-root :global(.ra-panel) {
+	/* One card per listing: the game card fills the cell, capped so wide
+	   columns keep a card-shaped surface. */
+	.card-root {
+		align-items: center;
+	}
+	.card-root :global(.ra-card) {
+		width: 100%;
+		max-width: 12rem;
 		height: 100%;
 	}
 </style>

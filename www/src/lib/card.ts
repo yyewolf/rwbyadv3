@@ -20,6 +20,11 @@ export function getCardIconUri(cardType: string): string {
 	return `/cdn/cards/${cardType}/icon.webp`;
 }
 
+/** The IV rounded to one decimal at most, so stat rows stay short. */
+export function formatIv(value: number | undefined | null): number {
+	return Math.round((value ?? 0) * 10) / 10;
+}
+
 // Rarity colors and names come from the design system (design/core), the single
 // source of truth for the game's embed colors (same tier order 0–5 as the Go side).
 export function rarityToColor(rarity: number | undefined): string {

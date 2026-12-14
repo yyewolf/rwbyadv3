@@ -10,6 +10,7 @@
 		calculateTimeRemaining
 	} from '#lib/auctions.js';
 	import { subscribeToAuctionBids, marketSSE } from '#lib/market.js';
+	import { formatIv } from '#lib/card.js';
 
 	export let auction: Auction | null = null;
 
@@ -185,68 +186,65 @@
 		<Skeleton variant="card" />
 	</Panel>
 {:else}
-	<!-- Render the auction card -->
+	<!-- One card per auction: the game card is the whole surface. -->
+	{@const a = auction}
 	<div
 		bind:this={cardElement}
-		id="auction-card-{auction.id}"
+		id="auction-card-{a.id}"
 		class="card-root relative flex h-full flex-col transition-transform duration-300 hover:-translate-y-1"
 	>
-		<Panel variant="stone" rarity={auction.edges.card.rarity ?? 0}>
-			<div class="flex h-full flex-col">
-				<!-- Header wraps as whole lines: badge line, then countdown line. -->
-				<div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
-					<span class="whitespace-nowrap">
-						<RarityBadge rarity={auction.edges.card.rarity ?? 0} />
-					</span>
-					<!-- Time remaining badge -->
-					<div
-						bind:this={timerElement}
-						class="text-ink-hi rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium whitespace-nowrap"
-						style={timeRemaining?.hasEnded
-							? 'background-color: rgb(227 55 74 / 0.8);'
-							: 'background-color: var(--ra-canvas-3);'}
-					>
-						{compactTime(timeRemaining)}
-					</div>
+		<GameCard
+			icon={`/cdn/cards/${a.edges.card.card_type}/icon.webp`}
+			name={a.edges.card.edges.type.name}
+			rarity={a.edges.card.rarity ?? 0}
+			level={a.edges.card.level}
+			iv={formatIv(a.edges.card.individual_value)}
+			size="sm"
+		>
+			{#snippet header()}
+				<span class="whitespace-nowrap">
+					<RarityBadge rarity={a.edges.card.rarity ?? 0} />
+				</span>
+				<!-- Time remaining badge -->
+				<div
+					bind:this={timerElement}
+					class="text-ink-hi rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium whitespace-nowrap"
+					style={timeRemaining?.hasEnded
+						? 'background-color: rgb(227 55 74 / 0.8);'
+						: 'background-color: var(--ra-canvas-3);'}
+				>
+					{compactTime(timeRemaining)}
 				</div>
-				<div class="mt-3 flex justify-center">
-					<GameCard
-						icon={`/cdn/cards/${auction.edges.card.card_type}/icon.webp`}
-						name={auction.edges.card.edges.type.name}
-						rarity={auction.edges.card.rarity ?? 0}
-						level={auction.edges.card.level}
-						iv={auction.edges.card.individual_value}
-						size="sm"
-					/>
-				</div>
-				<div class="mt-4 flex items-center justify-between gap-2">
-					<p class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase">
-						Current bid
-					</p>
-					<div class="flex items-center gap-2 whitespace-nowrap">
-						<LienAmount amount={getCurrentPrice(auction)} />
+			{/snippet}
+			{#snippet footer()}
+				<div class="flex w-full flex-col gap-1">
+					<div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
+						<LienAmount amount={getCurrentPrice(a)} size="sm" />
 						<span class="text-ink text-xs font-semibold">
 							{bidCount ? bidCount : 'No'} bid{bidCount !== 1 ? 's' : ''}
 						</span>
 					</div>
-				</div>
-
-				<!-- Auction info: the end date gets its own line. -->
-				<div class="text-ink-faint mt-1 text-xs whitespace-nowrap">
-					Ends: {formatEndDate(auction.ends_at)}
-				</div>
-
-				<div class="mt-auto flex flex-col pt-4">
+					{#if a.edges.owned_by?.username}
+						<span
+							class="min-w-0 truncate text-ink-faint text-xs"
+							title={`Sold by ${a.edges.owned_by.username}`}
+						>
+							by {a.edges.owned_by.username}
+						</span>
+					{/if}
+					<span class="text-ink-faint min-w-0 truncate text-xs">
+						Ends {formatEndDate(a.ends_at)}
+					</span>
 					{#if !isRemoved}
 						<Button size="sm" onclick={openBidModal}>Place Bid</Button>
 					{:else}
 						<Button size="sm" variant="ghost" disabled>No longer available</Button>
 					{/if}
 				</div>
-			</div>
-		</Panel>
+			{/snippet}
+		</GameCard>
 
-		{#if isRemoved == auction?.id}
+		{#if isRemoved == a.id}
 			<!-- Overlay with "Auction Removed" message -->
 			<div class="absolute inset-0 flex items-center justify-center">
 				<!-- backdrop -->
@@ -275,8 +273,14 @@
 {/if}
 
 <style>
-	/* Cards in a row share one height: the panel stretches with its wrapper. */
-	.card-root :global(.ra-panel) {
+	/* One card per auction: the game card fills the cell, capped so wide
+	   columns keep a card-shaped surface. */
+	.card-root {
+		align-items: center;
+	}
+	.card-root :global(.ra-card) {
+		width: 100%;
+		max-width: 12rem;
 		height: 100%;
 	}
 </style>

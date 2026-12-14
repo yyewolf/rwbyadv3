@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Button, GameCard, LienAmount, Panel } from '@rwby/design-core';
-	import { getCardIconUri } from '../card';
+	import { getCardIconUri, formatIv } from '../card';
 	import { answerOffer, getOffer } from './api';
 	import { cardName, expiresIn, offerActions } from './offer';
 	import type { OfferView, TradeCard } from './types';
@@ -110,7 +110,7 @@
 					name={cardName(c)}
 					rarity={c.rarity ?? 0}
 					level={c.level ?? 0}
-					iv={Math.round(c.individual_value ?? 0)}
+					iv={formatIv(c.individual_value ?? 0)}
 				/>
 			</li>
 		{/each}

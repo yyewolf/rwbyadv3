@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { GameCard } from '@rwby/design-core';
-	import { getCardIconUri } from '../card';
+	import { getCardIconUri, formatIv } from '../card';
 	import { cardName } from './offer';
 	import type { PickerCard } from './types';
 
@@ -62,7 +62,7 @@
 							name={cardName(c)}
 							rarity={c.rarity ?? 0}
 							level={c.level ?? 0}
-							iv={Math.round(c.individual_value ?? 0)}
+							iv={formatIv(c.individual_value ?? 0)}
 						/>
 						{#if on}
 							<span class="tag chosen">Added</span>
