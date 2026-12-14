@@ -2,6 +2,8 @@
 cleanup.go cleanupSchedule = "0 0 * * *"
 cleanup.go restoreLimitsEvery = 10 * time.Minute
 cleanup.go abandonEvery = 10 * time.Minute
+cleanup.go veteransEvery = 15 * time.Minute
+cleanup.go backfillEvery = 24 * time.Hour
 modules.go ModuleBot = "bot"
 modules.go ModuleWeb = "web"
 modules.go ModuleGame = "game"

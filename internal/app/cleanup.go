@@ -9,9 +9,11 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/robfig/cron/v3"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
 
 // CleanupArgs deletes expired cookies and auth states, every day at midnight.
@@ -77,17 +79,23 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 }
 
 // When the periodic jobs run: the daily cleanup and reward counters reset
-// at midnight, the dungeon refills and idle-run sweep every 10 minutes.
+// at midnight, the dungeon refills and idle-run sweep every 10 minutes, the
+// veteran claims and purge every 15 minutes, and the badge backfill re-checks
+// once a day.
 const (
 	cleanupSchedule    = "0 0 * * *"
 	restoreLimitsEvery = 10 * time.Minute
 	abandonEvery       = 10 * time.Minute
+	veteransEvery      = 15 * time.Minute
+	backfillEvery      = 24 * time.Hour
 )
 
 func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &cleanupWorker{deps: a.deps})
 	river.AddWorker(a.deps.Workers, &restoreLimitsWorker{deps: a.deps})
 	river.AddWorker(a.deps.Workers, &dungeons.AbandonWorker{Deps: a.deps})
+	river.AddWorker(a.deps.Workers, &veterans.JobWorker{Deps: a.deps})
+	river.AddWorker(a.deps.Workers, &badges.BackfillWorker{DB: a.deps.DB})
 
 	midnight, err := cron.ParseStandard(cleanupSchedule)
 	if err != nil {
@@ -105,5 +113,11 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(river.PeriodicInterval(abandonEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return dungeons.AbandonArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "dungeon_abandon", RunOnStart: true}),
+		river.NewPeriodicJob(river.PeriodicInterval(veteransEvery), func() (river.JobArgs, *river.InsertOpts) {
+			return veterans.JobArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "veterans", RunOnStart: true}),
+		river.NewPeriodicJob(river.PeriodicInterval(backfillEvery), func() (river.JobArgs, *river.InsertOpts) {
+			return badges.BackfillArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "badges_backfill", RunOnStart: true}),
 	})
 }

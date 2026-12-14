@@ -10,21 +10,10 @@ import (
 )
 
 // welcomeBack is the text a successful veteran claim adds to the /begin
-// reply: the greeting, the pack list and the set box's team.
+// reply: the greeting, the pack list and the set box's team. The wording
+// lives in the veterans package so the periodic job's DM shows the same.
 func welcomeBack(c *veterans.Claimed) string {
-	var box string
-	if c.CardName != "" {
-		box = fmt.Sprintf("Your %s's been waiting for you: here's a %s box.", c.CardName, c.SetID)
-	} else {
-		box = fmt.Sprintf("Here's a %s box.", c.SetID)
-	}
-
-	return utils.Joinln(
-		"Welcome back, hunter. You played RWBY Adventures before: here's a 🎖️ Veteran badge and a pack to start again.",
-		"Your pack :",
-		fmt.Sprintf("- 1 special set box, %d rare boxes, %d classic boxes and %dⱠ.", veterans.PackRare, veterans.PackClassic, veterans.PackLiens),
-		box,
-	)
+	return veterans.WelcomeBack(c)
 }
 
 func (cmd *beginCommand) generator(player *models.Player, page int) (discord.Embed, discord.LayoutComponent) {

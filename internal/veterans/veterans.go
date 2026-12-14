@@ -5,7 +5,12 @@
 // row lock keep a second claim out.
 package veterans
 
-import "time"
+import (
+	"fmt"
+	"time"
+
+	"github.com/yyewolf/rwbyadv3/internal/utils"
+)
 
 const (
 	// PackClassic is how many classic boxes the pack holds.
@@ -34,4 +39,23 @@ var MainSets = []string{"Team RWBY", "Team JNPR", "Team STRQ"}
 type Claimed struct {
 	SetID    string
 	CardName string
+}
+
+// WelcomeBack is the text a successful claim shows: the greeting, the pack
+// list and the set box's team. /begin adds it to its reply and the periodic
+// job puts it in the DM it queues, so the wording lives in one place.
+func WelcomeBack(c *Claimed) string {
+	var box string
+	if c.CardName != "" {
+		box = fmt.Sprintf("Your %s's been waiting for you: here's a %s box.", c.CardName, c.SetID)
+	} else {
+		box = fmt.Sprintf("Here's a %s box.", c.SetID)
+	}
+
+	return utils.Joinln(
+		"Welcome back, hunter. You played RWBY Adventures before: here's a 🎖️ Veteran badge and a pack to start again.",
+		"Your pack :",
+		fmt.Sprintf("- 1 special set box, %d rare boxes, %d classic boxes and %dⱠ.", PackRare, PackClassic, PackLiens),
+		box,
+	)
 }
