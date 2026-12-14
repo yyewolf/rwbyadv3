@@ -177,6 +177,9 @@ func messageUpdate(f *models.PveFight, fight *duel.Fight, events []duel.Event, n
 			WithEmbeds(FightEmbed(f, fight, events, notes)).
 			WithComponents(ChooseRow(f))
 	}
+	// A non-nil empty slice is what serialises to "components":[]; calling
+	// WithComponents() with no arguments passes nil, sends null and keeps
+	// the old buttons.
 	return discord.NewMessageUpdate().
 		WithEmbeds(OutcomeEmbed(f, events, notes)).
 		WithComponents([]discord.LayoutComponent{}...)

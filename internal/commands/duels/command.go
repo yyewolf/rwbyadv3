@@ -19,6 +19,11 @@ const (
 	componentIdAccept  = "/duel/{duel_id}/accept"
 	componentIdDecline = "/duel/{duel_id}/decline"
 	componentIdJoin    = "/duel/{duel_id}/join"
+
+	// Messages posted before duels moved to the Activity still carry these
+	// buttons.
+	componentIdLegacyChoose = "/duel/{duel_id}/choose"
+	componentIdLegacyPick   = "/duel/{duel_id}/pick/{choice}"
 )
 
 type duelsCommand struct {
@@ -77,6 +82,8 @@ func DuelsCommand(deps *deps.Deps) builder.Command {
 			r.ButtonComponent(componentIdAccept, cmd.Accept)
 			r.ButtonComponent(componentIdDecline, cmd.Decline)
 			r.ButtonComponent(componentIdJoin, cmd.Join)
+			r.ButtonComponent(componentIdLegacyChoose, cmd.Legacy)
+			r.ButtonComponent(componentIdLegacyPick, cmd.Legacy)
 		},
 	}
 }

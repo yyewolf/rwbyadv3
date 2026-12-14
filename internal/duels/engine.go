@@ -488,6 +488,10 @@ func (e *Engine) update(ctx context.Context, d *models.Duel, events []duel.Event
 	e.renderer.UpdateMessage(ctx, d, events, notes)
 }
 
+// Refresh redraws the duel's public message from its row, when a renderer is
+// attached.
+func (e *Engine) Refresh(ctx context.Context, d *models.Duel) { e.update(ctx, d, nil, nil) }
+
 // resolveLockedTx plays the locked pair through the engine, stores it and,
 // when the fight ended, finishes the duel and grants the rewards. The
 // level-ups are returned for the notifications queued after the commit.

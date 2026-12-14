@@ -1,6 +1,8 @@
 package duels
 
 import (
+	"log/slog"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"uuid"
@@ -60,4 +62,31 @@ func (cmd *duelsCommand) Decline(data discord.ButtonInteractionData, event *hand
 // anyone, which decides between fighter and spectator.
 func (cmd *duelsCommand) Join(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	return event.LaunchActivity()
+}
+
+// legacyNotice answers the move buttons of duel messages posted before duels
+// moved to the Activity.
+const legacyNotice = "Duels are now played in the Activity — press **Join duel**."
+
+// Legacy handles the old move buttons: it points the player to the
+// Activity and redraws the message with the Join duel layout.
+func (cmd *duelsCommand) Legacy(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	if id, err := parseDuelID(event); err == nil {
+		cmd.refresh(event, id)
+	}
+	return event.CreateMessage(ephemeral(legacyNotice))
+}
+
+// refresh redraws a duel's message from its row, best effort.
+func (cmd *duelsCommand) refresh(event *handler.ComponentEvent, id uuid.UUID) {
+	e := cmd.engine()
+	if e == nil {
+		return
+	}
+	d, err := e.Load(event.Ctx, id)
+	if err != nil {
+		slog.Warn("legacy duel button: could not load the duel", "err", err, "duel_id", id)
+		return
+	}
+	e.Refresh(event.Ctx, d)
 }

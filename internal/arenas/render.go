@@ -134,5 +134,8 @@ func arenaUpdate(a *models.Arena, embed discord.Embed) discord.MessageUpdate {
 	if a.Status == models.ArenaActive {
 		return update.WithComponents(JoinRow(a))
 	}
+	// A non-nil empty slice is what serialises to "components":[]; calling
+	// WithComponents() with no arguments passes nil, sends null and keeps
+	// the old buttons.
 	return update.WithComponents([]discord.LayoutComponent{}...)
 }
