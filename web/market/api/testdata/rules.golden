@@ -1,0 +1,23 @@
+## Listings: seller's share by price
+price 1: 1
+price 2: 2
+price 7: 7
+price 8: 7
+price 100: 87
+price 1000: 865
+price 12345: 10679
+listings per page: 5
+
+## Auctions
+lowest opening bid: 50
+lowest bid over 1000: 1049
+extension window after 0 extension(s): 10m0s
+extension window after 1 extension(s): 5m0s
+extension window after 2 extension(s): 2m30s
+extension window after 3 extension(s): 1m15s
+extension window after 4 extension(s): 37s
+extension window after 5 extension(s): 18s
+extension window after 6 extension(s): 9s
+extension window after 7 extension(s): 5s
+extension window after 8 extension(s): 5s
+auctions per page: 5

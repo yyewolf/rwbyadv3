@@ -84,11 +84,7 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 			return nil, huma.Error500InternalServerError("Internal Server Error")
 		}
 
-		// Check if we increment or reset streak
-		if time.Since(daily.LastVoteAt) > 24*time.Hour {
-			daily.Streak = 0
-		}
-		daily.Streak++
+		daily.Streak = nextStreak(daily.Streak, daily.LastVoteAt, time.Now())
 
 		_, err = deps.DB.Dailies.Where(ant.Eq(&models.Dailies.ID, daily.ID)).Update(ctx,
 			ant.Set(&models.Dailies.HasVoted, true),
@@ -120,4 +116,13 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 
 		return ok, nil
 	}
+}
+
+// nextStreak is a vote's new streak: one more than the last, or a fresh
+// start when the last vote is more than a day old.
+func nextStreak(streak int64, lastVote, now time.Time) int64 {
+	if now.Sub(lastVote) > 24*time.Hour {
+		streak = 0
+	}
+	return streak + 1
 }

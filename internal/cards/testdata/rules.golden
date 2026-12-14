@@ -1,0 +1,1777 @@
+## Card shape
+attacks per card: 4
+statuses: [burn bleed guard buff debuff stun]
+card types: [character grimm]
+a card needs a free attack (aura_cost 0, cooldown 0): true
+base health and aura must be > 0: true
+
+## Stat formula: base 0, every stat at level × IV × rarity × buffs
+level iv rarity buffs -> health aura armor damage healing speed
+1 0 0 0 -> 0 0 0 0 0 7
+1 0 0 3 -> 0 0 0 0 0 7
+1 0 0 7 -> 0 0 0 0 0 7
+1 0 1 0 -> 0 0 0 0 0 7
+1 0 1 3 -> 0 0 0 0 0 7
+1 0 1 7 -> 0 0 0 0 0 7
+1 0 2 0 -> 0 0 0 0 0 7
+1 0 2 3 -> 0 0 0 0 0 7
+1 0 2 7 -> 0 0 0 0 0 7
+1 0 3 0 -> 0 0 0 0 0 7
+1 0 3 3 -> 0 0 0 0 0 7
+1 0 3 7 -> 0 0 0 0 0 7
+1 0 4 0 -> 0 0 0 0 0 7
+1 0 4 3 -> 0 0 0 0 0 7
+1 0 4 7 -> 0 0 0 0 0 7
+1 0 5 0 -> 0 0 0 0 0 7
+1 0 5 3 -> 0 0 0 0 0 7
+1 0 5 7 -> 0 0 0 0 0 7
+1 50 0 0 -> 9 5 4 4 5 7
+1 50 0 3 -> 14 7 5 7 7 7
+1 50 0 7 -> 27 11 6 13 11 7
+1 50 1 0 -> 10 5 4 5 5 7
+1 50 1 3 -> 16 8 5 8 8 7
+1 50 1 7 -> 31 13 7 15 12 7
+1 50 2 0 -> 12 6 4 6 6 7
+1 50 2 3 -> 19 9 5 9 8 7
+1 50 2 7 -> 36 14 7 18 13 7
+1 50 3 0 -> 14 7 4 7 6 7
+1 50 3 3 -> 22 10 6 11 9 7
+1 50 3 7 -> 42 16 8 21 14 7
+1 50 4 0 -> 16 7 5 8 7 7
+1 50 4 3 -> 26 11 6 13 10 7
+1 50 4 7 -> 49 18 8 24 16 7
+1 50 5 0 -> 19 8 5 9 8 7
+1 50 5 3 -> 30 12 6 15 11 7
+1 50 5 7 -> 57 20 9 28 17 7
+1 100 0 0 -> 18 10 8 9 11 7
+1 100 0 3 -> 28 14 10 14 15 7
+1 100 0 7 -> 54 23 13 27 23 7
+1 100 1 0 -> 20 11 8 10 11 7
+1 100 1 3 -> 33 16 10 16 16 7
+1 100 1 7 -> 62 26 14 31 25 7
+1 100 2 0 -> 24 12 8 12 12 7
+1 100 2 3 -> 38 18 11 19 17 7
+1 100 2 7 -> 72 29 15 36 27 7
+1 100 3 0 -> 28 14 9 14 13 7
+1 100 3 3 -> 45 20 12 22 19 7
+1 100 3 7 -> 84 33 16 42 29 7
+1 100 4 0 -> 32 15 10 16 14 7
+1 100 4 3 -> 52 22 12 26 20 7
+1 100 4 7 -> 98 37 17 49 32 7
+1 100 5 0 -> 38 17 10 19 16 7
+1 100 5 3 -> 61 25 13 30 22 7
+1 100 5 7 -> 114 41 18 57 34 7
+10 0 0 0 -> 0 0 0 0 0 7
+10 0 0 3 -> 0 0 0 0 0 7
+10 0 0 7 -> 0 0 0 0 0 7
+10 0 1 0 -> 0 0 0 0 0 7
+10 0 1 3 -> 0 0 0 0 0 7
+10 0 1 7 -> 0 0 0 0 0 7
+10 0 2 0 -> 0 0 0 0 0 7
+10 0 2 3 -> 0 0 0 0 0 7
+10 0 2 7 -> 0 0 0 0 0 7
+10 0 3 0 -> 0 0 0 0 0 7
+10 0 3 3 -> 0 0 0 0 0 7
+10 0 3 7 -> 0 0 0 0 0 7
+10 0 4 0 -> 0 0 0 0 0 7
+10 0 4 3 -> 0 0 0 0 0 7
+10 0 4 7 -> 0 0 0 0 0 7
+10 0 5 0 -> 0 0 0 0 0 7
+10 0 5 3 -> 0 0 0 0 0 7
+10 0 5 7 -> 0 0 0 0 0 7
+10 50 0 0 -> 90 50 40 45 55 7
+10 50 0 3 -> 144 72 50 72 76 7
+10 50 0 7 -> 270 117 69 135 118 7
+10 50 1 0 -> 104 56 42 52 59 7
+10 50 1 3 -> 167 80 53 83 82 7
+10 50 1 7 -> 313 131 73 156 128 7
+10 50 2 0 -> 121 62 44 60 64 7
+10 50 2 3 -> 194 90 56 97 89 7
+10 50 2 7 -> 364 148 77 182 138 7
+10 50 3 0 -> 141 70 47 70 69 7
+10 50 3 3 -> 226 101 60 113 96 7
+10 50 3 7 -> 424 166 82 212 149 7
+10 50 4 0 -> 164 79 50 82 74 7
+10 50 4 3 -> 263 114 64 131 104 7
+10 50 4 7 -> 493 186 87 246 161 7
+10 50 5 0 -> 191 89 53 95 80 7
+10 50 5 3 -> 306 128 67 153 112 7
+10 50 5 7 -> 573 209 92 286 174 7
+10 100 0 0 -> 180 100 80 90 110 7
+10 100 0 3 -> 288 144 101 144 152 7
+10 100 0 7 -> 540 235 138 270 237 7
+10 100 1 0 -> 209 112 84 104 118 7
+10 100 1 3 -> 335 161 107 167 165 7
+10 100 1 7 -> 627 263 146 313 256 7
+10 100 2 0 -> 243 125 89 121 128 7
+10 100 2 3 -> 389 181 113 194 178 7
+10 100 2 7 -> 729 296 155 364 276 7
+10 100 3 0 -> 282 141 95 141 138 7
+10 100 3 3 -> 452 203 120 226 192 7
+10 100 3 7 -> 848 332 165 424 299 7
+10 100 4 0 -> 328 158 101 164 149 7
+10 100 4 3 -> 526 228 128 263 208 7
+10 100 4 7 -> 986 373 175 493 322 7
+10 100 5 0 -> 382 178 107 191 161 7
+10 100 5 3 -> 612 256 135 306 224 7
+10 100 5 7 -> 1147 418 185 573 348 7
+25 0 0 0 -> 0 0 0 0 0 7
+25 0 0 3 -> 0 0 0 0 0 7
+25 0 0 7 -> 0 0 0 0 0 7
+25 0 1 0 -> 0 0 0 0 0 7
+25 0 1 3 -> 0 0 0 0 0 7
+25 0 1 7 -> 0 0 0 0 0 7
+25 0 2 0 -> 0 0 0 0 0 7
+25 0 2 3 -> 0 0 0 0 0 7
+25 0 2 7 -> 0 0 0 0 0 7
+25 0 3 0 -> 0 0 0 0 0 7
+25 0 3 3 -> 0 0 0 0 0 7
+25 0 3 7 -> 0 0 0 0 0 7
+25 0 4 0 -> 0 0 0 0 0 7
+25 0 4 3 -> 0 0 0 0 0 7
+25 0 4 7 -> 0 0 0 0 0 7
+25 0 5 0 -> 0 0 0 0 0 7
+25 0 5 3 -> 0 0 0 0 0 7
+25 0 5 7 -> 0 0 0 0 0 7
+25 50 0 0 -> 225 125 100 112 137 7
+25 50 0 3 -> 360 180 126 180 191 7
+25 50 0 7 -> 675 293 173 337 296 7
+25 50 1 0 -> 261 140 106 130 148 7
+25 50 1 3 -> 418 202 134 209 206 7
+25 50 1 7 -> 784 329 183 392 320 7
+25 50 2 0 -> 304 157 112 152 160 7
+25 50 2 3 -> 487 227 142 243 223 7
+25 50 2 7 -> 912 370 194 456 346 7
+25 50 3 0 -> 353 176 119 176 173 7
+25 50 3 3 -> 566 254 150 283 240 7
+25 50 3 7 -> 1060 415 206 530 373 7
+25 50 4 0 -> 411 198 126 205 187 7
+25 50 4 3 -> 658 286 160 329 260 7
+25 50 4 7 -> 1233 466 219 616 403 7
+25 50 5 0 -> 477 222 134 238 202 7
+25 50 5 3 -> 765 321 169 382 280 7
+25 50 5 7 -> 1433 523 232 716 436 7
+25 100 0 0 -> 450 250 200 225 275 7
+25 100 0 3 -> 720 360 253 360 382 7
+25 100 0 7 -> 1350 587 346 675 593 7
+25 100 1 0 -> 523 280 212 261 297 7
+25 100 1 3 -> 837 404 268 418 412 7
+25 100 1 7 -> 1569 659 367 784 640 7
+25 100 2 0 -> 608 314 224 304 320 7
+25 100 2 3 -> 974 454 284 487 446 7
+25 100 2 7 -> 1824 740 389 912 692 7
+25 100 3 0 -> 707 353 238 353 346 7
+25 100 3 3 -> 1132 509 301 566 481 7
+25 100 3 7 -> 2121 830 413 1060 747 7
+25 100 4 0 -> 822 396 252 411 374 7
+25 100 4 3 -> 1316 572 320 658 520 7
+25 100 4 7 -> 2466 932 438 1233 807 7
+25 100 5 0 -> 955 445 268 477 404 7
+25 100 5 3 -> 1530 642 339 765 561 7
+25 100 5 7 -> 2867 1046 464 1433 872 7
+50 0 0 0 -> 0 0 0 0 0 7
+50 0 0 3 -> 0 0 0 0 0 7
+50 0 0 7 -> 0 0 0 0 0 7
+50 0 1 0 -> 0 0 0 0 0 7
+50 0 1 3 -> 0 0 0 0 0 7
+50 0 1 7 -> 0 0 0 0 0 7
+50 0 2 0 -> 0 0 0 0 0 7
+50 0 2 3 -> 0 0 0 0 0 7
+50 0 2 7 -> 0 0 0 0 0 7
+50 0 3 0 -> 0 0 0 0 0 7
+50 0 3 3 -> 0 0 0 0 0 7
+50 0 3 7 -> 0 0 0 0 0 7
+50 0 4 0 -> 0 0 0 0 0 7
+50 0 4 3 -> 0 0 0 0 0 7
+50 0 4 7 -> 0 0 0 0 0 7
+50 0 5 0 -> 0 0 0 0 0 7
+50 0 5 3 -> 0 0 0 0 0 7
+50 0 5 7 -> 0 0 0 0 0 7
+50 50 0 0 -> 450 250 200 225 275 7
+50 50 0 3 -> 720 360 253 360 382 7
+50 50 0 7 -> 1350 587 346 675 593 7
+50 50 1 0 -> 523 280 212 261 297 7
+50 50 1 3 -> 837 404 268 418 412 7
+50 50 1 7 -> 1569 659 367 784 640 7
+50 50 2 0 -> 608 314 224 304 320 7
+50 50 2 3 -> 974 454 284 487 446 7
+50 50 2 7 -> 1824 740 389 912 692 7
+50 50 3 0 -> 707 353 238 353 346 7
+50 50 3 3 -> 1132 509 301 566 481 7
+50 50 3 7 -> 2121 830 413 1060 747 7
+50 50 4 0 -> 822 396 252 411 374 7
+50 50 4 3 -> 1316 572 320 658 520 7
+50 50 4 7 -> 2466 932 438 1233 807 7
+50 50 5 0 -> 955 445 268 477 404 7
+50 50 5 3 -> 1530 642 339 765 561 7
+50 50 5 7 -> 2867 1046 464 1433 872 7
+50 100 0 0 -> 900 500 400 450 550 7
+50 100 0 3 -> 1441 721 506 720 764 7
+50 100 0 7 -> 2700 1175 692 1350 1186 7
+50 100 1 0 -> 1046 561 424 523 594 7
+50 100 1 3 -> 1675 809 536 837 825 7
+50 100 1 7 -> 3139 1318 734 1569 1281 7
+50 100 2 0 -> 1216 629 449 608 641 7
+50 100 2 3 -> 1948 908 569 974 892 7
+50 100 2 7 -> 3649 1480 779 1824 1384 7
+50 100 3 0 -> 1414 707 477 707 692 7
+50 100 3 3 -> 2264 1019 603 1132 963 7
+50 100 3 7 -> 4243 1661 826 2121 1495 7
+50 100 4 0 -> 1644 793 505 822 748 7
+50 100 4 3 -> 2633 1144 640 1316 1040 7
+50 100 4 7 -> 4933 1865 876 2466 1614 7
+50 100 5 0 -> 1911 890 536 955 808 7
+50 100 5 3 -> 3061 1284 678 1530 1123 7
+50 100 5 7 -> 5735 2093 929 2867 1744 7
+100 0 0 0 -> 0 0 0 0 0 7
+100 0 0 3 -> 0 0 0 0 0 7
+100 0 0 7 -> 0 0 0 0 0 7
+100 0 1 0 -> 0 0 0 0 0 7
+100 0 1 3 -> 0 0 0 0 0 7
+100 0 1 7 -> 0 0 0 0 0 7
+100 0 2 0 -> 0 0 0 0 0 7
+100 0 2 3 -> 0 0 0 0 0 7
+100 0 2 7 -> 0 0 0 0 0 7
+100 0 3 0 -> 0 0 0 0 0 7
+100 0 3 3 -> 0 0 0 0 0 7
+100 0 3 7 -> 0 0 0 0 0 7
+100 0 4 0 -> 0 0 0 0 0 7
+100 0 4 3 -> 0 0 0 0 0 7
+100 0 4 7 -> 0 0 0 0 0 7
+100 0 5 0 -> 0 0 0 0 0 7
+100 0 5 3 -> 0 0 0 0 0 7
+100 0 5 7 -> 0 0 0 0 0 7
+100 50 0 0 -> 900 500 400 450 550 7
+100 50 0 3 -> 1441 721 506 720 764 7
+100 50 0 7 -> 2700 1175 692 1350 1186 7
+100 50 1 0 -> 1046 561 424 523 594 7
+100 50 1 3 -> 1675 809 536 837 825 7
+100 50 1 7 -> 3139 1318 734 1569 1281 7
+100 50 2 0 -> 1216 629 449 608 641 7
+100 50 2 3 -> 1948 908 569 974 892 7
+100 50 2 7 -> 3649 1480 779 1824 1384 7
+100 50 3 0 -> 1414 707 477 707 692 7
+100 50 3 3 -> 2264 1019 603 1132 963 7
+100 50 3 7 -> 4243 1661 826 2121 1495 7
+100 50 4 0 -> 1644 793 505 822 748 7
+100 50 4 3 -> 2633 1144 640 1316 1040 7
+100 50 4 7 -> 4933 1865 876 2466 1614 7
+100 50 5 0 -> 1911 890 536 955 808 7
+100 50 5 3 -> 3061 1284 678 1530 1123 7
+100 50 5 7 -> 5735 2093 929 2867 1744 7
+100 100 0 0 -> 1800 1000 800 900 1100 7
+100 100 0 3 -> 2882 1442 1012 1441 1529 7
+100 100 0 7 -> 5400 2350 1385 2700 2373 7
+100 100 1 0 -> 2092 1122 848 1046 1188 7
+100 100 1 3 -> 3351 1618 1073 1675 1651 7
+100 100 1 7 -> 6278 2637 1469 3139 2563 7
+100 100 2 0 -> 2433 1259 899 1216 1283 7
+100 100 2 3 -> 3896 1817 1138 1948 1784 7
+100 100 2 7 -> 7299 2960 1558 3649 2768 7
+100 100 3 0 -> 2828 1414 954 1414 1385 7
+100 100 3 3 -> 4529 2039 1207 2264 1926 7
+100 100 3 7 -> 8486 3323 1652 4243 2990 7
+100 100 4 0 -> 3288 1587 1011 1644 1496 7
+100 100 4 3 -> 5266 2289 1280 2633 2081 7
+100 100 4 7 -> 9866 3730 1752 4933 3229 7
+100 100 5 0 -> 3823 1781 1073 1911 1616 7
+100 100 5 3 -> 6122 2569 1357 3061 2247 7
+100 100 5 7 -> 11470 4187 1858 5735 3488 7
+200 0 0 0 -> 0 0 0 0 0 7
+200 0 0 3 -> 0 0 0 0 0 7
+200 0 0 7 -> 0 0 0 0 0 7
+200 0 1 0 -> 0 0 0 0 0 7
+200 0 1 3 -> 0 0 0 0 0 7
+200 0 1 7 -> 0 0 0 0 0 7
+200 0 2 0 -> 0 0 0 0 0 7
+200 0 2 3 -> 0 0 0 0 0 7
+200 0 2 7 -> 0 0 0 0 0 7
+200 0 3 0 -> 0 0 0 0 0 7
+200 0 3 3 -> 0 0 0 0 0 7
+200 0 3 7 -> 0 0 0 0 0 7
+200 0 4 0 -> 0 0 0 0 0 7
+200 0 4 3 -> 0 0 0 0 0 7
+200 0 4 7 -> 0 0 0 0 0 7
+200 0 5 0 -> 0 0 0 0 0 7
+200 0 5 3 -> 0 0 0 0 0 7
+200 0 5 7 -> 0 0 0 0 0 7
+200 50 0 0 -> 1800 1000 800 900 1100 7
+200 50 0 3 -> 2882 1442 1012 1441 1529 7
+200 50 0 7 -> 5400 2350 1385 2700 2373 7
+200 50 1 0 -> 2092 1122 848 1046 1188 7
+200 50 1 3 -> 3351 1618 1073 1675 1651 7
+200 50 1 7 -> 6278 2637 1469 3139 2563 7
+200 50 2 0 -> 2433 1259 899 1216 1283 7
+200 50 2 3 -> 3896 1817 1138 1948 1784 7
+200 50 2 7 -> 7299 2960 1558 3649 2768 7
+200 50 3 0 -> 2828 1414 954 1414 1385 7
+200 50 3 3 -> 4529 2039 1207 2264 1926 7
+200 50 3 7 -> 8486 3323 1652 4243 2990 7
+200 50 4 0 -> 3288 1587 1011 1644 1496 7
+200 50 4 3 -> 5266 2289 1280 2633 2081 7
+200 50 4 7 -> 9866 3730 1752 4933 3229 7
+200 50 5 0 -> 3823 1781 1073 1911 1616 7
+200 50 5 3 -> 6122 2569 1357 3061 2247 7
+200 50 5 7 -> 11470 4187 1858 5735 3488 7
+200 100 0 0 -> 3600 2000 1600 1800 2200 7
+200 100 0 3 -> 5764 2884 2024 2882 3058 7
+200 100 0 7 -> 10800 4700 2771 5400 4746 7
+200 100 1 0 -> 4185 2244 1696 2092 2376 7
+200 100 1 3 -> 6702 3237 2147 3351 3303 7
+200 100 1 7 -> 12556 5275 2938 6278 5126 7
+200 100 2 0 -> 4866 2519 1799 2433 2566 7
+200 100 2 3 -> 7792 3634 2277 3896 3568 7
+200 100 2 7 -> 14598 5921 3116 7299 5537 7
+200 100 3 0 -> 5657 2828 1908 2828 2771 7
+200 100 3 3 -> 9059 4079 2414 4529 3853 7
+200 100 3 7 -> 16972 6647 3305 8486 5980 7
+200 100 4 0 -> 6577 3174 2023 3288 2993 7
+200 100 4 3 -> 10532 4578 2560 5266 4162 7
+200 100 4 7 -> 19732 7461 3505 9866 6459 7
+200 100 5 0 -> 7647 3563 2146 3823 3233 7
+200 100 5 3 -> 12245 5139 2715 6122 4495 7
+200 100 5 7 -> 22941 8374 3717 11470 6976 7
+base stats are added as is: {Health:100 Aura:50 Armor:10 Damage:20 Healing:15 Speed:30}
+
+## Skill kinds from attack names
+dash words: [rush lunge leap dash charge dive pounce tackle blitz sprint]
+ranged words: [shot shoot fire snipe bullet arrow blast bolt gun beam missile laser throw volley cannon flare ice glyph spear rocket]
+otherwise: melee
+a declared kind wins when valid: [melee ranged dash]
+
+## Bodies
+character overrides: [blake=light cardin=heavy cinder=caster coco=ranged emerald=ranged glynda=caster hazel=heavy ilia=light ironwood=ranged james=ranged kali=caster mercury=light neptune=light nora=heavy ozpin=caster penny=ranged port=heavy raven=caster roman=ranged ruby=light salem=caster sun=light velvet=ranged weiss=caster winter=caster yang=heavy yatsuhashi=heavy]
+character heuristic: 2+ ranged attacks → ranged; armor ≥ 25 or health ≥ 175 → heavy; healing ≥ damage → caster; else light
+grimm nevermore: flyer
+grimm teryx: flyer
+grimm wyvern: flyer
+grimm petra-geist: flyer
+grimm nuckelavee: giant
+grimm queen-lancer: giant
+grimm regular-deathstalker: giant
+grimm cenitaur: giant
+grimm beowolf: beast
+
+## Library
+cards: 195
+adam "Adam Taurus" type=character team=White Fang cats=[White Fang] body=light
+  stats {Health:170 Aura:90 Armor:20 Damage:50 Healing:0 Speed:7}
+  attack slash "Wilt" kind=melee power=80 speed=10 stun=0 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack draw "Quick Draw" kind=melee power=55 speed=25 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack sheathe "Sheathe" kind=melee power=0 speed=30 stun=0 heal=0 aura=-0/+15 cd=0 script= effects=[guard:self:40/1t]
+  attack rend "Rend" kind=melee power=70 speed=10 stun=0 heal=0 aura=-20/+0 cd=0 script=rend_attack effects=[]
+  semblance "Moonslice" aura=25 speed=0 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script adam.star sha256=1dd9909543d7401d1c636c3d3c8fd23a4247b9b67d1e0b3c009a92f8fe8d8277
+adrian-cotta-arc "Adrian Cotta-Arc" type=character team= cats=[Arc] body=light
+  stats {Health:150 Aura:75 Armor:10 Damage:54 Healing:0 Speed:5}
+  attack nom "Nom" kind=melee power=77 speed=22 stun=19 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack yum "Yum" kind=melee power=74 speed=22 stun=18 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack bah "Bah" kind=melee power=67 speed=21 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack boohoo "Boohoo" kind=melee power=61 speed=21 stun=26 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Adrian's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+amber "Amber" type=character team= cats=[Maiden] body=ranged
+  stats {Health:155 Aura:78 Armor:10 Damage:54 Healing:0 Speed:5}
+  attack falling_leaves "Falling Leaves" kind=melee power=86 speed=15 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack reverse_shield "Reverse shield" kind=melee power=61 speed=28 stun=27 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack brown_fire "Brown Fire" kind=ranged power=77 speed=14 stun=21 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack blasts_of_wind "Blasts of Wind" kind=ranged power=70 speed=17 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Amber's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+amber/summer "Amber Summer Edition" type=character team= cats=[Maiden Summer] body=ranged variant-of=amber
+  stats {Health:155 Aura:78 Armor:10 Damage:54 Healing:0 Speed:5}
+  attack falling_leaves "Falling Leaves" kind=melee power=86 speed=15 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack reverse_shield "Reverse shield" kind=melee power=61 speed=28 stun=27 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack brown_fire "Brown Fire" kind=ranged power=77 speed=14 stun=21 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack blasts_of_wind "Blasts of Wind" kind=ranged power=70 speed=17 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Amber's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+an-ren "An Ren" type=character team= cats=[Parenting Team] body=heavy
+  stats {Health:175 Aura:88 Armor:25 Damage:40 Healing:10 Speed:5}
+  attack lotus_attack "Lotus Attack" kind=melee power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack blossom_spirit "Blossom Spirit" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack bamboo_hit "Bamboo hit" kind=melee power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack retaliate "Retaliate" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "An's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+an-ren/summer "An Ren Summer Edition" type=character team= cats=[Parenting Team Summer] body=heavy variant-of=an-ren
+  stats {Health:175 Aura:88 Armor:25 Damage:40 Healing:10 Speed:5}
+  attack lotus_attack "Lotus Attack" kind=melee power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack blossom_spirit "Blossom Spirit" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack bamboo_hit "Bamboo hit" kind=melee power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack retaliate "Retaliate" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "An's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+arslan-altan "Arslan Altan" type=character team=ABRN cats=[Team ABRN] body=heavy
+  stats {Health:175 Aura:88 Armor:15 Damage:47 Healing:0 Speed:5}
+  attack rope_dart "Rope Dart" kind=melee power=46 speed=0 stun=44 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack dagger_attack "Dagger Attack" kind=melee power=78 speed=0 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack backstab "Backstab" kind=melee power=83 speed=0 stun=10 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack launching_stab "Launching Stab" kind=melee power=66 speed=0 stun=19 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Arslan's Semblance" aura=60 speed=10 power=77 heal=0 stun=0 effects=[]
+arslan-altan/summer "Arslan Altan Summer Edition" type=character team=ABRN cats=[Team ABRN Summer] body=heavy variant-of=arslan-altan
+  stats {Health:175 Aura:88 Armor:15 Damage:47 Healing:0 Speed:5}
+  attack rope_dart "Rope Dart" kind=melee power=46 speed=0 stun=44 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack dagger_attack "Dagger Attack" kind=melee power=78 speed=0 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack backstab "Backstab" kind=melee power=83 speed=0 stun=10 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack launching_stab "Launching Stab" kind=melee power=66 speed=0 stun=19 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Arslan's Semblance" aura=60 speed=10 power=77 heal=0 stun=0 effects=[]
+arthur-watts "Arthur Watts" type=character team= cats=[Salem's Inner Circle] body=ranged
+  stats {Health:165 Aura:83 Armor:22 Damage:58 Healing:0 Speed:5}
+  attack frenzy_strikes "Frenzy Strikes" kind=melee power=69 speed=54 stun=8 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack whirling_shot "Whirling Shot" kind=ranged power=67 speed=35 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack blocking_force "Blocking Force" kind=melee power=72 speed=22 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack headshot "Headshot" kind=ranged power=78 speed=31 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Arthur's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+bartholomew-oobleck "Bartholomew Oobleck" type=character team= cats=[Teachers] body=ranged
+  stats {Health:180 Aura:90 Armor:12 Damage:48 Healing:0 Speed:5}
+  attack flamethrower "Flamethrower" kind=ranged power=82 speed=12 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack fire_blast "Fire Blast" kind=ranged power=67 speed=28 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack spear_throw "Spear Throw" kind=ranged power=61 speed=14 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack go_zwei_go "Go Zwei Go!" kind=melee power=74 speed=25 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Bartholomew's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+beowolf "Beowolf" type=grimm team=Grimm cats=[Grimm Classic] body=beast
+  stats {Health:180 Aura:90 Armor:20 Damage:48 Healing:0 Speed:5}
+  attack lunge "Lunge" kind=dash power=61 speed=26 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack claws_strike "Claws Strike" kind=melee power=40 speed=21 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack bite "Bite" kind=melee power=64 speed=14 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap "Leap" kind=dash power=72 speed=19 stun=28 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  semblance "Beowolf's Semblance" aura=60 speed=10 power=85 heal=0 stun=0 effects=[]
+blake-belladonna "Blake Belladonna" type=character team=RWBY cats=[Team RWBY] body=light
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/cny "Blake Belladonna Chinese New Year Edition" type=character team=RWBY cats=[Team RWBY Chinese New Year] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/easter "Blake Belladonna Easter Edition" type=character team=RWBY cats=[Team RWBY Easter] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/halloween "Blake Belladonna Halloween Edition" type=character team=RWBY cats=[Team RWBY Halloween] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/halloween-v2 "Blake Belladonna Halloween V2 Edition" type=character team=RWBY cats=[Team RWBY Halloween V2] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/summer "Blake Belladonna Summer Edition" type=character team=RWBY cats=[Team RWBY Summer] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/summer-v2 "Blake Belladonna Summer V2 Edition" type=character team=RWBY cats=[Team RWBY Summer V2] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+blake-belladonna/xmas "Blake Belladonna Christmas Edition" type=character team=RWBY cats=[Team RWBY Christmas] body=light variant-of=blake-belladonna
+  stats {Health:150 Aura:75 Armor:25 Damage:50 Healing:10 Speed:7}
+  attack dash_attack "Dash attack" kind=dash power=40 speed=55 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack from_behind "From behind" kind=melee power=77 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leap_dive "Leap Dive" kind=dash power=69 speed=35 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nova_burst "Nova Burst" kind=melee power=51 speed=12 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Blake's Semblance" aura=60 speed=50 power=0 heal=10 stun=0 effects=[guard:self:72/1t]
+boarbatusk "Boarbatusk" type=grimm team=Grimm cats=[Grimm Classic] body=beast
+  stats {Health:190 Aura:95 Armor:30 Damage:38 Healing:0 Speed:5}
+  attack tusks "Tusks" kind=melee power=62 speed=22 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack charges "Charges" kind=dash power=37 speed=24 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack hoof "Hoof" kind=melee power=75 speed=18 stun=15 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack body_rolls "Body Rolls" kind=melee power=56 speed=23 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Boarbatusk's Semblance" aura=60 speed=60 power=50 heal=0 stun=0 effects=[]
+bolin-hori "Bolin Hori" type=character team=ABRN cats=[Team ABRN] body=heavy
+  stats {Health:175 Aura:88 Armor:15 Damage:47 Healing:0 Speed:6}
+  attack staff_hit "Staff Hit" kind=melee power=77 speed=20 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack curved_blades "Curved Blades" kind=melee power=48 speed=0 stun=30 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rock_spear "Rock Spear" kind=ranged power=56 speed=30 stun=13 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fang_wave "Fang Wave" kind=melee power=35 speed=0 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Bolin's Semblance" aura=60 speed=10 power=78 heal=0 stun=0 effects=[]
+bolva-wolfmoth "Bolva Wolfmoth" type=character team= cats=[OC Contest (Team WWZA)] body=light
+  stats {Health:160 Aura:80 Armor:15 Damage:52 Healing:0 Speed:5}
+  attack gravity_boost "Gravity Boost" kind=melee power=78 speed=12 stun=28 heal=0 aura=-0/+0 cd=42 script= effects=[]
+  attack fire_flames "Fire Flames" kind=ranged power=46 speed=18 stun=22 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack ew_frozen "Ew~ Frozen !" kind=melee power=75 speed=21 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack iron_scratch "Iron Scratch" kind=melee power=83 speed=25 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  semblance "Bolva's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:150/2t:damage]
+brawnz-ni "Brawnz Ni" type=character team=BRNZ cats=[Team BRNZ] body=light
+  stats {Health:157 Aura:79 Armor:13 Damage:42 Healing:0 Speed:5}
+  attack quick_dash "Quick Dash" kind=dash power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack claw_strike "Claw Strike" kind=melee power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack claw_eruption "Claw Eruption" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack leaf_stomp "Leaf Stomp" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Brawnz's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+cardin-winchester "Cardin Winchester" type=character team=CRDL cats=[Team CRDL] body=heavy
+  stats {Health:185 Aura:93 Armor:18 Damage:52 Healing:0 Speed:5}
+  attack explosive_strike "Explosive Strike" kind=melee power=54 speed=4 stun=45 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_slash "Low slash" kind=melee power=62 speed=20 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack brutal_crane_flush "Brutal Crane Flush" kind=melee power=86 speed=5 stun=23 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack rage_binding "Rage Binding" kind=melee power=86 speed=5 stun=23 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  semblance "Cardin's Semblance" aura=60 speed=10 power=88 heal=0 stun=51 effects=[]
+cenitaur "Cenitaur" type=grimm team=Grimm cats=[Grimm Limited] body=giant
+  stats {Health:170 Aura:85 Armor:15 Damage:45 Healing:0 Speed:3}
+  attack smash "Smash" kind=melee power=62 speed=29 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack chant "Chant" kind=melee power=54 speed=24 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack intimidate "Intimidate" kind=melee power=59 speed=14 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rupture "Rupture" kind=melee power=58 speed=17 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Cenitaur's Semblance" aura=60 speed=60 power=50 heal=0 stun=0 effects=[]
+cerise-han-brunswick "Cerise Han-Brunswick" type=character team= cats=[OC Contest 2] body=light
+  stats {Health:150 Aura:75 Armor:10 Damage:53 Healing:0 Speed:5}
+  attack repeaters "Repeaters" kind=melee power=70 speed=25 stun=21 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack dancing_whips "Dancing Whips" kind=melee power=77 speed=18 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack summer_assaults "Summer-Assaults" kind=melee power=75 speed=19 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack elemental_attacks "Elemental Attacks" kind=melee power=74 speed=16 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Cerise's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+ciel-soleil "Ciel Soleil" type=character team=Penny cats=[Team Penny] body=heavy
+  stats {Health:175 Aura:88 Armor:12 Damage:48 Healing:0 Speed:5}
+  attack persistent_look "Persistent Look" kind=melee power=61 speed=28 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack vault_breaker "Vault Breaker" kind=melee power=70 speed=16 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack smash "Smash" kind=melee power=64 speed=22 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack chic_kick "Chic Kick" kind=melee power=69 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Ciel's Semblance" aura=60 speed=10 power=85 heal=0 stun=0 effects=[]
+ciel-soleil/easter "Ciel Soleil Easter Edition" type=character team=Penny cats=[Team Penny Easter] body=heavy variant-of=ciel-soleil
+  stats {Health:175 Aura:88 Armor:12 Damage:48 Healing:0 Speed:5}
+  attack persistent_look "Persistent Look" kind=melee power=61 speed=28 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack vault_breaker "Vault Breaker" kind=melee power=70 speed=16 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack smash "Smash" kind=melee power=64 speed=22 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack chic_kick "Chic Kick" kind=melee power=69 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Ciel's Semblance" aura=60 speed=10 power=85 heal=0 stun=0 effects=[]
+ciel-soleil/summer "Ciel Soleil Summer Edition" type=character team=Penny cats=[Team Penny Summer] body=heavy variant-of=ciel-soleil
+  stats {Health:175 Aura:88 Armor:12 Damage:48 Healing:0 Speed:5}
+  attack persistent_look "Persistent Look" kind=melee power=61 speed=28 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack vault_breaker "Vault Breaker" kind=melee power=70 speed=16 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack smash "Smash" kind=melee power=64 speed=22 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack chic_kick "Chic Kick" kind=melee power=69 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Ciel's Semblance" aura=60 speed=10 power=85 heal=0 stun=0 effects=[]
+cinder-fall "Cinder Fall" type=character team= cats=[Cinder's Faction] body=caster
+  stats {Health:182 Aura:91 Armor:15 Damage:55 Healing:0 Speed:5}
+  attack fire_sword_slash "Fire Sword Slash 🔥" kind=ranged power=85 speed=12 stun=24 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack fire_ball "Fire Ball 🔥" kind=ranged power=43 speed=38 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack spear_throw "Spear Throw" kind=ranged power=61 speed=21 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack knife_stab "Knife stab" kind=melee power=67 speed=24 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Cinder's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+cinder-fall/cny "Cinder Fall Chinese New Year Edition" type=character team= cats=[Cinder's Faction Chinese New Year] body=caster variant-of=cinder-fall
+  stats {Health:182 Aura:91 Armor:15 Damage:55 Healing:0 Speed:5}
+  attack fire_sword_slash "Fire Sword Slash 🔥" kind=ranged power=85 speed=12 stun=24 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack fire_ball "Fire Ball 🔥" kind=ranged power=43 speed=38 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack spear_throw "Spear Throw" kind=ranged power=61 speed=21 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack knife_stab "Knife stab" kind=melee power=67 speed=24 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Cinder's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+cinder-fall/summer "Cinder Fall Summer Edition" type=character team= cats=[Cinder's Faction Summer] body=caster variant-of=cinder-fall
+  stats {Health:182 Aura:91 Armor:15 Damage:55 Healing:0 Speed:5}
+  attack fire_sword_slash "Fire Sword Slash 🔥" kind=ranged power=85 speed=12 stun=24 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack fire_ball "Fire Ball 🔥" kind=ranged power=43 speed=38 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack spear_throw "Spear Throw" kind=ranged power=61 speed=21 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack knife_stab "Knife stab" kind=melee power=67 speed=24 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Cinder's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+clover-ebi "Clover Ebi" type=character team= cats=[Ace Operatives] body=heavy
+  stats {Health:175 Aura:88 Armor:15 Damage:48 Healing:0 Speed:5}
+  attack grappling_hook "Grappling hook" kind=melee power=72 speed=3 stun=40 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fishing_pole "Fishing Pole" kind=melee power=45 speed=0 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack overflowing_wave "Overflowing Wave" kind=melee power=53 speed=5 stun=23 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack harpooned "Harpooned" kind=melee power=53 speed=12 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Clover's Semblance" aura=60 speed=10 power=83 heal=0 stun=44 effects=[]
+coco-adel "Coco Adel" type=character team=CFVY cats=[Team CFVY] body=ranged
+  stats {Health:162 Aura:81 Armor:12 Damage:60 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=77 speed=22 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack suitcase_slap "Suitcase slap" kind=melee power=56 speed=45 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack aura_crush "Aura crush" kind=dash power=67 speed=34 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack jaw_slash "Jaw Slash" kind=melee power=54 speed=45 stun=10 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Coco's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[buff:self:20/3t:damage]
+coco-adel/easter "Coco Adel Easter Edition" type=character team=CFVY cats=[Team CFVY Easter] body=ranged variant-of=coco-adel
+  stats {Health:162 Aura:81 Armor:12 Damage:60 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=77 speed=22 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack suitcase_slap "Suitcase slap" kind=melee power=56 speed=45 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack aura_crush "Aura crush" kind=dash power=67 speed=34 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack jaw_slash "Jaw Slash" kind=melee power=54 speed=45 stun=10 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Coco's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[buff:self:20/3t:damage]
+coco-adel/summer "Coco Adel Summer Edition" type=character team=CFVY cats=[Team CFVY Summer] body=ranged variant-of=coco-adel
+  stats {Health:162 Aura:81 Armor:12 Damage:60 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=77 speed=22 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack suitcase_slap "Suitcase slap" kind=melee power=56 speed=45 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack aura_crush "Aura crush" kind=dash power=67 speed=34 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack jaw_slash "Jaw Slash" kind=melee power=54 speed=45 stun=10 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Coco's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[buff:self:20/3t:damage]
+corsac-albain "Corsac Albain" type=character team= cats=[White Fang] body=heavy
+  stats {Health:175 Aura:88 Armor:15 Damage:47 Healing:0 Speed:5}
+  attack wind_tornado "Wind Tornado" kind=melee power=61 speed=24 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack double_daggers "Double daggers!" kind=melee power=69 speed=14 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fire_cyclone "Fire Cyclone" kind=ranged power=62 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack stab "Stab" kind=melee power=64 speed=19 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Corsac's Semblance" aura=60 speed=10 power=77 heal=0 stun=0 effects=[]
+dew-gayl "Dew Gayl" type=character team=NDGO cats=[Team NDGO] body=light
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack dust_whirlwind "Dust Whirlwind" kind=melee power=77 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack spear_hit "Spear-Hit" kind=ranged power=51 speed=45 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bane_release "Bane Release" kind=melee power=83 speed=12 stun=8 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack angry_jolt "Angry Jolt" kind=melee power=40 speed=15 stun=8 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Dew's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+dew-gayl/summer "Dew Gayl Summer Edition" type=character team=NDGO cats=[Team NDGO Summer] body=light variant-of=dew-gayl
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack dust_whirlwind "Dust Whirlwind" kind=melee power=77 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack spear_hit "Spear-Hit" kind=ranged power=51 speed=45 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bane_release "Bane Release" kind=melee power=83 speed=12 stun=8 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack angry_jolt "Angry Jolt" kind=melee power=40 speed=15 stun=8 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Dew's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+dove-bronzewing "Dove Bronzewing" type=character team=CRDL cats=[Team CRDL] body=light
+  stats {Health:172 Aura:86 Armor:13 Damage:48 Healing:0 Speed:5}
+  attack headshot "Headshot !" kind=ranged power=77 speed=52 stun=12 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack quick_slash "Quick Slash" kind=melee power=56 speed=0 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack crescent_slam "Crescent Slam" kind=melee power=66 speed=0 stun=15 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack outburst "Outburst" kind=melee power=51 speed=12 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Dove's Semblance" aura=60 speed=10 power=69 heal=0 stun=0 effects=[]
+elm-ederne "Elm Ederne" type=character team= cats=[Ace Operatives] body=heavy
+  stats {Health:180 Aura:90 Armor:40 Damage:38 Healing:0 Speed:5}
+  attack rockets "Rockets" kind=ranged power=64 speed=20 stun=30 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack hammer_knock "Hammer Knock" kind=melee power=85 speed=10 stun=35 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack hard_pound "Hard Pound" kind=melee power=67 speed=4 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack chop_chop "Chop chop" kind=melee power=40 speed=12 stun=54 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Elm's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:100/2t:armor]
+emerald-sustrai "Emerald Sustrai" type=character team= cats=[Cinder's Faction] body=ranged
+  stats {Health:180 Aura:90 Armor:20 Damage:54 Healing:0 Speed:5}
+  attack kusarigama "Kusarigama" kind=melee power=86 speed=21 stun=28 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack large_sickles "Large Sickles" kind=melee power=58 speed=29 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack punch "Punch!" kind=melee power=38 speed=32 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack bullet_time "Bullet Time" kind=ranged power=70 speed=26 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Emerald's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+emerald-sustrai/summer "Emerald Sustrai Summer Edition" type=character team= cats=[Cinder's Faction Summer] body=ranged variant-of=emerald-sustrai
+  stats {Health:180 Aura:90 Armor:20 Damage:54 Healing:0 Speed:5}
+  attack kusarigama "Kusarigama" kind=melee power=86 speed=21 stun=28 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack large_sickles "Large Sickles" kind=melee power=58 speed=29 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack punch "Punch!" kind=melee power=38 speed=32 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack bullet_time "Bullet Time" kind=ranged power=70 speed=26 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Emerald's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+fennec-albain "Fennec Albain" type=character team= cats=[White Fang] body=heavy
+  stats {Health:175 Aura:88 Armor:15 Damage:47 Healing:0 Speed:5}
+  attack wind_tornado "Wind Tornado" kind=melee power=61 speed=24 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack double_daggers "Double daggers!" kind=melee power=69 speed=14 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fire_cyclone "Fire Cyclone" kind=ranged power=62 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack stab "Stab" kind=melee power=64 speed=19 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Fennec's Semblance" aura=60 speed=10 power=77 heal=0 stun=0 effects=[]
+fiona-thyme "Fiona Thyme" type=character team= cats=[Happy Huntresses] body=light
+  stats {Health:165 Aura:83 Armor:10 Damage:52 Healing:0 Speed:5}
+  attack staff_hit "Staff Hit" kind=melee power=93 speed=42 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bayonet "Bayonet" kind=melee power=64 speed=23 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack swift_strike "Swift Strike" kind=melee power=56 speed=30 stun=13 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack frenzy "Frenzy" kind=melee power=35 speed=12 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Fiona's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+fiona-thyme/summer "Fiona Thyme Summer Edition" type=character team= cats=[Happy Huntresses Summer] body=light variant-of=fiona-thyme
+  stats {Health:165 Aura:83 Armor:10 Damage:52 Healing:0 Speed:5}
+  attack staff_hit "Staff Hit" kind=melee power=93 speed=42 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bayonet "Bayonet" kind=melee power=64 speed=23 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack swift_strike "Swift Strike" kind=melee power=56 speed=30 stun=13 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack frenzy "Frenzy" kind=melee power=35 speed=12 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Fiona's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+flynt-coal "Flynt Coal" type=character team=FNKI cats=[Team FNKI] body=ranged
+  stats {Health:160 Aura:80 Armor:12 Damage:42 Healing:0 Speed:5}
+  attack sound_waves "Sound Waves" kind=melee power=58 speed=63 stun=45 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack clones "Clones" kind=melee power=83 speed=0 stun=30 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sound_blast "Sound Blast" kind=ranged power=66 speed=12 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fire_wave "Fire wave" kind=ranged power=45 speed=14 stun=34 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Flynt's Semblance" aura=60 speed=10 power=99 heal=0 stun=0 effects=[]
+fox-alistair "Fox Alistair" type=character team=CFVY cats=[Team CFVY] body=light
+  stats {Health:144 Aura:72 Armor:10 Damage:60 Healing:0 Speed:5}
+  attack flash_slash "Flash Slash" kind=melee power=54 speed=42 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack axe_kick "Axe Kick" kind=melee power=86 speed=13 stun=34 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack cross "Cross" kind=melee power=61 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack jab "Jab" kind=melee power=40 speed=23 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Fox's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+glynda-goodwitch "Glynda Goodwitch" type=character team= cats=[Ozpin] body=caster
+  stats {Health:160 Aura:80 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack telekinesis "Telekinesis!" kind=melee power=85 speed=18 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack weather_manipulation "Weather Manipulation" kind=melee power=69 speed=26 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack domination "Domination" kind=melee power=74 speed=24 stun=22 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack levitate "Levitate" kind=melee power=61 speed=25 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Glynda's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+glynda-goodwitch/summer "Glynda Goodwitch Summer Edition" type=character team= cats=[Ozpin Summer] body=caster variant-of=glynda-goodwitch
+  stats {Health:160 Aura:80 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack telekinesis "Telekinesis!" kind=melee power=85 speed=18 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack weather_manipulation "Weather Manipulation" kind=melee power=69 speed=26 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack domination "Domination" kind=melee power=74 speed=24 stun=22 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack levitate "Levitate" kind=melee power=61 speed=25 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Glynda's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+gwen-darcy "Gwen Darcy" type=character team=NDGO cats=[Team NDGO] body=light
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack ballet_knives "Ballet Knives" kind=melee power=82 speed=42 stun=23 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack oops "Oops" kind=melee power=51 speed=12 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack knife_burst "Knife Burst" kind=melee power=66 speed=10 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack assault "Assault" kind=melee power=56 speed=18 stun=21 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Gwen's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+gwen-darcy/summer "Gwen Darcy Summer Edition" type=character team=NDGO cats=[Team NDGO Summer] body=light variant-of=gwen-darcy
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack ballet_knives "Ballet Knives" kind=melee power=82 speed=42 stun=23 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack oops "Oops" kind=melee power=51 speed=12 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack knife_burst "Knife Burst" kind=melee power=66 speed=10 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack assault "Assault" kind=melee power=56 speed=18 stun=21 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Gwen's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+harriet-bree "Harriet Bree" type=character team= cats=[Ace Operatives] body=heavy
+  stats {Health:175 Aura:88 Armor:20 Damage:48 Healing:0 Speed:5}
+  attack fast_knuckles "Fast Knuckles" kind=melee power=83 speed=11 stun=23 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack electric_speed "Electric Speed" kind=melee power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wombo_combo "Wombo Combo" kind=melee power=66 speed=56 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack crab_fists "Crab Fists" kind=melee power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Harriet's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[guard:self:62/1t]
+hazel-rainart "Hazel Rainart" type=character team= cats=[Salem's Inner Circle] body=heavy
+  stats {Health:190 Aura:95 Armor:25 Damage:40 Healing:0 Speed:5}
+  attack knuckle_down "Knuckle Down" kind=melee power=77 speed=12 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack haymaker "Haymaker" kind=melee power=50 speed=36 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack facebreaker "Facebreaker" kind=melee power=61 speed=23 stun=27 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack smash "SMASH" kind=melee power=69 speed=30 stun=10 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Hazel's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+higanbana-waitress "Higanbana Waitress" type=character team= cats=[Random] body=light
+  stats {Health:150 Aura:75 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack slap "Slap!" kind=melee power=77 speed=19 stun=18 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack want_a_drink "Want a drink?" kind=melee power=67 speed=21 stun=26 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack kick "Kick" kind=melee power=72 speed=25 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack owo "OwO" kind=melee power=62 speed=29 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Higanbana's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+ilia-amitola "Ilia Amitola" type=character team= cats=[White Fang] body=light
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack spinning_blade "Spinning Blade" kind=melee power=58 speed=26 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack lightning_whip "Lightning Whip" kind=melee power=67 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack strike "Strike!" kind=melee power=61 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack thunder_bullets "Thunder Bullets" kind=ranged power=69 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Ilia's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+ilia-amitola/cny "Ilia Amitola Chinese New Year Edition" type=character team= cats=[White Fang Chinese New Year] body=light variant-of=ilia-amitola
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack spinning_blade "Spinning Blade" kind=melee power=58 speed=26 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack lightning_whip "Lightning Whip" kind=melee power=67 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack strike "Strike!" kind=melee power=61 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack thunder_bullets "Thunder Bullets" kind=ranged power=69 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Ilia's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+ilia-amitola/summer "Ilia Amitola Summer Edition" type=character team= cats=[White Fang Summer] body=light variant-of=ilia-amitola
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack spinning_blade "Spinning Blade" kind=melee power=58 speed=26 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack lightning_whip "Lightning Whip" kind=melee power=67 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack strike "Strike!" kind=melee power=61 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack thunder_bullets "Thunder Bullets" kind=ranged power=69 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Ilia's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+ivori "Ivori" type=character team=FNKI cats=[Team FNKI] body=light
+  stats {Health:150 Aura:75 Armor:15 Damage:43 Healing:0 Speed:5}
+  attack kick "Kick" kind=melee power=66 speed=11 stun=62 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack double_whip "Double whip" kind=melee power=85 speed=21 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack replica_slash "Replica Slash" kind=melee power=51 speed=31 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fierce_slap "Fierce Slap" kind=melee power=45 speed=42 stun=11 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Ivori's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+james-ironwood "James Ironwood" type=character team= cats=[Headmasters] body=ranged
+  stats {Health:190 Aura:95 Armor:15 Damage:45 Healing:0 Speed:5}
+  attack double_shot "Double Shot" kind=ranged power=75 speed=19 stun=26 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack shadow_bullet "Shadow Bullet" kind=ranged power=64 speed=24 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack iron_arm_hit "Iron Arm Hit" kind=melee power=82 speed=21 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack light_bullet "Light Bullet" kind=ranged power=64 speed=24 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "James's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+janina-wolf "Janina Wolf" type=character team= cats=[OC Contest (Team WWZA)] body=light
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
+janina-wolf/cny "Janina Wolf Chinese New Year Edition" type=character team= cats=[OC Contest (Team WWZA) Chinese New Year] body=light variant-of=janina-wolf
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
+janina-wolf/easter "Janina Wolf Easter Edition" type=character team= cats=[OC Contest (Team WWZA) Easter] body=light variant-of=janina-wolf
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
+janina-wolf/halloween "Janina Wolf Halloween Edition" type=character team= cats=[OC Contest (Team WWZA) Halloween] body=light variant-of=janina-wolf
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
+janina-wolf/summer "Janina Wolf Summer Edition" type=character team= cats=[OC Contest (Team WWZA) Summer] body=light variant-of=janina-wolf
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
+janina-wolf/xmas "Janina Wolf Christmas Edition" type=character team= cats=[OC Contest (Team WWZA) Christmas] body=light variant-of=janina-wolf
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
+jaune-arc "Jaune Arc" type=character team=JNPR cats=[Team JNPR] body=heavy
+  stats {Health:200 Aura:100 Armor:50 Damage:20 Healing:20 Speed:5}
+  attack patch_up "Patch up" kind=melee power=0 speed=80 stun=0 heal=42 aura=-0/+0 cd=0 script= effects=[]
+  attack crippling_slash "Crippling Slash" kind=melee power=77 speed=0 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rive "Rive" kind=melee power=51 speed=0 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack riposte "Riposte" kind=melee power=56 speed=0 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Jaune's Semblance" aura=60 speed=10 power=80 heal=14 stun=0 effects=[]
+jaune-arc/halloween "Jaune Arc Halloween Edition" type=character team=JNPR cats=[Team JNPR Halloween] body=heavy variant-of=jaune-arc
+  stats {Health:200 Aura:100 Armor:50 Damage:20 Healing:20 Speed:5}
+  attack patch_up "Patch up" kind=melee power=0 speed=80 stun=0 heal=42 aura=-0/+0 cd=0 script= effects=[]
+  attack crippling_slash "Crippling Slash" kind=melee power=77 speed=0 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rive "Rive" kind=melee power=51 speed=0 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack riposte "Riposte" kind=melee power=56 speed=0 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Jaune's Semblance" aura=60 speed=10 power=80 heal=14 stun=0 effects=[]
+jaune-arc/summer "Jaune Arc Summer Edition" type=character team=JNPR cats=[Team JNPR Summer] body=heavy variant-of=jaune-arc
+  stats {Health:200 Aura:100 Armor:50 Damage:20 Healing:20 Speed:5}
+  attack patch_up "Patch up" kind=melee power=0 speed=80 stun=0 heal=42 aura=-0/+0 cd=0 script= effects=[]
+  attack crippling_slash "Crippling Slash" kind=melee power=77 speed=0 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rive "Rive" kind=melee power=51 speed=0 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack riposte "Riposte" kind=melee power=56 speed=0 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Jaune's Semblance" aura=60 speed=10 power=80 heal=14 stun=0 effects=[]
+joanna-greenleaf "Joanna Greenleaf" type=character team= cats=[Happy Huntresses] body=heavy
+  stats {Health:180 Aura:90 Armor:20 Damage:43 Healing:0 Speed:5}
+  attack last_rites "Last Rites" kind=melee power=90 speed=45 stun=20 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack harrier "Harrier" kind=melee power=61 speed=11 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack whispering_blow "Whispering Blow" kind=melee power=45 speed=13 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack lacerating_shot "Lacerating Shot" kind=ranged power=53 speed=15 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Joanna's Semblance" aura=60 speed=10 power=99 heal=0 stun=0 effects=[]
+kali-belladonna "Kali Belladonna" type=character team= cats=[Parenting Team] body=caster
+  stats {Health:175 Aura:88 Armor:28 Damage:42 Healing:10 Speed:5}
+  attack sidekick "Sidekick" kind=melee power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack piercing_eyes "Piercing Eyes" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack classic_hit "Classic Hit" kind=melee power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack come_here "Come Here" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Kali's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+kali-belladonna/summer "Kali Belladonna Summer Edition" type=character team= cats=[Parenting Team Summer] body=caster variant-of=kali-belladonna
+  stats {Health:175 Aura:88 Armor:28 Damage:42 Healing:10 Speed:5}
+  attack sidekick "Sidekick" kind=melee power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack piercing_eyes "Piercing Eyes" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack classic_hit "Classic Hit" kind=melee power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack come_here "Come Here" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Kali's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+kobalt "Kobalt" type=character team=FNKI cats=[Team FNKI] body=light
+  stats {Health:160 Aura:80 Armor:15 Damage:53 Healing:0 Speed:5}
+  attack blue_kick "Blue Kick" kind=melee power=61 speed=22 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack punch "Punch!" kind=melee power=83 speed=12 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack blitz "Blitz" kind=dash power=69 speed=15 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack reap "Reap" kind=melee power=43 speed=12 stun=33 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Kobalt's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+lie-ren "Lie Ren" type=character team=JNPR cats=[Team JNPR] body=heavy
+  stats {Health:175 Aura:88 Armor:25 Damage:40 Healing:10 Speed:5}
+  attack head_shot "Head Shot" kind=ranged power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack backstab "Backstab" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack crush "Crush" kind=dash power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack retaliate "Retaliate" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Lie's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+lie-ren/halloween "Lie Ren Halloween Edition" type=character team=JNPR cats=[Team JNPR Halloween] body=heavy variant-of=lie-ren
+  stats {Health:175 Aura:88 Armor:25 Damage:40 Healing:10 Speed:5}
+  attack head_shot "Head Shot" kind=ranged power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack backstab "Backstab" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack crush "Crush" kind=dash power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack retaliate "Retaliate" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Lie's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+lie-ren/xmas "Lie Ren Christmas Edition" type=character team=JNPR cats=[Team JNPR Christmas] body=heavy variant-of=lie-ren
+  stats {Health:175 Aura:88 Armor:25 Damage:40 Healing:10 Speed:5}
+  attack head_shot "Head Shot" kind=ranged power=54 speed=54 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack backstab "Backstab" kind=melee power=85 speed=13 stun=40 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack crush "Crush" kind=dash power=66 speed=32 stun=0 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack retaliate "Retaliate" kind=melee power=54 speed=18 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Lie's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+lil-miss-malachite "Lil Miss Malachite" type=character team= cats=[/] body=heavy
+  stats {Health:180 Aura:90 Armor:15 Damage:45 Healing:0 Speed:5}
+  attack a_beer_plz "A beer plz!" kind=melee power=77 speed=19 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack pipe "Pipe" kind=melee power=59 speed=23 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack bodyguards "Bodyguards!" kind=melee power=72 speed=19 stun=22 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack miss_muffet "Miss Muffet" kind=melee power=67 speed=22 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Lil's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+lin-airen "Lin Airen" type=character team= cats=[OC Contest (Team WWZA)] body=light
+  stats {Health:160 Aura:80 Armor:15 Damage:52 Healing:0 Speed:5}
+  attack dancing_breeze "Dancing breeze" kind=melee power=61 speed=29 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack swirling_webs "Swirling webs" kind=melee power=67 speed=24 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fiery_revenge "Fiery revenge" kind=melee power=80 speed=18 stun=19 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack show_time "Show time" kind=melee power=43 speed=28 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Lin's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+lucine-dhimme "Lucine Dhimme" type=character team= cats=[OC Contest 2] body=light
+  stats {Health:160 Aura:80 Armor:15 Damage:48 Healing:0 Speed:5}
+  attack slash "Slash" kind=melee power=74 speed=18 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack dash "Dash" kind=dash power=66 speed=21 stun=29 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack don_t_crash "Don't crash" kind=melee power=77 speed=23 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack lash "Lash" kind=melee power=70 speed=14 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Lucine's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+mardi-gras "Mardi Gras" type=character team= cats=[OC Contest 2] body=heavy
+  stats {Health:175 Aura:88 Armor:25 Damage:45 Healing:0 Speed:5}
+  attack strike "Strike" kind=melee power=83 speed=15 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack roguish_guile "Roguish Guile" kind=melee power=58 speed=19 stun=29 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack dust_blast "Dust Blast" kind=ranged power=70 speed=21 stun=16 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack party_starter "Party Starter" kind=melee power=74 speed=14 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Mardi's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+maria-calavera "Maria Calavera" type=character team= cats=[/] body=heavy
+  stats {Health:175 Aura:88 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack silver_eyes "Silver Eyes" kind=melee power=86 speed=11 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack purple_bullet "Purple Bullet" kind=ranged power=50 speed=24 stun=21 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack your_death "Your Death" kind=melee power=74 speed=21 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack life_staff "Life Staff" kind=melee power=69 speed=23 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Maria's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+marrow-amin "Marrow Amin" type=character team= cats=[Ace Operatives] body=ranged
+  stats {Health:175 Aura:88 Armor:15 Damage:48 Healing:0 Speed:5}
+  attack rifle_shot "Rifle Shot" kind=ranged power=72 speed=32 stun=30 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack quick_throw "Quick Throw" kind=ranged power=56 speed=28 stun=44 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack come_back "Come back" kind=melee power=58 speed=21 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pierce "Pierce" kind=melee power=62 speed=26 stun=34 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Marrow's Semblance" aura=60 speed=50 power=90 heal=0 stun=75 effects=[]
+may-marigold "May Marigold" type=character team= cats=[Happy Huntresses] body=light
+  stats {Health:170 Aura:85 Armor:20 Damage:50 Healing:0 Speed:5}
+  attack leap_strike "Leap Strike" kind=dash power=78 speed=42 stun=33 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack counter_strike "Counter Strike" kind=melee power=58 speed=12 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack lacerating_shot "Lacerating Shot" kind=ranged power=58 speed=11 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack darkness_strike "Darkness Strike" kind=melee power=45 speed=13 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "May's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+may-zedong "May Zedong" type=character team=BRNZ cats=[Team BRNZ] body=light
+  stats {Health:157 Aura:79 Armor:9 Damage:42 Healing:0 Speed:5}
+  attack snipe_shot "Snipe SHot" kind=ranged power=51 speed=35 stun=11 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack slow_aim "Slow Aim" kind=melee power=85 speed=5 stun=44 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack hilt_slap "Hilt slap" kind=melee power=61 speed=18 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack slow_aim_2 "Slow Aim" kind=melee power=51 speed=14 stun=11 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "May's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+melanie-malachite "Melanie Malachite" type=character team= cats=[Junior's Club] body=light
+  stats {Health:148 Aura:74 Armor:16 Damage:45 Healing:0 Speed:5}
+  attack high_kick "High Kick" kind=melee power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack backflip_slash "Backflip Slash" kind=melee power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack back_kick "Back Kick" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack low_kick "Low Kick" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Melanie's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+melanie-malachite/summer "Melanie Malachite Summer Edition" type=character team= cats=[Junior's Club Summer] body=light variant-of=melanie-malachite
+  stats {Health:148 Aura:74 Armor:16 Damage:45 Healing:0 Speed:5}
+  attack high_kick "High Kick" kind=melee power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack backflip_slash "Backflip Slash" kind=melee power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack back_kick "Back Kick" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack low_kick "Low Kick" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Melanie's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+melanie-malachite/xmas "Melanie Malachite Christmas Edition" type=character team= cats=[Junior's Club Christmas] body=light variant-of=melanie-malachite
+  stats {Health:148 Aura:74 Armor:16 Damage:45 Healing:0 Speed:5}
+  attack high_kick "High Kick" kind=melee power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack backflip_slash "Backflip Slash" kind=melee power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack back_kick "Back Kick" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack low_kick "Low Kick" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Melanie's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+mercury-black "Mercury Black" type=character team= cats=[Cinder's Faction] body=light
+  stats {Health:195 Aura:98 Armor:20 Damage:40 Healing:0 Speed:5}
+  attack roundhouse_kick "Roundhouse Kick" kind=melee power=88 speed=17 stun=29 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack flurry "Flurry" kind=melee power=59 speed=31 stun=19 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parrrley "Parrrley" kind=melee power=42 speed=22 stun=41 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack cripple "Cripple" kind=melee power=70 speed=25 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Mercury's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+miltiades-malachite "Miltiades Malachite" type=character team= cats=[Junior's Club] body=light
+  stats {Health:148 Aura:74 Armor:16 Damage:45 Healing:0 Speed:5}
+  attack quick_slash "Quick Slash" kind=melee power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack claw_dash "Claw Dash" kind=dash power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack claw_trap "Claw Trap" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack feral_nova "Feral Nova" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Miltiades's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+miltiades-malachite/summer "Miltiades Malachite Summer Edition" type=character team= cats=[Junior's Club Summer] body=light variant-of=miltiades-malachite
+  stats {Health:148 Aura:74 Armor:16 Damage:45 Healing:0 Speed:5}
+  attack quick_slash "Quick Slash" kind=melee power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack claw_dash "Claw Dash" kind=dash power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack claw_trap "Claw Trap" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack feral_nova "Feral Nova" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Miltiades's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+miltiades-malachite/xmas "Miltiades Malachite Christmas Edition" type=character team= cats=[Junior's Club Christmas] body=light variant-of=miltiades-malachite
+  stats {Health:148 Aura:74 Armor:16 Damage:45 Healing:0 Speed:5}
+  attack quick_slash "Quick Slash" kind=melee power=83 speed=50 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack claw_dash "Claw Dash" kind=dash power=61 speed=0 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack claw_trap "Claw Trap" kind=melee power=34 speed=0 stun=54 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack feral_nova "Feral Nova" kind=melee power=56 speed=0 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Miltiades's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+nadir-shiko "Nadir Shiko" type=character team=ABRN cats=[Team ABRN] body=ranged
+  stats {Health:175 Aura:88 Armor:20 Damage:42 Healing:0 Speed:5}
+  attack submachine_gun "Submachine Gun" kind=ranged power=74 speed=8 stun=30 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack sword_slash "Sword Slash" kind=melee power=48 speed=21 stun=49 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pierce "Pierce" kind=melee power=53 speed=12 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack sundering_shot "Sundering Shot" kind=ranged power=45 speed=44 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Nadir's Semblance" aura=60 speed=10 power=78 heal=0 stun=0 effects=[]
+nebula-violette "Nebula Violette" type=character team=NDGO cats=[Team NDGO] body=ranged
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack lilac_slash "Lilac Slash" kind=melee power=83 speed=10 stun=30 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack galactic_arrow "Galactic Arrow" kind=ranged power=56 speed=18 stun=52 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pluton "Pluton" kind=melee power=43 speed=5 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stars_shots "Stars shots" kind=ranged power=53 speed=20 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Nebula's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+nebula-violette/summer "Nebula Violette Summer Edition" type=character team=NDGO cats=[Team NDGO Summer] body=ranged variant-of=nebula-violette
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack lilac_slash "Lilac Slash" kind=melee power=83 speed=10 stun=30 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack galactic_arrow "Galactic Arrow" kind=ranged power=56 speed=18 stun=52 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pluton "Pluton" kind=melee power=43 speed=5 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stars_shots "Stars shots" kind=ranged power=53 speed=20 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Nebula's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+neon-katt "Neon Katt" type=character team=FNKI cats=[Team FNKI] body=light
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:7}
+  attack rainbow_dash "Rainbow Dash" kind=dash power=67 speed=30 stun=15 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nunchaku "Nunchaku!" kind=melee power=82 speed=20 stun=30 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=45 speed=10 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack never_miss_a_beat "Never Miss a Beat" kind=melee power=56 speed=15 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neon's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+neon-katt/summer "Neon Katt Summer Edition" type=character team=FNKI cats=[Team FNKI Summer] body=light variant-of=neon-katt
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:7}
+  attack rainbow_dash "Rainbow Dash" kind=dash power=67 speed=30 stun=15 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack nunchaku "Nunchaku!" kind=melee power=82 speed=20 stun=30 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=45 speed=10 stun=20 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack never_miss_a_beat "Never Miss a Beat" kind=melee power=56 speed=15 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neon's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+neopolitan "Neopolitan" type=character team= cats=[Cinder's Faction] body=heavy
+  stats {Health:187 Aura:94 Armor:15 Damage:55 Healing:0 Speed:9}
+  attack dolon_cane "Dolon Cane" kind=melee power=85 speed=23 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack extended_hush "Extended Hush" kind=melee power=43 speed=32 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=59 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heavy_kick "Heavy Kick" kind=melee power=69 speed=19 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neopolitan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+neopolitan/cny "Neopolitan Chinese New Year Edition" type=character team= cats=[Cinder's Faction Chinese New Year] body=heavy variant-of=neopolitan
+  stats {Health:187 Aura:94 Armor:15 Damage:55 Healing:0 Speed:9}
+  attack dolon_cane "Dolon Cane" kind=melee power=85 speed=23 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack extended_hush "Extended Hush" kind=melee power=43 speed=32 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=59 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heavy_kick "Heavy Kick" kind=melee power=69 speed=19 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neopolitan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+neopolitan/easter "Neopolitan Easter Edition" type=character team= cats=[Cinder's Faction Easter] body=heavy variant-of=neopolitan
+  stats {Health:187 Aura:94 Armor:15 Damage:55 Healing:0 Speed:9}
+  attack dolon_cane "Dolon Cane" kind=melee power=85 speed=23 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack extended_hush "Extended Hush" kind=melee power=43 speed=32 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=59 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heavy_kick "Heavy Kick" kind=melee power=69 speed=19 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neopolitan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+neopolitan/halloween-v2 "Neopolitan Halloween V2 Edition" type=character team= cats=[Cinder's Faction Halloween V2] body=heavy variant-of=neopolitan
+  stats {Health:187 Aura:94 Armor:15 Damage:55 Healing:0 Speed:9}
+  attack dolon_cane "Dolon Cane" kind=melee power=85 speed=23 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack extended_hush "Extended Hush" kind=melee power=43 speed=32 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=59 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heavy_kick "Heavy Kick" kind=melee power=69 speed=19 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neopolitan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+neopolitan/summer "Neopolitan Summer Edition" type=character team= cats=[Cinder's Faction Summer] body=heavy variant-of=neopolitan
+  stats {Health:187 Aura:94 Armor:15 Damage:55 Healing:0 Speed:9}
+  attack dolon_cane "Dolon Cane" kind=melee power=85 speed=23 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack extended_hush "Extended Hush" kind=melee power=43 speed=32 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=59 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heavy_kick "Heavy Kick" kind=melee power=69 speed=19 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neopolitan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+neopolitan/xmas "Neopolitan Christmas Edition" type=character team= cats=[Cinder's Faction Christmas] body=heavy variant-of=neopolitan
+  stats {Health:187 Aura:94 Armor:15 Damage:55 Healing:0 Speed:9}
+  attack dolon_cane "Dolon Cane" kind=melee power=85 speed=23 stun=26 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack extended_hush "Extended Hush" kind=melee power=43 speed=32 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=59 speed=21 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heavy_kick "Heavy Kick" kind=melee power=69 speed=19 stun=38 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Neopolitan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+neptune-vasilias "Neptune Vasilias" type=character team=SSSN cats=[Team SSSN] body=light
+  stats {Health:155 Aura:78 Armor:10 Damage:45 Healing:0 Speed:5}
+  attack trident_mode "Trident Mode" kind=melee power=83 speed=20 stun=25 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack guandao_mode "Guandao Mode" kind=melee power=54 speed=15 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rifle_mode "Rifle Mode" kind=melee power=48 speed=25 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack compact_mode "Compact Mode" kind=melee power=42 speed=10 stun=10 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Neptune's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+neptune-vasilias/halloween "Neptune Vasilias Halloween Edition" type=character team=SSSN cats=[Team SSSN Halloween] body=light variant-of=neptune-vasilias
+  stats {Health:155 Aura:78 Armor:10 Damage:45 Healing:0 Speed:5}
+  attack trident_mode "Trident Mode" kind=melee power=83 speed=20 stun=25 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack guandao_mode "Guandao Mode" kind=melee power=54 speed=15 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rifle_mode "Rifle Mode" kind=melee power=48 speed=25 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack compact_mode "Compact Mode" kind=melee power=42 speed=10 stun=10 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Neptune's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+nevermore "Nevermore" type=grimm team=Grimm cats=[Grimm Classic] body=flyer
+  stats {Health:160 Aura:80 Armor:15 Damage:48 Healing:0 Speed:5}
+  attack spearlike_feather_quills "Spearlike Feather Quills" kind=ranged power=62 speed=18 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack gotcha "Gotcha" kind=melee power=54 speed=21 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack beak_attack "Beak Attack" kind=melee power=58 speed=14 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack headbutt_charge "Headbutt Charge" kind=dash power=59 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Nevermore's Semblance" aura=60 speed=0 power=85 heal=0 stun=0 effects=[]
+nolan-porfirio "Nolan Porfirio" type=character team=BRNZ cats=[Team BRNZ] body=light
+  stats {Health:152 Aura:76 Armor:14 Damage:45 Healing:0 Speed:5}
+  attack quick_slash "Quick Slash" kind=melee power=72 speed=12 stun=11 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack slice_him_up "Slice him up !" kind=ranged power=70 speed=20 stun=35 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack electric_shock "Electric Shock" kind=melee power=56 speed=30 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack u_can_t_run_out "U can't run out" kind=melee power=40 speed=10 stun=40 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Nolan's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+nora "Nora Valkyrie" type=character team=JNPR cats=[Team JNPR] body=heavy
+  stats {Health:160 Aura:130 Armor:16 Damage:47 Healing:0 Speed:6}
+  attack hammer_smash "Hammer Smash" kind=melee power=86 speed=5 stun=0 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack shock_strike "Shock Strike" kind=melee power=40 speed=25 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack brace "Brace" kind=melee power=0 speed=30 stun=0 heal=0 aura=-0/+15 cd=0 script= effects=[guard:self:40/1t]
+  attack overcharge "Overcharge" kind=dash power=90 speed=5 stun=0 heal=0 aura=-25/+0 cd=0 script= effects=[]
+  semblance "Lightning Charge" aura=30 speed=0 power=0 heal=0 stun=0 effects=[]
+  state charged=false
+  script nora.star sha256=ffded447ce6480e6b2d65ce232661268904a66fcafc69b24bfc59b3efec76b7f
+nuckelavee "Nuckelavee" type=grimm team=Grimm cats=[Grimm Classic] body=giant
+  stats {Health:175 Aura:88 Armor:20 Damage:46 Healing:0 Speed:5}
+  attack extendable_arms "Extendable Arms" kind=melee power=58 speed=28 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack horns_attack "Horns Attack" kind=melee power=40 speed=24 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack sonic_roar "Sonic Roar" kind=melee power=75 speed=12 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack trample "Trample" kind=melee power=61 speed=23 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Nuckelavee's Semblance" aura=60 speed=60 power=50 heal=0 stun=0 effects=[]
+octavia-ember "Octavia Ember" type=character team=NDGO cats=[Team NDGO] body=ranged
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack fire_dust "Fire Dust" kind=ranged power=83 speed=15 stun=20 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sand_arch "Sand Arch" kind=melee power=50 speed=28 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fire_sweep "Fire Sweep" kind=ranged power=53 speed=20 stun=15 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack blinding_dust "Blinding Dust" kind=melee power=45 speed=38 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Octavia's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+octavia-ember/summer "Octavia Ember Summer Edition" type=character team=NDGO cats=[Team NDGO Summer] body=ranged variant-of=octavia-ember
+  stats {Health:140 Aura:70 Armor:5 Damage:50 Healing:0 Speed:5}
+  attack fire_dust "Fire Dust" kind=ranged power=83 speed=15 stun=20 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sand_arch "Sand Arch" kind=melee power=50 speed=28 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fire_sweep "Fire Sweep" kind=ranged power=53 speed=20 stun=15 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack blinding_dust "Blinding Dust" kind=melee power=45 speed=38 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Octavia's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+ozma "Ozma" type=character team= cats=[Ozpin] body=heavy
+  stats {Health:180 Aura:90 Armor:20 Damage:47 Healing:0 Speed:5}
+  attack hope "Hope" kind=melee power=85 speed=26 stun=22 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack aphrodite "Aphrodite" kind=melee power=78 speed=24 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack goodbye "Goodbye." kind=melee power=75 speed=21 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack staff_smash "Staff Smash" kind=melee power=64 speed=28 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Ozma's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+penny-polendina "Penny Polendina" type=character team=Penny cats=[Team Penny] body=ranged
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+penny-polendina/cny "Penny Polendina Chinese New Year Edition" type=character team=Penny cats=[Team Penny Chinese New Year] body=ranged variant-of=penny-polendina
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+penny-polendina/easter "Penny Polendina Easter Edition" type=character team=Penny cats=[Team Penny Easter] body=ranged variant-of=penny-polendina
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+penny-polendina/halloween "Penny Polendina Halloween Edition" type=character team=Penny cats=[Team Penny Halloween] body=ranged variant-of=penny-polendina
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+penny-polendina/halloween-v2 "Penny Polendina Halloween V2 Edition" type=character team=Penny cats=[Team Penny Halloween V2] body=ranged variant-of=penny-polendina
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+penny-polendina/summer "Penny Polendina Summer Edition" type=character team=Penny cats=[Team Penny Summer] body=ranged variant-of=penny-polendina
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+penny-polendina/xmas "Penny Polendina Christmas Edition" type=character team=Penny cats=[Team Penny Christmas] body=ranged variant-of=penny-polendina
+  stats {Health:180 Aura:90 Armor:30 Damage:52 Healing:0 Speed:5}
+  attack 10_floating_blades "10 Floating Blades" kind=melee power=82 speed=37 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack gotcha "Gotcha!" kind=melee power=67 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack puppet_strings "Puppet Strings" kind=melee power=40 speed=22 stun=36 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack laser_beams "Laser Beams" kind=ranged power=59 speed=31 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Penny's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+peter-port "Peter Port" type=character team= cats=[Teachers] body=ranged
+  stats {Health:200 Aura:100 Armor:20 Damage:41 Healing:0 Speed:5}
+  attack blunderbuss_shot "Blunderbuss Shot" kind=ranged power=77 speed=15 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack furious_axe "Furious Axe" kind=melee power=69 speed=24 stun=18 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack nice_shot "Nice Shot!" kind=ranged power=74 speed=18 stun=15 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack undertow "Undertow" kind=melee power=64 speed=26 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Peter's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+petra-geist "Petra Geist" type=grimm team=Grimm cats=[Grimm Classic] body=flyer
+  stats {Health:190 Aura:95 Armor:35 Damage:38 Healing:0 Speed:5}
+  attack rock_ball "Rock Ball" kind=melee power=61 speed=16 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack earthquake "Earthquake" kind=melee power=74 speed=21 stun=25 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack destruction "Destruction" kind=melee power=58 speed=26 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack charge "Charge" kind=dash power=42 speed=23 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Petra's Semblance" aura=60 speed=60 power=50 heal=0 stun=0 effects=[]
+pyrrha-nikos "Pyrrha Nikos" type=character team=JNPR cats=[Team JNPR] body=heavy
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/cny "Pyrrha Nikos Chinese New Year Edition" type=character team=JNPR cats=[Team JNPR Chinese New Year] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/easter "Pyrrha Nikos Easter Edition" type=character team=JNPR cats=[Team JNPR Easter] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/halloween "Pyrrha Nikos Halloween Edition" type=character team=JNPR cats=[Team JNPR Halloween] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/halloween-v2 "Pyrrha Nikos Halloween V2 Edition" type=character team=JNPR cats=[Team JNPR Halloween V2] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/summer "Pyrrha Nikos Summer Edition" type=character team=JNPR cats=[Team JNPR Summer] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/summer-v2 "Pyrrha Nikos Summer V2 Edition" type=character team=JNPR cats=[Team JNPR Summer V2] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/valentines-day "Pyrrha Nikos Valentine's Day Edition" type=character team=JNPR cats=[Team JNPR Valentine's Day] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+pyrrha-nikos/xmas "Pyrrha Nikos Christmas Edition" type=character team=JNPR cats=[Team JNPR Christmas] body=heavy variant-of=pyrrha-nikos
+  stats {Health:200 Aura:100 Armor:28 Damage:48 Healing:0 Speed:5}
+  attack magnetic_slash "Magnetic Slash" kind=melee power=82 speed=23 stun=38 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack snipe_hit "Snipe hit" kind=ranged power=58 speed=34 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack xiphos "Xiphos" kind=melee power=40 speed=23 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack gloden_javelin "Gloden Javelin" kind=melee power=58 speed=29 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Pyrrha's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script pyrrha-nikos.star sha256=b0f6c5c4c3b1bdaf2033b28beb33b2fae183b28381383023101f8f4bbad642cb
+qrow-branwen "Qrow Branwen" type=character team=STRQ cats=[Team STRQ] body=heavy
+  stats {Health:180 Aura:90 Armor:20 Damage:48 Healing:0 Speed:5}
+  attack war_scythe "War Scythe" kind=melee power=83 speed=18 stun=24 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack croak "Croak" kind=melee power=48 speed=24 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack retract_sword "Retract Sword" kind=melee power=77 speed=22 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack unlucky_bullets "Unlucky Bullets" kind=ranged power=74 speed=29 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Qrow's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+queen-lancer "Queen Lancer" type=grimm team=Grimm cats=[Grimm Classic] body=giant
+  stats {Health:150 Aura:75 Armor:12 Damage:50 Healing:0 Speed:5}
+  attack firing_stinger "Firing Stinger" kind=melee power=77 speed=18 stun=16 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack projectiles "Projectiles" kind=melee power=43 speed=21 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack ramming "Ramming" kind=melee power=58 speed=32 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack toxik_venom "Toxik Venom" kind=melee power=62 speed=19 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Queen's Semblance" aura=60 speed=0 power=85 heal=0 stun=0 effects=[]
+raven-branwen "Raven Branwen" type=character team=STRQ cats=[Team STRQ] body=caster
+  stats {Health:160 Aura:80 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack dachi "Ōdachi" kind=melee power=82 speed=18 stun=19 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack icy_sword "Icy Sword !" kind=melee power=74 speed=22 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fire_eyes "Fire Eyes" kind=ranged power=56 speed=29 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack slash_of_death "Slash of Death" kind=melee power=77 speed=15 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Raven's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+reese-chloris "Reese Chloris" type=character team=ABRN cats=[Team ABRN] body=light
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack dual_revolvers "Dual Revolvers" kind=melee power=77 speed=32 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bludgeon "Bludgeon" kind=melee power=46 speed=28 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack fiery_blasts "Fiery Blasts" kind=ranged power=59 speed=23 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack get_frozen "Get Frozen!" kind=melee power=51 speed=17 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Reese's Semblance" aura=60 speed=10 power=86 heal=0 stun=0 effects=[]
+reese-chloris/summer "Reese Chloris Summer Edition" type=character team=ABRN cats=[Team ABRN Summer] body=light variant-of=reese-chloris
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack dual_revolvers "Dual Revolvers" kind=melee power=77 speed=32 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bludgeon "Bludgeon" kind=melee power=46 speed=28 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack fiery_blasts "Fiery Blasts" kind=ranged power=59 speed=23 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack get_frozen "Get Frozen!" kind=melee power=51 speed=17 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Reese's Semblance" aura=60 speed=10 power=86 heal=0 stun=0 effects=[]
+regular-deathstalker "Regular Deathstalker" type=grimm team=Grimm cats=[Grimm Classic] body=giant
+  stats {Health:170 Aura:85 Armor:25 Damage:45 Healing:0 Speed:5}
+  attack sting "Sting" kind=melee power=61 speed=18 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pinches "Pinches" kind=melee power=43 speed=24 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack deadly_bite "Deadly Bite" kind=melee power=58 speed=14 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack venom "Venom" kind=melee power=66 speed=19 stun=28 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  semblance "Regular's Semblance" aura=60 speed=0 power=85 heal=0 stun=0 effects=[]
+robyn-hill "Robyn Hill" type=character team= cats=[Happy Huntresses] body=light
+  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack crossbow_bolts "Crossbow Bolts" kind=ranged power=88 speed=38 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack vault "Vault" kind=melee power=58 speed=19 stun=39 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack eye_of_fools "Eye of Fools" kind=melee power=45 speed=23 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack blinding_assault "Blinding Assault" kind=melee power=53 speed=15 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Robyn's Semblance" aura=60 speed=10 power=86 heal=0 stun=0 effects=[]
+roman-torchwick "Roman Torchwick" type=character team= cats=[Cinder's Faction] body=ranged
+  stats {Health:190 Aura:95 Armor:18 Damage:49 Healing:0 Speed:5}
+  attack flare_gun "Flare Gun" kind=ranged power=85 speed=29 stun=24 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sword_cane "Sword Cane" kind=melee power=54 speed=18 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack come_here "Come here!" kind=melee power=34 speed=22 stun=42 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack guess_who "Guess who?" kind=melee power=70 speed=31 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Roman's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+roy-stallion "Roy Stallion" type=character team=BRNZ cats=[Team BRNZ] body=light
+  stats {Health:149 Aura:75 Armor:20 Damage:45 Healing:0 Speed:5}
+  attack quick_saw_dash "Quick Saw Dash" kind=dash power=83 speed=31 stun=11 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack saw_throw "Saw throw" kind=ranged power=66 speed=22 stun=25 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ruthless_predator "Ruthless Predator" kind=melee power=45 speed=31 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack cull_the_meek "Cull the Meek" kind=melee power=51 speed=22 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Roy's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+ruby "Ruby Rose" type=character team=RWBY cats=[Team RWBY] body=light
+  stats {Health:175 Aura:90 Armor:10 Damage:52 Healing:0 Speed:8}
+  attack scythe_sweep "Scythe Sweep" kind=melee power=85 speed=10 stun=0 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack petal_dash "Petal Dash" kind=dash power=45 speed=25 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack take_cover "Take Cover" kind=melee power=0 speed=30 stun=0 heal=0 aura=-0/+15 cd=0 script= effects=[guard:self:40/1t]
+  attack sniper_shot "Sniper Shot" kind=ranged power=95 speed=5 stun=0 heal=0 aura=-20/+0 cd=0 script= effects=[]
+  semblance "Petal Burst" aura=30 speed=15 power=0 heal=0 stun=0 effects=[]
+  script ruby.star sha256=016807b2542e4ee1522a17399d3a50419cc775fab7ecd4bce425c06a7698a102
+ruby/summer "Ruby Rose Summer Edition" type=character team=RWBY cats=[Team RWBY Summer] body=light variant-of=ruby
+  stats {Health:175 Aura:90 Armor:10 Damage:52 Healing:0 Speed:8}
+  attack scythe_sweep "Scythe Sweep" kind=melee power=85 speed=10 stun=0 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack petal_dash "Petal Dash" kind=dash power=45 speed=25 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack take_cover "Take Cover" kind=melee power=0 speed=30 stun=0 heal=0 aura=-0/+15 cd=0 script= effects=[guard:self:40/1t]
+  attack sniper_shot "Sniper Shot" kind=ranged power=95 speed=5 stun=0 heal=0 aura=-20/+0 cd=0 script= effects=[]
+  semblance "Petal Burst" aura=30 speed=15 power=0 heal=0 stun=0 effects=[]
+  script ruby.star sha256=016807b2542e4ee1522a17399d3a50419cc775fab7ecd4bce425c06a7698a102
+russel-thrush "Russel Thrush" type=character team=CRDL cats=[Team CRDL] body=ranged
+  stats {Health:185 Aura:93 Armor:18 Damage:52 Healing:0 Speed:5}
+  attack fast_throw "Fast Throw" kind=ranged power=74 speed=31 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack aura_slicer "Aura Slicer" kind=ranged power=61 speed=22 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack quick_slash "Quick Slash" kind=melee power=66 speed=31 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack blade_of_dust "Blade of Dust" kind=melee power=50 speed=18 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Russel's Semblance" aura=60 speed=10 power=78 heal=0 stun=0 effects=[]
+sabyr "Sabyr" type=grimm team=Grimm cats=[Grimm Classic] body=beast
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack biting "Biting" kind=melee power=62 speed=29 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack clawing "Clawing" kind=melee power=54 speed=24 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack charging "Charging" kind=melee power=59 speed=14 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack howl "Howl" kind=melee power=58 speed=17 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sabyr's Semblance" aura=60 speed=60 power=50 heal=0 stun=0 effects=[]
+sage-ayana "Sage Ayana" type=character team=SSSN cats=[Team SSSN] body=light
+  stats {Health:143 Aura:72 Armor:12 Damage:30 Healing:20 Speed:5}
+  attack shock_burst "Shock burst" kind=melee power=67 speed=21 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack heal_up "Heal up!" kind=melee power=0 speed=54 stun=0 heal=40 aura=-0/+0 cd=0 script= effects=[]
+  attack spinning_slash "Spinning Slash" kind=melee power=50 speed=19 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack dash_in "Dash in" kind=dash power=61 speed=32 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sage's Semblance" aura=60 speed=10 power=88 heal=12 stun=0 effects=[]
+saphron-cotta-arc "Saphron Cotta-Arc" type=character team= cats=[Arc] body=light
+  stats {Health:150 Aura:75 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack sunlight "Sunlight" kind=melee power=70 speed=21 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack sunrise "Sunrise" kind=melee power=67 speed=24 stun=22 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack solar_flare "Solar Flare" kind=ranged power=62 speed=28 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack eclipse "Eclipse" kind=melee power=75 speed=19 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Saphron's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+scarlet-david "Scarlet David" type=character team=SSSN cats=[Team SSSN] body=light
+  stats {Health:150 Aura:75 Armor:10 Damage:44 Healing:0 Speed:5}
+  attack grapple_hook "Grapple Hook" kind=melee power=40 speed=14 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack darling "Darling!" kind=melee power=90 speed=21 stun=17 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack fencing "Fencing" kind=melee power=54 speed=31 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack cutlass "Cutlass" kind=melee power=75 speed=12 stun=36 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Scarlet's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+sienna-khan "Sienna Khan" type=character team= cats=[White Fang] body=ranged
+  stats {Health:175 Aura:88 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack throwning_blades "Throwning Blades" kind=ranged power=62 speed=27 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack grab "Grab" kind=melee power=56 speed=14 stun=34 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack fire_whip "Fire Whip" kind=ranged power=64 speed=14 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack cerberus_s_bark "Cerberus's Bark" kind=melee power=67 speed=19 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sienna's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+sienna-khan/summer "Sienna Khan Summer Edition" type=character team= cats=[White Fang Summer] body=ranged variant-of=sienna-khan
+  stats {Health:175 Aura:88 Armor:15 Damage:50 Healing:0 Speed:5}
+  attack throwning_blades "Throwning Blades" kind=ranged power=62 speed=27 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack grab "Grab" kind=melee power=56 speed=14 stun=34 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack fire_whip "Fire Whip" kind=ranged power=64 speed=14 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack cerberus_s_bark "Cerberus's Bark" kind=melee power=67 speed=19 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sienna's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+sky-lark "Sky Lark" type=character team=CRDL cats=[Team CRDL] body=heavy
+  stats {Health:185 Aura:93 Armor:18 Damage:52 Healing:0 Speed:5}
+  attack gun_shot "Gun shot" kind=ranged power=59 speed=32 stun=11 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack slow_slash "Slow slash" kind=melee power=70 speed=12 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack crippling_strike "Crippling Strike" kind=melee power=54 speed=21 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack guillotine "Guillotine" kind=melee power=45 speed=24 stun=41 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Sky's Semblance" aura=60 speed=10 power=77 heal=0 stun=0 effects=[]
+summer-rose "Summer Rose" type=character team=STRQ cats=[Team STRQ] body=light
+  stats {Health:150 Aura:75 Armor:12 Damage:54 Healing:0 Speed:5}
+  attack rose_petal "Rose Petal" kind=melee power=77 speed=27 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack silver_eyes "Silver Eyes" kind=melee power=74 speed=18 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack good_bye "Good Bye" kind=melee power=78 speed=28 stun=15 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ruby_s_tears "Ruby's Tears" kind=melee power=70 speed=16 stun=30 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Summer's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+sun-wukong "Sun Wukong" type=character team=SSSN cats=[Team SSSN] body=light
+  stats {Health:165 Aura:83 Armor:15 Damage:40 Healing:0 Speed:7}
+  attack crushing_blow "Crushing Blow" kind=dash power=82 speed=23 stun=32 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sun_shot "Sun Shot" kind=ranged power=51 speed=27 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack jumping_tail "Jumping Tail" kind=melee power=42 speed=35 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack sunny_staff "Sunny Staff" kind=melee power=59 speed=18 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sun's Semblance" aura=60 speed=10 power=99 heal=0 stun=0 effects=[]
+sun-wukong/halloween "Sun Wukong Halloween Edition" type=character team=SSSN cats=[Team SSSN Halloween] body=light variant-of=sun-wukong
+  stats {Health:165 Aura:83 Armor:15 Damage:40 Healing:0 Speed:7}
+  attack crushing_blow "Crushing Blow" kind=dash power=82 speed=23 stun=32 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sun_shot "Sun Shot" kind=ranged power=51 speed=27 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack jumping_tail "Jumping Tail" kind=melee power=42 speed=35 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack sunny_staff "Sunny Staff" kind=melee power=59 speed=18 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sun's Semblance" aura=60 speed=10 power=99 heal=0 stun=0 effects=[]
+sun-wukong/xmas "Sun Wukong Christmas Edition" type=character team=SSSN cats=[Team SSSN Christmas] body=light variant-of=sun-wukong
+  stats {Health:165 Aura:83 Armor:15 Damage:40 Healing:0 Speed:7}
+  attack crushing_blow "Crushing Blow" kind=dash power=82 speed=23 stun=32 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack sun_shot "Sun Shot" kind=ranged power=51 speed=27 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack jumping_tail "Jumping Tail" kind=melee power=42 speed=35 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack sunny_staff "Sunny Staff" kind=melee power=59 speed=18 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sun's Semblance" aura=60 speed=10 power=99 heal=0 stun=0 effects=[]
+sunset-phoe "Sunset Phoe" type=character team= cats=[OC Contest 2] body=ranged
+  stats {Health:150 Aura:75 Armor:12 Damage:51 Healing:20 Speed:5}
+  attack gravity_propel "Gravity Propel" kind=melee power=54 speed=9 stun=31 heal=30 aura=-0/+0 cd=0 script= effects=[]
+  attack fire_punch "Fire Punch" kind=ranged power=75 speed=16 stun=22 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack lily_smash "Lily Smash" kind=melee power=83 speed=11 stun=21 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack healing_fire "Healing Fire" kind=ranged power=72 speed=25 stun=27 heal=60 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Sunset's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+taiyang-xiao-long "Taiyang Xiao Long" type=character team=STRQ cats=[Team STRQ] body=heavy
+  stats {Health:180 Aura:90 Armor:20 Damage:45 Healing:0 Speed:5}
+  attack knuckle_down "Knuckle Down" kind=melee power=83 speed=18 stun=28 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack charge "Charge" kind=dash power=54 speed=28 stun=29 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack smash "Smash !" kind=melee power=67 speed=0 stun=17 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack high_kick "High Kick" kind=melee power=77 speed=21 stun=17 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Taiyang's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+terra-cotta-arc "Terra Cotta-Arc" type=character team= cats=[Arc] body=light
+  stats {Health:160 Aura:80 Armor:10 Damage:50 Healing:0 Speed:5}
+  attack moonlight "Moonlight" kind=melee power=77 speed=21 stun=19 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack lunar_rush "Lunar Rush" kind=dash power=64 speed=28 stun=22 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack moonfall "Moonfall" kind=melee power=67 speed=26 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack eclipse "Eclipse" kind=melee power=72 speed=28 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Terra's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+teryx "Teryx" type=grimm team=Grimm cats=[Grimm Classic] body=flyer
+  stats {Health:160 Aura:80 Armor:10 Damage:52 Healing:0 Speed:5}
+  attack lunges "Lunges" kind=dash power=64 speed=13 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack claw_strikes "Claw Strikes" kind=melee power=58 speed=24 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bites "Bites" kind=melee power=61 speed=27 stun=19 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack flight "Flight" kind=melee power=54 speed=28 stun=16 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Teryx's Semblance" aura=60 speed=0 power=85 heal=0 stun=0 effects=[]
+tock "Tock" type=character team= cats=[Salem's Inner Circle] body=heavy
+  stats {Health:172 Aura:86 Armor:25 Damage:55 Healing:0 Speed:5}
+  attack chronobreak "Chronobreak" kind=melee power=90 speed=12 stun=27 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack timewinder "Timewinder" kind=melee power=46 speed=38 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack whirling_death "Whirling Death" kind=melee power=64 speed=21 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack rewind "Rewind" kind=melee power=77 speed=29 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Tock's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[guard:self:72/1t]
+trifa "Trifa" type=character team= cats=[White Fang] body=light
+  stats {Health:160 Aura:80 Armor:15 Damage:48 Healing:0 Speed:5}
+  attack cobweb "Cobweb" kind=melee power=70 speed=21 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack venomous_bite "Venomous Bite" kind=melee power=83 speed=18 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack cocoon "Cocoon" kind=melee power=74 speed=20 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack it_s_a_trap "It's a trap!" kind=melee power=58 speed=29 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Trifa's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+trifa/summer "Trifa Summer Edition" type=character team= cats=[White Fang Summer] body=light variant-of=trifa
+  stats {Health:160 Aura:80 Armor:15 Damage:48 Healing:0 Speed:5}
+  attack cobweb "Cobweb" kind=melee power=70 speed=21 stun=25 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack venomous_bite "Venomous Bite" kind=melee power=83 speed=18 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack cocoon "Cocoon" kind=melee power=74 speed=20 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack it_s_a_trap "It's a trap!" kind=melee power=58 speed=29 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Trifa's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+tyrian-callows "Tyrian Callows" type=character team= cats=[Salem's Inner Circle] body=heavy
+  stats {Health:185 Aura:93 Armor:21 Damage:54 Healing:0 Speed:5}
+  attack quick_dash "Quick Dash" kind=dash power=67 speed=48 stun=10 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack sting "Sting" kind=melee power=61 speed=32 stun=23 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack surprise "Surprise !" kind=melee power=72 speed=22 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack side_strike "Side Strike" kind=melee power=70 speed=31 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Tyrian's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+velvet-scarlatina "Velvet Scarlatina" type=character team=CFVY cats=[Team CFVY] body=ranged
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+velvet-scarlatina/cny "Velvet Scarlatina Chinese New Year Edition" type=character team=CFVY cats=[Team CFVY Chinese New Year] body=ranged variant-of=velvet-scarlatina
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+velvet-scarlatina/easter "Velvet Scarlatina Easter Edition" type=character team=CFVY cats=[Team CFVY Easter] body=ranged variant-of=velvet-scarlatina
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+velvet-scarlatina/halloween-v2 "Velvet Scarlatina Halloween V2 Edition" type=character team=CFVY cats=[Team CFVY Halloween V2] body=ranged variant-of=velvet-scarlatina
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+velvet-scarlatina/summer "Velvet Scarlatina Summer Edition" type=character team=CFVY cats=[Team CFVY Summer] body=ranged variant-of=velvet-scarlatina
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+velvet-scarlatina/summer-v2 "Velvet Scarlatina Summer V2 Edition" type=character team=CFVY cats=[Team CFVY Summer V2] body=ranged variant-of=velvet-scarlatina
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+velvet-scarlatina/xmas "Velvet Scarlatina Christmas Edition" type=character team=CFVY cats=[Team CFVY Christmas] body=ranged variant-of=velvet-scarlatina
+  stats {Health:160 Aura:80 Armor:12 Damage:51 Healing:0 Speed:5}
+  attack mini_gun "Mini-Gun" kind=ranged power=83 speed=32 stun=17 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack scythe_slash "Scythe Slash" kind=melee power=67 speed=21 stun=23 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack wink_wink "Wink Wink" kind=melee power=42 speed=19 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack stomp "Stomp!" kind=melee power=58 speed=21 stun=29 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Velvet's Semblance" aura=60 speed=10 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script velvet-scarlatina.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+vine-zeki "Vine Zeki" type=character team= cats=[Ace Operatives] body=light
+  stats {Health:170 Aura:85 Armor:15 Damage:54 Healing:0 Speed:5}
+  attack vine_slap "Vine Slap" kind=melee power=74 speed=12 stun=50 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack boomerang "Boomerang" kind=melee power=56 speed=31 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack lance "Lance" kind=melee power=43 speed=27 stun=35 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack genesis "Genesis" kind=melee power=61 speed=52 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Vine's Semblance" aura=60 speed=10 power=88 heal=0 stun=0 effects=[]
+weiss-schnee "Weiss Schnee" type=character team=RWBY cats=[Team RWBY] body=caster
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/cny "Weiss Schnee Chinese New Year Edition" type=character team=RWBY cats=[Team RWBY Chinese New Year] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/easter "Weiss Schnee Easter Edition" type=character team=RWBY cats=[Team RWBY Easter] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/halloween "Weiss Schnee Halloween Edition" type=character team=RWBY cats=[Team RWBY Halloween] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/halloween-v2 "Weiss Schnee Halloween V2 Edition" type=character team=RWBY cats=[Team RWBY Halloween V2] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/summer "Weiss Schnee Summer Edition" type=character team=RWBY cats=[Team RWBY Summer] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/summer-v2 "Weiss Schnee Summer V2 Edition" type=character team=RWBY cats=[Team RWBY Summer V2] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+weiss-schnee/xmas "Weiss Schnee Christmas Edition" type=character team=RWBY cats=[Team RWBY Christmas] body=caster variant-of=weiss-schnee
+  stats {Health:150 Aura:75 Armor:13 Damage:50 Healing:0 Speed:5}
+  attack rush_in "Rush-in" kind=dash power=77 speed=32 stun=20 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack parade "Parade" kind=melee power=59 speed=54 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack pure_strike "Pure Strike" kind=melee power=83 speed=28 stun=31 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack steelfang_slash "Steelfang Slash" kind=melee power=50 speed=12 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Weiss's Semblance" aura=60 speed=10 power=98 heal=0 stun=0 effects=[]
+whitley-schnee "Whitley Schnee" type=character team= cats=[Schnee Family] body=light
+  stats {Health:150 Aura:75 Armor:10 Damage:56 Healing:0 Speed:5}
+  attack arrogant_look "Arrogant Look" kind=melee power=62 speed=26 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack cold_greeting "Cold Greeting" kind=melee power=66 speed=29 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack what_a_pity "What a pity" kind=melee power=67 speed=24 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack mischievous_smile "Mischievous Smile" kind=melee power=61 speed=25 stun=14 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Whitley's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+winter-schnee "Winter Schnee" type=character team= cats=[Schnee Family] body=caster
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack frosted_sword "Frosted Sword" kind=melee power=61 speed=26 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack duelist_s_dance "Duelist's Dance" kind=melee power=66 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack frozen_sword_slash "Frozen Sword Slash" kind=melee power=72 speed=24 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ice_monster "Ice Monster" kind=ranged power=67 speed=25 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Winter's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+winter-schnee/easter "Winter Schnee Easter Edition" type=character team= cats=[Schnee Family Easter] body=caster variant-of=winter-schnee
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack frosted_sword "Frosted Sword" kind=melee power=61 speed=26 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack duelist_s_dance "Duelist's Dance" kind=melee power=66 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack frozen_sword_slash "Frozen Sword Slash" kind=melee power=72 speed=24 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ice_monster "Ice Monster" kind=ranged power=67 speed=25 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Winter's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+winter-schnee/summer "Winter Schnee Summer Edition" type=character team= cats=[Schnee Family Summer] body=caster variant-of=winter-schnee
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack frosted_sword "Frosted Sword" kind=melee power=61 speed=26 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack duelist_s_dance "Duelist's Dance" kind=melee power=66 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack frozen_sword_slash "Frozen Sword Slash" kind=melee power=72 speed=24 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ice_monster "Ice Monster" kind=ranged power=67 speed=25 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Winter's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+winter-schnee/summer-v2 "Winter Schnee Summer V2 Edition" type=character team= cats=[Schnee Family Summer V2] body=caster variant-of=winter-schnee
+  stats {Health:170 Aura:85 Armor:12 Damage:52 Healing:0 Speed:5}
+  attack frosted_sword "Frosted Sword" kind=melee power=61 speed=26 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack duelist_s_dance "Duelist's Dance" kind=melee power=66 speed=14 stun=44 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack frozen_sword_slash "Frozen Sword Slash" kind=melee power=72 speed=24 stun=26 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ice_monster "Ice Monster" kind=ranged power=67 speed=25 stun=14 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Winter's Semblance" aura=60 speed=10 power=82 heal=0 stun=0 effects=[]
+wyvern "Wyvern" type=grimm team=Grimm cats=[Grimm Classic] body=flyer
+  stats {Health:170 Aura:85 Armor:10 Damage:52 Healing:0 Speed:5}
+  attack flight "Flight," kind=melee power=54 speed=21 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack spawning_grimm "Spawning Grimm" kind=melee power=62 speed=23 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack ramming "Ramming" kind=melee power=58 speed=26 stun=24 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack bite "Bite" kind=melee power=59 speed=12 stun=31 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Wyvern's Semblance" aura=60 speed=60 power=50 heal=0 stun=0 effects=[]
+yang-xiao-long "Yang Xiao Long" type=character team=RWBY cats=[Team RWBY] body=heavy
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/birthday "Yang Xiao Long Birthday Edition" type=character team=RWBY cats=[Team RWBY Birthday] body=heavy variant-of=yang-xiao-long
+  stats {Health:173 Aura:87 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/cny "Yang Xiao Long Chinese New Year Edition" type=character team=RWBY cats=[Team RWBY Chinese New Year] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/easter "Yang Xiao Long Easter Edition" type=character team=RWBY cats=[Team RWBY Easter] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/halloween "Yang Xiao Long Halloween Edition" type=character team=RWBY cats=[Team RWBY Halloween] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/halloween-v2 "Yang Xiao Long Halloween V2 Edition" type=character team=RWBY cats=[Team RWBY Halloween V2] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/summer "Yang Xiao Long Summer Edition" type=character team=RWBY cats=[Team RWBY Summer] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/summer-v2 "Yang Xiao Long Summer V2 Edition" type=character team=RWBY cats=[Team RWBY Summer V2] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yang-xiao-long/xmas "Yang Xiao Long Christmas Edition" type=character team=RWBY cats=[Team RWBY Christmas] body=heavy variant-of=yang-xiao-long
+  stats {Health:170 Aura:85 Armor:30 Damage:40 Healing:0 Speed:5}
+  attack skull_cracker "Skull cracker" kind=melee power=56 speed=12 stun=42 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack upper_cut "Upper cut" kind=melee power=70 speed=38 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack i_m_on_fire "I'm on fire ! 🔥" kind=ranged power=51 speed=33 stun=24 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack low_punch "Low punch" kind=melee power=62 speed=54 stun=12 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Yang's Semblance" aura=60 speed=60 power=0 heal=0 stun=0 effects=[]
+  state taken=0
+  script yang-xiao-long.star sha256=79439c98f3fcd54a9095216ac2e4c18f90e81fa0dfce14d954da38726ea6e068
+yatsuhashi-daichi "Yatsuhashi Daichi" type=character team=CFVY cats=[Team CFVY] body=heavy
+  stats {Health:220 Aura:110 Armor:60 Damage:30 Healing:0 Speed:5}
+  attack knock_out "Knock out" kind=melee power=61 speed=21 stun=48 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack sword_slash "Sword Slash" kind=melee power=86 speed=12 stun=0 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack savage_slash "Savage Slash" kind=melee power=51 speed=14 stun=11 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack silverwing_slash "Silverwing Slash" kind=melee power=45 speed=52 stun=11 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Yatsuhashi's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+young-salem "Young Salem" type=character team= cats=[Salem's Inner Circle] body=light
+  stats {Health:160 Aura:80 Armor:15 Damage:53 Healing:0 Speed:5}
+  attack revenge "Revenge" kind=melee power=75 speed=25 stun=32 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack hatred "Hatred" kind=melee power=85 speed=21 stun=15 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack salem_s_tears "Salem's tears" kind=melee power=61 speed=29 stun=40 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack heartache "Heartache" kind=melee power=78 speed=18 stun=27 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Young's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+zon-bi "Zon Bi" type=character team= cats=[OC Contest (Team WWZA)] body=light
+  stats {Health:150 Aura:75 Armor:12 Damage:54 Healing:0 Speed:5}
+  attack jump_rope_rampage "Jump Rope Rampage" kind=melee power=83 speed=14 stun=15 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack kiss_of_death "Kiss Of Death" kind=melee power=78 speed=21 stun=19 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack whirlwind "Whirlwind !" kind=melee power=56 speed=28 stun=31 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  attack zombie_style_hug "Zombie Style Hug" kind=melee power=75 speed=17 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  semblance "Zon's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
+zwei "Zwei" type=character team= cats=[Zwei] body=light
+  stats {Health:165 Aura:83 Armor:16 Damage:58 Healing:11 Speed:5}
+  attack pat_pat "Pat pat" kind=melee power=56 speed=32 stun=20 heal=5 aura=-0/+0 cd=2 script= effects=[]
+  attack cute_pose "Cute pose" kind=melee power=50 speed=54 stun=65 heal=0 aura=-0/+0 cd=2 script= effects=[]
+  attack distant_woofing "Distant woofing" kind=melee power=67 speed=31 stun=5 heal=0 aura=-0/+0 cd=3 script= effects=[]
+  attack munch_munch "Munch munch" kind=melee power=50 speed=16 stun=12 heal=0 aura=-0/+0 cd=0 script= effects=[]
+  semblance "Zwei's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[guard:self:81/1t]

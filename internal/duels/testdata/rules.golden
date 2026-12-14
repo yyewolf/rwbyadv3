@@ -1,0 +1,33 @@
+## Constants
+engine.go ChallengeTimeout = 5 * time.Minute
+engine.go TurnTimeout = 2 * time.Minute
+render.go barSegments = 10
+render.go maxEventLines = 12
+rewards.go MaxRewardsPerDay = 10
+rewards.go winnerCardXPMultiplier = 5
+rewards.go playerXPDifficulty = 1
+rewards.go liensBase = 50
+rewards.go liensPerWinnerLevel = 10
+state.go SideChallenger = 0
+state.go SideOpponent = 1
+state.go choiceSemblance = "semblance"
+
+## Winner liens by winner level
+level 1: 60
+level 10: 150
+level 50: 550
+level 100: 1050
+
+## Missed turns: missed before (challenger, opponent), who picked -> outcome
+[0 0] [true false] -> finished=false winner=-1 reason= missed=[0 1] turn=2
+[0 1] [true false] -> finished=true winner=0 reason=timeout missed=[0 2] turn=1
+[1 1] [false false] -> finished=true winner=-1 reason=timeout missed=[2 2] turn=1
+[1 0] [false false] -> finished=true winner=1 reason=timeout missed=[2 1] turn=1
+[0 0] [false false] -> finished=false winner=-1 reason= missed=[1 1] turn=2
+a move in time clears its side's missed count: [0 0]
+forfeit by the challenger: 1 forfeit
+
+## Reward lines
+{WinnerCardXP:100 LoserCardXP:50 WinnerPlayerXP:30 WinnerLiens:60 WinnerCapped:false LoserCapped:false}: [Winner card +**100** XP, winner +**30** XP and **60** Ⱡ. Loser card +**50** XP.]
+{WinnerCardXP:0 LoserCardXP:50 WinnerPlayerXP:0 WinnerLiens:0 WinnerCapped:true LoserCapped:false}: [Winner: daily reward cap reached, no rewards. Loser card +**50** XP.]
+{WinnerCardXP:0 LoserCardXP:0 WinnerPlayerXP:0 WinnerLiens:0 WinnerCapped:true LoserCapped:true}: [The daily reward cap is reached: no rewards.]

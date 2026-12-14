@@ -1,0 +1,28 @@
+## Items: currency, price for 1 and 5, boxes per amount, box type
+xp_boost: liens 325 1625, 0 box(es), -
+boxes: liens 1750 8750, 2 box(es), classic
+grimm_boxes: liens 1750 8750, 2 box(es), classic_grimm
+rare_boxes: liens 5000 25000, 3 box(es), rare
+rare_grimm_box: gold stars 5 25, 1 box(es), rare_grimm
+box_exchange: none 0 0, 0 box(es), -
+backpack: liens 17000 17000, 0 box(es), -
+special_box: gold stars 5 25, 1 box(es), special
+amount 0 is refused: true
+max amount per purchase: 100
+
+## Backpack extension price by current box slots
+slots 1: 17000
+slots 2: 29000
+slots 3: 41000
+slots 5: 65000
+slots 10: 125000
+slots 20: 245000
+
+## Box slots
+3 held + 2 gained fit in 5 slots: true
+3 held + 3 gained fit in 5 slots: false
+classic boxes per exchanged rare box: 10
+
+## XP boost
+3h bought with no boost ends: 3h0m0s
+3h bought with 1h left ends in: 4h0m0s

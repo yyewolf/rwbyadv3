@@ -6,6 +6,10 @@ import (
 	"time"
 )
 
+// xpRoll draws the random part of an XP reward. Tests swap it to pin the
+// reward's bounds.
+var xpRoll = rand.Intn
+
 func (p *Player) GetDungeonState() *PlayerDungeonState {
 	var t time.Time
 
@@ -35,10 +39,10 @@ func (p *Player) GetNextLevelXP() int64 {
 
 func (p *Player) GetXPReward(difficulty float64, boost bool) int64 {
 	rint := int(5*difficulty*math.Pow(float64(p.Level), 1.48)) + 10
-	add := difficulty*float64(rand.Intn(rint)) + 5 + math.Pow(float64(p.Level), 1.45)
+	add := difficulty*float64(xpRoll(rint)) + 5 + math.Pow(float64(p.Level), 1.45)
 	if boost {
 		rint = int(((3 / 2) * difficulty) * float64(p.Level))
-		add = float64((rand.Intn(33+rint))+25) * (math.Pow(float64(p.Level), 0.84) + 1)
+		add = float64((xpRoll(33+rint))+25) * (math.Pow(float64(p.Level), 0.84) + 1)
 	}
 	return int64(add)
 }

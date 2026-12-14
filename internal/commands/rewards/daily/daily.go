@@ -65,20 +65,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 		)
 	}
 
-	var random = rand.New(rand.NewSource(rand.Int63()))
-
-	// Create the loot table
-	var lootTable = loottables.New(
-		item.New(&loots.Liens{}, 10).
-			OnlyDropOnce().
-			WithAmountRange(100, 1500, 1).
-			WithRepartitionFunc(
-				item.RepartitionGaussian(int(120*(daily.Streak%7+1)), 50),
-			),
-		item.New(item.Nothing{}, 20),
-	)
-
-	list := lootTable.ChooseRandomItems(random, 5)
+	list := dailyLoot(rand.New(rand.NewSource(rand.Int63())), daily.Streak)
 
 	texts := make([]string, 0)
 
@@ -120,4 +107,19 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 			).
 			WithEphemeral(true),
 	)
+}
+
+// dailyLoot draws one daily reward: five draws from the loot table, Liens
+// at most once, their amount centred on 120 Ⱡ per day of the weekly streak.
+func dailyLoot(r *rand.Rand, streak int64) []interface{} {
+	lootTable := loottables.New(
+		item.New(&loots.Liens{}, 10).
+			OnlyDropOnce().
+			WithAmountRange(100, 1500, 1).
+			WithRepartitionFunc(
+				item.RepartitionGaussian(int(120*(streak%7+1)), 50),
+			),
+		item.New(item.Nothing{}, 20),
+	)
+	return lootTable.ChooseRandomItems(r, 5)
 }

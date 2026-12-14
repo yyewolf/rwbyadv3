@@ -84,6 +84,15 @@ func extensionWindow(extensions int) time.Duration {
 	return time.Duration(600/math.Pow(2, float64(extensions))) * time.Second
 }
 
+// minBid is the lowest bid an auction takes over its highest bid: 50 Ⱡ to
+// open it, then 49 Ⱡ more than the highest.
+func minBid(highest int64) int64 {
+	if highest == 0 {
+		return 50
+	}
+	return highest + 49
+}
+
 func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInput) (*api.Output[bool], error) {
 	session := session.GetSessionFromContext(ctx)
 	bidder := session.Player
@@ -105,7 +114,7 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 		return nil, api.ValidationError("You do not have enough liens to bid this amount.", nil)
 	}
 
-	if bidAmount < auction.GetPrice()+49 {
+	if bidAmount < minBid(auction.GetPrice()) {
 		return nil, api.ValidationError("You need to bid a bit more.", nil)
 	}
 
@@ -153,11 +162,11 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 		}
 
 		// The highest bid in the transaction sets the floor.
-		floor := int64(50)
+		var top int64
 		if highest != nil {
-			floor = highest.Price + 49
+			top = highest.Price
 		}
-		if bidAmount < floor {
+		if bidAmount < minBid(top) {
 			return errBidTooLow
 		}
 

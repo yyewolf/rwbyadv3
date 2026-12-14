@@ -1,0 +1,27 @@
+## Arena
+duration: 15m0s
+cooldown between two arenas of a server: 5h0m0s
+spawn chance per message (%): 2
+boss level: 20
+pool health at start: 9000
+pool growth per new damage dealer: 5000
+smallest share that earns loot (%): 2
+share card XP multiplier (card.GetXPReward): 5
+
+## Spawning: enabled, last arena, roll -> spawns
+true 0s 0 -> true
+true 0s 1 -> true
+true 0s 2 -> false
+false 0s 0 -> false
+true 4h59m0s 0 -> false
+true 5h0m0s 0 -> true
+
+## Shares of a 14000 pool: player damage -> liens (top)
+a 7000 -> 600 (true)
+b 4000 -> 385 (false)
+c 280 -> 120 (false)
+
+## Bosses
+candidates: [beowolf boarbatusk cenitaur nevermore nuckelavee petra-geist queen-lancer regular-deathstalker sabyr teryx wyvern]
+limited, picked half the time: [cenitaur]
+limited bosses over 10000 seeded picks: 55.1%

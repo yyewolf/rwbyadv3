@@ -76,12 +76,20 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 	return err
 }
 
+// When the periodic jobs run: the daily cleanup and reward counters reset
+// at midnight, the dungeon refills and idle-run sweep every 10 minutes.
+const (
+	cleanupSchedule    = "0 0 * * *"
+	restoreLimitsEvery = 10 * time.Minute
+	abandonEvery       = 10 * time.Minute
+)
+
 func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &cleanupWorker{deps: a.deps})
 	river.AddWorker(a.deps.Workers, &restoreLimitsWorker{deps: a.deps})
 	river.AddWorker(a.deps.Workers, &dungeons.AbandonWorker{Deps: a.deps})
 
-	midnight, err := cron.ParseStandard("0 0 * * *")
+	midnight, err := cron.ParseStandard(cleanupSchedule)
 	if err != nil {
 		slog.Error("invalid cleanup schedule", "err", err)
 		os.Exit(1)
@@ -91,10 +99,10 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(midnight, func() (river.JobArgs, *river.InsertOpts) {
 			return CleanupArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "cleanup_db"}),
-		river.NewPeriodicJob(river.PeriodicInterval(10*time.Minute), func() (river.JobArgs, *river.InsertOpts) {
+		river.NewPeriodicJob(river.PeriodicInterval(restoreLimitsEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return RestoreLimitsArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "restore_limits", RunOnStart: true}),
-		river.NewPeriodicJob(river.PeriodicInterval(10*time.Minute), func() (river.JobArgs, *river.InsertOpts) {
+		river.NewPeriodicJob(river.PeriodicInterval(abandonEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return dungeons.AbandonArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "dungeon_abandon", RunOnStart: true}),
 	})

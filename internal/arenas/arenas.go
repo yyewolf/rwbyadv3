@@ -164,6 +164,9 @@ func pickBoss() (string, bool) {
 	if len(all) == 0 {
 		return "", false
 	}
+	// In id order, so seeded dice pick the same boss every time.
+	sort.Strings(all)
+	sort.Strings(limited)
 	if len(limited) > 0 && stats.RandN(0, 2) == 0 {
 		return limited[stats.RandN(0, len(limited))], true
 	}

@@ -1,0 +1,55 @@
+package duels
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/rulebook"
+)
+
+// TestRulebook pins the player duels: timeouts, the daily reward cap, the
+// rewards' formulas and how missed turns end a duel.
+func TestRulebook(t *testing.T) {
+	b := rulebook.New()
+	b.Section("Constants")
+	b.Consts(t, ".")
+
+	b.Section("Winner liens by winner level")
+	for _, lvl := range []int64{1, 10, 50, 100} {
+		b.Rule(fmt.Sprint("level ", lvl), liensBase+liensPerWinnerLevel*lvl)
+	}
+
+	b.Section("Missed turns: missed before (challenger, opponent), who picked -> outcome")
+	for _, c := range []struct {
+		missed [2]int
+		picked [2]bool
+	}{
+		{[2]int{0, 0}, [2]bool{true, false}}, {[2]int{0, 1}, [2]bool{true, false}},
+		{[2]int{1, 1}, [2]bool{false, false}}, {[2]int{1, 0}, [2]bool{false, false}},
+		{[2]int{0, 0}, [2]bool{false, false}},
+	} {
+		s := State{Status: models.DuelActive, Winner: -1, Missed: c.missed}
+		for side, picked := range c.picked {
+			if picked {
+				s, _ = s.RecordChoice(Side(side), "a")
+			}
+		}
+		s = s.TimeoutTurn([2]string{"f", "f"})
+		b.Linef("%v %v -> finished=%v winner=%d reason=%s missed=%v turn=%d", c.missed, c.picked, s.Finished, s.Winner, s.EndReason, s.Missed, s.Turn())
+	}
+	s := State{Status: models.DuelActive, Winner: -1, Missed: [2]int{1, 0}}
+	s, _ = s.RecordChoice(SideChallenger, "a")
+	b.Rule("a move in time clears its side's missed count", s.Missed)
+	b.Rule("forfeit by the challenger", fmt.Sprint(State{}.Forfeit(SideChallenger).Winner, " ", State{}.Forfeit(SideChallenger).EndReason))
+
+	b.Section("Reward lines")
+	for _, r := range []Rewards{
+		{WinnerCardXP: 100, LoserCardXP: 50, WinnerPlayerXP: 30, WinnerLiens: 60},
+		{WinnerCapped: true, LoserCardXP: 50},
+		{WinnerCapped: true, LoserCapped: true},
+	} {
+		b.Rule(fmt.Sprintf("%+v", r), r.Lines())
+	}
+	rulebook.Check(t, "rules", b)
+}

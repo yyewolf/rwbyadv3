@@ -56,28 +56,23 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	playerID := event.User().ID.String()
 
-	player := models.NewPlayer(playerID, event.User().Username)
-	player.ExperiencePointsThreshold = player.GetNextLevelXP()
+	st := newStarter(playerID, event.User().Username)
+	player := st.player
 
 	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		if err := tx.Players.Insert(event.Ctx, player); err != nil {
+		if err := tx.Players.Insert(event.Ctx, st.player); err != nil {
 			return err
 		}
-
-		if err := tx.GithubStars.Insert(event.Ctx, &models.GithubStar{PlayerID: playerID}); err != nil {
+		if err := tx.GithubStars.Insert(event.Ctx, st.star); err != nil {
 			return err
 		}
-
-		if err := tx.Dailies.Insert(event.Ctx, &models.Daily{PlayerID: playerID}); err != nil {
+		if err := tx.Dailies.Insert(event.Ctx, st.daily); err != nil {
 			return err
 		}
-
-		if err := tx.PlayerLimits.Insert(event.Ctx, &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons}); err != nil {
+		if err := tx.PlayerLimits.Insert(event.Ctx, st.limits); err != nil {
 			return err
 		}
-
-		// One free Grimm box, so a new player can go on a hunt too.
-		return tx.LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: playerID, Type: models.LootBoxClassicGrimm})
+		return tx.LootBoxes.Insert(event.Ctx, st.boxes...)
 	})
 	if err != nil {
 		return err
@@ -125,4 +120,27 @@ func (cmd *beginCommand) HandleInteraction(data discord.ButtonInteractionData, e
 			AddComponents(components),
 	)
 	return err
+}
+
+// starter is everything /begin creates for a new player.
+type starter struct {
+	player *models.Player
+	star   *models.GithubStar
+	daily  *models.Daily
+	limits *models.PlayerLimit
+	boxes  []*models.LootBox
+}
+
+// newStarter builds a new player's rows: the player, a full set of
+// dungeons and one free Grimm box, so a new player can go on a hunt too.
+func newStarter(playerID, username string) starter {
+	player := models.NewPlayer(playerID, username)
+	player.ExperiencePointsThreshold = player.GetNextLevelXP()
+	return starter{
+		player: player,
+		star:   &models.GithubStar{PlayerID: playerID},
+		daily:  &models.Daily{PlayerID: playerID},
+		limits: &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons},
+		boxes:  []*models.LootBox{{PlayerID: playerID, Type: models.LootBoxClassicGrimm}},
+	}
 }

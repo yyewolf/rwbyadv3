@@ -20,6 +20,15 @@ const (
 	rateCacheSweepEvery = 10 * time.Minute
 )
 
+// What chatting pays: at most once per messageXPInterval per player, the
+// selected card's XP at multiplier messageCardXPMultiplier and
+// messagePlayerXP player XP.
+const (
+	messageXPInterval       = time.Second
+	messageCardXPMultiplier = 3
+	messagePlayerXP         = 1
+)
+
 type rateCacheEntry struct {
 	v   *rate.Sometimes
 	exp time.Time
@@ -41,7 +50,7 @@ func getRate(userId string) *rate.Sometimes {
 		rateCache.Delete(userId) // expired
 	}
 	r := &rate.Sometimes{
-		Interval: 1 * time.Second,
+		Interval: messageXPInterval,
 	}
 	rateCache.Store(userId, rateCacheEntry{v: r, exp: now.Add(rateCacheTTL)})
 	sweepRateCache(now)
@@ -89,7 +98,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			db := deps.DB
 			card := currentPlayer.SelectedCard
 
-			experience := card.GetXPReward(3, currentPlayer.XPBoostActive(time.Now()))
+			experience := card.GetXPReward(messageCardXPMultiplier, currentPlayer.XPBoostActive(time.Now()))
 			cardLevelUp := card.GiveXP(experience)
 
 			_, err = db.Cards.UpdateMany(ctx, []*models.Card{card},
@@ -107,7 +116,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			}
 
 			levelBefore := currentPlayer.Level
-			playerLevelUp := currentPlayer.GiveXP(1)
+			playerLevelUp := currentPlayer.GiveXP(messagePlayerXP)
 
 			_, err = db.Players.UpdateMany(ctx, []*models.Player{currentPlayer},
 				ant.F(&models.Players.ExperiencePoints),

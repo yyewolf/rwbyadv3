@@ -1,0 +1,17 @@
+## Liens for reaching a level (min..max)
+level 2: 54..224
+level 5: 54..242
+level 10: 54..272
+level 25: 54..362
+level 50: 54..512
+level 100: 54..812
+level 200: 54..1412
+
+## Per single level-up over 10000 seeded ones: boxes, rare boxes, gold stars, backpacks, special boxes (totals)
+reaching level 9: 0 0 0 0 0
+reaching level 10: 0 0 0 0 0
+reaching level 11: 0 0 0 0 0
+reaching level 20: 0 0 0 0 0
+reaching level 25: 0 0 0 0 10000
+reaching level 50: 0 0 0 0 10000
+reaching level 100: 0 0 0 0 10000

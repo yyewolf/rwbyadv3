@@ -1,0 +1,7 @@
+## Constants
+cleanup.go cleanupSchedule = "0 0 * * *"
+cleanup.go restoreLimitsEvery = 10 * time.Minute
+cleanup.go abandonEvery = 10 * time.Minute
+modules.go ModuleBot = "bot"
+modules.go ModuleWeb = "web"
+modules.go ModuleGame = "game"

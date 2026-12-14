@@ -48,6 +48,13 @@ type PlayerLevelUpRewards struct {
 	SpecialBoxes []string
 }
 
+// rollIntn and rollInt63n draw the level-up rewards' amounts. Tests swap
+// them to pin the rewards' bounds.
+var (
+	rollIntn   = rand.Intn
+	rollInt63n = rand.Int63n
+)
+
 func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 	var rewards PlayerLevelUpRewards
 
@@ -55,18 +62,18 @@ func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 	for i := int64(0); i < levelEarned; i++ {
 		// 12.5% chance of getting lootboxes
 		if stats.HasChance(12.5) {
-			amount := rand.Intn(int(math.Sqrt(float64(level)))) + 1
+			amount := rollIntn(int(math.Sqrt(float64(level)))) + 1
 			rewards.Boxes += amount
 		}
 
 		// 6.5% chance of getting rare lootboxes
 		if stats.HasChance(6.5) {
-			amount := rand.Intn(int(math.Sqrt(float64(level)))) + 1
+			amount := rollIntn(int(math.Sqrt(float64(level)))) + 1
 			rewards.RareBoxes += amount
 		}
 
 		// Get liens every level
-		rewards.Liens += rand.Int63n(153+(level-i+1)*6) + 54
+		rewards.Liens += rollInt63n(153+(level-i+1)*6) + 54
 
 		// Every 25th level grants a special box for a random card type
 		if (level-i)%25 == 0 {

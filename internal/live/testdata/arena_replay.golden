@@ -1,0 +1,479 @@
+start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,280
+0.05 slash id=1 n=0 at=606,576
+0.10 roll id=1 n=0 at=603,569
+0.30 slash id=1 n=0 at=537,415
+0.45 hit id=1 n=122 at=501,269
+0.75 slash id=1 n=0 at=515,363
+0.75 hit id=1 n=160 at=478,269
+0.80 roll id=1 n=0 at=515,363
+0.80 hit id=1 n=95 at=483,269
+1.00 slash id=1 n=0 at=505,338
+1s: phase=fight rounds=1 p1 hp=515 aura=266 charge=27 at=505,338 | e0 beowolf hp=8622 idle at=488,299
+1.05 hit id=1 n=133 at=487,269
+1.45 slash id=1 n=0 at=505,338
+1.45 hit id=1 n=150 at=478,269
+1.50 roll id=1 n=0 at=505,338
+1.50 hit id=1 n=104 at=478,269
+1.70 slash id=1 n=0 at=505,338
+1.75 hit id=1 n=134 at=499,269
+2s: phase=fight rounds=1 p1 hp=515 aura=266 charge=64 at=505,338 | e0 beowolf hp=8100 wind at=488,299
+2.05 roll id=1 n=0 at=505,338
+2.30 slash id=1 n=0 at=505,338
+2.30 hit id=1 n=142 at=502,269
+2.35 roll id=1 n=0 at=505,338
+2.35 hit id=1 n=94 at=497,269
+2.55 slash id=1 n=0 at=505,338
+2.60 hit id=1 n=126 at=495,269
+3.00 slash id=1 n=0 at=505,338
+3.00 hit id=1 n=151 at=500,269
+3s: phase=fight rounds=1 p1 hp=515 aura=266 charge=100 at=505,338 | e0 beowolf hp=7585 wind at=488,299
+3.05 sem id=1 n=0 at=505,338
+3.05 hit id=1 n=516 at=486,269
+3.05 heal id=1 n=61 at=505,318
+3.05 roll id=1 n=0 at=505,338
+3.05 hit id=1 n=106 at=484,269
+3.05 boom id=5 n=0 at=505,338
+3.25 slash id=1 n=0 at=505,338
+3.30 hit id=1 n=137 at=487,269
+3.70 slash id=1 n=0 at=505,338
+3.70 hit id=1 n=141 at=502,269
+3.75 roll id=1 n=0 at=505,338
+3.75 hit id=1 n=96 at=483,269
+3.95 slash id=1 n=0 at=505,338
+4.00 hit id=1 n=138 at=490,269
+4s: phase=fight rounds=1 p1 hp=515 aura=266 charge=81 at=505,338 | e0 beowolf hp=6448 idle at=488,299
+4.40 slash id=1 n=0 at=505,338
+4.40 hit id=1 n=161 at=479,269
+4.45 roll id=1 n=0 at=505,338
+4.45 hit id=1 n=89 at=481,269
+4.65 roll id=1 n=0 at=505,338
+4.90 slash id=1 n=0 at=562,474
+5s: phase=fight rounds=1 p1 hp=515 aura=266 charge=99 at=553,452 | e0 beowolf hp=6198 wind at=488,299
+5.10 slash id=1 n=0 at=550,444
+5.15 roll id=1 n=0 at=547,437
+5.15 hit id=1 n=141 at=479,269
+5.20 sem id=1 n=0 at=530,398
+5.20 hit id=1 n=499 at=493,269
+5.20 heal id=1 n=61 at=530,378
+5.25 hit id=1 n=91 at=487,269
+5.55 boom id=9 n=0 at=488,299
+5.60 slash id=1 n=0 at=505,338
+5.60 hurt id=1 n=139 at=505,318
+5.65 hit id=1 n=131 at=508,290
+5.80 slash id=1 n=0 at=505,338
+5.80 hit id=1 n=157 at=509,350
+5.85 roll id=1 n=0 at=505,338
+5.85 hit id=1 n=106 at=522,371
+6s: phase=fight rounds=1 p1 hp=515 aura=127 charge=71 at=523,382 | e0 beowolf hp=5069 idle at=540,421
+6.30 slash id=1 n=0 at=523,382
+6.35 hit id=1 n=116 at=549,391
+6.50 slash id=1 n=0 at=523,382
+6.50 hit id=1 n=150 at=541,391
+6.55 roll id=1 n=0 at=523,382
+6.55 hit id=1 n=90 at=539,391
+7.00 slash id=1 n=0 at=523,382
+7s: phase=fight rounds=1 p1 hp=515 aura=127 charge=96 at=523,382 | e0 beowolf hp=4712 wind at=540,421
+7.05 hit id=1 n=132 at=542,391
+7.10 sem id=1 n=0 at=523,382
+7.10 hit id=1 n=473 at=526,391
+7.10 heal id=1 n=61 at=523,362
+7.20 roll id=1 n=0 at=523,382
+7.45 slash id=1 n=0 at=466,246
+7.50 roll id=1 n=0 at=469,254
+7.65 hit id=1 n=105 at=545,391
+7.70 slash id=1 n=0 at=523,382
+7.75 hit id=1 n=122 at=547,391
+7.80 hurt id=1 n=129 at=523,362
+7.80 boom id=13 n=0 at=540,421
+8s: phase=fight rounds=1 p1 hp=512 aura=0 charge=50 at=523,382 | e0 beowolf hp=3877 idle at=540,421
+8.15 slash id=1 n=0 at=523,382
+8.15 hit id=1 n=140 at=536,391
+8.20 roll id=1 n=0 at=523,382
+8.20 hit id=1 n=98 at=554,391
+8.40 slash id=1 n=0 at=523,382
+8.45 hit id=1 n=140 at=554,391
+8.85 slash id=1 n=0 at=523,382
+8.85 hit id=1 n=167 at=542,391
+8.90 roll id=1 n=0 at=523,382
+8.90 hit id=1 n=106 at=550,391
+9s: phase=fight rounds=1 p1 hp=512 aura=0 charge=97 at=523,382 | e0 beowolf hp=3224 idle at=540,421
+9.10 slash id=1 n=0 at=523,382
+9.15 hit id=1 n=120 at=549,391
+9.20 sem id=1 n=0 at=523,382
+9.20 hit id=1 n=465 at=551,391
+9.20 heal id=1 n=61 at=523,362
+9.55 slash id=1 n=0 at=523,382
+9.55 hit id=1 n=166 at=529,391
+9.60 roll id=1 n=0 at=523,382
+9.60 hit id=1 n=107 at=536,391
+9.80 roll id=1 n=0 at=523,382
+10s: phase=fight rounds=1 p1 hp=515 aura=0 charge=53 at=523,382 | e0 beowolf hp=2365 wind at=540,421
+10.05 slash id=1 n=0 at=523,382
+10.10 hit id=1 n=133 at=541,391
+10.20 hurt id=1 n=148 at=523,362
+10.20 boom id=18 n=0 at=523,382
+10.25 slash id=1 n=0 at=523,382
+10.25 hit id=1 n=154 at=530,391
+10.30 roll id=1 n=0 at=523,382
+10.30 hit id=1 n=103 at=532,391
+10.75 slash id=1 n=0 at=523,382
+10.80 hit id=1 n=132 at=527,391
+10.95 slash id=1 n=0 at=523,382
+10.95 hit id=1 n=168 at=529,391
+11.00 sem id=1 n=0 at=523,382
+11.00 hit id=1 n=541 at=526,391
+11.00 heal id=1 n=61 at=523,362
+11.00 roll id=1 n=0 at=523,382
+11.00 hit id=1 n=89 at=537,391
+11s: phase=fight rounds=1 p1 hp=428 aura=0 charge=45 at=523,382 | e0 beowolf hp=1043 idle at=540,421
+11.45 slash id=1 n=0 at=523,382
+11.50 hit id=1 n=116 at=554,391
+11.65 slash id=1 n=0 at=523,382
+11.65 hit id=1 n=168 at=552,391
+11.70 roll id=1 n=0 at=523,382
+11.70 hit id=1 n=91 at=554,391
+11.85 hurt id=1 n=129 at=523,362
+11.85 boom id=21 n=0 at=540,421
+12s: phase=fight rounds=1 p1 hp=299 aura=0 charge=72 at=523,382 | e0 beowolf hp=665 idle at=540,421
+12.15 slash id=1 n=0 at=523,382
+12.20 hit id=1 n=136 at=532,391
+12.35 slash id=1 n=0 at=523,382
+12.35 hit id=1 n=139 at=542,391
+12.40 roll id=1 n=0 at=523,382
+12.40 hit id=1 n=107 at=539,391
+12.85 roll id=1 n=0 at=523,382
+13s: phase=fight rounds=1 p1 hp=299 aura=0 charge=99 at=523,382 | e0 beowolf hp=282 wind at=540,421
+13.10 slash id=1 n=0 at=523,382
+13.10 hit id=1 n=145 at=540,391
+13.15 sem id=1 n=0 at=523,382
+13.15 hit id=1 n=488 at=542,391
+13.15 heal id=1 n=61 at=523,362
+14s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+15s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+16s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+17s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+18s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+19s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+20s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+21s: phase=won rounds=1 p1 hp=360 aura=0 charge=35 at=523,382 | e0 beowolf hp=0 wind at=540,421
+21.20 roll id=1 n=0 at=506,576
+21.40 slash id=1 n=0 at=491,410
+21.55 hit id=1 n=133 at=476,260
+21.85 slash id=1 n=0 at=486,353
+21.85 hit id=1 n=155 at=492,260
+21.90 roll id=1 n=0 at=486,353
+21.90 hit id=1 n=99 at=492,260
+22s: phase=fight rounds=2 p1 hp=515 aura=266 charge=63 at=485,332 | e0 petra-geist hp=8612 idle at=481,290
+22.10 slash id=1 n=0 at=485,332
+22.15 hit id=1 n=117 at=483,260
+22.55 slash id=1 n=0 at=485,332
+22.55 hit id=1 n=141 at=472,260
+22.60 roll id=1 n=0 at=485,332
+22.60 hit id=1 n=90 at=472,260
+22.80 slash id=1 n=0 at=485,332
+22.85 hit id=1 n=127 at=491,260
+23s: phase=fight rounds=2 p1 hp=515 aura=266 charge=97 at=485,332 | e0 petra-geist hp=8135 idle at=481,290
+23.25 slash id=1 n=0 at=485,332
+23.25 hit id=1 n=145 at=478,260
+23.30 sem id=1 n=0 at=485,332
+23.30 hit id=1 n=509 at=488,260
+23.30 heal id=1 n=61 at=485,312
+23.30 roll id=1 n=0 at=485,332
+23.30 hit id=1 n=84 at=478,260
+23.50 roll id=1 n=0 at=485,332
+23.75 slash id=1 n=0 at=485,332
+23.80 hit id=1 n=112 at=476,260
+23.95 slash id=1 n=0 at=485,332
+23.95 hit id=1 n=145 at=476,260
+24.00 roll id=1 n=0 at=485,332
+24.00 hit id=1 n=97 at=486,260
+24s: phase=fight rounds=2 p1 hp=515 aura=266 charge=68 at=485,332 | e0 petra-geist hp=7040 wind at=481,290
+24.30 hurt id=1 n=106 at=485,312
+24.30 boom id=28 n=0 at=485,332
+24.45 slash id=1 n=0 at=485,332
+24.45 hurt id=1 n=106 at=485,312
+24.45 boom id=29 n=0 at=492,321
+24.50 hit id=1 n=127 at=485,260
+24.60 hurt id=1 n=106 at=485,312
+24.60 boom id=30 n=0 at=473,275
+24.65 slash id=1 n=0 at=485,332
+24.65 hit id=1 n=151 at=487,260
+24.70 roll id=1 n=0 at=485,332
+24.70 hit id=1 n=98 at=490,260
+25s: phase=fight rounds=2 p1 hp=462 aura=0 charge=95 at=485,332 | e0 petra-geist hp=6663 idle at=481,290
+25.15 slash id=1 n=0 at=485,332
+25.20 hit id=1 n=132 at=481,260
+25.25 sem id=1 n=0 at=485,332
+25.25 hit id=1 n=508 at=491,260
+25.25 heal id=1 n=61 at=485,312
+25.35 slash id=1 n=0 at=485,332
+25.35 hit id=1 n=137 at=490,260
+25.40 roll id=1 n=0 at=485,332
+25.40 hit id=1 n=87 at=479,260
+25.85 slash id=1 n=0 at=485,332
+25.90 hit id=1 n=114 at=468,260
+26s: phase=fight rounds=2 p1 hp=515 aura=0 charge=61 at=485,332 | e0 petra-geist hp=5682 wind at=481,290
+26.05 roll id=1 n=0 at=485,332
+26.30 slash id=1 n=0 at=485,332
+26.30 hit id=1 n=150 at=466,260
+26.35 roll id=1 n=0 at=485,332
+26.35 hit id=1 n=87 at=481,260
+26.55 slash id=1 n=0 at=485,332
+26.60 hit id=1 n=127 at=472,260
+26.80 hurt id=1 n=106 at=485,312
+26.80 boom id=34 n=0 at=485,332
+26.95 boom id=35 n=0 at=541,385
+27.00 slash id=1 n=0 at=485,332
+27.00 hit id=1 n=133 at=485,260
+27s: phase=fight rounds=2 p1 hp=409 aura=0 charge=96 at=485,332 | e0 petra-geist hp=5184 wind at=481,290
+27.05 roll id=1 n=0 at=485,332
+27.05 hit id=1 n=93 at=492,260
+27.10 sem id=1 n=0 at=485,332
+27.10 hit id=1 n=515 at=491,260
+27.10 heal id=1 n=61 at=485,312
+27.10 boom id=36 n=0 at=491,292
+27.25 slash id=1 n=0 at=485,332
+27.30 hit id=1 n=126 at=490,260
+27.70 slash id=1 n=0 at=485,332
+27.70 hit id=1 n=141 at=468,260
+27.75 roll id=1 n=0 at=485,332
+27.75 hit id=1 n=101 at=471,260
+27.95 slash id=1 n=0 at=485,332
+28.00 hit id=1 n=129 at=492,260
+28s: phase=fight rounds=2 p1 hp=471 aura=0 charge=72 at=485,332 | e0 petra-geist hp=4077 idle at=481,290
+28.40 slash id=1 n=0 at=485,332
+28.40 hit id=1 n=131 at=491,260
+28.45 roll id=1 n=0 at=485,332
+28.45 hit id=1 n=83 at=483,260
+28.65 slash id=1 n=0 at=485,332
+28.70 roll id=1 n=0 at=485,332
+28.95 hit id=1 n=124 at=477,260
+29s: phase=fight rounds=2 p1 hp=471 aura=0 charge=97 at=485,332 | e0 petra-geist hp=3738 wind at=481,290
+29.10 slash id=1 n=0 at=485,332
+29.10 hit id=1 n=141 at=473,260
+29.15 sem id=1 n=0 at=485,332
+29.15 hit id=1 n=435 at=487,260
+29.15 heal id=1 n=61 at=485,312
+29.15 roll id=1 n=0 at=485,332
+29.15 hit id=1 n=98 at=468,260
+29.35 slash id=1 n=0 at=485,332
+29.65 hit id=1 n=119 at=477,260
+29.80 slash id=1 n=0 at=485,332
+29.80 hit id=1 n=150 at=490,260
+29.80 hurt id=1 n=106 at=485,312
+29.80 boom id=41 n=0 at=485,332
+29.85 roll id=1 n=0 at=485,332
+29.85 hit id=1 n=99 at=488,260
+29.95 boom id=42 n=0 at=460,287
+30s: phase=fight rounds=2 p1 hp=409 aura=0 charge=65 at=485,332 | e0 petra-geist hp=2692 wind at=481,290
+30.05 slash id=1 n=0 at=485,332
+30.10 hurt id=1 n=106 at=485,312
+30.10 boom id=43 n=0 at=536,346
+30.35 hit id=1 n=121 at=479,260
+30.50 slash id=1 n=0 at=485,332
+30.50 hit id=1 n=138 at=475,260
+30.55 roll id=1 n=0 at=485,332
+30.55 hit id=1 n=93 at=488,260
+30.75 slash id=1 n=0 at=485,332
+31s: phase=fight rounds=2 p1 hp=303 aura=0 charge=90 at=485,332 | e0 petra-geist hp=2338 wind at=481,290
+31.05 hit id=1 n=131 at=467,260
+31.20 slash id=1 n=0 at=485,332
+31.20 hit id=1 n=146 at=490,260
+31.25 roll id=1 n=0 at=485,332
+31.30 sem id=1 n=0 at=487,362
+31.30 hit id=1 n=435 at=483,260
+31.30 heal id=1 n=61 at=487,342
+31.45 boom id=47 n=0 at=481,290
+31.50 roll id=1 n=0 at=497,479
+31.60 hit id=1 n=100 at=499,304
+31.70 slash id=1 n=0 at=483,314
+31.85 hit id=1 n=117 at=493,392
+31.90 slash id=1 n=0 at=485,339
+31.90 hit id=1 n=144 at=501,392
+32s: phase=fight rounds=2 p1 hp=364 aura=0 charge=57 at=487,355 | e0 petra-geist hp=1262 idle at=492,422
+32.20 roll id=1 n=0 at=487,355
+32.20 hit id=1 n=84 at=507,392
+32.40 slash id=1 n=0 at=489,380
+32.45 hit id=1 n=120 at=488,392
+32.60 slash id=1 n=0 at=489,380
+32.60 hit id=1 n=158 at=500,392
+32.90 roll id=1 n=0 at=489,380
+32.90 hit id=1 n=98 at=487,392
+33s: phase=fight rounds=2 p1 hp=364 aura=0 charge=90 at=489,380 | e0 petra-geist hp=800 wind at=492,422
+33.10 slash id=1 n=0 at=489,380
+33.15 hit id=1 n=130 at=502,392
+33.30 slash id=1 n=0 at=489,380
+33.30 hit id=1 n=139 at=498,392
+33.35 sem id=1 n=0 at=489,380
+33.35 hit id=1 n=473 at=506,392
+33.35 heal id=1 n=61 at=489,360
+33.35 hurt id=1 n=159 at=489,360
+33.35 boom id=50 n=0 at=492,422
+33.60 roll id=1 n=0 at=489,380
+33.60 hit id=1 n=86 at=484,392
+34s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+35s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+36s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+37s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+38s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+39s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+40s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+41s: phase=won rounds=2 p1 hp=274 aura=0 charge=40 at=489,380 | e0 petra-geist hp=0 idle at=492,422
+41.85 slash id=1 n=0 at=439,552
+42s: phase=fight rounds=3 p1 hp=515 aura=266 charge=40 at=443,520 | e0 boarbatusk hp=9000 idle at=476,304
+42.05 slash id=1 n=0 at=443,520
+42.20 hit id=1 n=130 at=484,285
+42.35 roll id=1 n=0 at=451,472
+42.45 hit id=1 n=97 at=468,295
+42.55 slash id=1 n=0 at=467,366
+42.60 hit id=1 n=125 at=485,295
+42.75 slash id=1 n=0 at=467,366
+42.75 hit id=1 n=148 at=460,295
+43s: phase=fight rounds=3 p1 hp=515 aura=266 charge=76 at=467,366 | e0 boarbatusk hp=8499 idle at=473,325
+43.05 roll id=1 n=0 at=467,366
+43.05 hit id=1 n=86 at=462,295
+43.25 slash id=1 n=0 at=467,366
+43.30 hit id=1 n=129 at=475,295
+43.45 slash id=1 n=0 at=467,366
+43.45 hit id=1 n=154 at=475,295
+43.50 sem id=1 n=0 at=467,366
+43.50 hit id=1 n=446 at=468,295
+43.50 heal id=1 n=61 at=467,346
+43.70 roll id=1 n=0 at=467,366
+43.95 roll id=1 n=0 at=467,366
+43.95 hit id=1 n=98 at=482,295
+44s: phase=fight rounds=3 p1 hp=515 aura=266 charge=39 at=467,366 | e0 boarbatusk hp=7583 wind at=473,325
+44.15 slash id=1 n=0 at=467,366
+44.15 hit id=1 n=162 at=465,295
+44.20 slash id=1 n=0 at=467,366
+44.25 hit id=1 n=131 at=480,295
+44.65 roll id=1 n=0 at=467,366
+44.65 hit id=1 n=86 at=477,295
+44.70 boom id=56 n=0 at=467,366
+44.85 slash id=1 n=0 at=467,366
+44.85 hit id=1 n=136 at=476,295
+44.90 slash id=1 n=0 at=467,366
+44.95 hit id=1 n=113 at=476,295
+45s: phase=fight rounds=3 p1 hp=515 aura=266 charge=84 at=467,366 | e0 boarbatusk hp=6952 idle at=473,325
+45.35 roll id=1 n=0 at=467,366
+45.35 hit id=1 n=88 at=463,295
+45.55 slash id=1 n=0 at=467,366
+45.55 hit id=1 n=148 at=488,295
+45.60 sem id=1 n=0 at=467,366
+45.60 hit id=1 n=471 at=475,295
+45.60 heal id=1 n=61 at=467,346
+45.60 slash id=1 n=0 at=467,366
+45.65 hit id=1 n=118 at=488,295
+46s: phase=fight rounds=3 p1 hp=515 aura=266 charge=42 at=467,366 | e0 boarbatusk hp=6125 wind at=473,325
+46.05 roll id=1 n=0 at=467,366
+46.05 hit id=1 n=94 at=470,295
+46.25 roll id=1 n=0 at=467,366
+46.50 slash id=1 n=0 at=445,513
+46.55 slash id=1 n=0 at=446,505
+46.75 roll id=1 n=0 at=451,472
+46.80 hit id=1 n=115 at=468,295
+46.85 hit id=1 n=92 at=488,295
+46.90 boom id=60 n=0 at=473,325
+46.95 hurt id=1 n=132 at=467,346
+47s: phase=fight rounds=3 p1 hp=515 aura=133 charge=64 at=467,366 | e0 boarbatusk hp=5823 idle at=467,368
+47.20 slash id=1 n=0 at=467,366
+47.20 hit id=1 n=150 at=469,404
+47.25 slash id=1 n=0 at=467,366
+47.35 hit id=1 n=111 at=462,425
+47.45 roll id=1 n=0 at=463,391
+47.45 hit id=1 n=103 at=446,425
+47.90 slash id=1 n=0 at=460,414
+47.90 hit id=1 n=144 at=442,425
+47.95 sem id=1 n=0 at=460,414
+47.95 hit id=1 n=464 at=456,425
+47.95 heal id=1 n=61 at=460,394
+47.95 slash id=1 n=0 at=460,414
+48.00 hit id=1 n=127 at=452,425
+48s: phase=fight rounds=3 p1 hp=515 aura=133 charge=42 at=460,414 | e0 boarbatusk hp=4721 idle at=453,455
+48.15 roll id=1 n=0 at=460,414
+48.15 hit id=1 n=85 at=463,425
+48.60 slash id=1 n=0 at=460,414
+48.60 hit id=1 n=161 at=459,425
+48.65 slash id=1 n=0 at=460,414
+48.70 hit id=1 n=126 at=438,425
+48.80 roll id=1 n=0 at=460,414
+49s: phase=fight rounds=3 p1 hp=515 aura=133 charge=69 at=314,392 | e0 boarbatusk hp=4347 wind at=453,455
+49.05 roll id=1 n=0 at=314,392
+49.15 hit id=1 n=90 at=443,425
+49.20 hurt id=1 n=141 at=415,418
+49.20 boom id=64 n=0 at=460,414
+49.30 slash id=1 n=0 at=415,438
+49.30 hit id=1 n=139 at=450,425
+49.35 slash id=1 n=0 at=415,438
+49.40 hit id=1 n=132 at=445,425
+49.75 roll id=1 n=0 at=415,438
+49.75 hit id=1 n=92 at=455,425
+49.80 sem id=1 n=0 at=415,438
+49.80 hit id=1 n=438 at=460,425
+49.80 heal id=1 n=61 at=415,418
+50.00 slash id=1 n=0 at=415,438
+50.00 hit id=1 n=150 at=450,425
+50s: phase=fight rounds=3 p1 hp=515 aura=0 charge=42 at=415,438 | e0 boarbatusk hp=3303 idle at=453,455
+50.05 slash id=1 n=0 at=415,438
+50.10 hit id=1 n=127 at=468,425
+50.45 roll id=1 n=0 at=415,438
+50.45 hit id=1 n=101 at=441,425
+50.70 slash id=1 n=0 at=415,438
+50.70 hit id=1 n=134 at=449,425
+50.75 slash id=1 n=0 at=415,438
+50.80 hit id=1 n=116 at=445,425
+51s: phase=fight rounds=3 p1 hp=515 aura=0 charge=76 at=415,438 | e0 boarbatusk hp=2824 wind at=453,455
+51.15 roll id=1 n=0 at=415,438
+51.15 hit id=1 n=86 at=462,425
+51.35 roll id=1 n=0 at=415,438
+51.40 boom id=68 n=0 at=415,438
+51.60 slash id=1 n=0 at=415,438
+51.60 hit id=1 n=137 at=465,425
+51.65 slash id=1 n=0 at=415,438
+51.70 hit id=1 n=129 at=451,425
+51.75 sem id=1 n=0 at=415,438
+51.75 hit id=1 n=459 at=456,425
+51.75 heal id=1 n=61 at=415,418
+51.85 roll id=1 n=0 at=415,438
+51.85 hit id=1 n=97 at=465,425
+52s: phase=fight rounds=3 p1 hp=515 aura=0 charge=40 at=415,438 | e0 boarbatusk hp=1913 idle at=453,455
+52.30 slash id=1 n=0 at=415,438
+52.30 hit id=1 n=146 at=459,425
+52.35 slash id=1 n=0 at=415,438
+52.40 hit id=1 n=133 at=455,425
+52.55 roll id=1 n=0 at=415,438
+52.55 hit id=1 n=101 at=444,425
+53.00 slash id=1 n=0 at=415,438
+53.00 hit id=1 n=144 at=453,425
+53s: phase=fight rounds=3 p1 hp=515 aura=21 charge=77 at=415,438 | e0 boarbatusk hp=1387 wind at=453,455
+53.05 slash id=1 n=0 at=415,438
+53.05 hurt id=1 n=123 at=415,418
+53.05 boom id=71 n=0 at=453,455
+53.10 hit id=1 n=122 at=439,425
+53.25 roll id=1 n=0 at=415,438
+53.25 hit id=1 n=99 at=468,425
+53.70 slash id=1 n=0 at=415,438
+53.70 hit id=1 n=150 at=439,425
+53.75 sem id=1 n=0 at=415,438
+53.75 hit id=1 n=461 at=459,425
+53.75 heal id=1 n=61 at=415,418
+53.75 slash id=1 n=0 at=415,438
+53.80 hit id=1 n=124 at=464,425
+53.90 roll id=1 n=0 at=415,438
+54s: phase=fight rounds=3 p1 hp=475 aura=0 charge=42 at=415,438 | e0 boarbatusk hp=428 wind at=453,455
+54.15 roll id=1 n=0 at=415,438
+54.15 hit id=1 n=84 at=457,425
+54.40 slash id=1 n=0 at=415,438
+54.40 hit id=1 n=162 at=461,425
+54.45 slash id=1 n=0 at=415,438
+54.45 hurt id=1 n=141 at=415,418
+54.45 boom id=74 n=0 at=415,438
+54.50 hit id=1 n=134 at=442,425
+54.85 roll id=1 n=0 at=415,438
+54.85 hit id=1 n=88 at=443,425
+55s: phase=won rounds=3 p1 hp=334 aura=0 charge=75 at=415,438 | e0 boarbatusk hp=0 idle at=453,455
+56s: phase=won rounds=3 p1 hp=334 aura=0 charge=75 at=415,438 | e0 boarbatusk hp=0 idle at=453,455
+57s: phase=won rounds=3 p1 hp=334 aura=0 charge=75 at=415,438 | e0 boarbatusk hp=0 idle at=453,455
+58s: phase=won rounds=3 p1 hp=334 aura=0 charge=75 at=415,438 | e0 boarbatusk hp=0 idle at=453,455
+59s: phase=won rounds=3 p1 hp=334 aura=0 charge=75 at=415,438 | e0 boarbatusk hp=0 idle at=453,455
+60s: phase=won rounds=3 p1 hp=334 aura=0 charge=75 at=415,438 | e0 boarbatusk hp=0 idle at=453,455

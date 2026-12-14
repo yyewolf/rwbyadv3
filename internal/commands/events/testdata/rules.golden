@@ -1,0 +1,6 @@
+## Constants
+events.go rateCacheTTL = 5 * time.Minute
+events.go rateCacheSweepEvery = 10 * time.Minute
+events.go messageXPInterval = time.Second
+events.go messageCardXPMultiplier = 3
+events.go messagePlayerXP = 1

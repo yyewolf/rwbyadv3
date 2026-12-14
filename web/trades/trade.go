@@ -23,6 +23,9 @@ type CreateTradeInput struct {
 	Body CreateTradeRequest
 }
 
+// maxOpenTrades is how many trades a player may have offered at once.
+const maxOpenTrades = 5
+
 func stringListToUUIDList(strs []string) ([]uuid.UUID, error) {
 	var uuids []uuid.UUID
 	for _, str := range strs {
@@ -109,8 +112,8 @@ func (h *TradeApiHandler) CreateTrade(ctx context.Context, in *CreateTradeInput)
 		return nil, HandleErrorJson(err, "Failed to fetch initiator's trades")
 	}
 
-	if len(initiatorTrades) >= 5 {
-		return nil, HandleErrorJson(nil, "You have reached the maximum number of trades (5)")
+	if len(initiatorTrades) >= maxOpenTrades {
+		return nil, HandleErrorJson(nil, fmt.Sprintf("You have reached the maximum number of trades (%d)", maxOpenTrades))
 	}
 
 	for _, trade := range initiatorTrades {

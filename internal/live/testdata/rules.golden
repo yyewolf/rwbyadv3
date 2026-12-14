@@ -1,0 +1,117 @@
+## Constants
+grid.go TileFloor = iota
+grid.go TileWall = iota
+grid.go TilePillar = iota
+grid.go TilePit = iota
+grid.go TileSpikes = iota
+grid.go TileDecor = iota
+grid.go TileDoor = iota
+grid.go TileCracked = iota
+grid.go TileSize = 64.0
+hub.go closeReplaced = 4001
+hub.go closeNoCard = 4003
+hub.go closeBadSession = 4004
+hub.go closeNoArena = 4005
+hub.go closeForeignInst = 4006
+hub.go closeArenaOver = 4010
+hub.go closeRunOver = 4011
+hub.go closeNoRun = 4012
+hub.go clientBuffer = 64
+hub.go writeWait = 5 * time.Second
+hub.go pongWait = 60 * time.Second
+hub.go pingEvery = 30 * time.Second
+hub.go statsEvery = 30 * time.Second
+hub.go heartbeatEvery = 5 * time.Minute
+hub.go flushEvery = 3 * time.Second
+hub.go endScreen = 8 * time.Second
+hub.go defaultRoom = "default"
+run_loot.go kindLiens = "liens"
+run_loot.go kindBoxClassic = "box:classic"
+run_loot.go kindBoxGrimm = "box:classic_grimm"
+run_loot.go kindBoxRare = "box:rare"
+run_tuning.go enemyHPScale = 2.0
+run_tuning.go bossHPScale = 6.0
+run_tuning.go enemyDamageScale = 0.6
+run_tuning.go clearHeal = 0.15
+run_tuning.go spikePeriod = 2.0
+run_tuning.go spikeUp = 0.7
+run_tuning.go spikeDamage = 0.12
+run_tuning.go enemyWake = 0.6
+run_tuning.go runIV = 50.0
+run_tuning.go runRarity = 1
+run_tuning.go bossRarity = 2
+run_tuning.go beastSpeed = 110.0
+run_tuning.go beastRange = 90.0
+run_tuning.go beastArc = 70.0 * math.Pi / 180
+run_tuning.go beastWindup = 0.5
+run_tuning.go beastLungeTime = 0.2
+run_tuning.go beastLungeDist = 120.0
+run_tuning.go flyerSpeed = 130.0
+run_tuning.go flyerNear = 220.0
+run_tuning.go flyerFar = 320.0
+run_tuning.go flyerEvery = 2.2
+run_tuning.go flyerWindup = 0.6
+run_tuning.go flyerProjSpeed = 260.0
+run_tuning.go flyerDmgMult = 0.8
+run_tuning.go flyerShotW = 40.0
+run_tuning.go hostileProjLife = 4.0
+run_tuning.go giantSpeed = 60.0
+run_tuning.go giantRange = 120.0
+run_tuning.go giantWindup = 0.8
+run_tuning.go giantSlamR = 110.0
+run_tuning.go lootSeed = 0x5eed
+run_tuning.go pickupRadius = 20.0
+run_tuning.go rareBoxChance = 0.1
+tuning.go tickRate = 20
+tuning.go worldW = 960.0
+tuning.go worldH = 640.0
+tuning.go wall = 24.0
+tuning.go playerRadius = 12.0
+tuning.go baseMoveSpeed = 150.0
+tuning.go speedPerStat = 1.5
+tuning.go rollDistance = 130.0
+tuning.go rollTime = 0.22
+tuning.go rollCooldown = 2.5
+tuning.go meleeRange = 58.0
+tuning.go meleeArc = 110.0 * math.Pi / 180
+tuning.go projSpeed = 520.0
+tuning.go projLife = 0.9
+tuning.go dashDistance = 150.0
+tuning.go dashTime = 0.18
+tuning.go knockoutTime = 6.0
+tuning.go auraRegenDelay = 3.0
+tuning.go auraRegenRate = 0.10
+tuning.go semblanceFull = 100.0
+tuning.go chargePerDmg = 100.0 / 1400
+tuning.go semblanceR = 120.0
+tuning.go bossBaseHP = arenas.PoolBase
+tuning.go bossHPPerPlayer = arenas.PoolPerPlayer
+tuning.go bossMoveSpeed = 70.0
+tuning.go fightTime = 240.0
+tuning.go endScreenTime = 8.0
+tuning.go practiceIV = 70.0
+tuning.go practiceRarity = 2
+
+## Skills of a card (name kind power cooldown)
+ruby: Scythe Sweep/melee/85/0.7s, Petal Dash/dash/45/0.7s, Take Cover/melee/0/0.7s, Sniper Shot/ranged/95/0.7s
+weiss-schnee: Steelfang Slash/melee/50/0.7s, Rush-in/dash/77/3.3s, Parade/melee/59/3.3s, Pure Strike/melee/83/4.6000000000000005s
+nora: Hammer Smash/melee/86/0.7s, Shock Strike/melee/40/0.7s, Brace/melee/0/0.7s, Overcharge/dash/90/0.7s
+adam: Wilt/melee/80/0.7s, Quick Draw/melee/55/0.7s, Sheathe/melee/0/0.7s, Rend/melee/70/0.7s
+beowolf: Claws Strike/melee/40/0.7s, Lunge/dash/61/3.3s, Bite/melee/64/3.3s, Leap/dash/72/4.6000000000000005s
+nevermore: Gotcha/melee/54/0.7s, Spearlike Feather Quills/ranged/62/3.3s, Beak Attack/melee/58/3.3s, Headbutt Charge/dash/59/3.3s
+nuckelavee: Horns Attack/melee/40/0.7s, Extendable Arms/melee/58/3.3s, Trample/melee/61/3.3s, Sonic Roar/melee/75/4.6000000000000005s
+
+## A level 20, IV 70, rarity 2 player
+ruby: hp 515 aura 266 damage 222 armor 135 healing 179 speed 162
+
+## Grimm by marker body at level 20 (hp damage armor radius)
+beowolf: 778 91.2 104 30 (beast)
+nevermore: 738 91.2 99 30 (flyer)
+nuckelavee: 768 90 104 42 (giant)
+boarbatusk: 798 85.2 114 30 (beast)
+
+## Loot scale by room difficulty
+difficulty 0: 1
+difficulty 1: 1.25
+difficulty 2: 1.5
+difficulty 3: 1.75

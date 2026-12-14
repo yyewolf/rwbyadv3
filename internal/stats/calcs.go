@@ -26,3 +26,9 @@ func Roll[K Dice](r K) (result float64) {
 	}
 	return
 }
+
+// Seed restarts the dice from a fixed seed, so a test can replay the same
+// rolls.
+func Seed(seed int64) {
+	r = rand.New(rand.NewSource(seed))
+}

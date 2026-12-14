@@ -1,0 +1,28 @@
+## Expeditions
+mission duration: 1h0m0s
+hunt duration: 4h0m0s
+card XP multiplier (card.GetXPReward): 2
+mission takes character/grimm/untyped/unknown: true false true true
+mission flavors: 6
+hunt takes character/grimm/untyped/unknown: false true false false
+hunt flavors: 6
+
+## Rewards over 20000 seeded rolls with 100 card XP: fail%, xp, liens min/mean/max, classic%, rare%
+mission level 1 room 5: 0.0% xp[100] liens 90/149/210 classic 10.0% rare 0.0% dropped 0
+mission level 1 room 1: 0.0% xp[100] liens 90/149/210 classic 10.0% rare 0.0% dropped 0
+mission level 1 room 0: 0.0% xp[100] liens 90/149/210 classic 0.0% rare 0.0% dropped 1992
+mission level 10 room 5: 0.0% xp[100] liens 180/239/300 classic 10.0% rare 0.0% dropped 0
+mission level 10 room 1: 0.0% xp[100] liens 180/239/300 classic 10.0% rare 0.0% dropped 0
+mission level 10 room 0: 0.0% xp[100] liens 180/239/300 classic 0.0% rare 0.0% dropped 1992
+mission level 50 room 5: 0.0% xp[100] liens 580/639/700 classic 10.0% rare 0.0% dropped 0
+mission level 50 room 1: 0.0% xp[100] liens 580/639/700 classic 10.0% rare 0.0% dropped 0
+mission level 50 room 0: 0.0% xp[100] liens 580/639/700 classic 0.0% rare 0.0% dropped 1992
+hunt level 1 room 5: 10.0% xp[150 300] liens 270/449/630 classic 22.2% rare 4.3% dropped 0
+hunt level 1 room 1: 10.0% xp[150 300] liens 270/449/630 classic 22.2% rare 3.1% dropped 231
+hunt level 1 room 0: 10.0% xp[150 300] liens 270/449/630 classic 0.0% rare 0.0% dropped 5060
+hunt level 10 room 5: 10.0% xp[150 300] liens 540/719/900 classic 22.2% rare 4.3% dropped 0
+hunt level 10 room 1: 10.0% xp[150 300] liens 540/719/900 classic 22.2% rare 3.1% dropped 231
+hunt level 10 room 0: 10.0% xp[150 300] liens 540/719/900 classic 0.0% rare 0.0% dropped 5060
+hunt level 50 room 5: 10.0% xp[150 300] liens 1740/1919/2100 classic 22.2% rare 4.3% dropped 0
+hunt level 50 room 1: 10.0% xp[150 300] liens 1740/1919/2100 classic 22.2% rare 3.1% dropped 231
+hunt level 50 room 0: 10.0% xp[150 300] liens 1740/1919/2100 classic 0.0% rare 0.0% dropped 5060

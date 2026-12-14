@@ -84,8 +84,7 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 		return nil, api.ValidationError("You do not have enough available slots to purchase this card.", nil)
 	}
 
-	tax := int64(float64(listing.Price) * 0.135)
-	sellerEarnings := max(listing.Price-tax, 1)
+	sellerEarnings := sellerShare(listing.Price)
 
 	err = h.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Deleting the listing first claims it: a second buyer finds it gone.
@@ -160,10 +159,17 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 			discord.NewEmbed().
 				WithTitle("Listing Purchase").
 				WithColor(h.deps.Config.App.BotColor).
-				WithDescriptionf("You have sold `%s` for **%d** Liens (tax: **%d** Liens).", cardDescription, sellerEarnings, tax).
+				WithDescriptionf("You have sold `%s` for **%d** Liens (tax: **%d** Liens).", cardDescription, sellerEarnings, listing.Price-sellerEarnings).
 				WithEmbedFooter(h.deps.Footer()),
 		),
 	)
 
 	return api.OK(true), nil
+}
+
+// sellerShare is what a sold listing pays its seller: the price less a
+// 13.5 % tax, at least 1 Ⱡ.
+func sellerShare(price int64) int64 {
+	tax := int64(float64(price) * 0.135)
+	return max(price-tax, 1)
 }

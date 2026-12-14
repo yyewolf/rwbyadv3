@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
-	"math/rand"
 	"strings"
 
 	"github.com/disgoorg/disgo/discord"
@@ -128,10 +127,10 @@ func (c *Card) GetXPReward(multiplier int, boost bool) int64 {
 		return 0
 	}
 	rint := multiplier * int(c.Level)
-	add := int64(float64((rand.Intn(26+rint))+15) * (math.Pow(float64(c.Level), 0.72) + 1))
+	add := int64(float64((xpRoll(26+rint))+15) * (math.Pow(float64(c.Level), 0.72) + 1))
 	if boost {
 		rint = int(math.Floor(((3.0 / 2.0) * float64(multiplier)) * float64(c.Level)))
-		add = int64(float64((rand.Intn(33+rint))+25) * (math.Pow(float64(c.Level), 0.84) + 1))
+		add = int64(float64((xpRoll(33+rint))+25) * (math.Pow(float64(c.Level), 0.84) + 1))
 	}
 	return add
 }

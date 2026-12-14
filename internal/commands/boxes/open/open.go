@@ -126,20 +126,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 			return errNoSlots
 		}
 
-		switch currentLootbox.Type {
-		case models.LootBoxClassic:
-			newCard = lootbox.NormalLootBox.PickFrom(currentLootbox, cards.Cards)
-		case models.LootBoxClassicGrimm:
-			newCard = lootbox.ClassicGrimmLootBox.PickFrom(currentLootbox, cards.Cards)
-		case models.LootBoxRare:
-			newCard = lootbox.RareLootBox.PickFrom(currentLootbox, cards.Cards)
-		case models.LootBoxRareGrimm:
-			newCard = lootbox.RareGrimmLootBox.PickFrom(currentLootbox, cards.Cards)
-		case models.LootBoxLimited:
-			newCard = lootbox.LimitedLootBox.PickFrom(currentLootbox, cards.Cards)
-		case models.LootBoxSpecial:
-			newCard = lootbox.SpecialLootBox.PickFrom(currentLootbox, cards.Cards)
-		}
+		newCard = boxOf(currentLootbox.Type).PickFrom(currentLootbox, cards.Cards)
 
 		newCard.PlayerID = event.User().ID.String()
 
@@ -203,4 +190,22 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 	}
 
 	return err
+}
+
+// boxOf is the loot box a box type opens with.
+func boxOf(t models.LootBoxType) *lootbox.Lootbox {
+	switch t {
+	case models.LootBoxClassicGrimm:
+		return lootbox.ClassicGrimmLootBox
+	case models.LootBoxRare:
+		return lootbox.RareLootBox
+	case models.LootBoxRareGrimm:
+		return lootbox.RareGrimmLootBox
+	case models.LootBoxLimited:
+		return lootbox.LimitedLootBox
+	case models.LootBoxSpecial:
+		return lootbox.SpecialLootBox
+	default:
+		return lootbox.NormalLootBox
+	}
 }
