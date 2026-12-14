@@ -20,60 +20,58 @@ import (
 type DB struct {
 	ant.Context
 
-	Players        ant.Table[Player]
-	PlayerLimits   ant.Table[PlayerLimit]
-	PlayerSettings ant.Table[PlayerSetting]
-	GuildSettings  ant.Table[GuildSetting]
-	Cards          ant.Table[Card]
-	CardTypes      ant.Table[CardType]
-	CardFavorites  ant.Table[CardFavorite]
-	Cookies        ant.Table[Cookie]
-	AuthStates     ant.Table[AuthState]
-	Dailies        ant.Table[Daily]
-	Dungeons       ant.Table[Dungeon]
-	Duels          ant.Table[Duel]
-	GithubStars    ant.Table[GithubStar]
-	Listings       ant.Table[Listing]
-	LootBoxes      ant.Table[LootBox]
-	Trades         ant.Table[Trade]
-	TradeIntents   ant.Table[TradeIntent]
-	BoxIntents     ant.Table[BoxIntent]
-	Auctions       ant.Table[Auction]
-	AuctionBids    ant.Table[AuctionBid]
-	Expeditions    ant.Table[Expedition]
-	Arenas         ant.Table[Arena]
-	PveFights      ant.Table[PveFight]
-	PlayerBadges   ant.Table[PlayerBadge]
-	Veterans       ant.Table[Veteran]
+	Players          ant.Table[Player]
+	PlayerLimits     ant.Table[PlayerLimit]
+	PlayerSettings   ant.Table[PlayerSetting]
+	GuildSettings    ant.Table[GuildSetting]
+	Cards            ant.Table[Card]
+	CardTypes        ant.Table[CardType]
+	CardFavorites    ant.Table[CardFavorite]
+	Cookies          ant.Table[Cookie]
+	AuthStates       ant.Table[AuthState]
+	Dailies          ant.Table[Daily]
+	Dungeons         ant.Table[Dungeon]
+	Duels            ant.Table[Duel]
+	GithubStars      ant.Table[GithubStar]
+	Listings         ant.Table[Listing]
+	LootBoxes        ant.Table[LootBox]
+	Trades           ant.Table[Trade]
+	ActivityLaunches ant.Table[ActivityLaunch]
+	Auctions         ant.Table[Auction]
+	AuctionBids      ant.Table[AuctionBid]
+	Expeditions      ant.Table[Expedition]
+	Arenas           ant.Table[Arena]
+	PveFights        ant.Table[PveFight]
+	PlayerBadges     ant.Table[PlayerBadge]
+	Veterans         ant.Table[Veteran]
 }
 
 // Probes name columns in queries: ant.Eq(&models.Players.ID, id).
 var (
-	Players        = ant.Fields[Player]()
-	PlayerLimits   = ant.Fields[PlayerLimit]()
-	PlayerSettings = ant.Fields[PlayerSetting]()
-	GuildSettings  = ant.Fields[GuildSetting]()
-	Cards          = ant.Fields[Card]()
-	CardTypes      = ant.Fields[CardType]()
-	CardFavorites  = ant.Fields[CardFavorite]()
-	Cookies        = ant.Fields[Cookie]()
-	AuthStates     = ant.Fields[AuthState]()
-	Dailies        = ant.Fields[Daily]()
-	Dungeons       = ant.Fields[Dungeon]()
-	Duels          = ant.Fields[Duel]()
-	GithubStars    = ant.Fields[GithubStar]()
-	Listings       = ant.Fields[Listing]()
-	LootBoxes      = ant.Fields[LootBox]()
-	Trades         = ant.Fields[Trade]()
-	TradeIntents   = ant.Fields[TradeIntent]()
-	BoxIntents     = ant.Fields[BoxIntent]()
-	Auctions       = ant.Fields[Auction]()
-	AuctionBids    = ant.Fields[AuctionBid]()
-	Expeditions    = ant.Fields[Expedition]()
-	Arenas         = ant.Fields[Arena]()
-	PveFights      = ant.Fields[PveFight]()
-	PlayerBadges   = ant.Fields[PlayerBadge]()
-	Veterans       = ant.Fields[Veteran]()
+	Players          = ant.Fields[Player]()
+	PlayerLimits     = ant.Fields[PlayerLimit]()
+	PlayerSettings   = ant.Fields[PlayerSetting]()
+	GuildSettings    = ant.Fields[GuildSetting]()
+	Cards            = ant.Fields[Card]()
+	CardTypes        = ant.Fields[CardType]()
+	CardFavorites    = ant.Fields[CardFavorite]()
+	Cookies          = ant.Fields[Cookie]()
+	AuthStates       = ant.Fields[AuthState]()
+	Dailies          = ant.Fields[Daily]()
+	Dungeons         = ant.Fields[Dungeon]()
+	Duels            = ant.Fields[Duel]()
+	GithubStars      = ant.Fields[GithubStar]()
+	Listings         = ant.Fields[Listing]()
+	LootBoxes        = ant.Fields[LootBox]()
+	Trades           = ant.Fields[Trade]()
+	ActivityLaunches = ant.Fields[ActivityLaunch]()
+	Auctions         = ant.Fields[Auction]()
+	AuctionBids      = ant.Fields[AuctionBid]()
+	Expeditions      = ant.Fields[Expedition]()
+	Arenas           = ant.Fields[Arena]()
+	PveFights        = ant.Fields[PveFight]()
+	PlayerBadges     = ant.Fields[PlayerBadge]()
+	Veterans         = ant.Fields[Veteran]()
 )
 
 // IsNotFound reports whether a query found no row.

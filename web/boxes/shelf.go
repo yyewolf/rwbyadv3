@@ -145,14 +145,19 @@ type LandingOutput struct {
 	Land bool `json:"land"`
 }
 
-// Intent claims the player's box intent landing: it answers true once per
-// intent.
-func (h *BoxesApiHandler) Intent(ctx context.Context, _ *struct{}) (*api.Output[LandingOutput], error) {
+// LaunchInput names the Activity instance asking where to land.
+type LaunchInput struct {
+	Instance string `query:"instance" maxLength:"64"`
+}
+
+// Intent says whether a /open launched this instance: it answers true once
+// per launch.
+func (h *BoxesApiHandler) Intent(ctx context.Context, in *LaunchInput) (*api.Output[LandingOutput], error) {
 	me := session.GetSessionFromContext(ctx).PlayerID
 
-	land, err := lootbox.TakeLanding(ctx, h.deps.DB, me, time.Now())
+	launch, err := h.deps.DB.TakeLaunch(ctx, in.Instance, me, models.LaunchBoxes)
 	if err != nil {
 		return nil, HandleErrorJson(err, "Failed to read where to land")
 	}
-	return api.OK(LandingOutput{Land: land}), nil
+	return api.OK(LandingOutput{Land: launch != nil}), nil
 }

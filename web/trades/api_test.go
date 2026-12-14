@@ -84,7 +84,7 @@ func (e *env) player(t *testing.T, liens int64) *models.Player {
 	}
 	t.Cleanup(func() {
 		ctx := context.Background()
-		_, _ = e.db.TradeIntents.Where(ant.Eq(&models.TradeIntents.PlayerID, p.ID)).Delete(ctx)
+		_, _ = e.db.ActivityLaunches.Where(ant.Eq(&models.ActivityLaunches.PlayerID, p.ID)).Delete(ctx)
 		_, _ = e.db.Trades.Where(ant.Eq(&models.Trades.InitiatorID, p.ID)).Delete(ctx)
 		_, _ = e.db.Trades.Where(ant.Eq(&models.Trades.ReceiverID, p.ID)).Delete(ctx)
 		_, _ = e.db.Cards.Where(ant.Eq(&models.Cards.PlayerID, p.ID)).Delete(ctx)
@@ -263,37 +263,45 @@ func TestIntentPairRedirect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	launch := func(instance string, target *string) {
+		t.Helper()
+		if err := e.db.RecordLaunch(t.Context(), &models.ActivityLaunch{
+			InstanceID: instance, PlayerID: b.ID, Kind: models.LaunchTrade, TargetID: target, CreatedAt: time.Now(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	intent := func(instance string) *IntentView {
+		t.Helper()
+		var got IntentOutput
+		e.call(t, b.ID, "GET", "/intent?instance="+instance, nil, &got)
+		return got.Intent
+	}
 
 	// A target with an open offer lands on that offer, from either side.
-	if err := e.svc.SetIntent(t.Context(), b.ID, &a.ID, nil); err != nil {
-		t.Fatal(err)
-	}
-	var got IntentOutput
-	e.call(t, b.ID, "GET", "/intent", nil, &got)
-	if got.Intent == nil || got.Intent.TradeID == nil || *got.Intent.TradeID != tr.ID || got.Intent.TargetID != "" {
-		t.Fatalf("intent = %+v", got.Intent)
+	launch("i1", &a.ID)
+	if got := intent("i1"); got == nil || got.TradeID == nil || *got.TradeID != tr.ID || got.TargetID != "" {
+		t.Fatalf("intent = %+v", got)
 	}
 
 	// It is used once.
-	got = IntentOutput{Intent: &IntentView{}}
-	e.call(t, b.ID, "GET", "/intent", nil, &got)
-	if got.Intent != nil {
-		t.Fatalf("second read = %+v", got.Intent)
+	if got := intent("i1"); got != nil {
+		t.Fatalf("second read = %+v", got)
 	}
 
-	// A target without one stays a target; no target is the inbox.
+	// A target without one stays a target; no target is the inbox. Each
+	// lands only in the instance it launched.
 	c := e.player(t, 0)
-	_ = e.svc.SetIntent(t.Context(), b.ID, &c.ID, nil)
-	got = IntentOutput{}
-	e.call(t, b.ID, "GET", "/intent", nil, &got)
-	if got.Intent == nil || got.Intent.TargetID != c.ID || got.Intent.TradeID != nil || got.Intent.TargetName != c.Username {
-		t.Fatalf("target intent = %+v", got.Intent)
+	launch("i2", &c.ID)
+	launch("i3", nil)
+	if got := intent("i4"); got != nil {
+		t.Fatalf("intent in an instance nothing launched = %+v", got)
 	}
-	_ = e.svc.SetIntent(t.Context(), b.ID, nil, nil)
-	got = IntentOutput{}
-	e.call(t, b.ID, "GET", "/intent", nil, &got)
-	if got.Intent == nil || !got.Intent.Inbox {
-		t.Fatalf("inbox intent = %+v", got.Intent)
+	if got := intent("i2"); got == nil || got.TargetID != c.ID || got.TradeID != nil || got.TargetName != c.Username {
+		t.Fatalf("target intent = %+v", got)
+	}
+	if got := intent("i3"); got == nil || !got.Inbox {
+		t.Fatalf("inbox intent = %+v", got)
 	}
 }
 

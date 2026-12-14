@@ -4,9 +4,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
+
+	"uuid"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"uuid"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
@@ -105,10 +108,8 @@ func (cmd *grimmCommand) ArenaJoin(data discord.ButtonInteractionData, event *ha
 	if a.Status != models.ArenaActive || time.Now().After(a.EndsAt) {
 		return event.CreateMessage(ephemeral("The arena is over."))
 	}
-	// The arena, not a pending /trade or /open landing, is what this opens.
-	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
-		return err
-	}
-
-	return event.LaunchActivity()
+	// The Activity finds the arena itself, through the state endpoint. The launch
+	// replaces a pending /trade or /open landing in the same instance.
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+		models.ActivityLaunch{Kind: models.LaunchArena})
 }

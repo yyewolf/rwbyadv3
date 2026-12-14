@@ -6,6 +6,8 @@ import (
 	"math/rand"
 	"time"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
+
 	"github.com/skudra-go/ant"
 
 	"github.com/disgoorg/disgo/discord"
@@ -168,12 +170,10 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	// The Activity finds the run itself, through the state endpoint: no
-	// pending /trade or /open landing may take it over.
-	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
-		return err
-	}
-	return event.LaunchActivity()
+	// The Activity finds the run itself, through the state endpoint. The launch
+	// replaces a pending /trade or /open landing in the same instance.
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
+		models.ActivityLaunch{Kind: models.LaunchArena})
 }
 
 // resetWindow is how long after a player's first dungeon of a window their

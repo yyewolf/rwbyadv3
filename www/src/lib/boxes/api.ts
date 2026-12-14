@@ -21,11 +21,13 @@ async function run<T>(
 
 export const getShelf = () => run(get<Shelf>(BASE, quiet));
 
-export const openBoxes = (kind: string, count: number) =>
-	run(post<Opened>(`${BASE}/open`, { kind, count }, quiet));
+/** Opens boxes in the Activity instance; a /open launch of it announces big pulls. */
+export const openBoxes = (kind: string, count: number, instance: string) =>
+	run(post<Opened>(`${BASE}/open`, { kind, count, instance }, quiet));
 
-/** Whether the Activity landed from a /open; the server forgets it once read. */
-export async function takeLanding(): Promise<boolean> {
-	const res = await get<{ land: boolean }>(`${BASE}/intent`, quiet);
+/** Whether a /open launched this Activity instance; it answers true once. */
+export async function takeLanding(instance: string): Promise<boolean> {
+	const q = new URLSearchParams({ instance });
+	const res = await get<{ land: boolean }>(`${BASE}/intent?${q}`, quiet);
 	return res.meta?.success === false ? false : (res.data?.land ?? false);
 }

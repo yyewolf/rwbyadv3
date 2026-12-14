@@ -3,9 +3,13 @@ package duels
 import (
 	"log/slog"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+
+	"uuid"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"uuid"
 )
 
 // followup replies ephemerally to an already-acknowledged interaction.
@@ -35,10 +39,10 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 		}
 		return err
 	}
-	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
-		return err
-	}
-	return event.LaunchActivity()
+	// The Activity finds the duel itself, through the state endpoint. The launch
+	// replaces a pending /trade or /open landing in the same instance.
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+		models.ActivityLaunch{Kind: models.LaunchArena})
 }
 
 // Decline handles the challenge's Decline button.
@@ -63,10 +67,10 @@ func (cmd *duelsCommand) Decline(data discord.ButtonInteractionData, event *hand
 // Join handles the fight's Join duel button: it launches the Activity for
 // anyone, which decides between fighter and spectator.
 func (cmd *duelsCommand) Join(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	if err := cmd.deps.DB.ClearLaunchIntents(event.Ctx, event.User().ID.String()); err != nil {
-		return err
-	}
-	return event.LaunchActivity()
+	// The Activity finds the duel itself, through the state endpoint. The launch
+	// replaces a pending /trade or /open landing in the same instance.
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+		models.ActivityLaunch{Kind: models.LaunchArena})
 }
 
 // legacyNotice answers the move buttons of duel messages posted before duels

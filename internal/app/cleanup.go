@@ -16,7 +16,8 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
 
-// CleanupArgs deletes expired cookies and auth states, every day at midnight.
+// CleanupArgs deletes expired cookies, auth states and Activity launches,
+// every day at midnight.
 type CleanupArgs struct{}
 
 func (CleanupArgs) Kind() string { return "cleanup_db" }
@@ -32,6 +33,12 @@ func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) err
 	if _, err := w.deps.DB.Cookies.
 		Where(ant.Lt(&models.Cookies.ExpiresAt, time.Now())).
 		Delete(ctx); err != nil {
+		return err
+	}
+
+	// Activity launches are read within seconds; a day keeps a box launch's
+	// announcement channel for its session.
+	if _, err := w.deps.DB.PurgeLaunches(ctx, time.Now().Add(-models.LaunchLifetime)); err != nil {
 		return err
 	}
 

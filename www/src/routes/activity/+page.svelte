@@ -101,7 +101,8 @@
 
 	/** Open the trades view when a /trade command or an offer DM launched the Activity. */
 	async function landOnTrade(): Promise<boolean> {
-		const target = landingTarget(await takeIntent());
+		if (!session) return false;
+		const target = landingTarget(await takeIntent(session.instanceId));
 		if (!target) return false;
 		tradeId = target.tradeId;
 		tradeTargetId = target.targetId;
@@ -112,15 +113,15 @@
 
 	/** Open the boxes view when a /open command launched the Activity. */
 	async function landOnBoxes(): Promise<boolean> {
-		if (!(await takeLanding())) return false;
+		if (!session || !(await takeLanding(session.instanceId))) return false;
 		view = 'boxes';
 		return true;
 	}
 
 	async function loadArenaState(): Promise<void> {
 		if (!session) return;
-		// A trade intent comes first, ahead of a box landing, the player's duel
-		// and everything else.
+		// A launch lands only in its own instance, so at most one of these
+		// answers; both come ahead of the player's duel and everything else.
 		if (await landOnTrade()) return;
 		if (await landOnBoxes()) return;
 		const q = new URLSearchParams({ session: session.session, instance: session.instanceId });
@@ -252,7 +253,7 @@
 	{:else if view === 'trades'}
 		<Trades {tradeId} targetId={tradeTargetId} targetName={tradeTargetName} onLeave={leaveTrades} />
 	{:else if view === 'boxes'}
-		<Boxes onLeave={leaveBoxes} />
+		<Boxes instance={session.instanceId} onLeave={leaveBoxes} />
 	{:else if me.selectedCard}
 		{#if view === 'arena'}
 			<Arena session={session!} mode="arena" onLeave={leaveArena} />

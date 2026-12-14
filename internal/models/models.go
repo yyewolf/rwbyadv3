@@ -495,34 +495,44 @@ func (Trade) Configure(b *ant.ModelBuilder[Trade]) {
 	b.BelongsTo(&Trades.Receiver).ForeignKey(&Trades.ReceiverID)
 }
 
-// TradeIntent is a player's pending wish to open the trade Activity: it says
-// where the Activity should land. One row per player.
-type TradeIntent struct {
-	PlayerID  string
-	TargetID  *string
-	TradeID   *uuid.UUID
-	CreatedAt time.Time
-}
-
-func (TradeIntent) Configure(b *ant.ModelBuilder[TradeIntent]) {
-	b.Table("trade_intents")
-	b.Key(&TradeIntents.PlayerID)
-}
-
-// BoxIntent is a player's pending wish to open the loot box Activity: it
-// says which Discord channel /open was run in, so a big pull can be
-// announced there. One row per player; it is kept after landing so
-// announcements can still read the channel until the intent expires.
-type BoxIntent struct {
-	PlayerID  string
+// ActivityLaunch says where one player's Activity should land in one
+// Activity instance: the bot records it when a command launches the
+// Activity, keyed by the instance id Discord returns for that launch, and
+// the Activity reads it with its own instance id. A launch never reaches
+// another instance, so no launch needs to clear or outrun another.
+type ActivityLaunch struct {
+	InstanceID string
+	PlayerID   string
+	// Kind is the view the launch is for: LaunchTrade, LaunchBoxes or
+	// LaunchArena.
+	Kind string
+	// TargetID and TradeID point a trade launch at an offer form or an
+	// offer; both nil means the inbox.
+	TargetID *string
+	TradeID  *uuid.UUID
+	// ChannelID is the guild channel the command ran in, "" in a DM: a box
+	// launch announces big pulls there.
 	ChannelID string
+	// Landed is set once the Activity has landed on the launch's view, so
+	// a reload does not land it there again.
 	Landed    bool
 	CreatedAt time.Time
 }
 
-func (BoxIntent) Configure(b *ant.ModelBuilder[BoxIntent]) {
-	b.Table("box_intents")
-	b.Key(&BoxIntents.PlayerID)
+// The kinds of Activity launch.
+const (
+	LaunchTrade = "trade"
+	LaunchBoxes = "boxes"
+	// LaunchArena lands from game state (a dungeon run, a duel, an arena):
+	// it only replaces an earlier launch in the same instance.
+	LaunchArena = "arena"
+)
+
+func (ActivityLaunch) Configure(b *ant.ModelBuilder[ActivityLaunch]) {
+	b.Table("activity_launches")
+	b.CompositeKey(ant.F(&ActivityLaunches.InstanceID), ant.F(&ActivityLaunches.PlayerID))
+	// The purge finds old rows by age.
+	b.Index(&ActivityLaunches.CreatedAt)
 }
 
 type Auction struct {

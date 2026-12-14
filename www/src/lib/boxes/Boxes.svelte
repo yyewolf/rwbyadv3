@@ -14,8 +14,8 @@
 	import type { BadgeView } from '../badges';
 	import type { Opened, OpenedCard, Shelf, ShelfRow } from './types';
 
-	type Props = { onLeave: () => void };
-	let { onLeave }: Props = $props();
+	type Props = { instance: string; onLeave: () => void };
+	let { instance, onLeave }: Props = $props();
 
 	// shelf → reveal (one box) or batch (Open 10 / Open all) → shelf.
 	type Screen =
@@ -57,7 +57,7 @@
 		if (opening) return;
 		opening = true;
 		try {
-			const res = await openBoxes(kind, 1);
+			const res = await openBoxes(kind, 1, instance);
 			if (!res.ok) return await failThenShelf(res.error);
 			seq += 1;
 			screen = {
@@ -77,7 +77,7 @@
 		if (opening) return;
 		opening = true;
 		try {
-			const res = await openBoxes('', count);
+			const res = await openBoxes('', count, instance);
 			if (!res.ok) return await failThenShelf(res.error);
 			screen = { kind: 'batch', opened: res.data };
 		} finally {

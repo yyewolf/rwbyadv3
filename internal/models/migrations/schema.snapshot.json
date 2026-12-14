@@ -1,8 +1,64 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00019_badges_and_veterans",
+  "latest": "00020_activity_launches",
   "tables": [
+    {
+      "name": "activity_launches",
+      "columns": [
+        {
+          "name": "instance_id",
+          "type": "text"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "target_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "trade_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "channel_id",
+          "type": "text"
+        },
+        {
+          "name": "landed",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "activity_launches_pkey",
+        "columns": [
+          "instance_id",
+          "player_id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "activity_launches_created_at_idx",
+          "parts": [
+            {
+              "column": "created_at"
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "arenas",
       "columns": [
@@ -279,33 +335,6 @@
           "onDelete": "SET NULL"
         }
       ]
-    },
-    {
-      "name": "box_intents",
-      "columns": [
-        {
-          "name": "player_id",
-          "type": "text"
-        },
-        {
-          "name": "channel_id",
-          "type": "text"
-        },
-        {
-          "name": "landed",
-          "type": "boolean"
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz"
-        }
-      ],
-      "primaryKey": {
-        "name": "box_intents_pkey",
-        "columns": [
-          "player_id"
-        ]
-      }
     },
     {
       "name": "card_types",
@@ -1542,35 +1571,6 @@
           ]
         }
       ]
-    },
-    {
-      "name": "trade_intents",
-      "columns": [
-        {
-          "name": "player_id",
-          "type": "text"
-        },
-        {
-          "name": "target_id",
-          "type": "text",
-          "nullable": true
-        },
-        {
-          "name": "trade_id",
-          "type": "uuid",
-          "nullable": true
-        },
-        {
-          "name": "created_at",
-          "type": "timestamptz"
-        }
-      ],
-      "primaryKey": {
-        "name": "trade_intents_pkey",
-        "columns": [
-          "player_id"
-        ]
-      }
     },
     {
       "name": "trades",

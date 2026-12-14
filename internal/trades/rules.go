@@ -16,9 +16,6 @@ const (
 	// pending row past its expiry counts as expired everywhere.
 	OfferLifetime = 7 * 24 * time.Hour
 
-	// IntentLifetime is how long a "open the trade Activity" wish lives.
-	IntentLifetime = 10 * time.Minute
-
 	// OneOpenPerPair says two players share at most one open offer, in either
 	// direction.
 	OneOpenPerPair = true

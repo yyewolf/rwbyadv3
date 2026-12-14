@@ -1,13 +1,12 @@
 package open
 
 import (
-	"time"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
-	"github.com/yyewolf/rwbyadv3/internal/lootbox"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 const (
@@ -34,19 +33,9 @@ func OpenCommand(deps *deps.Deps) builder.Command {
 	}
 }
 
+// HandleCommand launches the Activity on the boxes view. The launch keeps
+// the channel /open ran in, for the pull announcements.
 func (cmd *openCommand) HandleCommand(event *handler.CommandEvent) error {
-	if err := lootbox.SetIntent(event.Ctx, cmd.deps.DB, event.User().ID.String(), intentChannel(event), time.Now()); err != nil {
-		return err
-	}
-
-	return event.LaunchActivity()
-}
-
-// intentChannel is the channel a pull should be announced in: the channel
-// /open ran in. A DM has no guild, so nothing gets announced.
-func intentChannel(event *handler.CommandEvent) string {
-	if event.GuildID() == nil {
-		return ""
-	}
-	return event.Channel().ID().String()
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
+		models.ActivityLaunch{Kind: models.LaunchBoxes})
 }

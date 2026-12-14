@@ -26,6 +26,9 @@ const pullRarity = 4
 type OpenBody struct {
 	Kind  string `json:"kind"`
 	Count int    `json:"count" enum:"1,10,-1"`
+	// Instance is the Activity instance the open runs in: a /open launch
+	// of it names the channel to announce pulls in.
+	Instance string `json:"instance,omitempty" maxLength:"64"`
 }
 
 type OpenInput struct {
@@ -90,7 +93,7 @@ func (h *BoxesApiHandler) Open(ctx context.Context, in *OpenInput) (*api.Output[
 		})
 	}
 
-	h.announcePulls(ctx, me, res.Cards)
+	h.announcePulls(ctx, in.Body.Instance, me, res.Cards)
 
 	return api.OK(out), nil
 }
@@ -105,15 +108,16 @@ func cardName(cardType string) string {
 }
 
 // announcePulls posts one message per Legendary or Collector pull of an
-// open in the channel the player's box intent holds. The channel comes
-// from the intent in the database, never from the client. Everything here
-// runs outside the open: a failure is logged, never returned.
-func (h *BoxesApiHandler) announcePulls(ctx context.Context, playerID string, opened []*models.Card) {
+// open in the channel the player's /open launch of the instance ran in. The
+// client names its instance only: the channel comes from the launch in the
+// database, and only the player's own launch is read. Everything here runs
+// outside the open: a failure is logged, never returned.
+func (h *BoxesApiHandler) announcePulls(ctx context.Context, instanceID, playerID string, opened []*models.Card) {
 	if !anyPull(opened) {
 		return
 	}
 
-	channelID, err := lootbox.AnnounceChannel(ctx, h.deps.DB, playerID, time.Now())
+	channelID, err := h.deps.DB.BoxAnnounceChannel(ctx, instanceID, playerID)
 	if err != nil {
 		slog.Error("error reading the box announcement channel", "err", err)
 		return

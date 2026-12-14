@@ -33,6 +33,11 @@ type IntentView struct {
 	Inbox      bool       `json:"inbox,omitempty"`
 }
 
+// LaunchInput names the Activity instance asking where to land.
+type LaunchInput struct {
+	Instance string `query:"instance" maxLength:"64"`
+}
+
 type IntentOutput struct {
 	Intent *IntentView `json:"intent"`
 }
@@ -91,11 +96,12 @@ func (h *TradeApiHandler) Inbox(ctx context.Context, _ *struct{}) (*api.Output[*
 	}), nil
 }
 
-// Intent says where the Activity should land and forgets it.
-func (h *TradeApiHandler) Intent(ctx context.Context, _ *struct{}) (*api.Output[IntentOutput], error) {
+// Intent says where the Activity should land when a /trade or an offer DM
+// launched this instance, once.
+func (h *TradeApiHandler) Intent(ctx context.Context, in *LaunchInput) (*api.Output[IntentOutput], error) {
 	me := session.GetSessionFromContext(ctx).PlayerID
 
-	intent, err := h.deps.Trades.TakeIntent(ctx, me)
+	intent, err := h.deps.DB.TakeLaunch(ctx, in.Instance, me, models.LaunchTrade)
 	if err != nil {
 		return nil, HandleErrorJson(err, "Failed to read where to land")
 	}

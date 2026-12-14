@@ -17,6 +17,5 @@ func TestRulebook(t *testing.T) {
 	}
 	b.Rule("cards per side of an offer", MaxCardsPerSide)
 	b.Rule("trade tax (%)", TaxPercent)
-	b.Rule("intent lifetime (minutes)", int(IntentLifetime.Minutes()))
 	rulebook.Check(t, "rules", b)
 }

@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"uuid"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/handler"
@@ -36,10 +38,8 @@ func (cmd *tradesCommand) Open(data discord.ButtonInteractionData, event *handle
 	if err != nil {
 		return event.CreateMessage(ephemeral("This offer could not be found."))
 	}
-	if err := cmd.deps.Trades.SetIntent(event.Ctx, event.User().ID.String(), nil, &id); err != nil {
-		return err
-	}
-	return event.LaunchActivity()
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+		models.ActivityLaunch{Kind: models.LaunchTrade, TradeID: &id})
 }
 
 // legacyReply says whether a custom id belongs to an old trade DM button,

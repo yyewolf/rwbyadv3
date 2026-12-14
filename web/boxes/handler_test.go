@@ -161,12 +161,26 @@ func (e *env) player(t *testing.T) *models.Player {
 	}
 	t.Cleanup(func() {
 		ctx := context.Background()
-		_, _ = e.db.BoxIntents.Where(ant.Eq(&models.BoxIntents.PlayerID, p.ID)).Delete(ctx)
+		_, _ = e.db.ActivityLaunches.Where(ant.Eq(&models.ActivityLaunches.PlayerID, p.ID)).Delete(ctx)
 		_, _ = e.db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, p.ID)).Delete(ctx)
 		_, _ = e.db.Cards.Where(ant.Eq(&models.Cards.PlayerID, p.ID)).Delete(ctx)
 		_, _ = e.db.Players.Where(ant.Eq(&models.Players.ID, p.ID)).Delete(ctx)
 	})
 	return p
+}
+
+// launch records a launch of the player in an instance.
+func (e *env) launch(t *testing.T, playerID, instanceID, kind, channelID string) {
+	t.Helper()
+	if err := e.db.RecordLaunch(t.Context(), &models.ActivityLaunch{
+		InstanceID: instanceID,
+		PlayerID:   playerID,
+		Kind:       kind,
+		ChannelID:  channelID,
+		CreatedAt:  time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // box grants one box row.
@@ -442,19 +456,17 @@ func TestPullAnnouncements(t *testing.T) {
 }
 
 // TestOpenAnnouncesPull: a rarity ≥ 5 answer announces in the channel the
-// player's box intent holds.
+// player's /open launch of the instance ran in.
 func TestOpenAnnouncesPull(t *testing.T) {
 	e := newEnv(t)
 	p := e.player(t)
 	e.handler.open = fakeOpen(&lootbox.OpenResult{
 		Cards: []*models.Card{{CardType: "test-ruby", Rarity: 5}},
 	}, nil)
-	if err := lootbox.SetIntent(t.Context(), e.db, p.ID, "c1", time.Now()); err != nil {
-		t.Fatal(err)
-	}
+	e.launch(t, p.ID, "i1", models.LaunchBoxes, "c1")
 
 	var opened Opened
-	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1}, &opened); code != 200 {
+	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1, "instance": "i1"}, &opened); code != 200 {
 		t.Fatalf("open: %d", code)
 	}
 
@@ -500,16 +512,62 @@ func TestOpenAnnouncerErrorStillSucceeds(t *testing.T) {
 		Cards: []*models.Card{{CardType: "test-ruby", Rarity: 4}},
 	}, nil)
 	e.announcer.err = errors.New("discord is down")
-	if err := lootbox.SetIntent(t.Context(), e.db, p.ID, "c1", time.Now()); err != nil {
-		t.Fatal(err)
-	}
+	e.launch(t, p.ID, "i1", models.LaunchBoxes, "c1")
 
 	var opened Opened
-	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1}, &opened); code != 200 {
+	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1, "instance": "i1"}, &opened); code != 200 {
 		t.Fatalf("open: %d", code)
 	}
 	if len(opened.Cards) != 1 {
 		t.Fatalf("%d cards, want 1", len(opened.Cards))
+	}
+}
+
+// TestOpenOtherLaunchNoAnnouncement: a pull in an instance the player did
+// not launch with /open, or with a launch of another kind, is not announced.
+func TestOpenOtherLaunchNoAnnouncement(t *testing.T) {
+	e := newEnv(t)
+	p := e.player(t)
+	e.handler.open = fakeOpen(&lootbox.OpenResult{
+		Cards: []*models.Card{{CardType: "test-ruby", Rarity: 5}},
+	}, nil)
+	e.launch(t, p.ID, "i1", models.LaunchBoxes, "c1")
+	e.launch(t, p.ID, "i2", models.LaunchTrade, "c2")
+
+	for _, instance := range []string{"", "i2", "i3"} {
+		var opened Opened
+		if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1, "instance": instance}, &opened); code != 200 {
+			t.Fatalf("open in %q: %d", instance, code)
+		}
+	}
+	if len(e.announcer.calls) != 0 {
+		t.Fatalf("%d announcements, want none: %+v", len(e.announcer.calls), e.announcer.calls)
+	}
+}
+
+// TestIntentLandsOncePerInstance: a /open launch lands its own instance
+// once, and no other instance.
+func TestIntentLandsOncePerInstance(t *testing.T) {
+	e := newEnv(t)
+	p := e.player(t)
+	e.launch(t, p.ID, "i1", models.LaunchBoxes, "c1")
+	e.launch(t, p.ID, "i2", models.LaunchTrade, "")
+
+	land := func(instance string) bool {
+		var got LandingOutput
+		if code := e.call(t, p.ID, "GET", "/intent?instance="+instance, nil, &got); code != 200 {
+			t.Fatalf("intent in %q: %d", instance, code)
+		}
+		return got.Land
+	}
+	if land("i3") || land("i2") {
+		t.Fatal("landed on the boxes in an instance /open did not launch")
+	}
+	if !land("i1") {
+		t.Fatal("did not land on the boxes in the /open instance")
+	}
+	if land("i1") {
+		t.Fatal("landed twice")
 	}
 }
 

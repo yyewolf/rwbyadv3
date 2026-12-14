@@ -28,9 +28,10 @@ const body = (d: Draft) => ({
 
 export const getInbox = () => run(get<Inbox>(`${BASE}/inbox`, quiet));
 
-/** Where to land; the server forgets it once read. */
-export async function takeIntent(): Promise<Intent | null> {
-	const res = await get<{ intent: Intent | null }>(`${BASE}/intent`, quiet);
+/** Where a /trade or an offer DM launched this Activity instance to land; it answers once. */
+export async function takeIntent(instance: string): Promise<Intent | null> {
+	const q = new URLSearchParams({ instance });
+	const res = await get<{ intent: Intent | null }>(`${BASE}/intent?${q}`, quiet);
 	return res.meta?.success === false ? null : (res.data?.intent ?? null);
 }
 
