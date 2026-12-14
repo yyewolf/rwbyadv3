@@ -1,0 +1,251 @@
+package duels
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+	"uuid"
+)
+
+// The messages the Activity client receives for a duel. The builders are
+// pure: the live hub relays their bytes as they are.
+
+type statusJSON struct {
+	Name     string `json:"name"`
+	Strength int    `json:"strength"`
+	Turns    int    `json:"turns"`
+	Stat     string `json:"stat"`
+}
+
+type fighterJSON struct {
+	Name      string         `json:"name"`
+	Card      string         `json:"card"`
+	Rarity    int            `json:"rarity"`
+	Level     int64          `json:"level"`
+	HP        int            `json:"hp"`
+	MHP       int            `json:"mhp"`
+	Aura      int            `json:"aura"`
+	MaxA      int            `json:"maxa"`
+	Statuses  []statusJSON   `json:"statuses"`
+	Resources map[string]int `json:"resources"`
+}
+
+type choiceJSON struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Clash  string `json:"clash"`
+	Power  int    `json:"power"`
+	CD     int    `json:"cd"`
+	Cost   int    `json:"cost"`
+	Legal  bool   `json:"legal"`
+	Reason string `json:"reason"`
+}
+
+type stateJSON struct {
+	T        string         `json:"t"`
+	Turn     int            `json:"turn"`
+	Deadline int64          `json:"deadline"`
+	Status   string         `json:"status"`
+	Side     int            `json:"side"`
+	Fighters [2]fighterJSON `json:"fighters"`
+	Locked   [2]bool        `json:"locked"`
+	Choices  []choiceJSON   `json:"choices"`
+	Watching int            `json:"watching"`
+}
+
+type eventJSON struct {
+	K   string `json:"k"`
+	A   int    `json:"a"`
+	Tg  int    `json:"tg"`
+	Atk string `json:"atk"`
+	St  string `json:"st"`
+	Src string `json:"src"`
+	Txt string `json:"txt"`
+	Amt int    `json:"amt"`
+	AD  int    `json:"ad"`
+	HD  int    `json:"hd"`
+}
+
+type turnJSON struct {
+	T      string      `json:"t"`
+	N      int         `json:"n"`
+	Events []eventJSON `json:"events"`
+}
+
+type bigHitJSON struct {
+	Side   int    `json:"side"`
+	Attack string `json:"attack"`
+	Amount int    `json:"amount"`
+}
+
+type recapJSON struct {
+	Clashes [2]int     `json:"clashes"`
+	Damage  [2]int     `json:"damage"`
+	Biggest bigHitJSON `json:"biggest"`
+	Turns   int        `json:"turns"`
+}
+
+type endJSON struct {
+	T      string    `json:"t"`
+	Winner int       `json:"winner"`
+	Reason string    `json:"reason"`
+	Notes  []string  `json:"notes"`
+	Recap  recapJSON `json:"recap"`
+}
+
+// DuelSide is a viewer's side of a duel: 0 or 1 for a fighter, -1 for a
+// spectator.
+func DuelSide(d *models.Duel, viewer string) int { return int(sideOf(d, viewer)) }
+
+// DuelVersion is a cheap fingerprint of a duel row: turns played, pending
+// flags and status. It changes whenever the state a viewer sees does.
+func DuelVersion(d *models.Duel) string {
+	return fmt.Sprintf("%d:%t:%t:%s", len(d.Choices.V), d.PendingA.V != nil, d.PendingB.V != nil, d.Status)
+}
+
+// StateMessage is the `state` message for a viewer. Only a fighter gets its
+// own choices; the other side's pending pick is only ever a locked flag.
+func StateMessage(d *models.Duel, f *duel.Fight, viewer string, watching int) []byte {
+	side := DuelSide(d, viewer)
+	msg := stateJSON{
+		T:        "duel",
+		Turn:     len(d.Choices.V) + 1,
+		Deadline: d.TurnDeadline.UnixMilli(),
+		Status:   string(d.Status),
+		Side:     side,
+		Locked:   [2]bool{d.PendingA.V != nil, d.PendingB.V != nil},
+		Choices:  []choiceJSON{},
+		Watching: watching,
+	}
+	for i := 0; i < 2; i++ {
+		msg.Fighters[i] = fighterOf(d, f, duel.Side(i))
+	}
+	if side >= 0 && d.Status == models.DuelActive {
+		msg.Choices = choicesOf(f, duel.Side(side), d.Fighters.V[side].CardType)
+	}
+	return mustJSON(msg)
+}
+
+func fighterOf(d *models.Duel, f *duel.Fight, s duel.Side) fighterJSON {
+	view := f.Snapshot(s)
+	out := fighterJSON{
+		HP: view.Health, MHP: view.MaxHealth, Aura: view.Aura, MaxA: view.MaxAura,
+		Statuses:  []statusJSON{},
+		Resources: view.Resources,
+	}
+	if int(s) < len(d.Fighters.V) {
+		snap := d.Fighters.V[s]
+		out.Name = fighterName(snap)
+		out.Card = snap.CardType
+		out.Rarity = snap.Rarity
+		out.Level = snap.Level
+	}
+	if out.Resources == nil {
+		out.Resources = map[string]int{}
+	}
+	for _, st := range view.Statuses {
+		out.Statuses = append(out.Statuses, statusJSON{Name: st.Name, Strength: st.Strength, Turns: st.Turns, Stat: st.Stat})
+	}
+	return out
+}
+
+// choicesOf lists every attack and the semblance of a side's card with
+// whether it can be picked now and, when not, why.
+func choicesOf(f *duel.Fight, s duel.Side, cardType string) []choiceJSON {
+	out := []choiceJSON{}
+	def := cards.Cards[cardType]
+	if def == nil {
+		return out
+	}
+	view := f.Snapshot(s)
+	for i := range def.Attacks {
+		atk := &def.Attacks[i]
+		c := choiceJSON{
+			ID: atk.ID, Name: atk.Name, Clash: duel.ClashType(atk), Power: atk.Power,
+			CD: f.Cooldown(s, atk.ID), Cost: atk.AuraCost, Legal: true,
+		}
+		switch {
+		case c.CD > 0:
+			c.Legal, c.Reason = false, "cooldown"
+		case atk.AuraCost > view.Aura:
+			c.Legal, c.Reason = false, "aura"
+		}
+		out = append(out, c)
+	}
+	if sb := def.Semblance; sb != nil {
+		c := choiceJSON{
+			ID: choiceSemblance, Name: sb.Name, Clash: cards.ClashNone, Power: sb.Power,
+			Cost: sb.AuraCost, Legal: true,
+		}
+		if sb.AuraCost > view.Aura {
+			c.Legal, c.Reason = false, "aura"
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// TurnMessage is the `turn` message of one resolved turn n.
+func TurnMessage(n int, events []duel.Event) []byte {
+	msg := turnJSON{T: "turn", N: n, Events: make([]eventJSON, 0, len(events))}
+	for _, ev := range events {
+		msg.Events = append(msg.Events, eventJSON{
+			K: string(ev.Kind), A: int(ev.Actor), Tg: int(ev.Target), Atk: ev.Attack, St: ev.Status,
+			Src: ev.Source, Txt: ev.Text, Amt: ev.Amount, AD: ev.AuraDamage, HD: ev.HealthDamage,
+		})
+	}
+	return mustJSON(msg)
+}
+
+// EndMessage is the `end` message of a finished duel.
+func EndMessage(d *models.Duel, notes []string, r Recap) []byte {
+	winner := -1
+	if d.WinnerID != nil {
+		winner = DuelSide(d, *d.WinnerID)
+	}
+	reason := ""
+	if d.EndReason != nil {
+		reason = string(*d.EndReason)
+	}
+	if notes == nil {
+		notes = []string{}
+	}
+	return mustJSON(endJSON{
+		T: "end", Winner: winner, Reason: reason, Notes: notes,
+		Recap: recapJSON{
+			Clashes: r.ClashesWon, Damage: r.Damage, Turns: r.Turns,
+			Biggest: bigHitJSON{Side: r.BiggestHit.Side, Attack: r.BiggestHit.Attack, Amount: r.BiggestHit.Amount},
+		},
+	})
+}
+
+func mustJSON(v any) []byte {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(fmt.Sprintf("duels: marshal view: %v", err)) // the view types always marshal
+	}
+	return b
+}
+
+// Library is the compiled card library the engine fights with.
+func (e *Engine) Library() *duel.Library { return e.deps.DuelLib }
+
+// Load reads a duel row.
+func (e *Engine) Load(ctx context.Context, id uuid.UUID) (*models.Duel, error) {
+	return e.deps.DB.Duels.Find(ctx, id)
+}
+
+// ActiveInChannel lists the active duels whose message is in the channel.
+func (e *Engine) ActiveInChannel(ctx context.Context, channelID string) ([]*models.Duel, error) {
+	return e.deps.DB.Duels.
+		Where(ant.Eq(&models.Duels.Status, models.DuelActive), ant.Eq(&models.Duels.ChannelID, channelID)).
+		All(ctx)
+}
+
+// FighterNames is both fighters' display names.
+func FighterNames(d *models.Duel) [2]string { return fighterNames(d) }

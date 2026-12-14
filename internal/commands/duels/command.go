@@ -3,16 +3,13 @@
 package duels
 
 import (
-	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	eng "github.com/yyewolf/rwbyadv3/internal/duels"
-	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 const (
@@ -96,32 +93,7 @@ func ephemeral(content string) discord.MessageCreate {
 
 // friendly maps engine errors to short user-facing messages, empty when the
 // error should bubble to the generic handler.
-func friendly(err error) string {
-	switch {
-	case errors.Is(err, eng.ErrWrongPlayer):
-		return "This duel is not yours."
-	case errors.Is(err, eng.ErrNotOpen):
-		return "A duel is already in progress."
-	case errors.Is(err, models.ErrNoPlayer):
-		return "You cannot use this yet."
-	}
-
-	msg := err.Error()
-	switch {
-	case strings.Contains(msg, "already locked in a move"):
-		return "You already locked in a move for this turn."
-	case strings.Contains(msg, "that move is no longer available"):
-		return "That move is no longer available."
-	case strings.Contains(msg, "no longer available"),
-		strings.Contains(msg, "not accepted yet"),
-		strings.Contains(msg, "the duel is over"),
-		strings.Contains(msg, "a card changed under it"):
-		return "This duel is no longer available."
-	case strings.Contains(msg, "select a card"):
-		return "Select a card with /select first."
-	}
-	return ""
-}
+func friendly(err error) string { return eng.FriendlyError(err) }
 
 // mention is a player mention.
 func mention(playerID string) string { return fmt.Sprintf("<@%s>", playerID) }

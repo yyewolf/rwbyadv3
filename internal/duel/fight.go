@@ -419,6 +419,15 @@ func (f *Fight) turnEnd() {
 	}
 }
 
+// Cooldown is how many upcoming turns an attack stays unusable for side s,
+// 0 when it is off cooldown.
+func (f *Fight) Cooldown(s Side, attackID string) int {
+	if until, ok := f.fighters[s].cooldownUntil[attackID]; ok && until > f.turn {
+		return until - f.turn
+	}
+	return 0
+}
+
 // History lists the choices side s played, in order.
 func (f *Fight) History(s Side) []Choice {
 	return slices.Clone(f.history[s])
