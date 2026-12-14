@@ -17,10 +17,12 @@ import (
 	"uuid"
 )
 
-// How long a challenge waits for an answer and a turn waits for both moves.
+// How long a challenge waits for an answer, the first turn waits for both
+// moves and every later turn does.
 const (
 	ChallengeTimeout = 5 * time.Minute
-	TurnTimeout      = 2 * time.Minute
+	FirstTurnTimeout = 2 * time.Minute
+	TurnTimeout      = 30 * time.Second
 )
 
 // Renderer refreshes a duel's public message after a change. The command
@@ -295,7 +297,7 @@ func (e *Engine) Accept(ctx context.Context, duelID uuid.UUID, userID string) (*
 		d.Seed = seed()
 		d.ChallengerCardID = &challengerCard.ID
 		d.OpponentCardID = &opponentCard.ID
-		d.TurnDeadline = time.Now().Add(TurnTimeout)
+		d.TurnDeadline = time.Now().Add(FirstTurnTimeout)
 		state.Apply(d)
 
 		if err := saveDuel(ctx, tx, d); err != nil {

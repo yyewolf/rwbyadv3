@@ -70,26 +70,38 @@ func (c *FightCache) rebuild(d *models.Duel) (*duel.Fight, error) {
 // same seed and choices give identical state, which the engine guarantees
 // and tests. A snapshot naming a missing card reports ErrCardMissing.
 func BuildFight(lib *duel.Library, fighters []models.DuelFighter, seed int64, choices []models.DuelChoices) (*duel.Fight, error) {
+	f, _, err := replayFight(lib, fighters, seed, choices, false)
+	return f, err
+}
+
+// replayFight is the replay loop BuildFight and Replay share. With collect
+// set it also returns each replayed turn's events.
+func replayFight(lib *duel.Library, fighters []models.DuelFighter, seed int64, choices []models.DuelChoices, collect bool) (*duel.Fight, [][]duel.Event, error) {
 	fa, fb, err := buildFighters(lib, fighters)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	f, err := duel.New(fa, fb, uint64(seed), duel.DefaultRules())
 	if err != nil {
-		return nil, fmt.Errorf("duels: build fight: %w", err)
+		return nil, nil, fmt.Errorf("duels: build fight: %w", err)
 	}
 
+	var turns [][]duel.Event
 	for _, pair := range choices {
-		if _, err := f.Resolve(ParseChoice(pair[0]), ParseChoice(pair[1])); err != nil {
-			return nil, fmt.Errorf("duels: replay turn %d: %w", len(choices), err)
+		events, err := f.Resolve(ParseChoice(pair[0]), ParseChoice(pair[1]))
+		if err != nil {
+			return nil, nil, fmt.Errorf("duels: replay turn %d: %w", len(choices), err)
+		}
+		if collect {
+			turns = append(turns, events)
 		}
 		if _, over := f.Result(); over {
 			break
 		}
 	}
 
-	return f, nil
+	return f, turns, nil
 }
 
 // buildFighters builds both fighters from the stored snapshots. The live
