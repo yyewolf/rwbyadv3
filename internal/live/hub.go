@@ -32,6 +32,8 @@ const (
 	closeArenaOver   = 4010 // the arena ended; sent after the end screen
 	closeRunOver     = 4011 // the dungeon run ended; sent after the end screen
 	closeNoRun       = 4012 // the player has no active dungeon run
+	closeNoDuel      = 4013 // the player has no duel to show
+	closeDuelOver    = 4014 // the duel ended; sent after the end screen
 )
 
 const (
@@ -56,6 +58,10 @@ const (
 	// the room closes its clients.
 	endScreen = 8 * time.Second
 
+	// duelPoll is how often a duel room looks for changes the engine made
+	// without the room's help, like a turn that timed out.
+	duelPoll = time.Second
+
 	// defaultRoom hosts connections that sent no room id: one shared
 	// practice room, handy for local tests.
 	defaultRoom = "default"
@@ -65,11 +71,14 @@ const (
 // connected keeps running (its fight state included) before it is stopped.
 // FlushEvery is how often an arena room saves its damage to the arena row,
 // and EndScreen how long an arena fight's end screen stays up before the
-// room closes.
+// room closes. Duels is the duel engine's view for duel rooms (nil closes
+// mode=duel with 4013) and DuelPoll how often a duel room looks for changes.
 type HubOptions struct {
 	IdleStop   time.Duration
 	FlushEvery time.Duration
 	EndScreen  time.Duration
+	Duels      DuelSource
+	DuelPoll   time.Duration
 	Logger     *slog.Logger
 }
 
@@ -81,13 +90,16 @@ type Hub struct {
 	idle       time.Duration
 	flushEvery time.Duration
 	endScreen  time.Duration
+	duels      DuelSource
+	duelPoll   time.Duration
 	log        *slog.Logger
 
-	mu       sync.Mutex
-	rooms    map[string]*room
-	stopping chan struct{}
-	stopped  bool
-	wg       sync.WaitGroup
+	mu        sync.Mutex
+	rooms     map[string]*room
+	duelRooms map[string]*duelRoom
+	stopping  chan struct{}
+	stopped   bool
+	wg        sync.WaitGroup
 }
 
 // NewHub builds a hub over the given store. Rooms stop themselves after
@@ -103,6 +115,9 @@ func NewHub(store Store, opts HubOptions) *Hub {
 	if opts.EndScreen <= 0 {
 		opts.EndScreen = endScreen
 	}
+	if opts.DuelPoll <= 0 {
+		opts.DuelPoll = duelPoll
+	}
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.DiscardHandler)
 	}
@@ -111,8 +126,11 @@ func NewHub(store Store, opts HubOptions) *Hub {
 		idle:       opts.IdleStop,
 		flushEvery: opts.FlushEvery,
 		endScreen:  opts.EndScreen,
+		duels:      opts.Duels,
+		duelPoll:   opts.DuelPoll,
 		log:        opts.Logger,
 		rooms:      map[string]*room{},
+		duelRooms:  map[string]*duelRoom{},
 		stopping:   make(chan struct{}),
 	}
 }
@@ -184,6 +202,12 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A duel: fighters and spectators of one turn-based fight.
+	if r.URL.Query().Get("mode") == "duel" {
+		h.serveDuel(c, r, playerID)
+		return
+	}
+
 	// A real dungeon run: it fights with the card recorded on the run row,
 	// so the player's current selection does not matter here.
 	if r.URL.Query().Get("mode") == "dungeon" {
@@ -229,6 +253,80 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 		// The room idled out while joining: it is already replaced by a
 		// fresh one, join that instead.
 	}
+}
+
+// serveDuel joins the duel the player named, or their open active duel. A
+// player who may only watch joins as a spectator.
+func (h *Hub) serveDuel(c *client, r *http.Request, playerID string) {
+	if h.duels == nil {
+		c.closeWith(closeNoDuel, "no_duel")
+		return
+	}
+	id, err := h.duels.Find(r.Context(), playerID, r.URL.Query().Get("duel"))
+	if err != nil {
+		if errors.Is(err, ErrNoDuel) {
+			c.closeWith(closeNoDuel, "no_duel")
+			return
+		}
+		h.log.Error("duel hub could not find the duel", "err", err, "player", playerID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+	c.player = playerID
+
+	for {
+		rm := h.getDuelRoom(id)
+		if rm == nil {
+			c.closeWith(websocket.CloseGoingAway, "server stopping")
+			return
+		}
+		if rm.addClient(c) {
+			return
+		}
+		// The room ended (or idled out) while joining: it is already
+		// replaced by a fresh one, join that instead.
+	}
+}
+
+// getDuelRoom returns the duel's room, starting it on the first connection.
+// A dead room is replaced; nil means the hub is stopped.
+func (h *Hub) getDuelRoom(id uuid.UUID) *duelRoom {
+	key := "duel:" + id.String()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.stopped {
+		return nil
+	}
+	if rm := h.duelRooms[key]; rm != nil && !rm.isDead() {
+		return rm
+	}
+
+	rm := &duelRoom{
+		hub:      h,
+		id:       key,
+		duelID:   id,
+		src:      h.duels,
+		clients:  map[string]*client{},
+		sides:    map[string]int{},
+		idle:     time.NewTimer(h.idle),
+		lastTurn: -1,
+		over:     make(chan struct{}),
+	}
+	// A failed read leaves the version empty: the first poll sends a state.
+	rm.version, _ = h.duels.Version(context.Background(), id)
+	h.duelRooms[key] = rm
+	h.wg.Add(1)
+	go rm.run()
+	return rm
+}
+
+func (h *Hub) forgetDuel(rm *duelRoom) {
+	h.mu.Lock()
+	if h.duelRooms[rm.id] == rm {
+		delete(h.duelRooms, rm.id)
+	}
+	h.mu.Unlock()
+	h.wg.Done()
 }
 
 // serveDungeonPractice joins the player's dungeon-practice room: one run
@@ -567,6 +665,13 @@ func (h *Hub) forget(rm *room) {
 
 // --- room ----------------------------------------------------------------
 
+// clientRoom is what a client's reader and writer need from the room they
+// belong to: arena, dungeon and practice rooms and duel rooms all are one.
+type clientRoom interface {
+	leave(c *client)
+	input(c *client, data []byte)
+}
+
 // game is one room's simulation, the part the hub's generic paths need.
 // The arena's Fight and the dungeon's Run both implement it: the hub steps
 // either at 20 Hz and relays its snapshots without knowing which mode runs.
@@ -830,6 +935,17 @@ func (rm *room) addClient(c *client, fighter Fighter) bool {
 	return true
 }
 
+// input applies the client's message to the fight, under the room's mutex.
+func (rm *room) input(c *client, data []byte) {
+	var in Input
+	if json.Unmarshal(data, &in) != nil {
+		return // garbage input: ignored, like the prototype's server
+	}
+	rm.mu.Lock()
+	rm.game.Input(c.player, in)
+	rm.mu.Unlock()
+}
+
 // leave removes the client: from the room, then their body from the fight
 // (their damage and cooldowns are kept for a rejoin). It is idempotent and
 // safe for the reader, the writer and a replacement to all reach it.
@@ -1076,6 +1192,16 @@ type stateResponse struct {
 	Dungeon *stateDungeon `json:"dungeon"`
 	// DungeonsLeft is the player's dungeon uses, for the lobby's hint.
 	DungeonsLeft int `json:"dungeonsLeft"`
+	// Duel is the player's open active duel, null when they have none.
+	Duel *stateDuel `json:"duel"`
+	// ChannelDuels are the active duels of the channel the page asked
+	// about, for a spectator to pick from.
+	ChannelDuels []ChannelDuel `json:"channelDuels"`
+}
+
+// stateDuel is the player's open duel the state endpoint shows.
+type stateDuel struct {
+	ID string `json:"id"`
 }
 
 // serveState answers the Activity page's first question: is there an arena
@@ -1130,7 +1256,7 @@ func (h *Hub) serveState(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := stateResponse{}
+	resp := stateResponse{ChannelDuels: []ChannelDuel{}}
 	if nextAt != nil {
 		unix := nextAt.Unix()
 		resp.NextAt = &unix
@@ -1164,6 +1290,30 @@ func (h *Hub) serveState(rw http.ResponseWriter, r *http.Request) {
 	}
 	if run != nil {
 		resp.Dungeon = &stateDungeon{ID: run.ID.String(), Left: left}
+	}
+
+	if h.duels != nil {
+		id, err := h.duels.Find(r.Context(), playerID, "")
+		switch {
+		case err == nil:
+			resp.Duel = &stateDuel{ID: id.String()}
+		case errors.Is(err, ErrNoDuel):
+		default:
+			h.log.Error("arena state could not read the player's duel", "err", err, "player", playerID)
+			writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+			return
+		}
+		if channel := r.URL.Query().Get("channel"); channel != "" {
+			list, err := h.duels.ChannelDuels(r.Context(), channel)
+			if err != nil {
+				h.log.Error("arena state could not list the channel's duels", "err", err, "channel", channel)
+				writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+				return
+			}
+			if list != nil {
+				resp.ChannelDuels = list
+			}
+		}
 	}
 
 	writeStateJSON(rw, http.StatusOK, resp)
@@ -1209,7 +1359,7 @@ func (c *client) closeWith(code int, reason string) {
 // read applies the client's inputs to the fight, under the room's mutex.
 // A silent socket is reaped after pongWait; a pong or an input resets the
 // deadline.
-func (c *client) read(rm *room) {
+func (c *client) read(rm clientRoom) {
 	defer rm.leave(c)
 
 	c.conn.SetReadDeadline(time.Now().Add(pongWait))
@@ -1222,19 +1372,13 @@ func (c *client) read(rm *room) {
 			return
 		}
 		c.conn.SetReadDeadline(time.Now().Add(pongWait))
-		var in Input
-		if json.Unmarshal(data, &in) != nil {
-			continue // garbage input: ignored, like the prototype's server
-		}
-		rm.mu.Lock()
-		rm.game.Input(c.player, in)
-		rm.mu.Unlock()
+		rm.input(c, data)
 	}
 }
 
 // write drains the client's queue into the socket, one message at a time,
 // and pings so a dead socket is noticed even when the client is idle.
-func (c *client) write(rm *room) {
+func (c *client) write(rm clientRoom) {
 	defer rm.leave(c)
 
 	ping := time.NewTicker(pingEvery)

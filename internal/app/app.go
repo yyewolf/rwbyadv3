@@ -48,7 +48,10 @@ type App struct {
 
 	// game module: the hub runs inside the web app when the web module is
 	// here too, or on its own listener otherwise.
-	hub        *live.Hub
+	hub *live.Hub
+	// duelEngine serves the duel commands (bot module) and the Activity's
+	// duel room (game module); either module builds it when it needs it.
+	duelEngine *duels.Engine
 	gameServer *http.Server
 }
 
@@ -117,6 +120,7 @@ func New(options ...Option) *App {
 				os.Exit(1)
 			}
 			duels.RegisterWorkers(engine)
+			app.duelEngine = engine
 
 			// The PvE engine serves /grimm and its timeout workers.
 			pveEngine, err := pve.NewEngine(app.deps)
@@ -148,7 +152,21 @@ func New(options ...Option) *App {
 			Token: cfg.Discord.Token,
 		}
 		store := live.NewDBStore(app.deps.DB, instances, cfg.Mode == values.Dev, app.deps.Jobs)
-		app.hub = live.NewHub(store, live.HubOptions{Logger: slog.Default()})
+		hubOptions := live.HubOptions{Logger: slog.Default()}
+		// The duel room needs the duel engine: reuse the bot module's, or
+		// build one when the game module runs alone.
+		if app.duelEngine == nil && app.deps.DuelLib != nil {
+			engine, err := duels.NewEngine(app.deps)
+			if err != nil {
+				slog.Error("could not build the duel engine", "error", err)
+				os.Exit(1)
+			}
+			app.duelEngine = engine
+		}
+		if app.duelEngine != nil {
+			hubOptions.Duels = live.NewDuelSource(app.duelEngine)
+		}
+		app.hub = live.NewHub(store, hubOptions)
 	}
 
 	// The web module serves the site and API, mounting the game module's
