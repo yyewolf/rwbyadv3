@@ -2,9 +2,12 @@ package notifications
 
 import (
 	"testing"
+	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
+
+var testNow = time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 
 func TestRollRewardsSpecialBoxes(t *testing.T) {
 	previousCards := cards.Cards
@@ -32,7 +35,7 @@ func TestRollRewardsSpecialBoxes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rewards := rollRewards(tt.level, tt.levelBefore)
+			rewards := rollRewards(tt.level, tt.levelBefore, testNow)
 
 			if len(rewards.SpecialBoxes) != tt.wantBoxes {
 				t.Errorf("rollRewards(%d, %d): got %d special box(es), want %d",
@@ -54,7 +57,7 @@ func TestRollRewardsSpecialBoxWithoutCards(t *testing.T) {
 	cards.Cards = nil
 	defer func() { cards.Cards = previousCards }()
 
-	rewards := rollRewards(25, 24)
+	rewards := rollRewards(25, 24, testNow)
 	if len(rewards.SpecialBoxes) != 0 {
 		t.Errorf("rollRewards with no loaded cards: got %d special box(es), want 0",
 			len(rewards.SpecialBoxes))

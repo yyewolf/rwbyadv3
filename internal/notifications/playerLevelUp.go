@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"math"
 	"math/rand"
+	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
@@ -12,6 +13,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -55,7 +57,7 @@ var (
 	rollInt63n = rand.Int63n
 )
 
-func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
+func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 	var rewards PlayerLevelUpRewards
 
 	levelEarned := level - levelBefore
@@ -75,10 +77,11 @@ func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 		// Get liens every level
 		rewards.Liens += rollInt63n(153+(level-i+1)*6) + 54
 
-		// Every 25th level grants a special box for a random card type
+		// Every 25th level grants a special box for a random card type,
+		// picked with the weighted pick (scarcity, newness and seasons).
 		if (level-i)%25 == 0 {
-			if cardType := randomCardTypeID(); cardType != "" {
-				rewards.SpecialBoxes = append(rewards.SpecialBoxes, cardType)
+			if card := lootbox.Pick(cards.Cards, "", now); card != nil {
+				rewards.SpecialBoxes = append(rewards.SpecialBoxes, card.ID)
 			}
 		}
 
@@ -99,27 +102,13 @@ func rollRewards(level, levelBefore int64) PlayerLevelUpRewards {
 	return rewards
 }
 
-// randomCardTypeID picks a card type from the loaded card list.
-func randomCardTypeID() string {
-	if len(cards.Cards) == 0 {
-		return ""
-	}
-
-	ids := make([]string, 0, len(cards.Cards))
-	for id := range cards.Cards {
-		ids = append(ids, id)
-	}
-
-	return ids[stats.RandN(0, len(ids))]
-}
-
 type playerLevelUpWorker struct {
 	river.WorkerDefaults[PlayerLevelUpArgs]
 	n *NotificationsRepository
 }
 
 func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {
-	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore)
+	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore, time.Now())
 
 	var player *models.Player
 	err := w.n.deps.DB.Tx(ctx, func(tx *models.DB) error {
