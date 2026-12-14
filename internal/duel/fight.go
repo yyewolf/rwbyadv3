@@ -674,10 +674,10 @@ func (f *Fight) Result() (Result, bool) {
 	return Result{Winner: f.winner, Reason: f.reason, Turns: f.turn}, true
 }
 
-// Snapshot returns a read-only view of one fighter's state.
 // ClashBonusPct is the damage bonus of a clash winner under the fight's rules.
 func (f *Fight) ClashBonusPct() int { return f.rules.Clash.BonusPct }
 
+// Snapshot returns a read-only view of one fighter's state.
 func (f *Fight) Snapshot(s Side) FighterView {
 	st := &f.fighters[s]
 	var statuses []StatusView

@@ -122,11 +122,17 @@ func EditMessage(ctx context.Context, d *deps.Deps, a *models.Arena) error {
 
 	embed, _ := arenaEmbed(a, false)
 
-	update := discord.NewMessageUpdate().AddEmbeds(embed)
-	if a.Status == models.ArenaActive {
-		update.AddComponents(JoinRow(a))
-	}
-
-	_, err = d.Client.Rest.UpdateMessage(ch, msg, update)
+	_, err = d.Client.Rest.UpdateMessage(ch, msg, arenaUpdate(a, embed))
 	return err
+}
+
+// arenaUpdate is the arena's public message for its status. The components
+// are always explicit: an omitted list would leave the Join button on an
+// ended arena, so it is cleared then.
+func arenaUpdate(a *models.Arena, embed discord.Embed) discord.MessageUpdate {
+	update := discord.NewMessageUpdate().WithEmbeds(embed)
+	if a.Status == models.ArenaActive {
+		return update.WithComponents(JoinRow(a))
+	}
+	return update.WithComponents([]discord.LayoutComponent{}...)
 }

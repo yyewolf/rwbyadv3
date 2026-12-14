@@ -96,8 +96,7 @@ func FightEmbed(f *models.PveFight, fight *duel.Fight, events []duel.Event, note
 		WithColor(0x2b2d31).
 		WithDescriptionf("Turn %d\n\n%s", turn, desc.String())
 
-	embed.AddFields(duels.FighterFields(f.Fighters.V, names, fight)...)
-	return embed
+	return embed.AddFields(duels.FighterFields(f.Fighters.V, names, fight)...)
 }
 
 // OutcomeEmbed renders a finished fight.
@@ -168,6 +167,21 @@ func PickRow(f *models.PveFight, turn int, choices []duel.Choice) []discord.Layo
 	return rows
 }
 
+// messageUpdate is the fight's public message for its status. Every status
+// sets its components explicitly: an omitted list would leave the previous
+// button on the message, so a finished fight clears it. A nil fight draws
+// the embed without the fighter fields.
+func messageUpdate(f *models.PveFight, fight *duel.Fight, events []duel.Event, notes []string) discord.MessageUpdate {
+	if f.Status == models.PveActive {
+		return discord.NewMessageUpdate().
+			WithEmbeds(FightEmbed(f, fight, events, notes)).
+			WithComponents(ChooseRow(f))
+	}
+	return discord.NewMessageUpdate().
+		WithEmbeds(OutcomeEmbed(f, events, notes)).
+		WithComponents([]discord.LayoutComponent{}...)
+}
+
 // restRenderer is the Renderer over the Discord REST client: it edits the
 // fight's public message in place.
 type restRenderer struct {
@@ -183,22 +197,18 @@ func (r *restRenderer) UpdateMessage(ctx context.Context, f *models.PveFight, ev
 		return
 	}
 
-	update := discord.NewMessageUpdate()
+	var fight *duel.Fight
 	if f.Status == models.PveActive {
-		fight, err := r.e.cache.Get(f)
+		var err error
+		fight, err = r.e.cache.Get(f)
 		if err != nil {
 			// The message refresh is best-effort; the fight is being ended
 			// by the same code path.
 			slog.Warn("could not rebuild fight for render", "err", err, "fight_id", f.ID)
-			update.AddEmbeds(FightEmbed(f, nil, events, notes)).
-				AddComponents(ChooseRow(f))
-		} else {
-			update.AddEmbeds(FightEmbed(f, fight, events, notes)).
-				AddComponents(ChooseRow(f))
+			fight = nil
 		}
-	} else {
-		update.AddEmbeds(OutcomeEmbed(f, events, notes))
 	}
+	update := messageUpdate(f, fight, events, notes)
 
 	channel, err := snowflake.Parse(f.ChannelID)
 	if err != nil {

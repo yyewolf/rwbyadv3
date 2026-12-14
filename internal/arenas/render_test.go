@@ -1,6 +1,7 @@
 package arenas
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -51,5 +52,33 @@ func TestArenaEmbedMentionsActivity(t *testing.T) {
 	embed, _ = arenaEmbed(a, false)
 	if strings.Contains(embed.Description, "Press Join to fight in the Activity.") {
 		t.Fatalf("won arena description = %q, want no Activity line", embed.Description)
+	}
+}
+
+// TestArenaUpdateComponents: an active arena message carries the Join row, an
+// ended one an explicit empty list so the button goes away.
+func TestArenaUpdateComponents(t *testing.T) {
+	a := &models.Arena{
+		GuildID:   snowflake.New(time.Now()).String(),
+		BossType:  "beowolf",
+		BossLevel: BossLevel,
+		MaxHealth: MaxHealth(),
+		Status:    models.ArenaActive,
+		EndsAt:    time.Now().Add(Duration),
+	}
+	embed, _ := arenaEmbed(a, false)
+
+	active := arenaUpdate(a, embed)
+	if active.Components == nil || len(*active.Components) != 1 {
+		t.Fatalf("active update components = %v, want the Join row", active.Components)
+	}
+
+	a.Status = models.ArenaWon
+	body, err := json.Marshal(arenaUpdate(a, embed))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(body), `"components":[]`) {
+		t.Fatalf("ended update = %s, want an explicit empty components list", body)
 	}
 }
