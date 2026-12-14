@@ -80,3 +80,31 @@ func TestIntentReplaces(t *testing.T) {
 		t.Fatalf("take = %+v, want only trade %s", got, id)
 	}
 }
+
+// TestIntentSpendsBoxLanding: a trade launch spends a pending /open landing,
+// so the Activity cannot open on the boxes instead of the offer. The box
+// intent row stays, for its announcements.
+func TestIntentSpendsBoxLanding(t *testing.T) {
+	s, _ := newService(t)
+	p := intentPlayer(t, s)
+	t.Cleanup(func() {
+		_, _ = s.DB.BoxIntents.Where(ant.Eq(&models.BoxIntents.PlayerID, p.ID)).Delete(context.Background())
+	})
+
+	box := &models.BoxIntent{PlayerID: p.ID, ChannelID: "chan-1", Landed: false, CreatedAt: s.now()}
+	if err := s.DB.BoxIntents.Insert(t.Context(), box); err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.New()
+	if err := s.SetIntent(t.Context(), p.ID, nil, &id); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := s.DB.BoxIntents.Where(ant.Eq(&models.BoxIntents.PlayerID, p.ID)).First(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Landed {
+		t.Fatal("box intent after a trade launch: landed = false, want true")
+	}
+}

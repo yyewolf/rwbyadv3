@@ -10,15 +10,25 @@ import (
 
 // SetIntent records where the player's next trade Activity should land: on
 // the target's offer form, on one offer, or on the inbox when both are nil.
-// A later intent replaces the earlier one.
+// A later intent replaces the earlier one. It also spends a pending /open
+// landing, so the Activity cannot open on the boxes instead: the newest
+// launch decides where it lands. The box intent row stays, for its pull
+// announcements.
 func (s *Service) SetIntent(ctx context.Context, playerID string, targetID *string, tradeID *uuid.UUID) error {
-	_, err := s.DB.TradeIntents.Upsert(ctx, &models.TradeIntent{
-		PlayerID:  playerID,
-		TargetID:  targetID,
-		TradeID:   tradeID,
-		CreatedAt: s.now(),
-	}, ant.OnConflict(&models.TradeIntents.PlayerID))
-	return err
+	return s.DB.Tx(ctx, func(tx *models.DB) error {
+		if _, err := tx.BoxIntents.
+			Where(ant.Eq(&models.BoxIntents.PlayerID, playerID)).
+			Update(ctx, ant.Set(&models.BoxIntents.Landed, true)); err != nil {
+			return err
+		}
+		_, err := tx.TradeIntents.Upsert(ctx, &models.TradeIntent{
+			PlayerID:  playerID,
+			TargetID:  targetID,
+			TradeID:   tradeID,
+			CreatedAt: s.now(),
+		}, ant.OnConflict(&models.TradeIntents.PlayerID))
+		return err
+	})
 }
 
 // TakeIntent returns the player's intent and removes it, so it is used once.

@@ -49,8 +49,8 @@ func TestIntentTakeLandingOnce(t *testing.T) {
 	}
 }
 
-// TestIntentLandingExpires: landing an intent past its lifetime is
-// refused.
+// TestIntentLandingExpires: landing an intent past LandingLifetime is
+// refused, though its channel still announces.
 func TestIntentLandingExpires(t *testing.T) {
 	db := testDB(t)
 	ctx := t.Context()
@@ -61,12 +61,46 @@ func TestIntentLandingExpires(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	landed, err := TakeLanding(ctx, db, playerID, intentNow.Add(IntentLifetime+time.Minute))
+	landed, err := TakeLanding(ctx, db, playerID, intentNow.Add(LandingLifetime+time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if landed {
 		t.Fatal("landing an expired intent = true, want false")
+	}
+	channel, err := AnnounceChannel(ctx, db, playerID, intentNow.Add(LandingLifetime+time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if channel != "chan-1" {
+		t.Fatalf("AnnounceChannel past the landing = %q, want chan-1", channel)
+	}
+}
+
+// TestIntentDropsTradeIntent: a /open replaces a pending trade intent, so
+// the Activity lands on the boxes, not on a trade from an earlier launch.
+func TestIntentDropsTradeIntent(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	playerID := "intent-drops-trade"
+	cleanupIntent(t, db, playerID)
+	t.Cleanup(func() {
+		_, _ = db.TradeIntents.Where(ant.Eq(&models.TradeIntents.PlayerID, playerID)).Delete(context.Background())
+	})
+
+	if err := db.TradeIntents.Insert(ctx, &models.TradeIntent{PlayerID: playerID, CreatedAt: intentNow}); err != nil {
+		t.Fatal(err)
+	}
+	if err := SetIntent(ctx, db, playerID, "chan-1", intentNow); err != nil {
+		t.Fatal(err)
+	}
+
+	n, err := db.TradeIntents.Where(ant.Eq(&models.TradeIntents.PlayerID, playerID)).Count(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Fatalf("trade intents after /open = %d, want 0", n)
 	}
 }
 

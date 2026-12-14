@@ -8,25 +8,40 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// IntentLifetime is how long a "open the loot box Activity" wish lives.
+// IntentLifetime is how long a "open the loot box Activity" wish lives:
+// pulls are announced in its channel until then.
 const IntentLifetime = time.Hour
+
+// LandingLifetime is how long the intent may still land the Activity on the
+// boxes view. A launch loads within seconds: a landing left over from a /open
+// whose Activity never loaded must not hijack a later launch.
+const LandingLifetime = 10 * time.Minute
 
 // SetIntent records where the player's next loot box Activity should land:
 // the Discord channel /open was run in, so a big pull can be announced
-// there. A later intent replaces the earlier one, landing and all.
+// there. A later intent replaces the earlier one, landing and all, and it
+// drops a pending trade intent: the newest launch decides where the
+// Activity lands.
 func SetIntent(ctx context.Context, db *models.DB, playerID, channelID string, now time.Time) error {
-	_, err := db.BoxIntents.Upsert(ctx, &models.BoxIntent{
-		PlayerID:  playerID,
-		ChannelID: channelID,
-		Landed:    false,
-		CreatedAt: now,
-	}, ant.OnConflict(&models.BoxIntents.PlayerID))
-	return err
+	return db.Tx(ctx, func(tx *models.DB) error {
+		if _, err := tx.TradeIntents.
+			Where(ant.Eq(&models.TradeIntents.PlayerID, playerID)).
+			Delete(ctx); err != nil {
+			return err
+		}
+		_, err := tx.BoxIntents.Upsert(ctx, &models.BoxIntent{
+			PlayerID:  playerID,
+			ChannelID: channelID,
+			Landed:    false,
+			CreatedAt: now,
+		}, ant.OnConflict(&models.BoxIntents.PlayerID))
+		return err
+	})
 }
 
 // TakeLanding claims the intent's landing: it answers true once per
-// intent, when the Activity lands on the boxes view. An expired intent
-// never lands. The row is not deleted, so announcements can still read
+// intent, when the Activity lands on the boxes view, and only within
+// LandingLifetime of the /open. The row is not deleted, so announcements can still read
 // its channel until IntentLifetime passes.
 func TakeLanding(ctx context.Context, db *models.DB, playerID string, now time.Time) (bool, error) {
 	var landed bool
@@ -44,7 +59,7 @@ func TakeLanding(ctx context.Context, db *models.DB, playerID string, now time.T
 		if err != nil {
 			return err
 		}
-		if intent.Landed || now.Sub(intent.CreatedAt) > IntentLifetime {
+		if intent.Landed || now.Sub(intent.CreatedAt) > LandingLifetime {
 			return nil
 		}
 
