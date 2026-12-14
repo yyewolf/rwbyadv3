@@ -86,6 +86,8 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 			redirectUri = "/redirect/?to=dungeons&dungeonId=" + url.QueryEscape(params.Get("dungeonId"))
 		case RedirectTrades:
 			redirectUri = "/redirect/?to=trades&playerId=" + params.Get("playerId")
+		case RedirectBoxes:
+			redirectUri = "/redirect/?to=boxes"
 		default:
 			ErrorPage(rw, r, http.StatusForbidden)
 			return

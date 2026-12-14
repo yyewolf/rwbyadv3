@@ -5,4 +5,5 @@ const (
 	RedirectMarket   = "market"
 	RedirectDungeons = "dungeons"
 	RedirectTrades   = "trades"
+	RedirectBoxes    = "boxes"
 )

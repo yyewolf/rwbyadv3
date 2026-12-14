@@ -13,6 +13,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/yyewolf/rwbyadv3"
+	"github.com/yyewolf/rwbyadv3/web/boxes"
 	"github.com/yyewolf/rwbyadv3/web/trades"
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
@@ -120,6 +121,7 @@ func (w *WebApp) RegisterRoutes() {
 	metrics.NewMetricsHandler(w.deps, w.Mux, "/apis/metrics")
 	market.NewMarketHandler(w.deps, w.API, w.Mux, "/apis/market")
 	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")
+	boxes.NewBoxesHandler(w.deps, w.API, "/apis/boxes")
 
 	cdn.NewCDNHandler(w.deps, w.Mux, "/cdn")
 
