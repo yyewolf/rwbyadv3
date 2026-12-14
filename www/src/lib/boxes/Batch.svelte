@@ -18,17 +18,20 @@
 	// The results are sorted by rarity from the start.
 	let sorted = $derived(sortByRarity(opened.cards));
 
-	// Flip delays: ~180 ms apart, with an extra ~500 ms pause before any card
-	// a Rare-or-better pull precedes (the mockup's stagger).
+	// Flip delays: ~180 ms apart, with an extra ~500 ms pause before each
+	// Rare-or-better card, so a good pull lands on its own beat.
 	const STEP_MS = 180;
 	const PAUSE_MS = 500;
 	function delayFor(i: number): number {
 		let extra = 0;
-		for (let j = 0; j < i; j++) {
+		for (let j = 0; j <= i; j++) {
 			if (pauses(sorted[j].rarity)) extra += PAUSE_MS;
 		}
 		return i * STEP_MS + extra;
 	}
+
+	// The summary waits for the last flip, so it never spoils the grid.
+	let doneMs = $derived(sorted.length > 0 ? delayFor(sorted.length - 1) + 350 : 0);
 
 	// The best pull of the batch glows, when it is Legendary or better.
 	let best = $derived(sorted.length > 0 && sorted[0].rarity >= 4);
@@ -65,20 +68,27 @@
 					data-card={card.id}
 					onerror={() => artFailed(card)}
 				/>
-				<b>{getCardRarityName(card.rarity).toUpperCase()} · IV {formatIv(card.iv)}%</b>
+				<b>
+					<span class="nm">{card.name}</span>
+					<span class="ln">
+						<em>{getCardRarityName(card.rarity)}</em><em>{formatIv(card.iv)}%</em>
+					</span>
+				</b>
 			</div>
 		{/each}
 	</div>
-	{#if opened.left > 0}
-		<p class="left">{opened.left} boxes left: your backpack is full</p>
-	{/if}
-	<div class="summary">
-		{#each counts as [rarity, n] (rarity)}
-			<i style={`color:${rarityToColor(rarity)}`}>
-				{n}
-				{getCardRarityName(rarity)}{n > 1 ? 's' : ''}
-			</i>
-		{/each}
+	<div class="after" class:skip={skipAnim} style={`animation-delay:${doneMs}ms`}>
+		{#if opened.left > 0}
+			<p class="left">{opened.left} boxes left: your backpack is full</p>
+		{/if}
+		<div class="summary">
+			{#each counts as [rarity, n] (rarity)}
+				<i style={`color:${rarityToColor(rarity)}`}>
+					{n}
+					{getCardRarityName(rarity)}{n > 1 ? 's' : ''}
+				</i>
+			{/each}
+		</div>
 	</div>
 	<div class="actions">
 		<Button variant="ghost" size="sm" onclick={onBack}>Back to shelf</Button>
@@ -129,6 +139,42 @@
 		color: var(--rc);
 		font-weight: 400;
 	}
+	.mini b span {
+		display: block;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.mini b .ln {
+		display: flex;
+		justify-content: space-between;
+		gap: 4px;
+	}
+	.mini b .ln em {
+		font-style: normal;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.mini b .ln em:last-child {
+		flex: none;
+	}
+	.mini b .nm {
+		color: var(--ra-ink-hi);
+		font-family: var(--ra-font-body);
+		font-size: 10px;
+		font-weight: 600;
+	}
+	.after {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		opacity: 0;
+		animation: fadein 0.3s ease-out forwards;
+	}
+	.after.skip {
+		animation: none;
+		opacity: 1;
+	}
 	.mini.best {
 		box-shadow: 0 0 16px -2px var(--rc);
 		outline: 1px solid var(--rc);
@@ -152,6 +198,11 @@
 	.actions {
 		display: flex;
 		gap: 8px;
+	}
+	@keyframes fadein {
+		to {
+			opacity: 1;
+		}
 	}
 	@keyframes flipin {
 		from {

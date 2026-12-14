@@ -184,10 +184,18 @@
 		if (me?.selectedCard) loadArenaState();
 	}
 
-	/** Leave the boxes: the lobby, refreshed from the server. */
-	function leaveBoxes(): void {
+	/** Leave the boxes: the lobby, refreshed from the server. The player is
+	 * read again first: a player without a card gets one selected by their
+	 * first open, and the lobby needs it. */
+	async function leaveBoxes(): Promise<void> {
 		view = 'lobby';
 		nextAt = null;
+		if (session && !me?.selectedCard) {
+			const res = await fetch('/apis/activity/me', {
+				headers: { Authorization: `Bearer ${session.session}` }
+			});
+			if (res.ok) me = (await res.json()) as Me;
+		}
 		if (me?.selectedCard) loadArenaState();
 	}
 
