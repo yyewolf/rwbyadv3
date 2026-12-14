@@ -1,5 +1,5 @@
-// Package duels is the /duel command: challenge another player, fight with
-// Discord buttons, forfeit, and re-post an active duel.
+// Package duels is the /duel command: challenge another player, fight in the
+// Activity, forfeit, and re-post an active duel.
 package duels
 
 import (
@@ -18,8 +18,7 @@ const (
 
 	componentIdAccept  = "/duel/{duel_id}/accept"
 	componentIdDecline = "/duel/{duel_id}/decline"
-	componentIdChoose  = "/duel/{duel_id}/choose"
-	componentIdPick    = "/duel/{duel_id}/pick/{choice}"
+	componentIdJoin    = "/duel/{duel_id}/join"
 )
 
 type duelsCommand struct {
@@ -77,8 +76,7 @@ func DuelsCommand(deps *deps.Deps) builder.Command {
 
 			r.ButtonComponent(componentIdAccept, cmd.Accept)
 			r.ButtonComponent(componentIdDecline, cmd.Decline)
-			r.ButtonComponent(componentIdChoose, cmd.Choose)
-			r.ButtonComponent(componentIdPick, cmd.Pick)
+			r.ButtonComponent(componentIdJoin, cmd.Join)
 		},
 	}
 }

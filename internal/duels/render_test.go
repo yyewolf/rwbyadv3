@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/disgoorg/disgo/discord"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 func TestBar(t *testing.T) {
@@ -120,5 +122,66 @@ func TestChoiceLabel(t *testing.T) {
 	label = choiceLabel(ruby, duel.Choice{Semblance: true})
 	if !strings.Contains(label, "Semblance") || !strings.Contains(label, "30") {
 		t.Errorf("semblance label = %q, want the aura cost", label)
+	}
+}
+
+func TestActiveDuelMessageHasJoinButton(t *testing.T) {
+	d, _ := viewDuel(t)
+
+	row, ok := JoinRow(d).(discord.ActionRowComponent)
+	if !ok || len(row.Components) != 1 {
+		t.Fatalf("JoinRow = %#v, want one button", JoinRow(d))
+	}
+	btn, ok := row.Components[0].(discord.ButtonComponent)
+	if !ok {
+		t.Fatalf("component = %#v, want a button", row.Components[0])
+	}
+	if btn.Label != "Join duel" || btn.CustomID != "/duel/"+d.ID.String()+"/join" {
+		t.Errorf("button = %q %q", btn.Label, btn.CustomID)
+	}
+}
+
+func TestActiveDuelEmbedHasNoLog(t *testing.T) {
+	d, f := viewDuel(t, models.DuelChoices{"petal_dash", "nova_burst"})
+
+	embed := FightEmbed(d, f, nil)
+	if len(embed.Fields) != 0 {
+		t.Errorf("fields = %v, want none", embed.Fields)
+	}
+	for _, bad := range []string{"uses", "takes", "__Turn"} {
+		if strings.Contains(embed.Description, bad) {
+			t.Errorf("description has event text %q: %s", bad, embed.Description)
+		}
+	}
+	for _, want := range []string{"Turn 2", "<t:1700000000:R>", "▰"} {
+		if !strings.Contains(embed.Description, want) {
+			t.Errorf("description lacks %q: %s", want, embed.Description)
+		}
+	}
+}
+
+func TestOutcomeHasRecapLine(t *testing.T) {
+	d, _ := viewDuel(t)
+	d.Status = models.DuelFinished
+
+	var r Recap
+	r.ClashesWon = [2]int{3, 1}
+	r.BiggestHit.Side = 0
+	r.BiggestHit.Attack = "petal_dash"
+	r.BiggestHit.Amount = 84
+
+	embed := OutcomeEmbed(d, nil, nil, &r)
+	if !strings.Contains(embed.Description, "Clashes won 3–1 · Biggest hit Petal Dash 84") {
+		t.Errorf("description = %q", embed.Description)
+	}
+
+	r.BiggestHit.Amount = 0
+	line := RecapLine(d, r)
+	if line != "Clashes won 3–1" {
+		t.Errorf("no-hit recap = %q", line)
+	}
+
+	if embed := OutcomeEmbed(d, nil, nil, nil); strings.Contains(embed.Description, "Clashes won") {
+		t.Errorf("nil recap still rendered a line: %q", embed.Description)
 	}
 }

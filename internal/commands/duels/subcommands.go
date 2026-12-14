@@ -125,8 +125,8 @@ func (cmd *duelsCommand) Status(event *handler.CommandEvent) error {
 			return err
 		}
 		return event.CreateMessage(discord.NewMessageCreate().
-			AddEmbeds(eng.FightEmbed(open, fight, nil, nil)).
-			AddComponents(eng.ChooseRow(open)),
+			AddEmbeds(eng.FightEmbed(open, fight, nil)).
+			AddComponents(eng.JoinRow(open)),
 		)
 	}
 

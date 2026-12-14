@@ -184,27 +184,6 @@ func (e *Engine) Fight(d *models.Duel) (*duel.Fight, error) {
 	return e.cache.Get(d)
 }
 
-// SideChoices is a fighter's legal choices for the current turn.
-func (e *Engine) SideChoices(ctx context.Context, duelID uuid.UUID, userID string) (*models.Duel, Side, []duel.Choice, error) {
-	d, err := e.deps.DB.Duels.Find(ctx, duelID)
-	if err != nil {
-		return nil, 0, nil, err
-	}
-	side := sideOf(d, userID)
-	if side < 0 {
-		return nil, 0, nil, ErrWrongPlayer
-	}
-	if d.Status != models.DuelActive {
-		return nil, 0, nil, errors.New("duels: the duel is over")
-	}
-
-	fight, err := e.cache.Get(d)
-	if err != nil {
-		return nil, 0, nil, err
-	}
-	return d, side, fight.Choices(duel.Side(side)), nil
-}
-
 // loadDuelTx loads and locks a duel's row inside tx.
 func loadDuelTx(ctx context.Context, tx *models.DB, duelID uuid.UUID) (*models.Duel, error) {
 	return tx.Duels.

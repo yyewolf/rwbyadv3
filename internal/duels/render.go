@@ -149,28 +149,33 @@ func lastLines(lines []string, max int) []string {
 	return lines[len(lines)-max:]
 }
 
-// FightEmbed renders an active duel: both fighters, the bars, the turn and
-// the last turn's events.
-func FightEmbed(d *models.Duel, fight *duel.Fight, events []duel.Event, notes []string) discord.Embed {
-	names := fighterNames(d)
-	turn := len(d.Choices.V) + 1
+// fighterLine is one fighter's compact line: name and Health.
+func fighterLine(name string, view duel.FighterView) string {
+	return fmt.Sprintf("**%s** %s %d/%d", name, Bar(view.Health, view.MaxHealth), view.Health, view.MaxHealth)
+}
 
-	title := fmt.Sprintf("⚔️ %s vs %s", names[0], names[1])
+// FightEmbed renders an active duel as a compact live score: the turn, one
+// line per fighter and when the turn ends. The fight itself plays in the
+// Activity. A nil fight, while it is still being rebuilt, gives no fighter
+// lines.
+func FightEmbed(d *models.Duel, fight *duel.Fight, notes []string) discord.Embed {
+	names := fighterNames(d)
+
 	var desc strings.Builder
-	for _, line := range lastLines(Render(events, names), maxEventLines) {
-		desc.WriteString(line + "\n")
+	fmt.Fprintf(&desc, "Turn %d · ends <t:%d:R>\n", len(d.Choices.V)+1, d.TurnDeadline.Unix())
+	if fight != nil {
+		desc.WriteString("\n")
+		desc.WriteString(fighterLine(names[0], fight.Snapshot(duel.SideA)) + "\n")
+		desc.WriteString(fighterLine(names[1], fight.Snapshot(duel.SideB)) + "\n")
 	}
 	for _, note := range notes {
 		desc.WriteString("> " + note + "\n")
 	}
 
-	embed := discord.NewEmbed().
-		WithTitle(title).
+	return discord.NewEmbed().
+		WithTitle(fmt.Sprintf("⚔️ %s vs %s", names[0], names[1])).
 		WithColor(0x2b2d31).
-		WithDescriptionf("Turn %d\n\n%s", turn, desc.String())
-
-	embed.AddFields(FighterFields(d.Fighters.V, names, fight)...)
-	return embed
+		WithDescription(desc.String())
 }
 
 // FighterFields is both fighters' embed fields: level, rarity, bars and
@@ -227,16 +232,17 @@ func ChallengeEmbed(d *models.Duel) discord.Embed {
 }
 
 // OutcomeEmbed renders a finished, declined or expired duel.
-func OutcomeEmbed(d *models.Duel, events []duel.Event, notes []string) discord.Embed {
+// A non-nil recap adds its one-line summary to a finished duel.
+func OutcomeEmbed(d *models.Duel, events []duel.Event, notes []string, recap *Recap) discord.Embed {
 	names := fighterNames(d)
 	embed := discord.NewEmbed().WithColor(0x2b2d31)
 
 	switch d.Status {
 	case models.DuelDeclined:
-		embed.WithTitle("⚔️ Duel declined").
+		embed = embed.WithTitle("⚔️ Duel declined").
 			WithDescriptionf("<@%s> declined <@%s>'s challenge.", d.OpponentID, d.ChallengerID)
 	case models.DuelExpired:
-		embed.WithTitle("⚔️ Duel expired").
+		embed = embed.WithTitle("⚔️ Duel expired").
 			WithDescriptionf("<@%s> never answered <@%s>'s challenge.", d.OpponentID, d.ChallengerID)
 	default:
 		reason := "the duel ended"
@@ -264,9 +270,43 @@ func OutcomeEmbed(d *models.Duel, events []duel.Event, notes []string) discord.E
 		for _, note := range notes {
 			lines.WriteString("> " + note + "\n")
 		}
-		embed.WithTitle(title).WithDescription(desc + "\n\n" + lines.String())
+		if recap != nil {
+			desc += "\n" + RecapLine(d, *recap)
+		}
+		embed = embed.WithTitle(title).WithDescription(desc + "\n\n" + lines.String())
 	}
 	return embed
+}
+
+// attackName is an attack's display name on a fighter's card, falling back
+// to the id made readable.
+func attackName(def *cards.Card, id string) string {
+	if def != nil {
+		if def.Semblance != nil && id == choiceSemblance {
+			return "Semblance"
+		}
+		for _, atk := range def.Attacks {
+			if atk.ID == id {
+				return atk.Name
+			}
+		}
+	}
+	return prettyName(id)
+}
+
+// RecapLine is the finished duel's one-line summary, like
+// "Clashes won 3–1 · Biggest hit Petal Dash 84". With no hit landed, the
+// biggest hit part is left out.
+func RecapLine(d *models.Duel, r Recap) string {
+	line := fmt.Sprintf("Clashes won %d–%d", r.ClashesWon[0], r.ClashesWon[1])
+	if r.BiggestHit.Amount > 0 {
+		var def *cards.Card
+		if side := r.BiggestHit.Side; side >= 0 && side < len(d.Fighters.V) {
+			def = cards.Cards[d.Fighters.V[side].CardType]
+		}
+		line += fmt.Sprintf(" · Biggest hit %s %d", attackName(def, r.BiggestHit.Attack), r.BiggestHit.Amount)
+	}
+	return line
 }
 
 // endReasonText is an end reason in readable text.
@@ -294,14 +334,7 @@ func AcceptDeclineRow(d *models.Duel) discord.LayoutComponent {
 	)
 }
 
-// ChooseRow is the fight message's single button.
-func ChooseRow(d *models.Duel) discord.LayoutComponent {
-	return discord.NewActionRow(
-		discord.NewPrimaryButton("Choose move", fmt.Sprintf("/duel/%s/choose", d.ID)),
-	)
-}
-
-// choiceLabel is a choice button's label: the attack's name, or the
+// choiceLabel is a choice's display name: the attack's name, or the
 // semblance with its Aura cost.
 func choiceLabel(def *cards.Card, c duel.Choice) string {
 	if c.Semblance {
@@ -310,30 +343,14 @@ func choiceLabel(def *cards.Card, c duel.Choice) string {
 		}
 		return "Semblance"
 	}
-	for _, atk := range def.Attacks {
-		if atk.ID == c.Attack {
-			return atk.Name
-		}
-	}
-	return prettyName(c.Attack)
+	return attackName(def, c.Attack)
 }
 
-// ChoiceRow is the ephemeral move picker: one button per legal choice.
-func ChoiceRow(d *models.Duel, side Side, choices []duel.Choice) []discord.LayoutComponent {
-	def := cards.Cards[d.Fighters.V[side].CardType]
-	var rows []discord.LayoutComponent
-	var row []discord.InteractiveComponent
-	for _, c := range choices {
-		row = append(row, discord.NewSecondaryButton(choiceLabel(def, c), fmt.Sprintf("/duel/%s/pick/%s", d.ID, ChoiceString(c))))
-		if len(row) == 5 {
-			rows = append(rows, discord.NewActionRow(row...))
-			row = nil
-		}
-	}
-	if len(row) > 0 {
-		rows = append(rows, discord.NewActionRow(row...))
-	}
-	return rows
+// JoinRow is the fight message's single button: it launches the Activity.
+func JoinRow(d *models.Duel) discord.LayoutComponent {
+	return discord.NewActionRow(
+		discord.NewPrimaryButton("Join duel", fmt.Sprintf("/duel/%s/join", d.ID)),
+	)
 }
 
 // restRenderer is the Renderer over the Discord REST client: it edits the
@@ -362,14 +379,12 @@ func (r *restRenderer) UpdateMessage(ctx context.Context, d *models.Duel, events
 			// The message refresh is best-effort; the duel is being ended
 			// by the same code path.
 			slog.Warn("could not rebuild fight for render", "err", err, "duel_id", d.ID)
-			update.AddEmbeds(FightEmbed(d, nil, events, notes)).
-				AddComponents(ChooseRow(d))
-		} else {
-			update.AddEmbeds(FightEmbed(d, fight, events, notes)).
-				AddComponents(ChooseRow(d))
+			fight = nil
 		}
+		update.AddEmbeds(FightEmbed(d, fight, notes)).
+			AddComponents(JoinRow(d))
 	default:
-		update.AddEmbeds(OutcomeEmbed(d, events, notes))
+		update.AddEmbeds(OutcomeEmbed(d, events, notes, r.recap(d)))
 	}
 
 	channel, err := snowflake.Parse(d.ChannelID)
@@ -383,4 +398,19 @@ func (r *restRenderer) UpdateMessage(ctx context.Context, d *models.Duel, events
 	if _, err := r.e.deps.Client.Rest.UpdateMessage(channel, message, update); err != nil {
 		r.e.log().Error("could not update duel message", "err", err, "duel_id", d.ID)
 	}
+}
+
+// recap sums up a finished duel, nil when it was not fought or cannot be
+// replayed; the message is still drawn then.
+func (r *restRenderer) recap(d *models.Duel) *Recap {
+	if d.Status != models.DuelFinished {
+		return nil
+	}
+	log, err := Replay(r.e.Library(), d)
+	if err != nil {
+		slog.Warn("could not replay duel for recap", "err", err, "duel_id", d.ID)
+		return nil
+	}
+	recap := RecapOf(log)
+	return &recap
 }
