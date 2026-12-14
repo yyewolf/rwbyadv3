@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,7 +27,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -230,7 +230,7 @@
   <span class="md-ellipsis">
     
   
-    Refactor roadmap
+    Roadmap
   
 
     
@@ -1533,7 +1533,7 @@ after which the fighter with the higher share of remaining Health wins.</p>
 <span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Rend</span>
 <span class="w">    </span><span class="nt">power</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">70</span>
 <span class="w">    </span><span class="nt">aura_cost</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
-<span class="w">    </span><span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rend_attack</span><span class="w">  </span><span class="c1"># optional hook function in the card&#39;s script</span>
+<span class="w">    </span><span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rend_attack</span><span class="w">  </span><span class="c1"># optional hook function in the card's script</span>
 <span class="nt">semblance</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Moonslice</span>
 <span class="w">  </span><span class="nt">desc</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Releases part of the damage taken since the last use.</span>
@@ -1560,7 +1560,7 @@ after which the fighter with the higher share of remaining Health wins.</p>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">on_turn_start</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">on_damaged</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>       <span class="c1"># after taking damage; hit.amount, hit.source, hit.attack</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">on_hit</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>           <span class="c1"># after this fighter deals damage</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">before_hit</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>       <span class="c1"># may change hit.amount (multiply, add) before it&#39;s applied</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">before_hit</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">hit</span><span class="p">):</span> <span class="o">...</span>       <span class="c1"># may change hit.amount (multiply, add) before it's applied</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">on_death</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">semblance</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>             <span class="c1"># required if the card has a semblance</span>
 <span class="k">def</span><span class="w"> </span><span class="o">&lt;</span><span class="n">attack</span> <span class="n">script</span> <span class="n">name</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span> <span class="o">...</span>  <span class="c1"># for attacks with `script:`</span>
@@ -1691,10 +1691,10 @@ once. Any error stops startup, as <code>ParseCards</code> does today.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

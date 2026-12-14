@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,7 +27,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -230,7 +230,7 @@
   <span class="md-ellipsis">
     
   
-    Refactor roadmap
+    Roadmap
   
 
     
@@ -1351,14 +1351,14 @@ jobs, Starlark cards, Python importer scripts.</p>
   <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">PveFight</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">CreatedAt</span><span class="p">,</span><span class="w"> </span><span class="nx">UpdatedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
 <span class="w">    </span><span class="nx">PlayerID</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">CardID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span>
-<span class="w">    </span><span class="nx">Kind</span><span class="w"> </span><span class="nx">PveKind</span><span class="w">            </span><span class="c1">// &quot;solo&quot; | &quot;arena&quot;</span>
+<span class="w">    </span><span class="nx">Kind</span><span class="w"> </span><span class="nx">PveKind</span><span class="w">            </span><span class="c1">// "solo" | "arena"</span>
 <span class="w">    </span><span class="nx">ArenaID</span><span class="w"> </span><span class="o">*</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span>
 <span class="w">    </span><span class="nx">Fighters</span><span class="w"> </span><span class="nx">ant</span><span class="p">.</span><span class="nx">JSON</span><span class="p">[[]</span><span class="nx">DuelFighter</span><span class="p">]</span><span class="w"> </span><span class="c1">// [player card, grimm]</span>
 <span class="w">    </span><span class="nx">Seed</span><span class="w"> </span><span class="kt">int64</span>
 <span class="w">    </span><span class="nx">Choices</span><span class="w"> </span><span class="nx">ant</span><span class="p">.</span><span class="nx">JSON</span><span class="p">[[]</span><span class="nx">DuelChoices</span><span class="p">]</span><span class="w">   </span><span class="c1">// [player, grimm]</span>
 <span class="w">    </span><span class="nx">Missed</span><span class="w"> </span><span class="kt">int</span>
-<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">PveStatus</span><span class="w">        </span><span class="c1">// &quot;active&quot; | &quot;finished&quot;</span>
-<span class="w">    </span><span class="nx">Result</span><span class="w"> </span><span class="o">*</span><span class="nx">PveResult</span><span class="w">       </span><span class="c1">// &quot;win&quot; | &quot;loss&quot; | &quot;draw&quot; | &quot;fled&quot; | &quot;timeout&quot;</span>
+<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">PveStatus</span><span class="w">        </span><span class="c1">// "active" | "finished"</span>
+<span class="w">    </span><span class="nx">Result</span><span class="w"> </span><span class="o">*</span><span class="nx">PveResult</span><span class="w">       </span><span class="c1">// "win" | "loss" | "draw" | "fled" | "timeout"</span>
 <span class="w">    </span><span class="nx">BossDamage</span><span class="w"> </span><span class="kt">int</span>
 <span class="w">    </span><span class="nx">ChannelID</span><span class="p">,</span><span class="w"> </span><span class="nx">MessageID</span><span class="w"> </span><span class="kt">string</span>
 <span class="w">    </span><span class="nx">TurnDeadline</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
@@ -1366,9 +1366,9 @@ jobs, Starlark cards, Python importer scripts.</p>
 <span class="p">}</span>
 </code></pre></div>
   <div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nx">pve</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">TurnTimeout</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">MaxRewardsPerDay</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">10</span>
-<span class="kd">type</span><span class="w"> </span><span class="nx">Engine</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="o">...</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">TurnTimeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">MaxRewardsPerDay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Engine</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
 <span class="kd">func</span><span class="w"> </span><span class="nx">NewEngine</span><span class="p">(</span><span class="nx">d</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Engine</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
 <span class="kd">func</span><span class="w"> </span><span class="nx">Current</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span>
 <span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">SetRenderer</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="nx">Renderer</span><span class="p">)</span>
@@ -1448,12 +1448,12 @@ jobs, Starlark cards, Python importer scripts.</p>
 <span class="w">    </span><span class="nx">GuildID</span><span class="p">,</span><span class="w"> </span><span class="nx">ChannelID</span><span class="p">,</span><span class="w"> </span><span class="nx">MessageID</span><span class="w"> </span><span class="kt">string</span>
 <span class="w">    </span><span class="nx">BossType</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">BossLevel</span><span class="w"> </span><span class="kt">int64</span>
 <span class="w">    </span><span class="nx">MaxHealth</span><span class="p">,</span><span class="w"> </span><span class="nx">DamageDealt</span><span class="w"> </span><span class="kt">int</span>
-<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">ArenaStatus</span><span class="w"> </span><span class="c1">// &quot;active&quot; | &quot;won&quot; | &quot;lost&quot;</span>
+<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">ArenaStatus</span><span class="w"> </span><span class="c1">// "active" | "won" | "lost"</span>
 <span class="w">    </span><span class="nx">EndsAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
 <span class="p">}</span>
 <span class="kn">package</span><span class="w"> </span><span class="nx">arenas</span>
-<span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">Duration</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">;</span><span class="w"> </span><span class="nx">Cooldown</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">;</span><span class="w"> </span><span class="nx">SpawnChancePct</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span>
-<span class="w">       </span><span class="nx">BossLevel</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="nx">ExpectedPlayers</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="nx">MinSharePct</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">Duration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">15</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span><span class="p">;</span><span class="w"> </span><span class="nx">Cooldown</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">;</span><span class="w"> </span><span class="nx">SpawnChancePct</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+<span class="w">       </span><span class="nx">BossLevel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="nx">ExpectedPlayers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="nx">MinSharePct</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
 <span class="kd">func</span><span class="w"> </span><span class="nx">MaxHealth</span><span class="p">(</span><span class="nx">expectedPlayers</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="kt">int</span><span class="w">            </span><span class="c1">// 1500 + 400*n</span>
 <span class="kd">func</span><span class="w"> </span><span class="nx">ShouldSpawn</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">GuildSetting</span><span class="p">,</span><span class="w"> </span><span class="nx">now</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">,</span><span class="w"> </span><span class="nx">roll</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span>
 <span class="kd">func</span><span class="w"> </span><span class="nx">Spawn</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="p">,</span><span class="w"> </span><span class="nx">guildID</span><span class="p">,</span><span class="w"> </span><span class="nx">fallbackChannelID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Arena</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
@@ -1599,10 +1599,10 @@ jobs, Starlark cards, Python importer scripts.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

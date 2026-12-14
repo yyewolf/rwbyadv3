@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,7 +27,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
       
 
@@ -230,7 +230,7 @@
   <span class="md-ellipsis">
     
   
-    Refactor roadmap
+    Roadmap
   
 
     
@@ -1348,22 +1348,22 @@
 <p><strong>Interfaces:</strong>
 - Consumes: Task 4 (<code>Replay</code>, <code>RecapOf</code>), <code>Engine.OpenDuel</code>, <code>Engine.Pick</code>, <code>friendly</code> error mapping in <code>internal/commands/duels</code> (move the mapping into <code>internal/duels</code> as <code>FriendlyError(err error) string</code> and use it from both places).
 - Produces, in <code>internal/live/duel_source.go</code> (<code>internal/live</code> already depends on <code>internal/duels</code>, so <strong><code>internal/duels</code> must never import <code>live</code></strong>; the adapter lives in <code>live</code>):
-  <div class="highlight"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">ErrNoDuel</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">&quot;live: no such duel&quot;</span><span class="p">)</span>
+  <div class="highlight"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">ErrNoDuel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">errors</span><span class="p">.</span><span class="nx">New</span><span class="p">(</span><span class="s">"live: no such duel"</span><span class="p">)</span>
 <span class="kd">type</span><span class="w"> </span><span class="nx">DuelSource</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="c1">// Find resolves which duel to show: duelID when not empty, else the player&#39;s open active duel. ErrNoDuel when none.</span>
+<span class="w">    </span><span class="c1">// Find resolves which duel to show: duelID when not empty, else the player's open active duel. ErrNoDuel when none.</span>
 <span class="w">    </span><span class="nx">Find</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="p">,</span><span class="w"> </span><span class="nx">duelID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
 <span class="w">    </span><span class="c1">// Version is a cheap fingerprint of the row (turns played, pending flags, status) to detect changes when polling.</span>
 <span class="w">    </span><span class="nx">Version</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
 <span class="w">    </span><span class="c1">// Side is 0 or 1 for a fighter, -1 for a spectator.</span>
 <span class="w">    </span><span class="nx">Side</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
-<span class="w">    </span><span class="c1">// Messages: state is the JSON `state` message for that viewer; turn is the last resolved turn&#39;s `turn` message (nil before turn 1); end is the `end` message once finished, else nil.</span>
+<span class="w">    </span><span class="c1">// Messages: state is the JSON `state` message for that viewer; turn is the last resolved turn's `turn` message (nil before turn 1); end is the `end` message once finished, else nil.</span>
 <span class="w">    </span><span class="nx">Messages</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">viewer</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">watching</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">turn</span><span class="p">,</span><span class="w"> </span><span class="nx">end</span><span class="w"> </span><span class="p">[]</span><span class="kt">byte</span><span class="p">,</span><span class="w"> </span><span class="nx">err</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
-<span class="w">    </span><span class="c1">// Pick plays a fighter&#39;s move; the error&#39;s Error() is user-facing text.</span>
+<span class="w">    </span><span class="c1">// Pick plays a fighter's move; the error's Error() is user-facing text.</span>
 <span class="w">    </span><span class="nx">Pick</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="p">,</span><span class="w"> </span><span class="nx">choice</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span>
 <span class="w">    </span><span class="c1">// ChannelDuels lists active duels whose message is in the channel.</span>
 <span class="w">    </span><span class="nx">ChannelDuels</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">channelID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">ChannelDuel</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
 <span class="p">}</span>
-<span class="kd">type</span><span class="w"> </span><span class="nx">ChannelDuel</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ID</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;id&quot;`</span><span class="p">;</span><span class="w"> </span><span class="nx">Names</span><span class="w"> </span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="kt">string</span><span class="w"> </span><span class="s">`json:&quot;names&quot;`</span><span class="p">;</span><span class="w"> </span><span class="nx">Turn</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:&quot;turn&quot;`</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">ChannelDuel</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ID</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"id"`</span><span class="p">;</span><span class="w"> </span><span class="nx">Names</span><span class="w"> </span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="kt">string</span><span class="w"> </span><span class="s">`json:"names"`</span><span class="p">;</span><span class="w"> </span><span class="nx">Turn</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="s">`json:"turn"`</span><span class="w"> </span><span class="p">}</span>
 <span class="kd">func</span><span class="w"> </span><span class="nx">NewDuelSource</span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="o">*</span><span class="nx">duels</span><span class="p">.</span><span class="nx">Engine</span><span class="p">)</span><span class="w"> </span><span class="nx">DuelSource</span><span class="w"> </span><span class="c1">// thin adapter over the duels functions below</span>
 </code></pre></div>
 - Produces, in <code>internal/duels/view.go</code>: pure builders <code>StateMessage(d *models.Duel, f *duel.Fight, viewer string, watching int) []byte</code>, <code>TurnMessage(n int, events []duel.Event) []byte</code>, <code>EndMessage(d *models.Duel, notes []string, r Recap) []byte</code>, plus Engine methods the adapter needs: <code>(e *Engine) Load(ctx, id uuid.UUID) (*models.Duel, error)</code>, <code>(e *Engine) ActiveInChannel(ctx, channelID string) ([]*models.Duel, error)</code>, <code>(e *Engine) Library() *duel.Library</code>. Message shapes, JSON keys exactly as the spec's §3:
@@ -1482,10 +1482,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
