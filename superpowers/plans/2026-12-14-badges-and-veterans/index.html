@@ -1,0 +1,1619 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-grimm-arenas-missions/">
+      
+      
+        <link rel="next" href="../2026-12-14-duel-activity/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Badges and Veteran Welcome-Back Pack Implementation Plan - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#badges-and-veteran-welcome-back-pack-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Badges and Veteran Welcome-Back Pack Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notes/2026-12-14-clash-balance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clash balance check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-dungeon-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Badges and Veteran Welcome-Back Pack Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Badges and Veteran Welcome-Back Pack Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-models-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Models and migration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-internalbadges-registry-award-collections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: internal/badges registry, award, collections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-collection-checks-on-every-card-gaining-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Collection checks on every card-gaining path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-profile-badges-admin-give-badge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: /profile, /badges, /admin give-badge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-new-badge-line-in-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: "New badge" line in the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-internalveterans-claim-and-begin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: internal/veterans claim and /begin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-periodic-job-claim-for-existing-players-purge-backfill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Periodic job: claim for existing players, purge, backfill
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-cmdveterans-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 8: cmd/veterans import
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-9-extraction-script-and-git-hygiene" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 9: Extraction script and git hygiene
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-10-whole-branch-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 10: Whole-branch check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-duel-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-lootbox-redesign/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loot Box Redesign Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-trade-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trade Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-dungeon-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-14-badges-and-veterans-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Badges and the veteran welcome-back pack
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-14-duel-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-14-lootbox-redesign-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loot box redesign
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-14-trade-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trades as a Discord Activity — design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-models-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Models and migration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-internalbadges-registry-award-collections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: internal/badges registry, award, collections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-collection-checks-on-every-card-gaining-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Collection checks on every card-gaining path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-profile-badges-admin-give-badge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: /profile, /badges, /admin give-badge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-new-badge-line-in-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: "New badge" line in the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-internalveterans-claim-and-begin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: internal/veterans claim and /begin
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-7-periodic-job-claim-for-existing-players-purge-backfill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 7: Periodic job: claim for existing players, purge, backfill
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-8-cmdveterans-import" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 8: cmd/veterans import
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-9-extraction-script-and-git-hygiene" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 9: Extraction script and git hygiene
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-10-whole-branch-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 10: Whole-branch check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="badges-and-veteran-welcome-back-pack-implementation-plan">Badges and Veteran Welcome-Back Pack Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> A badge system (code registry + <code>player_badges</code>), team-fan collection badges awarded wherever a player gains cards, and a one-time Veteran badge + welcome-back pack for v1 players imported straight into the database.</p>
+<p><strong>Architecture:</strong> New packages <code>internal/badges</code> (registry, award, collection check) and <code>internal/veterans</code> (claim, periodic job, import). Card-gaining paths call <code>badges.CheckCollections</code> inside their transaction and return newly earned badges; the Activity shows them on the box and trade summary screens. Veterans are claimed at <code>/begin</code> and by a River periodic job; a CLI imports the CSV a Python script extracts from the v1 dump.</p>
+<p><strong>Tech Stack:</strong> Go (disgo, ant ORM, goose migrations, River, huma), Svelte 5 (www), Python 3 (extraction script).</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-14-badges-and-veterans-design.md</code></p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li>Never read, copy, print, log or commit <code>.superpowers/rwby202210291200.sql</code> or any real veterans CSV. Tests use synthetic data only.</li>
+<li>Badge IDs are stable strings, never renamed or reused.</li>
+<li>Badges are permanent: losing a card never removes one.</li>
+<li>A badge award failure never fails the action that triggered it (log it; the next ownership change retries).</li>
+<li>Welcome-back pack: 1 special set box, 5 rare boxes, 10 classic boxes, 10,000 Ⱡ, the <code>veteran</code> badge. Exactly once per Discord ID.</li>
+<li>Main teams for the set box: <code>Team RWBY</code>, <code>Team JNPR</code>, <code>Team STRQ</code>.</li>
+<li>Unclaimed <code>veterans</code> rows are deleted when <code>imported_at</code> is more than 1 year old (365 days). A claim clears <code>set_id</code> and <code>card_name</code>.</li>
+<li>No admin command or Discord attachment imports veterans.</li>
+<li>Every game rule gets a line in its package rulebook (<code>internal/rulebook</code>, <code>testdata/*.golden</code>); run <code>make rules</code>, and <code>make rules-update</code> only for intended diffs.</li>
+<li>Don't import <code>web/*</code> from <code>internal/*</code>.</li>
+<li>Commit messages: conventional (<code>feat(badges): …</code>), no <code>Co-Authored-By</code> or other trailers.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<ol>
+<li>A veteran who runs <code>/begin</code> while the periodic job claims the same row → exactly one pack (row lock <code>FOR UPDATE</code> + <code>claimed_at IS NULL</code> check in the same tx). Test in Task 6.</li>
+<li>A trade gives both sides cards → both players get their collection check, not only the receiver. Test in Task 3.</li>
+<li>Import run twice, or after some rows were claimed → no row reset, no second pack. Test in Task 8.</li>
+<li>A badge row whose ID the registry no longer knows → skipped on <code>/profile</code> and <code>/badges</code>, no error. Test in Task 2.</li>
+<li>A set with a family whose only cards are seasonal variants (e.g. <code>Team RWBY</code> cards with <code>Summer</code>) still counts that family once, via its base card. Test in Task 2.</li>
+</ol>
+<hr />
+<h3 id="task-1-models-and-migration">Task 1: Models and migration</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/models.go</code> (new structs + <code>Configure</code>, register in the DB struct the way other models are)
+- Create: <code>internal/models/migrations/00019_badges_and_veterans.up.sql</code> (generated)
+- Modify: <code>internal/models/migrations/schema.snapshot.json</code> (generated)</p>
+<p><strong>Interfaces:</strong>
+- Produces:
+  - <code>models.PlayerBadge{PlayerID string; BadgeID string; EarnedAt time.Time}</code>, table <code>player_badges</code>, PK <code>(player_id, badge_id)</code>, FK <code>player_id → players.id</code> ON DELETE CASCADE; accessor <code>db.PlayerBadges</code>, field refs <code>models.PlayerBadges.PlayerID/BadgeID/EarnedAt</code>.
+  - <code>models.Veteran{DiscordID string; SetID *string; CardName *string; ImportedAt time.Time; ClaimedAt *time.Time}</code>, table <code>veterans</code>, PK <code>discord_id</code>, <code>imported_at</code> default <code>now()</code>; accessor <code>db.Veterans</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1:</strong> Add both structs following the existing model style (look at <code>PlayerCardFavorite</code> for a composite key and <code>Player</code> for <code>Configure</code>).</li>
+<li>[ ] <strong>Step 2:</strong> Run <code>go run ./cmd/migrate diff badges_and_veterans</code>. Rename the produced file to <code>00019_badges_and_veterans.up.sql</code> if needed; hand-check it has the PK, the cascade FK and <code>DEFAULT now()</code> on <code>imported_at</code> (add by hand if the generator omits it, with a comment).</li>
+<li>[ ] <strong>Step 3:</strong> Run <code>go run ./cmd/migrate check</code> → exit 0, and <code>go test ./internal/models/...</code> with <code>TEST_DATABASE_URL</code> set → PASS (<code>TestSchemaMatchesModels</code>).</li>
+<li>[ ] <strong>Step 4:</strong> Commit <code>feat(models): player badges and veterans tables</code>.</li>
+</ul>
+<h3 id="task-2-internalbadges-registry-award-collections">Task 2: <code>internal/badges</code> registry, award, collections</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/badges/badges.go</code> (registry), <code>internal/badges/award.go</code>, <code>internal/badges/collections.go</code>
+- Test: <code>internal/badges/rules_test.go</code>, <code>internal/badges/testdata/rules.golden</code>, <code>internal/badges/badges_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 1 models; <code>cards.Card.Base()</code>, <code>cards.Card.Categories</code>, <code>cards.LoadCards</code>.
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">type</span><span class="w"> </span><span class="nx">Kind</span><span class="w"> </span><span class="kt">string</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">Granted</span><span class="w"> </span><span class="nx">Kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"granted"</span><span class="p">;</span><span class="w"> </span><span class="nx">Earned</span><span class="w"> </span><span class="nx">Kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"earned"</span><span class="p">)</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Badge</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ID</span><span class="p">,</span><span class="w"> </span><span class="nx">Name</span><span class="p">,</span><span class="w"> </span><span class="nx">Emoji</span><span class="p">,</span><span class="w"> </span><span class="nx">Description</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">Kind</span><span class="w"> </span><span class="nx">Kind</span><span class="p">;</span><span class="w"> </span><span class="nx">Set</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">All</span><span class="p">()</span><span class="w"> </span><span class="p">[]</span><span class="nx">Badge</span><span class="w">                       </span><span class="c1">// registry order (table order in the spec)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Get</span><span class="p">(</span><span class="nx">id</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">Badge</span><span class="p">,</span><span class="w"> </span><span class="kt">bool</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Award</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tx</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="p">,</span><span class="w"> </span><span class="nx">badgeID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">now</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">bool</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// true if newly earned; INSERT … ON CONFLICT DO NOTHING</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">ForPlayer</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">Earned</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// registry order, unknown IDs skipped</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Earned</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Badge</span><span class="p">;</span><span class="w"> </span><span class="nx">EarnedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">CompletedSets</span><span class="p">(</span><span class="nx">owned</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">cs</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">)</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w"> </span><span class="c1">// owned = card type ids; returns set names fully covered</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">CheckCollections</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tx</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">cs</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">now</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">)</span><span class="w"> </span><span class="p">([]</span><span class="nx">Badge</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// newly earned only</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">CountEarnedKind</span><span class="p">(</span><span class="nx">list</span><span class="w"> </span><span class="p">[]</span><span class="nx">Earned</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="nx">earned</span><span class="p">,</span><span class="w"> </span><span class="nx">total</span><span class="w"> </span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="c1">// counts Kind==Earned only, total = registry earned count</span>
+</code></pre></div>
+- Registry values: exactly the spec's table (IDs <code>veteran</code>, <code>developer</code>, <code>team-rwby</code>, <code>team-jnpr</code>, <code>team-strq</code>, <code>team-cfvy</code>, <code>team-fnki</code>, <code>team-ndgo</code>, <code>team-sssn</code>; Sets <code>Team RWBY</code> … <code>Team SSSN</code>). Emojis: 🎖️ Veteran, 🛠️ Developer, 🌹 RWBY, 🛡️ JNPR, 🍂 STRQ, ☕ CFVY, 🎧 FNKI, 🌊 NDGO, 🐍 SSSN. Descriptions: "Played RWBY Adventures before v3.", "Builds RWBY Adventures.", "Has collected every member of Team RWBY." (same pattern per team).</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests.</strong></li>
+<li><code>TestRulebook</code> (golden over <code>../../cards/yml</code>): one line per badge (id, kind, name, set), and for each team set the family base ids it requires.</li>
+<li><code>TestCompletedSets</code>: <code>["ruby","weiss","yang"]</code> → no <code>Team RWBY</code>; adding <code>"blake"</code> → contains <code>Team RWBY</code>; a variant id of Ruby (pick one from the yml with <code>/</code>) instead of <code>ruby</code> still completes it.</li>
+<li>DB tests: <code>TestAwardTwice</code> (second call returns false, one row); <code>TestCheckCollectionsAwardsOnce</code> (insert 4 RWBY cards → returns <code>[team-rwby]</code>, second call returns empty); <code>TestBadgesStayAfterCardLoss</code> (delete a card, <code>ForPlayer</code> still lists it); <code>TestForPlayerSkipsUnknown</code> (raw insert <code>badge_id='gone'</code> → not listed, no error).</li>
+<li>[ ] <strong>Step 2:</strong> <code>go test ./internal/badges/...</code> → FAIL (undefined).</li>
+<li>[ ] <strong>Step 3:</strong> Implement. <code>CheckCollections</code> loads the player's card type ids in one query, calls <code>CompletedSets</code>, awards each completed set's badge not yet held.</li>
+<li>[ ] <strong>Step 4:</strong> <code>go test ./internal/badges/... -run . -update</code> once for the golden, review it, then <code>go test ./internal/badges/...</code> → PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(badges): registry, awards and team collection badges</code>.</li>
+</ul>
+<h3 id="task-3-collection-checks-on-every-card-gaining-path">Task 3: Collection checks on every card-gaining path</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/lootbox/open.go</code> (<code>OpenResult.NewBadges []badges.Badge</code>; call in <code>openTx</code> after cards are inserted, using <code>cards.Cards</code>, <code>req.Now</code>)
+- Modify: <code>internal/trades/accept.go</code> (<code>swap</code> checks both players; <code>Accept</code> signature below)
+- Modify: <code>web/trades/offers.go</code> (caller of <code>Accept</code>)
+- Modify: <code>web/market/api/listings.go</code> (buyer, after the card moves)
+- Modify: <code>internal/commands/market/auctions/end.go</code> (the new owner at lines ~159 and ~189)
+- Tests: extend <code>internal/lootbox/open_db_test.go</code>, <code>internal/trades/actions_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>badges.CheckCollections</code>.
+- Produces:
+  - <code>lootbox.OpenResult.NewBadges []badges.Badge</code>
+  - <code>func (s *Service) Accept(ctx context.Context, tradeID uuid.UUID, playerID string) (*models.Trade, []badges.Badge, error)</code> — badges newly earned by <code>playerID</code> (the receiver). The initiator's are awarded silently.
+- An error from <code>CheckCollections</code> is logged with <code>slog</code> and ignored (the action succeeds). Because it runs inside the tx, wrap it in a savepoint (<code>tx.Tx</code> nested, if ant supports it) or run it right after the tx commits in a new tx; pick whichever keeps the action's tx clean and say which in the commit message.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests.</strong> <code>TestOpenReportsNewBadge</code>: player owns ruby/weiss/yang, a card box for <code>blake</code> → <code>res.NewBadges</code> has <code>team-rwby</code>. <code>TestAcceptAwardsBothSides</code>: receiver completes RWBY with the offered card and the initiator completes JNPR with the requested one → <code>Accept</code> returns <code>[team-rwby]</code>, and the initiator holds <code>team-jnpr</code>.</li>
+<li>[ ] <strong>Step 2:</strong> Run them → FAIL.</li>
+<li>[ ] <strong>Step 3:</strong> Implement the five call sites. For market and auctions, award silently.</li>
+<li>[ ] <strong>Step 4:</strong> <code>go build ./... &amp;&amp; go test ./internal/lootbox/... ./internal/trades/... ./web/... ./internal/commands/market/...</code> → PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(badges): award team badges when cards change hands</code>.</li>
+</ul>
+<h3 id="task-4-profile-badges-admin-give-badge">Task 4: <code>/profile</code>, <code>/badges</code>, <code>/admin give-badge</code></h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/commands/general/profile/embed.go</code>, <code>profile.go</code> (load badges)
+- Create: <code>internal/commands/general/badges/badges.go</code>, <code>embed.go</code>; register in <code>internal/commands/general/general.go</code>
+- Modify: <code>internal/commands/admin/admin.go</code> (subcommand <code>give-badge</code>, options <code>user</code>, <code>badge</code> with choices = granted badges)
+- Tests: <code>internal/commands/general/badges/embed_test.go</code>, admin test next to existing ones</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>badges.ForPlayer</code>, <code>badges.All</code>, <code>badges.CountEarnedKind</code>, <code>badges.Award</code>, <code>badges.Get</code>.
+- Produces: <code>func badgeLine(list []badges.Earned) string</code> in profile (emojis joined by space, or <code>None yet</code>).</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests.</strong> Profile field "Badges :" shows <code>🎖️ 🌹</code> for veteran+rwby, <code>None yet</code> for none. <code>/badges</code> embed: one field per earned badge (<code>emoji **Name**</code>, description + <code>&lt;t:unix:d&gt;</code>), title count <code>1 / 7</code> for veteran+rwby (granted not counted). <code>give-badge</code> with <code>team-rwby</code> → refused with a message; with <code>veteran</code> → row inserted.</li>
+<li>[ ] <strong>Step 2:</strong> Run → FAIL.</li>
+<li>[ ] <strong>Step 3:</strong> Implement. <code>/badges</code> takes an optional <code>user</code> option, defaulting to the caller; a user without a player gets the usual "hasn't started" reply.</li>
+<li>[ ] <strong>Step 4:</strong> <code>go test ./internal/commands/...</code> → PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(badges): profile field, /badges and admin grant</code>.</li>
+</ul>
+<h3 id="task-5-new-badge-line-in-the-activity">Task 5: "New badge" line in the Activity</h3>
+<p><strong>Files:</strong>
+- Modify: <code>web/boxes/open.go</code> (<code>Opened.NewBadges []BadgeView</code> json <code>newBadges</code>), <code>web/trades/offers.go</code> + <code>web/trades/views.go</code> (<code>OfferView.NewBadges []BadgeView</code> json <code>newBadges,omitempty</code>, filled only by Accept)
+- Create: <code>web/boxes/badge.go</code> or reuse one <code>BadgeView{ID, Name, Emoji string}</code> type (json <code>id</code>,<code>name</code>,<code>emoji</code>) in a small shared web package if both need it (no <code>web</code> import from <code>internal</code>).
+- Modify: <code>www/src/lib/boxes/api.ts</code>, <code>Batch.svelte</code> (in <code>.after</code>, under <code>.summary</code>), <code>Reveal.svelte</code> (after the card is shown), <code>www/src/lib/trade/types.ts</code>, <code>Trades.svelte</code> (after a successful accept)
+- Tests: <code>web/boxes/handler_test.go</code>, <code>web/trades/api_test.go</code>; www unit test if a helper is extracted</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing Go tests</strong> asserting <code>newBadges</code> in the open and accept JSON.</li>
+<li>[ ] <strong>Step 2:</strong> Run → FAIL. <strong>Step 3:</strong> Implement Go side → PASS.</li>
+<li>[ ] <strong>Step 4:</strong> www: line text <code>🏅 New badge: {emoji} {name}</code> per badge; in Batch it appears with the summary (same animation delay, never before the last flip).</li>
+<li>[ ] <strong>Step 5:</strong> <code>npm run check -w www &amp;&amp; npm test -w www &amp;&amp; npm run build -w www</code> → no errors.</li>
+<li>[ ] <strong>Step 6:</strong> Commit <code>feat(activity): show newly earned badges after opens and trades</code>.</li>
+</ul>
+<h3 id="task-6-internalveterans-claim-and-begin">Task 6: <code>internal/veterans</code> claim and <code>/begin</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/veterans/veterans.go</code>, <code>claim.go</code>
+- Modify: <code>internal/commands/general/begin/begin.go</code>, <code>embed.go</code> (welcome-back message)
+- Tests: <code>internal/veterans/claim_db_test.go</code>, <code>internal/veterans/rules_test.go</code> + golden, begin test</p>
+<p><strong>Interfaces:</strong>
+- Consumes: <code>lootbox.GrantSpecial</code>, <code>badges.Award</code>, <code>cards.Cards</code>.
+- Produces:
+  <div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">(</span><span class="nx">PackClassic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="nx">PackRare</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="nx">PackLiens</span><span class="w"> </span><span class="kt">int64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10_000</span><span class="p">;</span><span class="w"> </span><span class="nx">ClaimWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">365</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">24</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span><span class="p">)</span>
+<span class="kd">var</span><span class="w"> </span><span class="nx">MainSets</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="p">{</span><span class="s">"Team RWBY"</span><span class="p">,</span><span class="w"> </span><span class="s">"Team JNPR"</span><span class="p">,</span><span class="w"> </span><span class="s">"Team STRQ"</span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Claimed</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">SetID</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">CardName</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// CardName "" when random</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">Claim</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tx</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">,</span><span class="w"> </span><span class="nx">discordID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">cs</span><span class="w"> </span><span class="kt">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="o">*</span><span class="nx">cards</span><span class="p">.</span><span class="nx">Card</span><span class="p">,</span><span class="w"> </span><span class="nx">now</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">Claimed</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// nil, nil when no row / already claimed / expired</span>
+</code></pre></div>
+- <code>Claim</code> steps exactly as the spec (lock row <code>FOR UPDATE</code>; treat a row older than <code>ClaimWindow</code> as absent).</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests.</strong> Golden: pack constants and main sets. DB: <code>TestClaimGrantsPack</code> (1 special with set, 5 rare, 10 classic, +10,000 Ⱡ, <code>veteran</code> badge, <code>claimed_at</code> set, <code>set_id</code>/<code>card_name</code> NULL); <code>TestClaimTwice</code> (second returns nil, nothing more granted); <code>TestClaimNoRow</code>; <code>TestClaimExpired</code> (imported_at 366 days ago → nil); <code>TestClaimConcurrent</code> (two goroutines, each in its own tx → exactly one pack).</li>
+<li>[ ] <strong>Step 2:</strong> Run → FAIL. <strong>Step 3:</strong> Implement.</li>
+<li>[ ] <strong>Step 4:</strong> <code>/begin</code>: call <code>Claim</code> inside the creation tx after the starter rows; on a claim, add the welcome-back embed text: "Welcome back, hunter. You played RWBY Adventures before: here's a 🎖️ Veteran badge and a pack to start again." then the pack list, then "Your {CardName}'s been waiting for you: here's a {SetID} box." when CardName is set, else "Here's a {SetID} box.". Test it with a fake veteran row.</li>
+<li>[ ] <strong>Step 5:</strong> <code>go test ./internal/veterans/... ./internal/commands/general/...</code> → PASS; <code>make rules</code> → only the new golden.</li>
+<li>[ ] <strong>Step 6:</strong> Commit <code>feat(veterans): welcome-back pack claimed at /begin</code>.</li>
+</ul>
+<h3 id="task-7-periodic-job-claim-for-existing-players-purge-backfill">Task 7: Periodic job: claim for existing players, purge, backfill</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/veterans/job.go</code>, <code>internal/badges/backfill.go</code>
+- Modify: <code>internal/app/cleanup.go</code> (<code>registerPeriodicJobs</code>)
+- Tests: <code>internal/veterans/job_db_test.go</code>, <code>internal/badges/backfill_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Produces:
+  - <code>type JobArgs struct{}</code>; <code>Kind() = "veterans"</code>; worker with <code>Work</code> that: (1) for each unclaimed, unexpired row whose <code>discord_id</code> has a player, runs <code>Claim</code> in its own tx and, on success, <code>notifications.DispatchDm(deps, player, &lt;existing general category&gt;, message)</code> with the same welcome text as <code>/begin</code>; (2) deletes unclaimed rows with <code>imported_at &lt; now - ClaimWindow</code>. Returns counts for logging.
+  - <code>type BackfillArgs struct{}</code>; <code>Kind() = "badges_backfill"</code>; runs <code>CheckCollections</code> for every player (batched).
+  - Registered: <code>veterans</code> every 15 minutes (<code>RunOnStart: true</code>), <code>badges_backfill</code> on start only (a periodic job with a very long interval and <code>RunOnStart: true</code>, or a one-shot insert at startup with <code>UniqueOpts</code> — builder picks, say which).</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests.</strong> <code>TestJobClaimsExistingPlayer</code>; <code>TestJobSkipsNoPlayer</code> (row stays, unclaimed); <code>TestJobPurgesExpired</code> (unclaimed 366-day-old row deleted, claimed old row kept); <code>TestBackfill</code> (player with full JNPR gets <code>team-jnpr</code>).</li>
+<li>[ ] <strong>Step 2:</strong> Run → FAIL. <strong>Step 3:</strong> Implement and register.</li>
+<li>[ ] <strong>Step 4:</strong> <code>go build ./... &amp;&amp; go test ./internal/veterans/... ./internal/badges/... ./internal/app/...</code> → PASS.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(veterans): periodic claim and purge, badge backfill</code>.</li>
+</ul>
+<h3 id="task-8-cmdveterans-import">Task 8: <code>cmd/veterans import</code></h3>
+<p><strong>Files:</strong>
+- Create: <code>cmd/veterans/main.go</code>, <code>internal/veterans/importer.go</code>
+- Test: <code>internal/veterans/importer_db_test.go</code></p>
+<p><strong>Interfaces:</strong>
+- Produces: <code>func Import(ctx context.Context, db *models.DB, r io.Reader) (ImportCounts, error)</code>; <code>type ImportCounts struct{ Read, Inserted, Present int }</code>. CSV header <code>discord_id,set_id,card_name</code>; empty <code>card_name</code> → NULL. One tx, <code>ON CONFLICT (discord_id) DO NOTHING</code>. Rejects a row whose <code>set_id</code> is not in <code>MainSets</code> or whose <code>discord_id</code> isn't all digits (whole import fails, nothing written, error names the line number only, never the ID).
+- CLI: <code>go run ./cmd/veterans import &lt;csv&gt;</code>; connects exactly like <code>cmd/bot/main.go</code> (<code>env.Load()</code>, same URL building), runs <code>models.Migrate</code> first? No: refuse if the <code>veterans</code> table is missing, never migrate prod from the CLI. Prints <code>read N, inserted N, already present N</code>.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests.</strong> <code>TestImportCounts</code> (3 rows → 3 inserted; again → 3 present); <code>TestImportKeepsClaim</code> (claimed row + re-import → <code>claimed_at</code> unchanged, <code>set_id</code> still NULL); <code>TestImportRejectsBadSet</code> (nothing written, error mentions "line 3").</li>
+<li>[ ] <strong>Step 2:</strong> Run → FAIL. <strong>Step 3:</strong> Implement. <strong>Step 4:</strong> PASS, <code>go vet ./cmd/veterans</code>.</li>
+<li>[ ] <strong>Step 5:</strong> Commit <code>feat(veterans): import CLI</code>.</li>
+</ul>
+<h3 id="task-9-extraction-script-and-git-hygiene">Task 9: Extraction script and git hygiene</h3>
+<p><strong>Files:</strong>
+- Create: <code>scripts/extract_veterans.py</code>, <code>scripts/test_extract_veterans.py</code>
+- Modify: <code>.gitignore</code> (<code>veterans*.csv</code>, <code>.superpowers/*.sql</code>)</p>
+<p><strong>Interfaces:</strong>
+- <code>python3 scripts/extract_veterans.py DUMP CARDS_DIR OUT_CSV</code>. Parses <code>COPY public.players (…)</code> and <code>COPY public.characters (…)</code> blocks by their column header (not positions). Per player who owns ≥1 character: top card = max by (<code>lvl</code>, <code>rarity</code>, <code>xp</code>); look up a v3 card whose <code>name:</code> equals the v1 <code>name</code> (case-insensitive, base cards and variants from <code>CARDS_DIR/**/*.yml</code>); if its categories contain a main team → that set + <code>card_name</code> = v1 name's first word (e.g. "Ruby"); else random main set (seeded by <code>random.Random(int(discord_id))</code> so reruns are stable) and empty <code>card_name</code>. Prints counts only.</p>
+<ul>
+<li>[ ] <strong>Step 1: Failing tests</strong> in <code>test_extract_veterans.py</code> with a synthetic dump string (3 players: Ruby lvl 90 on top → <code>Team RWBY,Ruby</code>; a non-team card on top → a main set, empty name, same result on rerun; a player with no characters → absent) and a tmp cards dir with two yml files.</li>
+<li>[ ] <strong>Step 2:</strong> <code>python3 -I -m pytest scripts/test_extract_veterans.py</code> → FAIL. <strong>Step 3:</strong> Implement (stdlib + PyYAML if already in <code>requirements.txt</code>, else a minimal <code>name:</code>/<code>categories:</code> line parser). <strong>Step 4:</strong> PASS.</li>
+<li>[ ] <strong>Step 5:</strong> <code>git check-ignore veterans.csv .superpowers/x.sql</code> → both ignored.</li>
+<li>[ ] <strong>Step 6:</strong> Commit <code>feat(scripts): extract the veteran list from the v1 dump</code>.</li>
+</ul>
+<h3 id="task-10-whole-branch-check">Task 10: Whole-branch check</h3>
+<ul>
+<li>[ ] <code>go build ./... &amp;&amp; go vet ./...</code></li>
+<li>[ ] <code>go test ./...</code> with <code>TEST_DATABASE_URL</code> on a fresh database → PASS</li>
+<li>[ ] <code>make rules</code> → PASS (goldens committed)</li>
+<li>[ ] <code>go run ./cmd/migrate check</code> → exit 0</li>
+<li>[ ] <code>npm run check -w www &amp;&amp; npm test -w www &amp;&amp; npm run build -w www</code></li>
+<li>[ ] <code>git grep -nE '[0-9]{17,19}' -- ':!*.golden' ':!**/testdata/**'</code> shows no real Discord IDs added by this branch (synthetic test IDs only).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
