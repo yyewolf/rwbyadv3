@@ -1,0 +1,1556 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-14-duel-activity-design/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Trades as a Discord Activity — design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#trades-as-a-discord-activity-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Trades as a Discord Activity — design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notes/2026-12-14-clash-balance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clash balance check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-dungeon-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-duel-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-trade-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trade Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-dungeon-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-duel-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trades as a Discord Activity — design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trades as a Discord Activity — design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#launching-with-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Launching with context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rules-all-pinned-in-the-trades-rulebook-golden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules (all pinned in the trades rulebook golden)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#notifications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notifications
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http-api-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP API (Activity)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#client-wwwsrclibtrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client (www/src/lib/trade/)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retiring-the-old-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retiring the old page
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-considered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches considered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How it works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#launching-with-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Launching with context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rules-all-pinned-in-the-trades-rulebook-golden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules (all pinned in the trades rulebook golden)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#notifications" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Notifications
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#http-api-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HTTP API (Activity)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#client-wwwsrclibtrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Client (www/src/lib/trade/)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retiring-the-old-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retiring the old page
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="trades-as-a-discord-activity-design">Trades as a Discord Activity — design</h1>
+<p>Status: implemented on feat/trading (approved by the owner 2026-12-14). Branch <code>feat/trading</code> (stacked on <code>feat/duel-activity</code>).</p>
+<h2 id="intent">Intent</h2>
+<p>Trading today is half-built:
+- <code>/trades start @player</code> links to a browser page where you pick cards. The server checks ownership and caps you at 5 open offers, then DMs both players.
+- Nothing can complete a trade. The DM's Accept and Decline buttons are wired to nothing (the handler in <code>internal/commands/trades/command.go</code> is commented out, and the button ids <code>accept_trade</code>/<code>decline_trade</code> don't match its route). No code moves cards.
+- Liens can't be offered, though <code>/trades</code> is documented as "cards and Liens".
+- Offers never expire and can't be cancelled.</p>
+<p>The owner wants trading to work, and to live in the Discord Activity so players stay in Discord instead of going to the browser.</p>
+<p>Trades stay <strong>asynchronous</strong>: one player sends an offer, and the other answers whenever they like. This is the historical model, and the one Steam moved to.</p>
+<h2 id="goals">Goals</h2>
+<ul>
+<li><code>/trades start @player</code> <strong>launches the Activity directly</strong> on a new-offer screen with that player. No intermediate "open" button.</li>
+<li>The offer screen shows your cards and theirs side by side, plus a Liens amount on each side. Trades carry <strong>cards and Liens only</strong>.</li>
+<li>The receiver gets a DM. Its button opens the Activity on that offer, where they <strong>accept, decline or counter</strong>.</li>
+<li><strong>Counter-offer</strong> (Steam style): edit the offer and send it back. The old offer is closed as <code>countered</code>, and the new one goes the other way.</li>
+<li><strong>The sender can cancel.</strong> Offers <strong>expire after 7 days</strong>.</li>
+<li><strong>Validation happens at accept</strong>, Steam's model: nothing is locked while an offer is open. Accepting runs one transaction that re-checks everything. If anything changed, the trade fails cleanly and the offer is closed as <code>failed</code> with a reason.</li>
+<li>A <strong>trades inbox</strong> in the Activity: received offers, sent offers, and recent history.</li>
+<li>The old browser trade page and its broken DM buttons are retired.</li>
+<li>Uses the new design (<code>@rwby/design-core</code>), like the duel screen.</li>
+</ul>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>Live updates. The inbox refreshes on open and on action; polling can be added later if needed.</li>
+<li>Trading boxes, shop items or anything other than cards and Liens.</li>
+<li>A live, synchronous trade table.</li>
+<li>Matchmaking or a public trade board.</li>
+</ul>
+<h2 id="anti-goals">Anti-goals</h2>
+<ul>
+<li>Cards or Liens duplicated or lost by a race: two accepts, an accept racing a market sale, two offers sharing a card.</li>
+<li>Freezing a player's cards for days because they're in an open offer.</li>
+<li>A trade succeeding when one side no longer has room in their backpack.</li>
+</ul>
+<h2 id="approaches-considered">Approaches considered</h2>
+<ul>
+<li><strong>A. Plain HTTP endpoints called from the Activity (chosen).</strong> The inbox and actions use request/response, the same way the Activity already loads its start-up state. Most of the existing <code>/apis/trades</code> handler shapes are reused. Cost: a new incoming offer appears only when the inbox is refreshed or reopened, which is fine for async trades. If it matters later, add polling.</li>
+<li><strong>B. A trade room in the live hub, like duels.</strong> Instant updates, but a lot more code and another concurrent room type for something nobody waits on. Rejected.</li>
+<li>Rejected without sketching: keeping the browser page (it defeats the purpose), and a hybrid browser plus Activity.</li>
+</ul>
+<h2 id="how-it-works">How it works</h2>
+<h3 id="launching-with-context">Launching with context</h3>
+<p>An Activity launch can't carry parameters, so the server remembers why the player launched:
+- <code>/trades start with:@player</code> stores a <strong>trade intent</strong> for the invoking player, <code>{target player}</code>, then answers with <code>LaunchActivity</code>. This uses the same call duels and dungeons use.
+- The DM button on an offer stores an intent <code>{trade id}</code> and launches.
+- An intent lives a few minutes and is consumed by the Activity's landing.
+- The Activity's landing order becomes: pending trade intent → own duel → channel duels → dungeon → arena/lobby.
+- <em>Builder's call:</em> where the intent lives. A small table is fine. It must survive the bot and game running as separate processes, so it can't be in memory.</p>
+<h3 id="data">Data</h3>
+<p>The <code>trades</code> row gains:
+- <code>status</code>: <code>pending</code>, <code>accepted</code>, <code>declined</code>, <code>cancelled</code>, <code>expired</code>, <code>countered</code> or <code>failed</code>.
+- <code>offer_liens</code> and <code>receive_liens</code>, replacing the single <code>liens</code> column.
+- <code>expires_at</code> (created + 7 days), <code>closed_at</code>, and <code>fail_reason</code>.
+- An optional <code>parent_id</code> for the counter-offer chain.</p>
+<p><em>(My call)</em> Existing rows are closed as <code>expired</code> by the migration: their DM buttons never worked, and the old request couldn't set Liens, so the old <code>liens</code> column is always 0 and is dropped.</p>
+<p>All of this needs a migration (<code>cmd/migrate</code>; <code>make db-check</code> must stay green).</p>
+<p>Expiry is <strong>lazy</strong>: a pending row past <code>expires_at</code> is treated as expired everywhere: listing, accept, and the open-offer count. A job may sweep rows to <code>expired</code>, but correctness must not depend on it.</p>
+<h3 id="rules-all-pinned-in-the-trades-rulebook-golden">Rules (all pinned in the trades rulebook golden)</h3>
+<p><strong>Creating an offer:</strong>
+- At most <strong>5 pending outgoing offers</strong> per player.
+- At most one pending offer per pair of players, <strong>in either direction</strong> <em>(my call)</em>. A counter replaces it. <code>/trades start</code> with someone you already have a pending offer with opens that offer instead of a new one.
+- No trading with yourself or with a non-player.
+- The offer must not be empty.
+- Liens amounts must be ≥ 0, and the sender must have their side's Liens right now.
+- Every offered card must belong to its side and be available: not listed, auctioned or on a mission (<code>Cards.Available</code>).
+- A card may sit in several pending offers. <em>(My call)</em> The picker shows it with an "in another offer" badge rather than hiding it. Listing a card on the market doesn't cancel offers; accept simply fails for them.</p>
+<p><strong>Accepting</strong> runs one transaction:
+- Lock both players' rows (<code>FOR UPDATE</code>) in a fixed order, so two crossing trades can't deadlock.
+- Re-check that the offer is still pending and not expired.
+- Re-check every card's owner and <code>Available</code> flag, and each side's Liens (<code>AvailableBalance</code>).
+- Re-check each side's free backpack slots after the swap: cards in minus cards out ≤ free slots. Free slots means <code>Player.AvailableSlots(BackpackSize)</code>, that is <code>BackpackLevel × BackpackSize − (cards owned + BackpackReservedSlots)</code>, the same rule the market purchase uses. Every owned card counts, the selected one included. A player already over the limit can still receive cards, as long as they give away at least as many as they get.
+- <strong>No tax on trades</strong> (owner decision): Liens move in full, unlike the market's 13.5 %. Pinned in the rulebook so a change shows.
+- Liens use <code>Player.AvailableBalance()</code> (the wallet; auction bids have already left it). Pending offers do <strong>not</strong> reserve Liens; accept re-checks them.
+- Move the cards: owner, <code>Available = true</code>, metadata location <code>inventory</code>.
+- Move the Liens, clear a traded-away <code>SelectedCardID</code>, and mark the row <code>accepted</code>.
+- On a failed check, roll back. <em>(My call)</em> What happens next depends on whose side broke:
+  - <strong>The accepter's own side</strong> (their backpack is full, they lack the Liens, or one of their cards is listed): the offer <strong>stays pending</strong>. They get the reason and can fix it and retry.
+  - <strong>The other side</strong> (the sender's card is gone or listed, or the sender lacks Liens or slots): the row is marked <code>failed</code> with a reason, and the sender is DMed.</p>
+<p><strong>Other actions:</strong>
+- <strong>Decline:</strong> receiver only. <strong>Cancel:</strong> sender only. <strong>Counter:</strong> receiver only. Counter creates the new offer and closes the old one as <code>countered</code> in one transaction.
+- Only one of two concurrent actions on the same offer may win. A conditional update on <code>status = 'pending'</code> settles it; the loser gets "this offer is no longer open".</p>
+<h3 id="notifications">Notifications</h3>
+<p><code>notifications.DispatchDm</code> under the existing <code>DmCategoryTrades</code>:
+- <strong>The receiver</strong> gets a DM for a new offer or counter, with an "Open offer" button that stores the intent and launches the Activity.
+- <strong>The sender</strong> gets a DM for accepted, declined or failed.
+- Expiry and cancellation send nothing.</p>
+<p>The old <code>accept_trade</code> / <code>decline_trade</code> buttons on existing DMs get a stub reply: "Trades are now handled in the Activity — use <code>/trades</code>." This is the same idea as the legacy duel buttons.</p>
+<p>Discord allows launching an Activity from a bot DM (owner confirmed), so the DM button launches directly.</p>
+<h3 id="commands">Commands</h3>
+<ul>
+<li><code>/trades start with:@player</code>: stores the intent, then launches the Activity.</li>
+<li><code>/trades</code> with no target (<em>my call:</em> make <code>with</code> optional, or add <code>/trades inbox</code>): launches the Activity on the inbox.</li>
+</ul>
+<h3 id="http-api-activity">HTTP API (Activity)</h3>
+<p><em>(My call)</em> The same handlers serve both, with no parallel API. These are served for the Activity behind <code>discordproxy.RequireProxy</code> and authenticated by the Activity session, the same way <code>/apis/arena/state</code> is. Today the huma auth middleware reads only the <code>session</code> cookie, while <code>web/session</code> already accepts <code>Authorization: Bearer</code>. The builder makes the trade endpoints accept the Activity's session.</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /apis/trades/inbox</code></td>
+<td>received, sent, and the last 20 closed offers</td>
+</tr>
+<tr>
+<td><code>GET /apis/trades/intent</code></td>
+<td>consume the pending intent, if any</td>
+</tr>
+<tr>
+<td><code>GET /apis/trades/self/cards</code>, <code>GET /apis/trades/{playerId}/cards</code></td>
+<td>tradable cards (existing; paginate or search if large)</td>
+</tr>
+<tr>
+<td><code>POST /apis/trades/{playerId}</code></td>
+<td>create an offer <code>{offer[], receive[], offerLiens, receiveLiens}</code></td>
+</tr>
+<tr>
+<td><code>POST /apis/trades/offer/{id}/accept</code>, <code>/decline</code>, <code>/cancel</code>, <code>/counter</code></td>
+<td>actions</td>
+</tr>
+</tbody>
+</table>
+<p>Errors are short sentences shown as-is in the UI (the <code>FriendlyError</code> pattern from duels).</p>
+<h3 id="client-wwwsrclibtrade">Client (<code>www/src/lib/trade/</code>)</h3>
+<div class="highlight"><pre><span></span><code>┌ Trade with Weiss ───────────────────────── expires in 6d ┐
+│ You give                     │ You get                    │
+│ [card][card][+]              │ [card][+]                  │
+│ Liens [   250 ]              │ Liens [     0 ]            │
+├──────────────────────────────┴────────────────────────────┤
+│ picker: search · rarity filter · grid of cards            │
+│                    [ Cancel ]   [ Send offer ]            │
+└───────────────────────────────────────────────────────────┘
+</code></pre></div>
+<ul>
+<li>The received-offer view is the same layout, read-only, with <strong>Accept / Decline / Counter</strong>. Counter makes it editable with the sides swapped.</li>
+<li>The inbox has tabs for Received, Sent and History, with status chips.</li>
+<li>Layout must work at 390×844 and on desktop. On mobile the two sides stack.</li>
+<li>Built with <code>@rwby/design-core</code>. A dev-only preview route like <code>/activity/duel-preview</code> helps screenshots and review.</li>
+</ul>
+<h3 id="retiring-the-old-page">Retiring the old page</h3>
+<p>Remove <code>www/src/routes/trade/</code> and the old <code>www/src/lib/trades.ts</code> once the Activity covers it. Any <code>/trade/</code> link anywhere then points to <code>/trades</code> instead.</p>
+<h2 id="testing">Testing</h2>
+<ul>
+<li>Rulebook golden for the trade rules: limits, expiry, validation matrix.</li>
+<li>DB tests (<code>TEST_DATABASE_URL</code>, throwaway Postgres) for accept:</li>
+<li>the happy path with cards and Liens both ways;</li>
+<li>each failure reason;</li>
+<li>two concurrent accepts;</li>
+<li>accept racing a market listing of the same card;</li>
+<li>two offers sharing one card, where the second accept fails cleanly;</li>
+<li>crossing trades with no deadlock.</li>
+<li>vitest for client-side offer building and validation.</li>
+</ul>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<p>The intent storage shape, the card picker's paging and search, whether an expiry sweep job is worth it, and the exact copy of the DM messages.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,1551 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-14-duel-activity/">
+      
+      
+        <link rel="next" href="../../specs/2026-12-12-duel-engine-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Trade Activity Implementation Plan - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#trade-activity-implementation-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Trade Activity Implementation Plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notes/2026-12-14-clash-balance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clash balance check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-dungeon-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-duel-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trade Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trade Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-data-model-migration-and-offer-creation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Data model, migration and offer creation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-accept-decline-cancel-and-counter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Accept, decline, cancel and counter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-discord-side-intents-launch-dms-and-legacy-buttons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Discord side: intents, launch, DMs and legacy buttons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-http-api-for-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: HTTP API for the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-activity-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Activity client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-docs-and-wrap-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Docs and wrap-up
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-dungeon-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-14-duel-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/2026-12-14-trade-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trades as a Discord Activity — design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#global-constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Global Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#review-focus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Review Focus
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Review Focus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#task-1-data-model-migration-and-offer-creation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 1: Data model, migration and offer creation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-2-accept-decline-cancel-and-counter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 2: Accept, decline, cancel and counter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-3-discord-side-intents-launch-dms-and-legacy-buttons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 3: Discord side: intents, launch, DMs and legacy buttons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-4-http-api-for-the-activity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 4: HTTP API for the Activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-5-activity-client" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 5: Activity client
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#task-6-docs-and-wrap-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task 6: Docs and wrap-up
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="trade-activity-implementation-plan">Trade Activity Implementation Plan</h1>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Make trades work end to end, as async offers of cards and Liens handled in the Discord Activity: create, accept, decline, counter, cancel, and expire.</p>
+<p><strong>Architecture:</strong>
+- A new domain package <code>internal/trades</code> owns the rules and every state change, each in one DB transaction.
+- <code>web/trades</code> becomes a thin huma layer over it. It already authenticates the Activity through <code>Authorization: Bearer</code>; see <code>web/auth/discord/middleware.go</code>.
+- <code>/trades</code> stores a short-lived <strong>intent</strong> row, then calls <code>event.LaunchActivity()</code>. The Activity's landing consumes the intent and opens the trade screen.</p>
+<p><strong>Tech Stack:</strong> Go (disgo v0.20, huma v2, ant ORM + goose migrations), SvelteKit 5 + <code>@rwby/design-core</code>, vitest.</p>
+<p><strong>Spec:</strong> <code>docs/superpowers/specs/2026-12-14-trade-activity-design.md</code></p>
+<h2 id="global-constraints">Global Constraints</h2>
+<ul>
+<li><strong>Trade contents:</strong> cards and Liens only. <strong>No tax</strong> on trades.</li>
+<li><strong>Limits:</strong></li>
+<li>At most <strong>5</strong> pending outgoing offers per player (<code>MaxOpenTrades = 5</code>).</li>
+<li>At most <strong>one pending offer per pair of players, in either direction</strong>.</li>
+<li><strong>Lifetime:</strong></li>
+<li>Offers <strong>expire 7 days</strong> after creation (<code>OfferLifetime = 7 * 24 * time.Hour</code>).</li>
+<li>Expiry is <strong>lazy</strong>: a pending row past <code>expires_at</code> counts as expired everywhere.</li>
+<li><strong>Statuses</strong> (exact strings): <code>pending</code>, <code>accepted</code>, <code>declined</code>, <code>cancelled</code>, <code>expired</code>, <code>countered</code>, <code>failed</code>.</li>
+<li><strong>Validation happens at accept; nothing is locked while an offer is open.</strong> Cards must have <code>Available = true</code>. Liens use <code>Player.AvailableBalance()</code>. Free slots use <code>Player.AvailableSlots(cfg.App.BackpackSize)</code>. A player over the limit can still receive cards when they give at least as many as they get.</li>
+<li><strong>A failed accept:</strong></li>
+<li>If the accepter's own side broke, the offer stays <code>pending</code> and the error is returned.</li>
+<li>If the other side broke, the row becomes <code>failed</code> with <code>fail_reason</code> and the sender is DMed.</li>
+<li><strong>Who may act:</strong></li>
+<li><strong>Decline:</strong> the receiver only.</li>
+<li><strong>Cancel:</strong> the sender only.</li>
+<li><strong>Counter:</strong> the receiver only. It runs in one tx: old row <code>countered</code>, new row pending in the opposite direction with <code>parent_id</code>.</li>
+<li><strong>Concurrent actions:</strong> exactly one wins, via an update conditional on <code>status = 'pending'</code>. The loser gets "This offer is no longer open."</li>
+<li><strong>Lock order:</strong> player rows are locked <code>FOR UPDATE</code> in ascending ID order, so crossing trades can't deadlock.</li>
+<li><strong>Errors</strong> are short sentences shown as-is in the UI (<code>FriendlyError</code>, like <code>internal/duels/friendly.go</code>).</li>
+<li><strong>Landing order:</strong> trade intent → own duel → channel duels → dungeon → arena/lobby.</li>
+<li><strong>Layout</strong> must work at <strong>390×844</strong> and on desktop.</li>
+<li><strong>Process rules:</strong></li>
+<li>Go commands run as <code>GOFLAGS=-p=2 GOMAXPROCS=4 GOTMPDIR=$HOME/.cache/gotmp nice go …</code>. <code>/tmp</code> is a small tmpfs.</li>
+<li>Commits are local and GPG-signed (<code>git commit -S</code>). Every message ends with <code>Claude-Session: https://claude.ai/code/session_01TrgPsaTNxWNeytvPmHu2en</code>. Never push.</li>
+<li>Delete files with <code>gio trash</code> (the rm guard blocks <code>rm</code>). Never edit the cards submodule. Never print secrets from <code>.env</code>.</li>
+<li>Gameplay rules go in rulebook goldens: run <code>make rules</code>, and <code>make rules-update</code> when the diff is intended.</li>
+<li>DB tests use <code>TEST_DATABASE_URL</code>. Run them against a throwaway container:
+    <div class="highlight"><pre><span></span><code>docker run -d --rm --name trade-testdb -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test -p 55432:5432 postgres:17-alpine
+TEST_DATABASE_URL=&#39;postgres://postgres:test@localhost:55432/test?sslmode=disable&#39;
+</code></pre></div>
+    Stop the container afterwards.</li>
+</ul>
+<h2 id="review-focus">Review Focus</h2>
+<ol>
+<li><strong>Two accepts of the same offer at once</strong> (double-click, two devices). Exactly one transfer happens, and the other gets "no longer open". Task 2 test <code>TestAcceptConcurrentOnce</code>.</li>
+<li><strong>A card sold or listed on the market between offer and accept.</strong> The trade fails cleanly, nothing moves, the row is <code>failed</code>, and the sender is DMed. Task 2 test <code>TestAcceptSenderCardListed</code>.</li>
+<li><strong>Two crossing offers accepted at the same moment</strong> (A→B and B→A share players). Neither deadlocks and both finish. Task 2 test <code>TestAcceptCrossingNoDeadlock</code>.</li>
+<li><strong>A player selected their card as active, then traded it away.</strong> Their <code>SelectedCardID</code> is cleared, not left pointing at someone else's card. Task 2 test <code>TestAcceptClearsSelectedCard</code>.</li>
+<li><strong>Activity opened on an offer that expired or closed meanwhile.</strong> The view loads read-only with its status, and the actions don't appear. Task 5 vitest <code>offerActions(closed) is empty</code> plus Task 4 test <code>TestOfferViewExpired</code>.</li>
+</ol>
+<hr />
+<h3 id="task-1-data-model-migration-and-offer-creation">Task 1: Data model, migration and offer creation</h3>
+<p><strong>Files:</strong>
+- Modify: <code>internal/models/models.go</code> (the <code>Trade</code> struct and its <code>Configure</code>). Add a <code>TradeIntent</code> model.
+- Modify: <code>internal/models/enums.go</code>: add <code>TradeStatus</code>.
+- Create: the migration <code>internal/models/migrations/00016_trade_offers.up.sql</code>, via <code>go run ./cmd/migrate diff trade_offers</code>, then hand-edit.
+- Create: <code>internal/trades/{rules.go, errors.go, create.go, query.go}</code>, plus <code>internal/trades/create_db_test.go</code>, <code>internal/trades/rules_test.go</code> and <code>internal/trades/testdata/rules.golden</code>.
+- Modify: <code>web/trades/rules_test.go</code>. Its rulebook moves to <code>internal/trades</code>, so trash the web golden and the web test.</p>
+<p><strong>Interfaces (produces):</strong>
+<div class="highlight"><pre><span></span><code><span class="c1">// models</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">TradeStatus</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="c1">// TradePending=&quot;pending&quot;, TradeAccepted, TradeDeclined, TradeCancelled, TradeExpired, TradeCountered, TradeFailed</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Trade</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">ID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">CreatedAt</span><span class="p">,</span><span class="w"> </span><span class="nx">UpdatedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">InitiatorID</span><span class="p">,</span><span class="w"> </span><span class="nx">ReceiverID</span><span class="w"> </span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">OfferCards</span><span class="p">,</span><span class="w"> </span><span class="nx">ReceiveCards</span><span class="w"> </span><span class="p">[]</span><span class="kt">string</span><span class="w">   </span><span class="c1">// card UUIDs (existing columns)</span>
+<span class="w">    </span><span class="nx">OfferLiens</span><span class="p">,</span><span class="w"> </span><span class="nx">ReceiveLiens</span><span class="w"> </span><span class="kt">int64</span><span class="w">      </span><span class="c1">// replaces Liens</span>
+<span class="w">    </span><span class="nx">Status</span><span class="w"> </span><span class="nx">TradeStatus</span>
+<span class="w">    </span><span class="nx">ExpiresAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">ClosedAt</span><span class="w"> </span><span class="o">*</span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+<span class="w">    </span><span class="nx">FailReason</span><span class="w"> </span><span class="o">*</span><span class="kt">string</span>
+<span class="w">    </span><span class="nx">ParentID</span><span class="w"> </span><span class="o">*</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span>
+<span class="w">    </span><span class="nx">Initiator</span><span class="p">,</span><span class="w"> </span><span class="nx">Receiver</span><span class="w"> </span><span class="o">*</span><span class="nx">Player</span>
+<span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">TradeIntent</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">PlayerID</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="cm">/*PK*/</span><span class="p">;</span><span class="w"> </span><span class="nx">TargetID</span><span class="w"> </span><span class="o">*</span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">TradeID</span><span class="w"> </span><span class="o">*</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">CreatedAt</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// internal/trades</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">MaxOpenTrades</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">5</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">OfferLifetime</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">24</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Hour</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">IntentLifetime</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Minute</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Offer</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Give</span><span class="p">,</span><span class="w"> </span><span class="nx">Get</span><span class="w"> </span><span class="p">[]</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">;</span><span class="w"> </span><span class="nx">GiveLiens</span><span class="p">,</span><span class="w"> </span><span class="nx">GetLiens</span><span class="w"> </span><span class="kt">int64</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// from the sender&#39;s view</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Service</span><span class="w"> </span><span class="kd">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">DB</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">DB</span><span class="p">;</span><span class="w"> </span><span class="nx">BackpackSize</span><span class="w"> </span><span class="kt">int</span><span class="p">;</span><span class="w"> </span><span class="nx">Now</span><span class="w"> </span><span class="kd">func</span><span class="p">()</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">;</span><span class="w"> </span><span class="nx">Notify</span><span class="w"> </span><span class="nx">Notifier</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">Notifier</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Offered</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">);</span><span class="w"> </span><span class="nx">Closed</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// Task 3 implements DMs; tests use a fake</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Create</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">senderID</span><span class="p">,</span><span class="w"> </span><span class="nx">receiverID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">o</span><span class="w"> </span><span class="nx">Offer</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Pending</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w">  </span><span class="c1">// the open offer between two players, either direction, or nil</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Get</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w">    </span><span class="c1">// status reported as expired when pending and past ExpiresAt</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">IsOpen</span><span class="p">(</span><span class="nx">t</span><span class="w"> </span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="nx">now</span><span class="w"> </span><span class="nx">time</span><span class="p">.</span><span class="nx">Time</span><span class="p">)</span><span class="w"> </span><span class="kt">bool</span>
+<span class="c1">// errors (errors.go): ErrSelfTrade, ErrNoPlayer, ErrEmptyOffer, ErrNegativeLiens, ErrTooManyOffers, ErrPairOpen,</span>
+<span class="c1">// ErrNotYourCard, ErrTheirCard, ErrCardBusy, ErrNotEnoughLiens, ErrNotOpen, ErrNotYours, ErrYourSlots, ErrTheirSlots, ErrTheirLiens</span>
+<span class="kd">func</span><span class="w"> </span><span class="nx">FriendlyError</span><span class="p">(</span><span class="nx">err</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="c1">// short sentence per error, &quot;&quot; for unknown</span>
+</code></pre></div></p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing DB tests</strong> in <code>create_db_test.go</code>. Use a <code>testDB(t)</code> helper shaped like <code>internal/dungeons/run_db_test.go</code>, and a fixed <code>Now</code>.</li>
+<li><code>TestCreateHappy</code>: a 1-card-plus-100-Liens offer for 1 card. The row is <code>pending</code>, with <code>ExpiresAt == now+7d</code> and <code>Offered</code> called once.</li>
+<li><code>TestCreateRejects</code>: a table test. Each case asserts <code>errors.Is</code>:<ul>
+<li>self → <code>ErrSelfTrade</code></li>
+<li>empty offer (no cards, 0 Liens both ways) → <code>ErrEmptyOffer</code></li>
+<li>-1 Liens → <code>ErrNegativeLiens</code></li>
+<li>a 6th pending offer → <code>ErrTooManyOffers</code></li>
+<li>an open pair in the reverse direction → <code>ErrPairOpen</code></li>
+<li>a card owned by someone else on the give side → <code>ErrNotYourCard</code>; on the get side → <code>ErrTheirCard</code></li>
+<li>a card with <code>Available=false</code> → <code>ErrCardBusy</code></li>
+<li>GiveLiens greater than the balance → <code>ErrNotEnoughLiens</code></li>
+</ul>
+</li>
+<li><code>TestCreateIgnoresExpired</code>: five pending offers past <code>ExpiresAt</code> don't count toward the limit, and an expired pair doesn't block a new offer.</li>
+<li>[ ] <strong>Step 2: Run</strong> <code>go test ./internal/trades/</code> with <code>TEST_DATABASE_URL</code> set. Expected: FAIL (it doesn't compile).</li>
+<li>[ ] <strong>Step 3: Implement</strong> the model fields and <code>TradeStatus</code>, run <code>go run ./cmd/migrate diff trade_offers</code>, then hand-edit the SQL:</li>
+<li>Close existing rows first, with a header comment explaining why:
+    <div class="highlight"><pre><span></span><code><span class="k">UPDATE</span><span class="w"> </span><span class="ss">&quot;trades&quot;</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="o">=</span><span class="s1">&#39;expired&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">closed_at</span><span class="o">=</span><span class="n">now</span><span class="p">(),</span><span class="w"> </span><span class="n">expires_at</span><span class="o">=</span><span class="n">now</span><span class="p">()</span>
+</code></pre></div>
+    Their DM buttons never worked, and the old <code>liens</code> column is always 0.</li>
+<li>Drop <code>liens</code>.</li>
+<li>Add <code>trade_intents</code>.</li>
+</ul>
+<p>Then implement <code>Create</code>, <code>Pending</code>, <code>Get</code> and <code>IsOpen</code>. <code>Create</code> runs in <code>DB.Tx</code>: lock the sender row <code>FOR UPDATE</code>, then count the open offers and check the pair inside the tx.
+- [ ] <strong>Step 4: Write the rulebook</strong> in <code>internal/trades/rules_test.go</code>. The section "Trades" holds these rules:
+  - open offers per player = 5
+  - offer lifetime (days) = 7
+  - one open offer per pair (either direction) = yes
+  - trade tax = 0 %
+  - intent lifetime (minutes) = 10</p>
+<p>Run <code>make rules-update</code>, then check that the new golden matches those values.
+- [ ] <strong>Step 5: Verify</strong> <code>go test ./internal/trades/ ./internal/models/</code> (with the DB), <code>make db-check</code>, <code>make rules</code>, <code>go vet ./...</code> and <code>gofmt -l .</code>: all pass and clean.
+- [ ] <strong>Step 6: Commit</strong> with the message <code>feat(trades): offer model, migration and creation rules</code>.</p>
+<h3 id="task-2-accept-decline-cancel-and-counter">Task 2: Accept, decline, cancel and counter</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/trades/{actions.go, accept.go}</code> and <code>internal/trades/actions_db_test.go</code>.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: Task 1.
+- Produces:
+<div class="highlight"><pre><span></span><code><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Accept</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tradeID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Decline</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tradeID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Cancel</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tradeID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">Counter</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">tradeID</span><span class="w"> </span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">o</span><span class="w"> </span><span class="nx">Offer</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">Trade</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w"> </span><span class="c1">// o is from the counterer&#39;s view; returns the new offer</span>
+</code></pre></div></p>
+<p><strong>Accept algorithm</strong> (one <code>DB.Tx</code>; the order matters):
+1. Load the row <code>FOR UPDATE</code>. Error out unless <code>IsOpen</code> → <code>ErrNotOpen</code>, and unless the player is the receiver → <code>ErrNotYours</code>.
+2. Lock both player rows <code>FOR UPDATE</code> in ascending ID order, and reload them with their cards counted.
+3. <strong>Receiver checks first</strong> (errors here keep the offer pending and return):
+   - every card on the get side is owned by the receiver and <code>Available</code> → <code>ErrCardBusy</code> or <code>ErrTheirCard</code>, as fits
+   - <code>ReceiveLiens</code> ≤ the receiver's balance → <code>ErrNotEnoughLiens</code>
+   - the receiver's slots after the swap → <code>ErrYourSlots</code>
+4. <strong>Sender checks</strong> (errors here roll back the transfer, then mark the row <code>failed</code> with a short <code>fail_reason</code> in a <strong>separate</strong> follow-up update, then call <code>Notify.Closed</code>, and return the matching error):
+   - the sender's cards are owned and <code>Available</code>
+   - <code>OfferLiens</code> ≤ the sender's balance → <code>ErrTheirLiens</code>
+   - the sender's slots → <code>ErrTheirSlots</code>
+5. <strong>Transfer:</strong>
+   - Each card gets its new <code>PlayerID</code>, <code>Available=true</code>, and metadata location <code>inventory</code>.
+   - Liens are moved with <code>ant.Inc</code>/<code>ant.Dec</code>, with no tax.
+   - Clear <code>SelectedCardID</code> for any player whose selected card left them.
+6. Finish with <code>UPDATE … SET status='accepted', closed_at=now WHERE id=? AND status='pending'</code>. If 0 rows change, return <code>ErrNotOpen</code>, which rolls back.
+7. After commit, call <code>Notify.Closed</code>.</p>
+<p>Decline, Cancel and Counter use the same conditional update. Counter checks the new offer with <code>Create</code>'s rules inside the same tx; the pair check excludes the row being countered.</p>
+<ul>
+<li>[ ] <strong>Step 1: Write the failing DB tests:</strong></li>
+<li><code>TestAcceptHappy</code>: cards and Liens move both ways, and the totals are conserved.</li>
+<li><code>TestAcceptReceiverSlotsKeepsPending</code>: the receiver's backpack is full → <code>ErrYourSlots</code>, and the row stays <code>pending</code>.</li>
+<li><code>TestAcceptOverLimitButNetZero</code>: a receiver over the limit can still accept a 1-for-1 offer.</li>
+<li><code>TestAcceptSenderCardListed</code>: the sender's card has <code>Available=false</code> → error, the row is <code>failed</code> with a reason, no card moved, and <code>Closed</code> is called.</li>
+<li><code>TestAcceptSenderLiensGone</code> → <code>ErrTheirLiens</code>, and the row is <code>failed</code>.</li>
+<li><code>TestAcceptExpired</code> → <code>ErrNotOpen</code>.</li>
+<li><code>TestAcceptWrongPlayer</code> → <code>ErrNotYours</code>.</li>
+<li><code>TestAcceptConcurrentOnce</code>: 8 goroutines accept the same offer. Exactly 1 succeeds, the others get <code>ErrNotOpen</code>, and the cards moved once.</li>
+<li><code>TestAcceptCrossingNoDeadlock</code>: offers A→B and B→A on disjoint cards, accepted concurrently 20 times in a loop. Every accept finishes within 5 s.</li>
+<li><code>TestAcceptSharedCard</code>: two offers from A give the same card. Accept one; accepting the second fails, and that row is <code>failed</code>.</li>
+<li><code>TestAcceptClearsSelectedCard</code>: after the trade, the sender's <code>SelectedCardID</code> is nil.</li>
+<li><code>TestDeclineCancelRoles</code>: only the receiver may decline, and only the sender may cancel. Wrong roles get <code>ErrNotYours</code>; the statuses come out as <code>declined</code> and <code>cancelled</code>.</li>
+<li><code>TestCounter</code>: the old row is <code>countered</code>, the new row is pending in the reverse direction with <code>ParentID</code> set, and <code>Offered</code> is called for the original sender.</li>
+<li>[ ] <strong>Step 2: Run</strong> them and expect FAIL.</li>
+<li>[ ] <strong>Step 3: Implement</strong> <code>accept.go</code> (above) and <code>actions.go</code>. Add the new errors to <code>FriendlyError</code>.</li>
+<li>[ ] <strong>Step 4: Run</strong> with <code>-race</code> and the DB. Expect PASS. Also run <code>go vet</code> and <code>gofmt</code>.</li>
+<li>[ ] <strong>Step 5: Commit</strong> with the message <code>feat(trades): accept, decline, cancel and counter in one transaction</code>.</li>
+</ul>
+<h3 id="task-3-discord-side-intents-launch-dms-and-legacy-buttons">Task 3: Discord side: intents, launch, DMs and legacy buttons</h3>
+<p><strong>Files:</strong>
+- Create: <code>internal/trades/intent.go</code> and <code>internal/trades/intent_db_test.go</code>.
+- Rewrite: <code>internal/commands/trades/{command.go, start.go}</code>.
+- Create: <code>internal/commands/trades/{components.go, notify.go, notify_test.go}</code>.
+- Modify: wherever the trades <code>Service</code> is built and shared. Follow how <code>internal/app/app.go</code> builds the duels engine once, and add <code>Trades *trades.Service</code> to the deps the bot and web both see.</p>
+<p><strong>Interfaces:</strong>
+- Produces:
+<div class="highlight"><pre><span></span><code><span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">SetIntent</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">targetID</span><span class="w"> </span><span class="o">*</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">tradeID</span><span class="w"> </span><span class="o">*</span><span class="nx">uuid</span><span class="p">.</span><span class="nx">UUID</span><span class="p">)</span><span class="w"> </span><span class="kt">error</span><span class="w"> </span><span class="c1">// upsert, CreatedAt=Now</span>
+<span class="kd">func</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">*</span><span class="nx">Service</span><span class="p">)</span><span class="w"> </span><span class="nx">TakeIntent</span><span class="p">(</span><span class="nx">ctx</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span><span class="w"> </span><span class="nx">playerID</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="nx">models</span><span class="p">.</span><span class="nx">TradeIntent</span><span class="p">,</span><span class="w"> </span><span class="kt">error</span><span class="p">)</span><span class="w">            </span><span class="c1">// delete-returning; nil when none or older than IntentLifetime</span>
+<span class="kd">type</span><span class="w"> </span><span class="nx">DMNotifier</span><span class="w"> </span><span class="kd">struct</span><span class="p">{</span><span class="w"> </span><span class="nx">Deps</span><span class="w"> </span><span class="o">*</span><span class="nx">deps</span><span class="p">.</span><span class="nx">Deps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// implements Notifier with notifications.DispatchDm, category DmCategoryTrades</span>
+</code></pre></div></p>
+<p><strong>Commands and components:</strong>
+- <strong><code>/trades start with:@player</code></strong> → <code>SetIntent(target)</code> → <code>event.LaunchActivity()</code>. Make <code>with</code> optional (and fix its description to "Who to trade with"). Without it, call <code>SetIntent(nil, nil)</code>, which opens the inbox.
+- <strong>DM for a new offer or counter:</strong> a short embed (the sender's name, counts of cards and Liens each way) and one button, <code>"/trades/{trade_id}/open"</code>, labelled "Open offer". It calls <code>SetIntent(trade id)</code> → <code>LaunchActivity()</code>.
+- <strong>DM for accepted, declined or failed:</strong> goes to the sender. A <code>failed</code> DM includes the reason. Neither expiry nor cancellation sends a DM.
+- <strong>Legacy buttons:</strong> register the old ids <code>accept_trade</code> and <code>decline_trade</code>. Each replies ephemerally first: "Trades are now handled in the Activity — use <code>/trades</code>."</p>
+<p><strong>Steps:</strong>
+- [ ] <strong>Step 1: Write the failing tests:</strong>
+  - <code>TestIntentTakeOnce</code>: take returns the intent once, then nil.
+  - <code>TestIntentExpires</code>: an intent 11 min old returns nil.
+  - <code>TestIntentReplaces</code>: the second set wins.
+  - <code>TestOfferedMessage</code> / <code>TestClosedMessage</code> in <code>notify_test.go</code>: the pure builders <code>offeredMessage(t, senderName)</code> and <code>closedMessage(t)</code>. They check the embed text, the button custom id <code>/trades/&lt;id&gt;/open</code>, and the reason on <code>failed</code>.</p>
+<p>Beware disgo v0.20: builder methods have value receivers, so assign every result.
+- [ ] <strong>Step 2: Run</strong> them and expect FAIL.
+- [ ] <strong>Step 3: Implement</strong>, then register the routes in <code>Register</code>.
+- [ ] <strong>Step 4: Verify</strong> with <code>go test -race ./internal/trades/ ./internal/commands/trades/</code> (with the DB), then <code>go build ./...</code>, <code>go vet</code> and <code>gofmt</code>.
+- [ ] <strong>Step 5: Commit</strong> with the message <code>feat(trades): /trades launches the Activity; offer DMs open it</code>.</p>
+<h3 id="task-4-http-api-for-the-activity">Task 4: HTTP API for the Activity</h3>
+<p><strong>Files:</strong>
+- Rewrite: <code>web/trades/{handler.go, trade.go, my_cards.go, their_cards.go}</code>.
+- Create: <code>web/trades/{offers.go, views.go, api_test.go}</code>.</p>
+<p><strong>Interfaces:</strong>
+- Consumes: the Task 1 to 3 <code>Service</code>, through the deps.
+- Produces these routes under <code>/apis/trades</code>, all using the existing <code>requireAuth</code>. Bearer already works.</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /inbox</code></td>
+<td>—</td>
+<td><code>{received: OfferView[], sent: OfferView[], history: OfferView[]}</code>. History is the last 20 closed offers, newest first.</td>
+</tr>
+<tr>
+<td><code>GET /intent</code></td>
+<td>—</td>
+<td><code>{intent: null \| {targetId?: string, tradeId?: string, inbox?: true}}</code>. It consumes the intent. When the target already has a pending pair, the answer becomes <code>{tradeId}</code> of that offer.</td>
+</tr>
+<tr>
+<td><code>GET /self/cards</code>, <code>GET /{playerId}/cards</code></td>
+<td>—</td>
+<td>the existing card views, plus <code>inOtherOffer: bool</code> per card (the card is in any pending offer of its owner) and <code>available: bool</code></td>
+</tr>
+<tr>
+<td><code>POST /{playerId}</code></td>
+<td><code>{give: string[], get: string[], giveLiens: int, getLiens: int}</code></td>
+<td><code>OfferView</code></td>
+</tr>
+<tr>
+<td><code>GET /offer/{id}</code></td>
+<td>—</td>
+<td><code>OfferView</code></td>
+</tr>
+<tr>
+<td><code>POST /offer/{id}/accept</code>, <code>/decline</code>, <code>/cancel</code></td>
+<td>—</td>
+<td><code>OfferView</code></td>
+</tr>
+<tr>
+<td><code>POST /offer/{id}/counter</code></td>
+<td>same as create</td>
+<td><code>OfferView</code> (the new offer)</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nx">OfferView</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">,</span><span class="w"> </span><span class="nx">expiresAt</span><span class="p">,</span><span class="w"> </span><span class="nx">failReason</span><span class="o">?</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">you</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;sender&#39;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">&#39;receiver&#39;</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">other</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">give</span><span class="o">:</span><span class="w"> </span><span class="kt">CardView</span><span class="p">[],</span><span class="w"> </span><span class="nx">get</span><span class="o">:</span><span class="w"> </span><span class="kt">CardView</span><span class="p">[],</span><span class="w">   </span><span class="c1">// from the viewer&#39;s side</span>
+<span class="w">  </span><span class="nx">giveLiens</span><span class="p">,</span><span class="w"> </span><span class="nx">getLiens</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">actions</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;accept&#39;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">&#39;decline&#39;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">&#39;counter&#39;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">&#39;cancel&#39;</span><span class="p">)[]</span><span class="w">  </span><span class="c1">// empty when not open</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Domain errors map to 400 or 409 with the <code>FriendlyError</code> text: 409 for <code>ErrNotOpen</code>, 403 for <code>ErrNotYours</code>, 400 otherwise.</p>
+<p><strong>Steps:</strong>
+- [ ] <strong>Step 1: Write the failing tests</strong> with <code>humatest</code> and the DB:
+  - <code>TestCreateAndInbox</code>
+  - <code>TestOfferViewSides</code>: give and get are swapped for the receiver, and <code>actions</code> is <code>[accept decline counter]</code> for the receiver and <code>[cancel]</code> for the sender.
+  - <code>TestOfferViewExpired</code>: an expired offer shows status <code>expired</code> with empty <code>actions</code>.
+  - <code>TestIntentPairRedirect</code>
+  - <code>TestAcceptConflict409</code>
+  - <code>TestCardsInOtherOffer</code>
+- [ ] <strong>Step 2: Run</strong> them and expect FAIL.
+- [ ] <strong>Step 3: Implement.</strong> Trash the old <code>discordTradeMessage</code> code.
+- [ ] <strong>Step 4: Verify</strong> <code>go test -race ./web/trades/</code> (with the DB), then <code>go vet</code> and <code>gofmt</code>.
+- [ ] <strong>Step 5: Commit</strong> with the message <code>feat(trades): Activity trade API</code>.</p>
+<h3 id="task-5-activity-client">Task 5: Activity client</h3>
+<p><strong>Files:</strong>
+- Create in <code>www/src/lib/trade/</code>:
+  - <code>types.ts</code>, <code>api.ts</code> (uses <code>get</code>/<code>post</code> from <code>../request</code>; the bearer is already set)
+  - <code>offer.ts</code>: pure helpers, with <code>offer.test.ts</code>
+  - <code>Trades.svelte</code>: the inbox
+  - <code>TradeEditor.svelte</code>: new offer and counter
+  - <code>OfferView.svelte</code>: a received or sent offer
+  - <code>CardPicker.svelte</code>
+- Create: <code>www/src/routes/activity/trade-preview/+page.svelte</code>, a dev-only fixture page like <code>duel-preview</code>.
+- Modify: <code>www/src/routes/activity/+page.svelte</code> to add the <code>'trades'</code> view and a "Trades" entry in the lobby.
+- Trash: <code>www/src/routes/trade/</code> and <code>www/src/lib/trades.ts</code>. Point any links to them at the Activity, or remove them (grep <code>'/trade'</code>).</p>
+<p><strong>Interfaces (pure, tested):</strong>
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">offerActions</span><span class="p">(</span><span class="nx">o</span><span class="o">:</span><span class="w"> </span><span class="kt">OfferView</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Action</span><span class="p">[]</span><span class="w">                    </span><span class="c1">// o.actions when status===&#39;pending&#39;, else []</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">toggleCard</span><span class="p">(</span><span class="nx">sel</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[],</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">25</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">validateDraft</span><span class="p">(</span><span class="nx">d</span><span class="o">:</span><span class="w"> </span><span class="kt">Draft</span><span class="p">,</span><span class="w"> </span><span class="nx">myLiens</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="c1">// null ok; &quot;Add something to the offer.&quot; | &quot;You don&#39;t have that many Liens.&quot; | &quot;Liens can&#39;t be negative.&quot;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">counterDraft</span><span class="p">(</span><span class="nx">o</span><span class="o">:</span><span class="w"> </span><span class="kt">OfferView</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">Draft</span><span class="w">                       </span><span class="c1">// sides kept from the viewer&#39;s perspective, prefilled</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">landingTarget</span><span class="p">(</span><span class="nx">intent</span><span class="o">:</span><span class="w"> </span><span class="kt">Intent</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">view</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;trades&#39;</span><span class="p">;</span><span class="w"> </span><span class="nx">tradeId?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">targetId?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span>
+</code></pre></div></p>
+<p><strong>Screens:</strong>
+- <strong>Editor:</strong> the two sides with Liens inputs (see the spec's layout), a picker with search by name and a rarity filter, and the "in another offer" badge.
+- <strong>Mobile:</strong> the sides stack and the action bar sticks to the bottom.
+- <strong>Inbox:</strong> tabs Received, Sent and History, with status chips.
+- <strong>Closed offers</strong> render read-only with their status and <code>failReason</code>.
+- Use <code>Button</code>, <code>Panel</code>, <code>GameCard</code> and the rest from <code>@rwby/design-core</code> (look at how <code>Duel.svelte</code> imports them).</p>
+<p><strong>Landing:</strong> before the arena-state fetch's duel check, call <code>GET /apis/trades/intent</code>. When <code>landingTarget</code> returns a value, show <code>view = 'trades'</code> with it.</p>
+<p><strong>Steps:</strong>
+- [ ] <strong>Step 1: Write the failing vitest</strong> in <code>offer.test.ts</code>:
+  - <code>offerActions(closed) is empty</code>
+  - <code>toggleCard</code> adds and removes, capped at 25
+  - each message of <code>validateDraft</code>
+  - <code>counterDraft</code> keeps the cards
+  - <code>landingTarget</code> for null, an inbox, a target and a trade
+- [ ] <strong>Step 2: Run</strong> <code>cd www &amp;&amp; npx vitest run</code> and expect FAIL.
+- [ ] <strong>Step 3: Implement</strong> the helpers and the components.
+- [ ] <strong>Step 4: Verify:</strong>
+  - <code>npx vitest run</code> passes, and <code>npm run check</code> has no new errors.
+  - Run <code>npm run build</code>.
+  - Screenshot the preview route at 1280×800 and 390×844, for the editor, a received offer and the inbox, into <code>/tmp/claude-1000/-home-yewolf-workspace-rwbyadv3/470a0b9e-1b57-4f99-90d7-23b5f9d969d9/scratchpad/trade-shots/</code>, the same way duel screenshots were taken. At 390×844 the action bar must be visible without scrolling.
+- [ ] <strong>Step 5: Commit</strong> with the message <code>feat(www): trade screens in the Activity</code>.</p>
+<h3 id="task-6-docs-and-wrap-up">Task 6: Docs and wrap-up</h3>
+<p><strong>Files:</strong> <code>docs/index.md</code> (the "Market and trades" section) and <code>docs/ROADMAP.md</code>. Set the spec's Status line to "implemented on feat/trading".</p>
+<ul>
+<li>[ ] <strong>Step 1:</strong></li>
+<li>Update the <code>/trades</code> docs: what it does now, the 7-day expiry, the 5 open offers, and no tax.</li>
+<li>Add a ROADMAP entry: trades in the Activity are done. Follow-up: live inbox refresh (polling) if players ask.</li>
+<li>[ ] <strong>Step 2: Verify</strong> the full <code>go test ./...</code> (and with the DB, the trades packages), <code>make rules</code>, <code>make db-check</code>, <code>cd www &amp;&amp; npx vitest run &amp;&amp; npm run build</code>.</li>
+<li>[ ] <strong>Step 3: Commit</strong> with the message <code>docs: trades in the Activity</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

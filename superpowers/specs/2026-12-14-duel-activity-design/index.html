@@ -1,0 +1,1664 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../2026-12-13-grimm-arenas-missions-design/">
+      
+      
+        <link rel="next" href="../2026-12-14-trade-activity-design/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.0, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Duel Activity: design - RWBY Adventures</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#duel-activity-design" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="RWBY Adventures" class="md-header__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            RWBY Adventures
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Duel Activity: design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="RWBY Adventures" class="md-nav__button md-logo" aria-label="RWBY Adventures" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    RWBY Adventures
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RWBY Adventures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refactor roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Superpowers
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Superpowers
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_1" id="__nav_3_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../notes/2026-12-14-clash-balance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Clash balance check
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plans
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Plans
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m1-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity, milestones 1–2 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-arena-activity-m3-m4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity milestones 3–4 Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-duel-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Engine Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-dungeon-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-13-grimm-arenas-missions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-duel-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plans/2026-12-14-trade-activity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trade Activity Implementation Plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Specs
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Specs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-12-duel-engine-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel engine and card scripting: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-arena-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arena Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-duels-in-game-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duels in the game: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-dungeon-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dungeon Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-13-grimm-arenas-missions-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grimm, arenas and mission flavours: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity: design
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Duel Activity: design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-engine-clash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Engine: clash
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Engine: clash">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#types-and-the-matchup-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Types and the matchup table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resources-prepared-not-used" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resources (prepared, not used)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scripts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#balance-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Balance check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-duels-timing-and-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Duels: timing and flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-hub-the-duel-room" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Hub: the duel room
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-discord" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Discord
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-activity-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Activity screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-tests-and-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Tests and rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-14-trade-activity-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trades as a Discord Activity — design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#intent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Intent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anti-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anti-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#constraints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Constraints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-engine-clash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Engine: clash
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Engine: clash">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#types-and-the-matchup-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Types and the matchup table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resources-prepared-not-used" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resources (prepared, not used)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scripts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#balance-check" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Balance check
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-duels-timing-and-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Duels: timing and flow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-hub-the-duel-room" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Hub: the duel room
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-discord" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Discord
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-activity-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Activity screen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-tests-and-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Tests and rules
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#left-to-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Left to the builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="duel-activity-design">Duel Activity: design</h1>
+<p>Date: 2026-12-14
+Status: implemented on feat/duel-activity. Builds on the duel engine
+(<code>2026-12-12-duel-engine-design.md</code>), duels in the game (<code>2026-12-13-duels-in-game-design.md</code>) and
+the Activity hub (<code>2026-12-13-arena-activity-design.md</code>, <code>2026-12-13-dungeon-activity-design.md</code>).
+Branch <code>feat/duel-activity</code>, on top of <code>test/rulebook</code>.</p>
+<h2 id="intent">Intent</h2>
+<p>Duels work but are not fun. A fight is about ten turns of picking an attack from an ephemeral
+Discord message, then reading a block of text; a turn may wait 2 minutes, and the obvious pick is
+nearly always "the strongest attack off cooldown", so there is no reason to think about what the
+other player will do.</p>
+<p>The owner wants duels <strong>in the Activity, turn-based, on a proper game screen built with the new
+design kit, and fun</strong>. Fun means four things, matchmaking excluded:</p>
+<ol>
+<li><strong>The reveal is a payoff:</strong> both picks flip together and the turn plays out beat by beat.</li>
+<li><strong>Real decisions:</strong> reading the opponent matters, through a clash triangle between attack types.</li>
+<li><strong>Shorter fights:</strong> 30-second turns instead of 2 minutes.</li>
+<li><strong>Worth watching:</strong> anyone can open the Activity and spectate a duel live.</li>
+</ol>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Clash:</strong> every attack has a clash type; types form a matchup table held in the rules. When both
+   picks have types and one beats the other, the winner acts first and deals +20 % damage on that
+   action. The table is data, so new types are a table row plus card tags.</li>
+<li><strong>Ready for more mechanics:</strong> the turn resolution is split into named phases and fighters carry a
+   named-resource slot, so a later combo meter or second action is an added phase and resource,
+   not a rewrite. No resource is added now.</li>
+<li><strong>Duel room in the live hub:</strong> <code>mode=duel</code> over the Activity's existing WebSocket. Fighters pick
+   through it; everyone connected (fighters and spectators) receives each resolved turn.</li>
+<li><strong>Duel screen</strong> in the Activity, composed from <code>@rwby/design-core</code>.</li>
+<li><strong>Discord side reduced to the edges:</strong> challenge (Accept/Decline), then one message with a
+   <strong>Join duel</strong> button that launches the Activity, kept up to date with a compact score, and the
+   result. The Discord move picker is removed.</li>
+<li><strong>Every new rule pinned</strong> in the rulebook goldens (<code>make rules</code>).</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<p>Matchmaking or ranked play, new resources (combo meter, two actions per turn) — prepared for, not
+built —, betting, bots as opponents, team duels, changes to rewards.</p>
+<h2 id="anti-goals">Anti-goals</h2>
+<ul>
+<li><strong>Guessing contests.</strong> Winning a clash must reward a good read without making card strength
+  irrelevant. A weak card reading perfectly should still lose to a much stronger one most of the
+  time. "Not overpowered either" (owner).</li>
+<li><strong>Two fight UIs.</strong> The button fight is removed, not kept as a fallback.</li>
+<li><strong>Game state in the hub.</strong> The duel row stays the single source of truth; the room is a relay.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>The bot runs as <strong>one replica</strong> (the <code>internal/events</code> bus is in-process). The room can rely on
+  in-process notification for turns resolved elsewhere (the River turn-timeout job).</li>
+<li>A duel is stored as its inputs (fighters, seed, choices) and replayed to resume. Clash must be a
+  pure function of the two choices and the fighters, so replays stay exact. Existing finished duels
+  replay through the cache only while active; changing the rules mid-duel on deploy is accepted
+  (active duels at deploy time are rare and short).</li>
+<li>Discord Activities open outside voice channels and do not move the user (owner), so "Join duel"
+  works from any text channel.</li>
+<li>Randomness stays seeded (the rulebook depends on it).</li>
+</ul>
+<h2 id="approaches">Approaches</h2>
+<p>Considered for the transport (owner picked <strong>A</strong>):</p>
+<ul>
+<li><strong>A. Duel room in the live hub (chosen).</strong> The Activity already logs in and opens a socket to the
+  hub for arenas and dungeons; a duel is one more room type. Spectators are just more connections,
+  so the watching count is free. The 20 Hz tick is not needed; the room is event-driven.</li>
+<li><strong>B. HTTP pick endpoint + SSE stream per duel.</strong> Simpler in isolation, but a second real-time path
+  with its own auth and Discord URL-mapping rules, and spectator presence built by hand.</li>
+</ul>
+<p>Considered for depth (owner picked <strong>B now, structured for C</strong>):</p>
+<ul>
+<li>A. Presentation only, rules untouched — decisions stay shallow.</li>
+<li><strong>B. Clash triangle derived from the existing melee/ranged/dash tags (chosen).</strong></li>
+<li>C. B plus new resources (combo meter, two actions) — later; the engine is prepared for it.</li>
+</ul>
+<p>Considered for the clash reward (owner picked <strong>1</strong>): (1) act first + damage bonus; (2) hard counter,
+the loser's hit misses — too swingy; (3) act first + stun the loser — overlaps the stun mechanic.</p>
+<h2 id="1-engine-clash">1. Engine: clash</h2>
+<h3 id="types-and-the-matchup-table">Types and the matchup table</h3>
+<ul>
+<li><code>duel.Rules</code> gains <code>Clash ClashRules</code>:</li>
+<li><code>Beats map[string][]string</code> — default <code>{"dash": ["ranged"], "ranged": ["melee"], "melee": ["dash"]}</code>.</li>
+<li><code>BonusPct int</code> — default <strong>20</strong>: the winner's action this turn deals <code>power × (100 + BonusPct) / 100</code>.
+    Applied to the action's YAML power (attack or YAML semblance) before the existing damage pipeline;
+    a scripted damage call made during that action gets the same multiplier.</li>
+<li><code>FirstStrike bool</code> — default true: the clash winner acts first regardless of priority.</li>
+<li>An attack's clash type: the YAML field <strong><code>clash:</code></strong> on the attack (new; <code>type</code> is taken by the card
+  type). Values: any key of <code>Beats</code>, or <code>none</code>. When absent: <strong><code>none</code> if the attack has <code>power: 0</code></strong>
+  (guards, heals, buffs), otherwise <code>cards.AttackKind(attack)</code> (the arena's melee/ranged/dash tag).
+  The load-time check rejects a <code>clash:</code> value that is not <code>none</code> and not in the table.</li>
+<li>Semblances have no clash type (always neutral): semblance timing stays its own decision.</li>
+</ul>
+<h3 id="resolution">Resolution</h3>
+<p><code>Fight.Resolve</code> is split into phases, in this order, each its own method so later mechanics slot in:</p>
+<ol>
+<li><code>turnStart</code> — script <code>on_turn_start</code>, aura regen, burn ticks (unchanged behaviour).</li>
+<li><code>clash</code> — computes the outcome from the two choices: <code>none</code> (either side neutral, same type, or no
+   matchup), or <code>winner side</code>. Emits <strong><code>EventClash</code></strong> <code>{Actor: winner, Attack: winner's id, Target
+   attack: loser's id}</code> — or nothing when there is no clash.</li>
+<li><code>order</code> — the clash winner first when <code>FirstStrike</code>; otherwise the existing priority + seeded tie.</li>
+<li><code>actions</code> — unchanged, with the bonus applied to the winner's action.</li>
+<li><code>turnEnd</code> — status ticks, turn cap (unchanged).</li>
+</ol>
+<p>A stunned clash winner still loses its action (stun wins over clash); the clash event is still
+emitted so the screen can show it. Dodge still applies to the boosted hit.</p>
+<h3 id="resources-prepared-not-used">Resources (prepared, not used)</h3>
+<p><code>fighterState</code> gains <code>resources map[string]int</code>, empty, readable from scripts as
+<code>ctx.resource(name)</code> and writable through <code>ctx.add_resource(name, n)</code>, and visible in <code>FighterView</code>
+as <code>Resources map[string]int</code>. Nothing sets them yet. This is the seam for C. (Builder's call
+whether the script functions land now or with the first resource; the state field and view land now.)</p>
+<h3 id="scripts">Scripts</h3>
+<p>New optional hook <code>on_clash(ctx, won)</code> on the card script, called for both sides after the clash
+event when a clash happened. No existing script needs it; it exists so card identity can play with
+clashes later. Covered by one test script.</p>
+<h3 id="balance-check">Balance check</h3>
+<p>Before the bonus is frozen: run <code>duelsim matrix</code> over every card pair with and without clash
+(<code>BonusPct 0</code> / <code>20</code>), with a <strong>clash-aware policy</strong> added to <code>cmd/duelsim</code> (picks the attack that
+beats the opponent's most likely pick from their last two turns, else greedy). Acceptance: no
+matchup's win rate moves by more than <strong>15 points</strong>, and the median move is under <strong>8 points</strong>. If
+it fails, lower <code>BonusPct</code> (floor 10) before considering other levers. The matrix summary goes into
+the PR description and the clash numbers into the <code>duel</code> rulebook.</p>
+<h2 id="2-duels-timing-and-flow">2. Duels: timing and flow</h2>
+<ul>
+<li><code>TurnTimeout</code> becomes <strong>30 s</strong>. The <strong>first turn gets 2 min</strong> (<code>FirstTurnTimeout</code>) so both fighters
+  have time to open the Activity after Accept. Missing two turns in a row still forfeits.</li>
+<li>Accept, Decline, Forfeit, expiry, rewards and the persistence model are unchanged.</li>
+<li>After every resolved turn, finish or forfeit, the engine publishes <strong><code>events.DuelUpdated</code></strong> with
+  the duel id on the in-process bus (new key). The existing <code>Renderer</code> still updates the Discord
+  message.</li>
+<li><code>PickOutcome</code> and <code>Pick</code> stay as they are; the hub calls <code>Engine.Pick</code> exactly like the button did.</li>
+</ul>
+<h2 id="3-hub-the-duel-room">3. Hub: the duel room</h2>
+<ul>
+<li><code>serveWS</code> gains <strong><code>mode=duel</code></strong>, optional <code>duel=&lt;id&gt;</code>.</li>
+<li>Without <code>duel</code>: the session player's open duel (<code>Engine.OpenDuel</code>). None closes <strong>4013
+    <code>no_duel</code></strong>.</li>
+<li>With <code>duel</code>: that duel; the player is a fighter if their id is on the row, else a spectator.
+    Unknown id closes 4013.</li>
+<li>One room per duel id (<code>duel:&lt;uuid&gt;</code>). The room keeps no fight state: on join and on every
+  <code>DuelUpdated</code> it loads the row, gets the fight from the engine's cache, and sends.
+  It does not tick; its loop waits on client messages, bus updates and the idle timer.</li>
+<li><strong>Messages, server → client</strong> (short keys like the other modes):</li>
+<li><code>welcome</code> <code>{t, v:1, mode:"duel", id, side: 0|1|-1, duel}</code>; <code>side -1</code> is a spectator.</li>
+<li><code>state</code> <code>{t:"duel", turn, deadline (unix ms), status, fighters:[2]{name, card, rarity, level,
+    hp, mhp, aura, maxa, statuses, resources}, locked:[2]bool, choices (own side only, with id, name,
+    clash type, power, cooldown left, aura cost, legal), watching}</code> — never reveals the opponent's
+    pending pick, only that it is locked.</li>
+<li><code>turn</code> <code>{t:"turn", n, events:[...]}</code> — the resolved turn's engine events (including
+    <code>clash</code>), in order, for the client to animate; sent before the new <code>state</code>.</li>
+<li><code>end</code> <code>{t:"end", winner side|-1, reason, notes (rewards lines), recap}</code> then the room closes
+    <strong>4014 <code>duel_over</code></strong> after the end screen (reuse <code>EndScreen</code>).</li>
+<li><strong>Client → server:</strong> <code>{t:"pick", c:"&lt;attack id&gt;|semblance"}</code> from fighters only; the server
+  answers <code>{t:"err", m}</code> with the friendly text on refusal. Spectators' picks are ignored.</li>
+<li>Reconnect = join again; the state message is complete, so refresh mid-turn works.</li>
+<li><strong>Recap</strong> for the end screen, computed from the replayed events: clashes won per side, damage dealt
+  per side, biggest hit, turns. (Builder picks the "turning point" heuristic or drops it.)</li>
+</ul>
+<h2 id="4-discord">4. Discord</h2>
+<ul>
+<li>Accept turns the challenge message into the <strong>duel message</strong>: both fighters, a compact HP line per
+  fighter, the turn number, and a <strong>Join duel</strong> button (any user may press it; it launches the
+  Activity via <code>event.LaunchActivity()</code>, as <code>/dungeons enter</code> does). Updated after each turn by the
+  existing renderer, without the per-turn event log.</li>
+<li>Finished: the message shows the winner, the rewards lines and the recap line; the button goes.</li>
+<li><code>/duel status</code> re-posts that message. The <code>Choose</code>/<code>Pick</code> components and <code>ChoiceRow</code> are removed.</li>
+</ul>
+<h2 id="5-activity-screen">5. Activity screen</h2>
+<ul>
+<li>The Activity's landing view checks, in order: the player's open active duel → duel view as a
+  fighter; else active duels whose row's channel is the Activity's channel → list them, tap to
+  spectate; else the existing lobby (arena, dungeon). Exposed through the existing
+  <code>/apis/arena/state</code> (adds <code>duel</code> and <code>channelDuels</code>).</li>
+<li>New <code>www/src/lib/duel/Duel.svelte</code>, composed from <code>@rwby/design-core</code>: two <code>GameCard</code>s facing each
+  other, <code>ProgressBar</code> HP and Aura, <code>StatBlock</code>/status chips, <code>Button</code>s for moves, <code>Panel</code> for the
+  log, Chakra Petch HUD, canvas-purple <code>.ra-backdrop</code>. First page in <code>www</code> to use the kit's
+  components (the tokens are already imported).</li>
+</ul>
+<div class="highlight"><pre><span></span><code>┌──────────────────────────────────────────────────────┐
+│  Turn 4                          ⏱ 0:24   👁 3 watching│
+│   ┌──────────┐                       ┌──────────┐    │
+│   │  RUBY    │     CLASH!            │  WEISS   │    │
+│   │  (art)   │   Petal Dash ▶        │  (art)   │    │
+│   │ ★ Lv 42  │   beats Glyph Shot    │ ★ Lv 39  │    │
+│   └──────────┘                       └──────────┘    │
+│   HP ██████████░░ 182               HP ███████░░░ 121 │
+│   Aura ████░░░░░░ 40              Aura ██████░░░░ 61  │
+│   🔥 burn 2                         🛡 guard 1        │
+│  ─ Petal Dash hits for 62 (+20% clash) · Weiss dodges ─ │
+│  [⚔ Scythe Sweep] [➶ Sniper Shot] [» Petal Dash cd2]  │
+│  [🛡 Take Cover]  [✦ Semblance · 30 Aura]            │
+└──────────────────────────────────────────────────────┘
+</code></pre></div>
+<ul>
+<li><strong>Picking:</strong> move buttons show the clash icon (⚔ melee, ➶ ranged, » dash, none for neutral),
+  power, cooldown and Aura cost; illegal ones are disabled with the reason. Picking locks the
+  buttons and shows "Locked in — waiting"; the opponent's card shows a face-down "locked" marker.
+  A visible countdown to the deadline; the clash triangle is shown as a small legend.</li>
+<li><strong>Reveal:</strong> on <code>turn</code>, both picks flip together, the clash banner shows if any, then each event
+  plays in order (~400–600 ms per beat: lunge, damage number, dodge, stun, status, heal), bars
+  animate, then the next <code>state</code> unlocks picking. Reduced motion: no lunges, numbers and bars only.</li>
+<li><strong>Spectators</strong> see the same screen without move buttons.</li>
+<li><strong>End screen:</strong> winner flare (<code>CardReveal</code>-style spring on the winner's card), rewards lines,
+  recap.</li>
+<li>Mobile-first layout: the Activity runs on phones too; cards stack vertically under ~480 px.</li>
+</ul>
+<h2 id="6-tests-and-rules">6. Tests and rules</h2>
+<ul>
+<li>Engine: clash outcome table (every type pair incl. <code>none</code>), first strike, bonus applied once to
+  the right action, stunned winner, dodged boosted hit, <code>on_clash</code> hook, <code>clash:</code> load validation,
+  default type derivation (<code>power: 0</code> → none).</li>
+<li>Rulebook: the <code>duel</code> rulebook adds the clash table, bonus and derived clash type of every attack
+  in the library (in the library listing); every-card-vs-dummy and replays goldens change and the
+  diff is reviewed, not just regenerated. The <code>duels</code> rulebook adds the new timeouts.</li>
+<li>Hub: duel room join as fighter / spectator / no duel, pick relayed, opponent pick never leaked
+  in <code>state</code>, update fan-out on <code>DuelUpdated</code>, end and close code. Store calls behind the existing
+  <code>Store</code> interface so these run without a database.</li>
+<li>Client: <code>npm run check</code> clean; a Playwright screenshot of the duel screen in dev mode (fighter
+  and spectator) for the owner.</li>
+</ul>
+<h2 id="left-to-the-builder">Left to the builder</h2>
+<p>Exact animation timings and visuals within the kit, the recap's turning-point heuristic, whether
+the resource script functions land now, internal method names, message field names beyond those
+listed, how the clash-aware policy guesses.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": [], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
