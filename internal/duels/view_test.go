@@ -79,8 +79,10 @@ func TestDuelStateHidesOpponentPick(t *testing.T) {
 	if len(choicesOfState(m)) == 0 {
 		t.Error("the viewer got no choices")
 	}
-	if strings.Contains(string(b), pick) {
-		t.Errorf("the opponent's pending pick is in the JSON: %s", b)
+	// The moves list names every attack of both cards, so the pick shows up
+	// there as static data only: nothing in the JSON may say it is pending.
+	if strings.Contains(string(b), "pending") {
+		t.Errorf("a pending-pick field is in the JSON: %s", b)
 	}
 	if m["t"] != "duel" || m["watching"].(float64) != 2 || m["deadline"].(float64) != 1_700_000_000_000 || m["turn"].(float64) != 1 {
 		t.Errorf("header wrong: %s", b)
@@ -96,8 +98,27 @@ func TestDuelStateSpectator(t *testing.T) {
 	if got := choicesOfState(m); len(got) != 0 {
 		t.Errorf("a spectator got choices: %v", got)
 	}
-	if len(m["fighters"].([]any)) != 2 {
-		t.Error("fighters missing")
+	fs := m["fighters"].([]any)
+	if len(fs) != 2 {
+		t.Fatal("fighters missing")
+	}
+	for i, f := range fs {
+		moves := f.(map[string]any)["moves"].([]any)
+		if len(moves) == 0 {
+			t.Errorf("fighter %d has no moves", i)
+		}
+		last := moves[len(moves)-1].(map[string]any)
+		if last["id"] != "semblance" || last["clash"] != "none" || last["name"] == "" {
+			t.Errorf("fighter %d last move = %v, want the semblance", i, last)
+		}
+		for _, mv := range moves {
+			if mv.(map[string]any)["name"] == "" {
+				t.Errorf("fighter %d move without a name: %v", i, mv)
+			}
+		}
+	}
+	if m["clashBonus"].(float64) != float64(duel.DefaultRules().Clash.BonusPct) {
+		t.Errorf("clashBonus = %v", m["clashBonus"])
 	}
 }
 

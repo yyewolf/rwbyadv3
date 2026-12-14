@@ -22,6 +22,14 @@ type statusJSON struct {
 	Stat     string `json:"stat"`
 }
 
+// moveJSON is static card data: the names and clash types of a fighter's
+// moves, so a viewer can label what the other side played.
+type moveJSON struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Clash string `json:"clash"`
+}
+
 type fighterJSON struct {
 	Name      string         `json:"name"`
 	Card      string         `json:"card"`
@@ -33,6 +41,7 @@ type fighterJSON struct {
 	MaxA      int            `json:"maxa"`
 	Statuses  []statusJSON   `json:"statuses"`
 	Resources map[string]int `json:"resources"`
+	Moves     []moveJSON     `json:"moves"`
 }
 
 type choiceJSON struct {
@@ -56,6 +65,8 @@ type stateJSON struct {
 	Locked   [2]bool        `json:"locked"`
 	Choices  []choiceJSON   `json:"choices"`
 	Watching int            `json:"watching"`
+	// ClashBonus is the damage bonus of a clash winner, in percent.
+	ClashBonus int `json:"clashBonus"`
 }
 
 type eventJSON struct {
@@ -113,14 +124,15 @@ func DuelVersion(d *models.Duel) string {
 func StateMessage(d *models.Duel, f *duel.Fight, viewer string, watching int) []byte {
 	side := DuelSide(d, viewer)
 	msg := stateJSON{
-		T:        "duel",
-		Turn:     len(d.Choices.V) + 1,
-		Deadline: d.TurnDeadline.UnixMilli(),
-		Status:   string(d.Status),
-		Side:     side,
-		Locked:   [2]bool{d.PendingA.V != nil, d.PendingB.V != nil},
-		Choices:  []choiceJSON{},
-		Watching: watching,
+		T:          "duel",
+		Turn:       len(d.Choices.V) + 1,
+		Deadline:   d.TurnDeadline.UnixMilli(),
+		Status:     string(d.Status),
+		Side:       side,
+		Locked:     [2]bool{d.PendingA.V != nil, d.PendingB.V != nil},
+		Choices:    []choiceJSON{},
+		Watching:   watching,
+		ClashBonus: f.ClashBonusPct(),
 	}
 	for i := 0; i < 2; i++ {
 		msg.Fighters[i] = fighterOf(d, f, duel.Side(i))
@@ -138,8 +150,10 @@ func fighterOf(d *models.Duel, f *duel.Fight, s duel.Side) fighterJSON {
 		Statuses:  []statusJSON{},
 		Resources: view.Resources,
 	}
+	out.Moves = []moveJSON{}
 	if int(s) < len(d.Fighters.V) {
 		snap := d.Fighters.V[s]
+		out.Moves = movesOf(snap.CardType)
 		out.Name = fighterName(snap)
 		out.Card = snap.CardType
 		out.Rarity = snap.Rarity
@@ -150,6 +164,23 @@ func fighterOf(d *models.Duel, f *duel.Fight, s duel.Side) fighterJSON {
 	}
 	for _, st := range view.Statuses {
 		out.Statuses = append(out.Statuses, statusJSON{Name: st.Name, Strength: st.Strength, Turns: st.Turns, Stat: st.Stat})
+	}
+	return out
+}
+
+// movesOf lists every attack and the semblance of a card by name and clash type.
+func movesOf(cardType string) []moveJSON {
+	out := []moveJSON{}
+	def := cards.Cards[cardType]
+	if def == nil {
+		return out
+	}
+	for i := range def.Attacks {
+		atk := &def.Attacks[i]
+		out = append(out, moveJSON{ID: atk.ID, Name: atk.Name, Clash: duel.ClashType(atk)})
+	}
+	if sb := def.Semblance; sb != nil {
+		out = append(out, moveJSON{ID: choiceSemblance, Name: sb.Name, Clash: cards.ClashNone})
 	}
 	return out
 }

@@ -4,7 +4,7 @@
 	import type { ActivitySession } from '../activity/discord';
 	import { getCardIconUri } from '../card';
 	import { netFeed } from './feed';
-	import { beats, CLASH_BONUS_PCT, prettify, type Beat } from './reveal';
+	import { beats, pickAfterState, prettify, type Beat } from './reveal';
 	import type {
 		DuelChoice,
 		DuelEnd,
@@ -58,15 +58,15 @@
 
 	type Float = { key: number; text: string; kind: string };
 
-	// Attack ids are all the events carry; the player's own choices know the names.
-	const known = new Map<string, string>();
-
 	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 	const fighterName = (side: number) => st?.fighters[side]?.name ?? `Fighter ${side + 1}`;
-	const attackName = (id: string) =>
-		known.get(id) ?? (id === 'semblance' ? 'Semblance' : prettify(id));
+	// Attack ids are all the events carry; each fighter's moves know the names.
+	const moveOf = (id: string, side: number) => st?.fighters[side]?.moves.find((m) => m.id === id);
+	const attackName = (id: string, side: number) =>
+		moveOf(id, side)?.name ?? (id === 'semblance' ? 'Semblance' : prettify(id));
+	const bonus = $derived(st?.clashBonus ?? 0);
 
 	// Sides in screen order: the viewer's own fighter first (left, or on top when stacked).
 	let first = $derived(mySide === 1 ? 1 : 0);
@@ -81,7 +81,7 @@
 	);
 
 	let logText = $derived.by(() => {
-		if (cur) return cur.text;
+		if (cur) return cur.kind === 'clash' ? `${fighterName(cur.side)} wins the clash` : cur.text;
 		if (ended) return '';
 		if (closed === 'retry') return 'Connection lost, reconnecting…';
 		if (!st) return 'Entering the duel…';
@@ -91,12 +91,11 @@
 	});
 
 	function setState(s: DuelState): void {
-		if (s.turn !== st?.turn) picked = null;
+		picked = pickAfterState(picked, s.side >= 0 && s.locked[s.side]);
 		st = s;
 		mySide = s.side;
 		hp = [s.fighters[0].hp, s.fighters[1].hp];
 		aura = [s.fighters[0].aura, s.fighters[1].aura];
-		for (const c of s.choices) known.set(c.id, c.name);
 	}
 
 	function handle(m: DuelMessage): void {
@@ -104,9 +103,8 @@
 			case 'welcome':
 				mySide = m.side;
 				closed = null;
-				return;
-			case 'closed':
-				if (!ended) closed = m.why;
+				// A reconnect: the state that follows says what the server has locked.
+				picked = null;
 				return;
 			case 'err':
 				errMsg = m.m;
@@ -118,7 +116,9 @@
 	}
 
 	function apply(m: DuelMessage): void {
-		if (m.t === 'duel') setState(m);
+		if (m.t === 'closed') {
+			if (!ended) closed = m.why;
+		} else if (m.t === 'duel') setState(m);
 		else if (m.t === 'turn') void play(m);
 		else if (m.t === 'end') finish(m);
 	}
@@ -248,13 +248,13 @@
 
 	function pickLabel(i: number): string {
 		const id = stage?.picks[i];
-		if (id) return attackName(id);
+		if (id) return attackName(id, i);
 		return stage?.stunned[i] ? 'Stunned' : '—';
 	}
 
 	function pickClash(i: number): string {
 		const id = stage?.picks[i];
-		return st?.choices.find((x) => x.id === id)?.clash ?? '';
+		return (id && moveOf(id, i)?.clash) || '';
 	}
 
 	function endTitle(e: DuelEnd): string {
@@ -277,7 +277,7 @@
 			label: 'Biggest hit',
 			value:
 				r.biggest.amount > 0
-					? `${r.biggest.amount} · ${attackName(r.biggest.attack)}`
+					? `${r.biggest.amount} · ${attackName(r.biggest.attack, r.biggest.side)}`
 					: 'no hit landed'
 		});
 		return rows;
@@ -358,6 +358,7 @@
 										rarity={f.rarity}
 										level={f.level}
 										size={narrow ? 'sm' : 'md'}
+										style={narrow ? 'width: 7.25rem' : undefined}
 									/>
 								{:else}
 									<GameCard
@@ -366,6 +367,7 @@
 										rarity={f.rarity}
 										level={f.level}
 										size={narrow ? 'sm' : 'md'}
+										style={narrow ? 'width: 7.25rem' : undefined}
 									/>
 								{/if}
 							</div>
@@ -374,7 +376,7 @@
 									<span class="float {floats[i].kind}" aria-hidden="true">{floats[i].text}</span>
 								{/key}
 							{/if}
-							{#if st.locked[i] && i !== mySide && !ended}
+							{#if st.locked[i] && i !== mySide && !ended && !stage}
 								<span class="lockedtag">◆ Locked in</span>
 							{/if}
 							{#if i === mySide}
@@ -414,13 +416,13 @@
 					</div>
 
 					{#if pos === 0}
-						<div class="center">
+						<div class="center" class:idle={narrow && !stage && !clash}>
 							{#if clash}
 								{#key clash.text}
 									<div class="clash" aria-hidden="true">
 										<strong>CLASH!</strong>
 										<span>{clash.text}</span>
-										<small>+{CLASH_BONUS_PCT}% damage to the winner</small>
+										<small>+{bonus}% damage to the winner</small>
 									</div>
 								{/key}
 							{:else}
@@ -448,7 +450,7 @@
 				{/each}
 			</section>
 
-			{#if !ended}
+			{#if !ended && (!narrow || revealing)}
 				<Panel variant="void" class="logpanel" aria-live="polite">
 					<p class="log" class:beat={!!cur}>{logText}</p>
 				</Panel>
@@ -476,6 +478,10 @@
 				</Panel>
 			{:else if mine}
 				<section class="moves" aria-label="Your moves">
+					{#if lockedMine && !revealing}
+						<p class="locked">Locked in — waiting</p>
+					{/if}
+					{#if errMsg}<p class="err" role="alert">{errMsg}</p>{/if}
 					{#each st.choices as c (c.id)}
 						<Button
 							variant={c.id === 'semblance' ? 'primary' : 'ghost'}
@@ -500,10 +506,6 @@
 							</span>
 						</Button>
 					{/each}
-					{#if lockedMine && !revealing}
-						<p class="locked">Locked in — waiting</p>
-					{/if}
-					{#if errMsg}<p class="err" role="alert">{errMsg}</p>{/if}
 				</section>
 			{:else}
 				<p class="spectate">Spectating. Moves are hidden until both fighters lock in.</p>
@@ -513,7 +515,7 @@
 				<span>{@render icon('dash')} Dash</span> beats <span>{@render icon('ranged')} Ranged</span>
 				beats <span>{@render icon('melee')} Melee</span> beats
 				<span>{@render icon('dash')} Dash</span>
-				<small>The winner of a clash deals +{CLASH_BONUS_PCT}%.</small>
+				<small>The winner of a clash deals +{bonus}%.</small>
 			</p>
 		{:else if closed === 'noDuel'}
 			<Panel class="notice">
@@ -993,6 +995,9 @@
 
 	/* On phones each fighter is a row, the viewer's on top. */
 	@media (max-width: 479px) {
+		.center.idle {
+			display: none;
+		}
 		.duel {
 			padding: 8px;
 		}
@@ -1022,6 +1027,17 @@
 		}
 		.moves {
 			grid-template-columns: 1fr 1fr;
+			gap: 6px;
+		}
+		.moves :global(.move) {
+			padding-block: 6px;
+			min-height: 2.9rem;
+		}
+		.info {
+			gap: 4px;
+		}
+		.wrap {
+			gap: 8px;
 		}
 	}
 

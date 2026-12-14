@@ -45,7 +45,14 @@
 		aura,
 		maxa: 100,
 		statuses,
-		resources: {}
+		resources: {},
+		moves: [
+			{ id: 'scythe_sweep', name: 'Scythe Sweep', clash: 'melee' },
+			{ id: 'sniper_shot', name: 'Sniper Shot', clash: 'ranged' },
+			{ id: 'petal_dash', name: 'Petal Dash', clash: 'dash' },
+			{ id: 'take_cover', name: 'Take Cover', clash: 'none' },
+			{ id: 'semblance', name: 'Rose Burst', clash: 'none' }
+		]
 	});
 	const weiss = (
 		hp: number,
@@ -61,7 +68,12 @@
 		aura,
 		maxa: 100,
 		statuses,
-		resources: { glyphs: 2 }
+		resources: { glyphs: 2 },
+		moves: [
+			{ id: 'glyph_shot', name: 'Glyph Shot', clash: 'ranged' },
+			{ id: 'myrtenaster_thrust', name: 'Myrtenaster Thrust', clash: 'melee' },
+			{ id: 'semblance', name: 'Summoning', clash: 'none' }
+		]
 	});
 
 	const choices = (aura: number): DuelChoice[] => [
@@ -132,7 +144,8 @@
 			fighters: f,
 			locked,
 			choices: side >= 0 ? choices(f[side].aura) : [],
-			watching: 3
+			watching: 3,
+			clashBonus: 10
 		};
 	}
 

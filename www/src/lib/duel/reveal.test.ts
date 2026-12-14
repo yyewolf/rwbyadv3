@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beats, total } from './reveal';
+import { beats, pickAfterState, total } from './reveal';
 import type { TurnEvent } from './types';
 
 const ev = (o: Partial<TurnEvent> & { k: string }): TurnEvent => ({
@@ -58,5 +58,14 @@ describe('beats', () => {
 	it('uses the names it is given', () => {
 		const out = beats([ev({ k: 'dodge', a: 1 })], { fighter: (s) => ['Ruby', 'Weiss'][s] });
 		expect(out[0].text).toBe('Weiss dodges');
+	});
+});
+
+describe('pickAfterState', () => {
+	it('keeps a pick the server has locked', () => {
+		expect(pickAfterState('sniper_shot', true)).toBe('sniper_shot');
+	});
+	it('drops a pick the server does not know, e.g. lost over a reconnect', () => {
+		expect(pickAfterState('sniper_shot', false)).toBeNull();
 	});
 });

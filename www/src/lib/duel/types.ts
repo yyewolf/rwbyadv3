@@ -8,6 +8,9 @@ export type DuelStatus = {
 	stat: string;
 };
 
+/** A move of a fighter's card: static card data, the same for both viewers. */
+export type DuelMove = { id: string; name: string; clash: ClashType };
+
 export type DuelFighter = {
 	name: string;
 	card: string;
@@ -19,6 +22,7 @@ export type DuelFighter = {
 	maxa: number;
 	statuses: DuelStatus[];
 	resources: Record<string, number>;
+	moves: DuelMove[];
 };
 
 export type ClashType = 'melee' | 'ranged' | 'dash' | 'none' | '';
@@ -48,6 +52,8 @@ export type DuelState = {
 	locked: [boolean, boolean];
 	choices: DuelChoice[];
 	watching: number;
+	/** Damage bonus of a clash winner, in percent. */
+	clashBonus: number;
 };
 
 /** One thing that happened in a turn: k is turn, action, clash, damage, dodge, stunned, heal, aura, status, expire, log, knockout or end. */

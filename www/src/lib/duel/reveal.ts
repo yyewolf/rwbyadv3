@@ -23,7 +23,8 @@ export type Beat = {
 
 /** Names for the text of the beats. */
 export type Names = {
-	attack: (id: string) => string;
+	/** The name of an attack of the given side's card. */
+	attack: (id: string, side: number) => string;
 	fighter: (side: number) => string;
 };
 
@@ -64,14 +65,14 @@ function beat(e: TurnEvent, n: Names): Beat | null {
 			return {
 				kind: 'clash',
 				side: e.a,
-				text: `${n.attack(e.atk)} beats ${n.attack(e.txt)}`,
+				text: `${n.attack(e.atk, e.a)} beats ${n.attack(e.txt, 1 - e.a)}`,
 				durationMs: CLASH_MS
 			};
 		case 'action':
 			return {
 				kind: 'action',
 				side: e.a,
-				text: `${n.fighter(e.a)} uses ${n.attack(e.atk)}`,
+				text: `${n.fighter(e.a)} uses ${n.attack(e.atk, e.a)}`,
 				durationMs: BEAT_MS
 			};
 		case 'damage': {
@@ -140,5 +141,7 @@ export function total(bs: Beat[]): number {
 	return bs.reduce((s, b) => s + b.durationMs, 0);
 }
 
-/** The damage bonus of a clash winner, in percent: the server's default rules (internal/duel/rules.go). */
-export const CLASH_BONUS_PCT = 10;
+/** What a pick is after a server state: the flag is optimistic, the state's locked flag is the truth, so a pick the socket dropped does not stay stuck. */
+export function pickAfterState(picked: string | null, serverLocked: boolean): string | null {
+	return serverLocked ? picked : null;
+}
