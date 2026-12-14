@@ -248,6 +248,33 @@ func TestShelf(t *testing.T) {
 	}
 }
 
+// TestShelfEmptyListsAreArrays: with no boxes and no new card, rows and
+// banners are [] and never null: the Activity reads their length, and a
+// null crashed the page into SvelteKit's 500 screen on preprod.
+func TestShelfEmptyListsAreArrays(t *testing.T) {
+	e := newEnv(t)
+	old := cards.Cards
+	cards.Cards = map[string]*cards.Card{"test-ruby": {ID: "test-ruby", Name: "Ruby Rose"}}
+	t.Cleanup(func() { cards.Cards = old })
+	p := e.player(t)
+
+	resp := e.api.Do("GET", "/apis/boxes", "X-Test-Player: "+p.ID)
+	if resp.Code != http.StatusOK {
+		t.Fatalf("shelf: %d %s", resp.Code, resp.Body.String())
+	}
+	var raw struct {
+		Data map[string]json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(resp.Body.Bytes(), &raw); err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"rows", "banners"} {
+		if got := string(raw.Data[field]); got != "[]" {
+			t.Errorf("%s = %s, want []", field, got)
+		}
+	}
+}
+
 // TestOpenBulk: opening the whole bulk shelf takes the classic and rare
 // boxes, classic first, and leaves the set box alone.
 func TestOpenBulk(t *testing.T) {

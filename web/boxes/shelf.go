@@ -127,9 +127,10 @@ func bulkCount(boxes []*models.LootBox) int {
 }
 
 // banners lists the cards whose newness boost is running at now, sorted
-// by name.
+// by name. It is never nil: the Activity reads its length, so an empty
+// list must encode as [] and not null.
 func banners(now time.Time) []Banner {
-	var out []Banner
+	out := []Banner{}
 	for _, c := range cards.Cards {
 		if lootbox.EffectiveScarcity(c, now) > c.BaseScarcity() {
 			out = append(out, Banner{CardType: c.ID, Name: c.Name})
