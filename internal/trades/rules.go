@@ -9,6 +9,9 @@ const (
 	// MaxOpenTrades is how many offers a player may have pending at once.
 	MaxOpenTrades = 5
 
+	// MaxCardsPerSide is how many cards one side of an offer may hold.
+	MaxCardsPerSide = 25
+
 	// OfferLifetime is how long an offer stays open. Expiry is lazy: a
 	// pending row past its expiry counts as expired everywhere.
 	OfferLifetime = 7 * 24 * time.Hour

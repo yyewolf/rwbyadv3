@@ -207,6 +207,17 @@ func TestCreateRejects(t *testing.T) {
 			want:  ErrNegativeLiens,
 		},
 		{
+			name: "too many cards on one side",
+			setup: func(t *testing.T, s *Service, a, b *models.Player) Offer {
+				var give []uuid.UUID
+				for range MaxCardsPerSide + 1 {
+					give = append(give, newCard(t, s.DB, a.ID, true))
+				}
+				return Offer{Give: give}
+			},
+			want: ErrTooManyCards,
+		},
+		{
 			name: "sixth offer",
 			setup: func(t *testing.T, s *Service, a, b *models.Player) Offer {
 				for range MaxOpenTrades {

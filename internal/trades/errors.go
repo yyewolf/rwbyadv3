@@ -1,11 +1,15 @@
 package trades
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
 	ErrSelfTrade      = errors.New("trades: cannot trade with yourself")
 	ErrNoPlayer       = errors.New("trades: player not found")
 	ErrEmptyOffer     = errors.New("trades: nothing offered")
+	ErrTooManyCards   = errors.New("trades: too many cards on one side")
 	ErrNegativeLiens  = errors.New("trades: negative liens")
 	ErrTooManyOffers  = errors.New("trades: too many open offers")
 	ErrPairOpen       = errors.New("trades: an offer is already open between these players")
@@ -30,6 +34,8 @@ func FriendlyError(err error) string {
 		return "That player has not started playing yet."
 	case errors.Is(err, ErrEmptyOffer):
 		return "Add a card or some Liens to the offer."
+	case errors.Is(err, ErrTooManyCards):
+		return fmt.Sprintf("An offer can hold at most %d cards per side.", MaxCardsPerSide)
 	case errors.Is(err, ErrNegativeLiens):
 		return "Liens cannot be negative."
 	case errors.Is(err, ErrTooManyOffers):

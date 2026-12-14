@@ -71,6 +71,9 @@ func createInTx(ctx context.Context, tx *models.DB, now time.Time, senderID, rec
 	}
 
 	give, get := dedupe(o.Give), dedupe(o.Get)
+	if len(give) > MaxCardsPerSide || len(get) > MaxCardsPerSide {
+		return nil, ErrTooManyCards
+	}
 
 	// Both rows are locked, lowest id first, so crossing offers queue up
 	// instead of deadlocking, and the count and the pair check below see
