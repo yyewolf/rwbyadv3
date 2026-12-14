@@ -71,10 +71,15 @@ const legacyNotice = "Duels are now played in the Activity — press **Join duel
 // Legacy handles the old move buttons: it points the player to the
 // Activity and redraws the message with the Join duel layout.
 func (cmd *duelsCommand) Legacy(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	// Reply first: the refresh loads and edits, and could outlast the
+	// interaction's 3 s window.
+	if err := event.CreateMessage(ephemeral(legacyNotice)); err != nil {
+		return err
+	}
 	if id, err := parseDuelID(event); err == nil {
 		cmd.refresh(event, id)
 	}
-	return event.CreateMessage(ephemeral(legacyNotice))
+	return nil
 }
 
 // refresh redraws a duel's message from its row, best effort.
