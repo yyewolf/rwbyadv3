@@ -80,6 +80,12 @@ type Card struct {
 	Team       string   `yaml:"team"`
 	Categories []string `yaml:"categories"`
 
+	// Scarcity is 1..5, 0 means unset. Released is the card's release
+	// date as YYYY-MM-DD, empty when unset. Variants inherit both from
+	// their parent unless they set their own.
+	Scarcity int    `yaml:"scarcity"`
+	Released string `yaml:"released"`
+
 	BaseStats BaseStats  `yaml:"base_stats"`
 	Attacks   []Attack   `yaml:"attacks"`
 	Semblance *Semblance `yaml:"semblance"`
@@ -114,6 +120,12 @@ func (a *Card) doVariants() []*Card {
 		}
 		if variant.Team != "" {
 			c.Team = variant.Team
+		}
+		if variant.Scarcity != 0 {
+			c.Scarcity = variant.Scarcity
+		}
+		if variant.Released != "" {
+			c.Released = variant.Released
 		}
 		if len(variant.Categories) > 0 {
 			c.Categories = variant.Categories

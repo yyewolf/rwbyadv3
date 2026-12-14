@@ -1,8 +1,21 @@
 package cards
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 func validate(card *Card) error {
+	if card.Scarcity < 0 || card.Scarcity > 5 {
+		return fmt.Errorf("scarcity must be between 0 and 5, got %d", card.Scarcity)
+	}
+
+	if card.Released != "" {
+		if _, err := time.Parse("2006-01-02", card.Released); err != nil {
+			return fmt.Errorf("released must be YYYY-MM-DD, got %q", card.Released)
+		}
+	}
+
 	if len(card.Attacks) != AttacksPerCard {
 		return fmt.Errorf("must have exactly %d attacks, got %d", AttacksPerCard, len(card.Attacks))
 	}
