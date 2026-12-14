@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00015_dungeon_runs",
+  "latest": "00016_trade_offers",
   "tables": [
     {
       "name": "arenas",
@@ -1475,6 +1475,35 @@
       ]
     },
     {
+      "name": "trade_intents",
+      "columns": [
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "target_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "trade_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "trade_intents_pkey",
+        "columns": [
+          "player_id"
+        ]
+      }
+    },
+    {
       "name": "trades",
       "columns": [
         {
@@ -1498,10 +1527,6 @@
           "type": "text"
         },
         {
-          "name": "liens",
-          "type": "bigint"
-        },
-        {
           "name": "offer_cards",
           "type": "text[]",
           "nullable": true
@@ -1509,6 +1534,37 @@
         {
           "name": "receive_cards",
           "type": "text[]",
+          "nullable": true
+        },
+        {
+          "name": "offer_liens",
+          "type": "bigint"
+        },
+        {
+          "name": "receive_liens",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "closed_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "fail_reason",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "parent_id",
+          "type": "uuid",
           "nullable": true
         }
       ],

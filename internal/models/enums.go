@@ -91,3 +91,16 @@ const (
 	PveResultFled    PveResult = "fled"
 	PveResultTimeout PveResult = "timeout"
 )
+
+// TradeStatus is where a trade offer is in its life.
+type TradeStatus string
+
+const (
+	TradePending   TradeStatus = "pending"
+	TradeAccepted  TradeStatus = "accepted"
+	TradeDeclined  TradeStatus = "declined"
+	TradeCancelled TradeStatus = "cancelled"
+	TradeExpired   TradeStatus = "expired"
+	TradeCountered TradeStatus = "countered"
+	TradeFailed    TradeStatus = "failed"
+)

@@ -457,6 +457,9 @@ func (LootBox) Configure(b *ant.ModelBuilder[LootBox]) {
 	ant.GenerateKey(b, &LootBoxes.ID, uuid.New)
 }
 
+// Trade is an offer of cards and liens from one player to another. The
+// Offer fields are what the initiator gives; the Receive fields are what the
+// receiver gives back.
 type Trade struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
@@ -464,9 +467,18 @@ type Trade struct {
 
 	InitiatorID  string
 	ReceiverID   string
-	Liens        int
 	OfferCards   []string
 	ReceiveCards []string
+	OfferLiens   int64
+	ReceiveLiens int64
+
+	Status     TradeStatus
+	ExpiresAt  time.Time
+	ClosedAt   *time.Time
+	FailReason *string
+
+	// ParentID is the offer this one counters.
+	ParentID *uuid.UUID
 
 	Initiator *Player
 	Receiver  *Player
@@ -477,6 +489,20 @@ func (Trade) Configure(b *ant.ModelBuilder[Trade]) {
 	ant.GenerateKey(b, &Trades.ID, uuid.New)
 	b.BelongsTo(&Trades.Initiator).ForeignKey(&Trades.InitiatorID)
 	b.BelongsTo(&Trades.Receiver).ForeignKey(&Trades.ReceiverID)
+}
+
+// TradeIntent is a player's pending wish to open the trade Activity: it says
+// where the Activity should land. One row per player.
+type TradeIntent struct {
+	PlayerID  string
+	TargetID  *string
+	TradeID   *uuid.UUID
+	CreatedAt time.Time
+}
+
+func (TradeIntent) Configure(b *ant.ModelBuilder[TradeIntent]) {
+	b.Table("trade_intents")
+	b.Key(&TradeIntents.PlayerID)
 }
 
 type Auction struct {
