@@ -10,6 +10,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
+	"github.com/yyewolf/rwbyadv3/internal/trades"
 )
 
 type Deps struct {
@@ -23,6 +24,9 @@ type Deps struct {
 
 	// The compiled duel card library, built once at startup.
 	DuelLib *duel.Library
+
+	// The trade service, shared by the bot commands and the web handlers.
+	Trades *trades.Service
 
 	// command mentions
 	commandMentions map[string]string

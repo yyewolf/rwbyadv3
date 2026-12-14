@@ -17,6 +17,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
+	tradescmd "github.com/yyewolf/rwbyadv3/internal/commands/trades"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
@@ -25,6 +26,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
+	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web"
 )
@@ -106,6 +108,14 @@ func New(options ...Option) *App {
 		}
 
 		app.deps.Client = discordClient
+
+		// One trade service for the bot commands and the web handlers; its
+		// DMs go out through the Jobs client the bot module starts.
+		app.deps.Trades = &trades.Service{
+			DB:           app.deps.DB,
+			BackpackSize: app.deps.Config.App.BackpackSize,
+			Notify:       &tradescmd.DMNotifier{Deps: app.deps},
+		}
 	}
 
 	// The bot module owns the rest of Discord: the commands, the fight

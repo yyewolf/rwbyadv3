@@ -10,10 +10,6 @@ import (
 const (
 	commandName        = "trades"
 	commandDescription = "Trades"
-
-	componentId           = "trades/{trade_id}/{action}"
-	componentActionAccept = "accept"
-	componentActionDeny   = "deny"
 )
 
 type tradesCommand struct {
@@ -37,8 +33,8 @@ func TradesCommand(deps *deps.Deps) builder.Command {
 					Options: []discord.ApplicationCommandOption{
 						discord.ApplicationCommandOptionUser{
 							Name:        "with",
-							Description: "Which card do you want to sell ?",
-							Required:    true,
+							Description: "Who to trade with",
+							Required:    false,
 						},
 					},
 				},
@@ -47,7 +43,9 @@ func TradesCommand(deps *deps.Deps) builder.Command {
 		Register: func(r handler.Router) {
 			r.Command("/trades/start", cmd.Start)
 
-			// r.ButtonComponent("/"+componentId, cmd.HandleInteraction)
+			r.ButtonComponent(componentIdOpen, cmd.Open)
+			r.ButtonComponent(componentIdLegacyAccept, cmd.Legacy)
+			r.ButtonComponent(componentIdLegacyDecline, cmd.Legacy)
 		},
 	}
 }

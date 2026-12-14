@@ -1,30 +1,19 @@
 package trades
 
 import (
-	"net/url"
-
-	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 )
 
+// Start sets the trade intent and launches the Activity: on the target's
+// offer form when a player is given, on the inbox otherwise.
 func (cmd *tradesCommand) Start(event *handler.CommandEvent) error {
-	target := event.SlashCommandInteractionData().User("with")
-
-	uri, err := url.Parse(cmd.deps.Config.App.BaseURI)
-	if err != nil {
+	var target *string
+	if user, ok := event.SlashCommandInteractionData().OptUser("with"); ok {
+		id := user.ID.String()
+		target = &id
+	}
+	if err := cmd.deps.Trades.SetIntent(event.Ctx, event.User().ID.String(), target, nil); err != nil {
 		return err
 	}
-	uri.Path, _ = url.JoinPath(uri.Path, "/trade/")
-	query := uri.Query()
-	query.Set("playerId", target.ID.String())
-	uri.RawQuery = query.Encode()
-
-	return event.CreateMessage(
-		discord.NewMessageCreate().
-			WithContent("Click the button to trade with " + target.Mention() + "!").
-			AddActionRow(
-				discord.NewLinkButton("View Trade", uri.String()),
-			).
-			WithEphemeral(true),
-	)
+	return event.LaunchActivity()
 }
