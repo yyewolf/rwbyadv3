@@ -43,6 +43,8 @@ type DB struct {
 	Expeditions    ant.Table[Expedition]
 	Arenas         ant.Table[Arena]
 	PveFights      ant.Table[PveFight]
+	PlayerBadges   ant.Table[PlayerBadge]
+	Veterans       ant.Table[Veteran]
 }
 
 // Probes name columns in queries: ant.Eq(&models.Players.ID, id).
@@ -70,6 +72,8 @@ var (
 	Expeditions    = ant.Fields[Expedition]()
 	Arenas         = ant.Fields[Arena]()
 	PveFights      = ant.Fields[PveFight]()
+	PlayerBadges   = ant.Fields[PlayerBadge]()
+	Veterans       = ant.Fields[Veteran]()
 )
 
 // IsNotFound reports whether a query found no row.

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00018_box_intents",
+  "latest": "00019_badges_and_veterans",
   "tables": [
     {
       "name": "arenas",
@@ -1149,6 +1149,43 @@
       ]
     },
     {
+      "name": "player_badges",
+      "columns": [
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "badge_id",
+          "type": "text"
+        },
+        {
+          "name": "earned_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "player_badges_pkey",
+        "columns": [
+          "player_id",
+          "badge_id"
+        ]
+      },
+      "foreignKeys": [
+        {
+          "name": "player_badges_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ],
+          "onDelete": "CASCADE"
+        }
+      ]
+    },
+    {
       "name": "player_card_favorites",
       "columns": [
         {
@@ -1646,6 +1683,41 @@
           ]
         }
       ]
+    },
+    {
+      "name": "veterans",
+      "columns": [
+        {
+          "name": "discord_id",
+          "type": "text"
+        },
+        {
+          "name": "set_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "card_name",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "imported_at",
+          "type": "timestamptz",
+          "default": "now()"
+        },
+        {
+          "name": "claimed_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "veterans_pkey",
+        "columns": [
+          "discord_id"
+        ]
+      }
     }
   ]
 }

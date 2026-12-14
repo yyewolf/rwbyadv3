@@ -677,3 +677,44 @@ func (PveFight) Configure(b *ant.ModelBuilder[PveFight]) {
 	ant.GenerateKey(b, &PveFights.ID, uuid.New)
 	b.BelongsTo(&PveFights.Player).ForeignKey(&PveFights.PlayerID)
 }
+
+// PlayerBadge records that a player holds a badge. (PlayerID, BadgeID) is the
+// key, so awarding a badge twice is harmless. Badges are permanent: deleting
+// the player drops the row, nothing else does.
+type PlayerBadge struct {
+	PlayerID string
+	BadgeID  string
+	EarnedAt time.Time
+
+	Player *Player
+}
+
+func (PlayerBadge) Configure(b *ant.ModelBuilder[PlayerBadge]) {
+	b.Table("player_badges")
+	b.NoTimestamps()
+	b.CompositeKey(ant.F(&PlayerBadges.PlayerID), ant.F(&PlayerBadges.BadgeID))
+	b.BelongsTo(&PlayerBadges.Player).ForeignKey(&PlayerBadges.PlayerID).OnDelete(ant.Cascade)
+}
+
+// Veteran is one entry of the v1 import: a Discord id that played the old
+// game, with the set box's team for the welcome-back pack. Most rows belong
+// to people with no v3 player yet, so there is no foreign key. SetID and
+// CardName describe the pack until it is claimed: a claim clears them and
+// stamps ClaimedAt, leaving nothing to claim twice. ImportedAt is when the
+// row was imported; unclaimed rows older than a year stop being claimable.
+type Veteran struct {
+	DiscordID string
+	SetID     *string
+	CardName  *string
+
+	// ImportedAt defaults to now(): an import leaves it to the database.
+	ImportedAt time.Time
+	ClaimedAt  *time.Time
+}
+
+func (Veteran) Configure(b *ant.ModelBuilder[Veteran]) {
+	b.Table("veterans")
+	b.NoTimestamps()
+	b.Key(&Veterans.DiscordID)
+	b.Column(&Veterans.ImportedAt).Default("now()")
+}
