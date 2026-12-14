@@ -509,6 +509,22 @@ func (TradeIntent) Configure(b *ant.ModelBuilder[TradeIntent]) {
 	b.Key(&TradeIntents.PlayerID)
 }
 
+// BoxIntent is a player's pending wish to open the loot box Activity: it
+// says which Discord channel /open was run in, so a big pull can be
+// announced there. One row per player; it is kept after landing so
+// announcements can still read the channel until the intent expires.
+type BoxIntent struct {
+	PlayerID  string
+	ChannelID string
+	Landed    bool
+	CreatedAt time.Time
+}
+
+func (BoxIntent) Configure(b *ant.ModelBuilder[BoxIntent]) {
+	b.Table("box_intents")
+	b.Key(&BoxIntents.PlayerID)
+}
+
 type Auction struct {
 	ID        uuid.UUID
 	CreatedAt time.Time

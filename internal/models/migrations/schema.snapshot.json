@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00017_loot_box_tiers",
+  "latest": "00018_box_intents",
   "tables": [
     {
       "name": "arenas",
@@ -279,6 +279,33 @@
           "onDelete": "SET NULL"
         }
       ]
+    },
+    {
+      "name": "box_intents",
+      "columns": [
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "channel_id",
+          "type": "text"
+        },
+        {
+          "name": "landed",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "box_intents_pkey",
+        "columns": [
+          "player_id"
+        ]
+      }
     },
     {
       "name": "card_types",

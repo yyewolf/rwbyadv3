@@ -37,6 +37,7 @@ type DB struct {
 	LootBoxes      ant.Table[LootBox]
 	Trades         ant.Table[Trade]
 	TradeIntents   ant.Table[TradeIntent]
+	BoxIntents     ant.Table[BoxIntent]
 	Auctions       ant.Table[Auction]
 	AuctionBids    ant.Table[AuctionBid]
 	Expeditions    ant.Table[Expedition]
@@ -63,6 +64,7 @@ var (
 	LootBoxes      = ant.Fields[LootBox]()
 	Trades         = ant.Fields[Trade]()
 	TradeIntents   = ant.Fields[TradeIntent]()
+	BoxIntents     = ant.Fields[BoxIntent]()
 	Auctions       = ant.Fields[Auction]()
 	AuctionBids    = ant.Fields[AuctionBid]()
 	Expeditions    = ant.Fields[Expedition]()
