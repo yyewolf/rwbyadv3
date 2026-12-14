@@ -220,7 +220,7 @@
 
 	<footer class="border-line w-full border-t px-4 py-8">
 		<p class="text-ink-faint text-center text-sm">
-			© {new Date().getFullYear()} RWBY Adventures · Made by Yewolf ·
+			© {new Date().getFullYear()} RWBY Adventures, made by Yewolf.
 			<a
 				href="https://discord.gg/adJGyVxv7H"
 				target="_blank"

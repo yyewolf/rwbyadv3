@@ -1017,7 +1017,7 @@
 		</div>
 
 		{#if hud.locked && !hud.endTitle}
-			<div class="lockedmsg">Doors sealed — clear the room</div>
+			<div class="lockedmsg">Doors sealed. Clear the room.</div>
 		{/if}
 
 		<div class="party">
@@ -1082,7 +1082,7 @@
 							useSkill(i, aimDir());
 						}}
 					>
-						<span class="key">{i === 0 ? '1·LMB' : i + 1}</span>
+						<span class="key">{i === 0 ? '1 LMB' : i + 1}</span>
 						<span class="kind">{kindIcon[s.kind] ?? s.kind}</span>
 						<span class="t">{skillCdText(i)}</span>
 						{s.name}

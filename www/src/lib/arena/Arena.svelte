@@ -407,7 +407,7 @@
 	function updateHud(): void {
 		if (!snap) return;
 		const b = snap.b;
-		hud.bossName = `${b.name} · Lv 20`;
+		hud.bossName = `${b.name} (Lv 20)`;
 		hud.timeLeft = snap.tl;
 		hud.bossHp = b.hp;
 		hud.bossMaxHp = b.mhp;
@@ -472,7 +472,7 @@
 			renderer.render(renderState(), dt);
 		}
 		if (Math.floor(now * 2) !== Math.floor((now - dt) * 2)) {
-			debug = `${Math.round(fps)} fps · ${snap ? snap.p.length : 0} players`;
+			debug = `${Math.round(fps)} fps, ${snap ? snap.p.length : 0} players`;
 		}
 		raf = requestAnimationFrame(frame);
 	}
@@ -646,7 +646,7 @@
 							useSkill(i, aimDir());
 						}}
 					>
-						<span class="key">{i === 0 ? '1·LMB' : i + 1}</span>
+						<span class="key">{i === 0 ? '1 LMB' : i + 1}</span>
 						<span class="kind">{kindIcon[s.kind] ?? s.kind}</span>
 						<span class="t">{skillCdText(i)}</span>
 						{s.name}
