@@ -21,6 +21,7 @@ type fakeDuels struct {
 	mu       sync.Mutex
 	id       uuid.UUID
 	missing  bool
+	gone     bool // the duel vanished after the room started
 	version  int
 	sides    map[string]int
 	turn     []byte
@@ -53,6 +54,9 @@ func (f *fakeDuels) Find(ctx context.Context, playerID, duelID string) (uuid.UUI
 func (f *fakeDuels) Version(ctx context.Context, id uuid.UUID) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.gone {
+		return "", ErrNoDuel
+	}
 	return fmt.Sprint(f.version), nil
 }
 
@@ -90,6 +94,13 @@ func (f *fakeDuels) ChannelDuels(ctx context.Context, channelID string) ([]Chann
 		return nil, nil
 	}
 	return f.channel, nil
+}
+
+// set mutates the fake under its lock.
+func (f *fakeDuels) set(fn func()) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	fn()
 }
 
 // advance plays a turn from outside the room, as the engine's timeout does.
@@ -177,7 +188,7 @@ func wantDuel(t *testing.T, conn *websocket.Conn, kind string) duelMsg {
 
 func TestDuelRoomNoDuel(t *testing.T) {
 	ht, fd := duelHub(t, HubOptions{})
-	fd.missing = true
+	fd.set(func() { fd.missing = true })
 	conn := ht.dialDuel(t, "sa", "")
 	if ce := readClose(t, conn); ce.Code != closeNoDuel {
 		t.Errorf("close code %d, want %d", ce.Code, closeNoDuel)
@@ -236,7 +247,7 @@ func TestDuelRoomRelaysPick(t *testing.T) {
 
 func TestDuelRoomRefusesSecondPick(t *testing.T) {
 	ht, fd := duelHub(t, HubOptions{})
-	fd.pickErr = errors.New("you already locked in")
+	fd.set(func() { fd.pickErr = errors.New("you already locked in") })
 	conn := ht.dialDuel(t, "sa", "")
 	wantDuel(t, conn, "welcome")
 	wantDuel(t, conn, "state")
@@ -256,7 +267,7 @@ func TestDuelRoomSpectatorPickIgnored(t *testing.T) {
 	wantDuel(t, spec, "welcome")
 	wantDuel(t, spec, "state")
 
-	fd.pickErr = errors.New("must not be asked")
+	fd.set(func() { fd.pickErr = errors.New("must not be asked") })
 	if err := spec.WriteJSON(map[string]string{"t": "pick", "c": "dash"}); err != nil {
 		t.Fatal(err)
 	}
@@ -266,9 +277,7 @@ func TestDuelRoomSpectatorPickIgnored(t *testing.T) {
 	if err := spec.ReadJSON(&m); err == nil {
 		t.Errorf("spectator got %+v, want silence", m)
 	}
-	fd.mu.Lock()
-	fd.pickErr = nil
-	fd.mu.Unlock()
+	fd.set(func() { fd.pickErr = nil })
 	if got := fd.pickLog(); len(got) != 0 {
 		t.Errorf("picks = %v, want none", got)
 	}
@@ -437,5 +446,59 @@ func TestStateIncludesDuel(t *testing.T) {
 	}
 	if string(body["channelDuels"]) != "[]" {
 		t.Errorf("channelDuels = %s, want []", body["channelDuels"])
+	}
+}
+
+// TestDuelRoomTurnSurvivesAJoin: a turn resolves, a client joins before the
+// next poll; the client already connected still receives the turn.
+func TestDuelRoomTurnSurvivesAJoin(t *testing.T) {
+	ht, fd := duelHub(t, HubOptions{DuelPoll: 300 * time.Millisecond})
+	a := ht.dialDuel(t, "sa", "")
+	wantDuel(t, a, "welcome")
+	wantDuel(t, a, "state")
+
+	fd.advance(1)
+	b := ht.dialDuel(t, "sb", "")
+	wantDuel(t, b, "welcome")
+	if s := wantDuel(t, b, "state"); s.V != 1 {
+		t.Fatalf("joiner state v = %d, want 1", s.V)
+	}
+
+	for {
+		m := readDuel(t, a, 2*time.Second)
+		if m.T == "turn" {
+			if m.N != 1 {
+				t.Errorf("turn n = %d, want 1", m.N)
+			}
+			return
+		}
+	}
+}
+
+// TestDuelRoomVanishedDuelCloses: the duel disappears under a running room.
+func TestDuelRoomVanishedDuelCloses(t *testing.T) {
+	ht, fd := duelHub(t, HubOptions{DuelPoll: 50 * time.Millisecond})
+	conn := ht.dialDuel(t, "sa", "")
+	wantDuel(t, conn, "welcome")
+	fd.set(func() { fd.gone = true })
+	if ce := readClose(t, conn); ce.Code != closeNoDuel {
+		t.Errorf("close code %d, want %d", ce.Code, closeNoDuel)
+	}
+}
+
+// TestDuelRoomHubStopClosesClients: Hub.Stop ends an open duel room.
+func TestDuelRoomHubStopClosesClients(t *testing.T) {
+	ht, _ := duelHub(t, HubOptions{})
+	conn := ht.dialDuel(t, "sa", "")
+	wantDuel(t, conn, "welcome")
+	done := make(chan struct{})
+	go func() { ht.hub.Stop(); close(done) }()
+	if ce := readClose(t, conn); ce.Code != websocket.CloseGoingAway {
+		t.Errorf("close code %d, want %d", ce.Code, websocket.CloseGoingAway)
+	}
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Stop did not return")
 	}
 }

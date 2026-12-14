@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -22,16 +23,30 @@ type duelRoom struct {
 	duelID uuid.UUID
 	src    DuelSource
 
+	// pollMu serialises polls: the source is queried without mu held, so
+	// two polls must not interleave their reads and sends.
+	pollMu sync.Mutex
+
+	// dead is read without mu so the hub can check it under its own lock.
+	dead atomic.Bool
+
 	mu      sync.Mutex
 	clients map[string]*client // by player id
 	sides   map[string]int     // by player id: 0 or 1 for a fighter, -1 for a spectator
-	dead    bool
-	idle    *time.Timer // fires when the room has been empty long enough
+	seen    map[*client]int    // by client: the highest turn number it was sent; -1 before turn 1
+	idle    *time.Timer        // fires when the room has been empty long enough
 
-	version  string // the duel's last seen fingerprint
-	lastTurn int    // the highest turn number sent; -1 before turn 1
-	ended    bool   // the end screen was sent; the close follows
-	over     chan struct{}
+	version string // the duel's last seen fingerprint
+	ended   bool   // the end screen was sent; the close follows
+	over    chan struct{}
+}
+
+// sourceTimeout bounds every call the room makes to the duel source, so a
+// hung database stalls one poll, not the room.
+const sourceTimeout = 5 * time.Second
+
+func sourceCtx() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), sourceTimeout)
 }
 
 // duelPick is what a fighter's client sends to play its move.
@@ -40,11 +55,7 @@ type duelPick struct {
 	C string `json:"c"`
 }
 
-func (rm *duelRoom) isDead() bool {
-	rm.mu.Lock()
-	defer rm.mu.Unlock()
-	return rm.dead
-}
+func (rm *duelRoom) isDead() bool { return rm.dead.Load() }
 
 // run polls the duel until the room idles out, the hub stops or the end
 // screen is over, and unregisters itself either way.
@@ -58,9 +69,9 @@ func (rm *duelRoom) run() {
 		select {
 		case <-rm.idle.C:
 			rm.mu.Lock()
-			empty := len(rm.clients) == 0 && !rm.dead
+			empty := len(rm.clients) == 0 && !rm.isDead()
 			if empty {
-				rm.dead = true
+				rm.dead.Store(true)
 			}
 			rm.mu.Unlock()
 			if empty {
@@ -87,10 +98,14 @@ func (rm *duelRoom) run() {
 
 // poll looks at the duel's version and, when it moved, sends every client
 // the new turn (once) and their own state. It reports false when the duel
-// is gone and the room has closed.
+// is gone and the room has closed. The source is queried without the room's
+// lock held.
 func (rm *duelRoom) poll() bool {
+	rm.pollMu.Lock()
+	defer rm.pollMu.Unlock()
+
 	rm.mu.Lock()
-	if rm.dead {
+	if rm.isDead() {
 		rm.mu.Unlock()
 		return false
 	}
@@ -98,9 +113,13 @@ func (rm *duelRoom) poll() bool {
 		rm.mu.Unlock()
 		return true
 	}
-	v, err := rm.src.Version(context.Background(), rm.duelID)
+	last := rm.version
+	rm.mu.Unlock()
+
+	ctx, cancel := sourceCtx()
+	v, err := rm.src.Version(ctx, rm.duelID)
+	cancel()
 	if err != nil {
-		rm.mu.Unlock()
 		if errors.Is(err, ErrNoDuel) {
 			rm.stop(closeNoDuel, "no_duel")
 			return false
@@ -108,42 +127,61 @@ func (rm *duelRoom) poll() bool {
 		rm.hub.log.Error("duel hub could not read the duel's version", "err", err, "duel", rm.duelID)
 		return true
 	}
-	if v == rm.version {
-		rm.mu.Unlock()
+	if v == last {
 		return true
 	}
+
+	clients, watching := rm.snapshot()
+	type view struct {
+		c                *client
+		state, turn, end []byte
+	}
+	views := make([]view, 0, len(clients))
+	for _, c := range clients {
+		ctx, cancel := sourceCtx()
+		state, turn, end, err := rm.src.Messages(ctx, rm.duelID, c.player, watching)
+		cancel()
+		if err != nil {
+			rm.hub.log.Error("duel hub could not render the duel", "err", err, "duel", rm.duelID, "player", c.player)
+			continue
+		}
+		views = append(views, view{c, state, turn, end})
+	}
+
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
 	rm.version = v
-	rm.broadcastLocked()
-	rm.mu.Unlock()
+	finished := false
+	for _, vw := range views {
+		last, ok := rm.seen[vw.c]
+		if !ok {
+			continue // left meanwhile
+		}
+		if n, ok := turnNumber(vw.turn); ok && n > last {
+			vw.c.push(vw.turn)
+			rm.seen[vw.c] = n
+		}
+		vw.c.push(vw.state)
+		if vw.end != nil {
+			vw.c.push(vw.end)
+			finished = true
+		}
+	}
+	if finished {
+		rm.finishLocked()
+	}
 	return true
 }
 
-// broadcastLocked sends every client the turn, if it is new, then their own
-// state, then the end screen once the duel is over. The room's lock is held.
-func (rm *duelRoom) broadcastLocked() {
-	watching := rm.watchingLocked()
-	turnN := rm.lastTurn
-	var end []byte
-	for player, c := range rm.clients {
-		state, turn, e, err := rm.src.Messages(context.Background(), rm.duelID, player, watching)
-		if err != nil {
-			rm.hub.log.Error("duel hub could not render the duel", "err", err, "duel", rm.duelID, "player", player)
-			continue
-		}
-		if n, ok := turnNumber(turn); ok && n > rm.lastTurn {
-			c.push(turn)
-			turnN = max(turnN, n)
-		}
-		c.push(state)
-		if e != nil {
-			c.push(e)
-			end = e
-		}
+// snapshot lists the connected clients and the spectators count.
+func (rm *duelRoom) snapshot() ([]*client, int) {
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	clients := make([]*client, 0, len(rm.clients))
+	for _, c := range rm.clients {
+		clients = append(clients, c)
 	}
-	rm.lastTurn = turnN
-	if end != nil {
-		rm.finishLocked()
-	}
+	return clients, rm.watchingLocked()
 }
 
 // finishLocked starts the end screen's countdown, once: the room closes its
@@ -194,19 +232,19 @@ func turnNumber(turn []byte) (int, bool) {
 // player's older connection, if any, is closed with 4001. It reports false
 // only when the room is dead and the caller should join a fresh one.
 func (rm *duelRoom) addClient(c *client) bool {
-	ctx := context.Background()
+	if rm.isDead() {
+		return false
+	}
+	ctx, cancel := sourceCtx()
+	defer cancel()
 	side, err := rm.src.Side(ctx, rm.duelID, c.player)
 	if err != nil {
 		rm.refuse(c, err)
 		return true
 	}
 
-	rm.mu.Lock()
-	if rm.dead {
-		rm.mu.Unlock()
-		return false
-	}
 	// The count the client sees includes itself, and not its predecessor.
+	rm.mu.Lock()
 	watching := 0
 	if side < 0 {
 		watching = 1
@@ -216,15 +254,30 @@ func (rm *duelRoom) addClient(c *client) bool {
 			watching++
 		}
 	}
+	rm.mu.Unlock()
 	state, turn, end, err := rm.src.Messages(ctx, rm.duelID, c.player, watching)
 	if err != nil {
-		rm.mu.Unlock()
 		rm.refuse(c, err)
 		return true
 	}
+
+	rm.mu.Lock()
+	if rm.isDead() {
+		rm.mu.Unlock()
+		return false
+	}
 	old := rm.clients[c.player]
+	if old != nil {
+		delete(rm.seen, old)
+	}
 	rm.clients[c.player] = c
 	rm.sides[c.player] = side
+	// The joiner is up to date as of its own state: only its own turn
+	// bookkeeping moves, so the others still get a turn they have not seen.
+	rm.seen[c] = -1
+	if n, ok := turnNumber(turn); ok {
+		rm.seen[c] = n
+	}
 	// The greeting goes into the client's buffer before the room can send it
 	// anything else, so the client always reads welcome first.
 	c.push(mustJSON(map[string]any{"t": "welcome", "v": 1, "mode": "duel", "id": c.player, "side": side}))
@@ -233,16 +286,13 @@ func (rm *duelRoom) addClient(c *client) bool {
 		c.push(end)
 		rm.finishLocked()
 	}
-	if n, ok := turnNumber(turn); ok {
-		rm.lastTurn = max(rm.lastTurn, n)
-	}
 	rm.idle.Stop()
-	// A new spectator changes the watching count the others see.
-	if old == nil && side < 0 {
-		rm.otherStatesLocked(c)
-	}
 	rm.mu.Unlock()
 
+	// A new spectator changes the watching count the others see.
+	if old == nil && side < 0 {
+		rm.refreshOthers(c)
+	}
 	if old != nil {
 		old.closeWith(closeReplaced, "replaced")
 	}
@@ -262,15 +312,17 @@ func (rm *duelRoom) refuse(c *client, err error) {
 	c.closeWith(websocket.CloseInternalServerErr, "internal")
 }
 
-// otherStatesLocked sends everyone but except a fresh state: the spectators
+// refreshOthers sends everyone but except a fresh state: the spectators
 // count changed.
-func (rm *duelRoom) otherStatesLocked(except *client) {
-	watching := rm.watchingLocked()
-	for player, o := range rm.clients {
+func (rm *duelRoom) refreshOthers(except *client) {
+	clients, watching := rm.snapshot()
+	for _, o := range clients {
 		if o == except {
 			continue
 		}
-		state, _, _, err := rm.src.Messages(context.Background(), rm.duelID, player, watching)
+		ctx, cancel := sourceCtx()
+		state, _, _, err := rm.src.Messages(ctx, rm.duelID, o.player, watching)
+		cancel()
 		if err != nil {
 			continue
 		}
@@ -286,20 +338,22 @@ func (rm *duelRoom) leave(c *client) {
 		close(c.done)
 
 		rm.mu.Lock()
-		defer rm.mu.Unlock()
 		if rm.clients[c.player] != c {
 			// A newer connection of the same player already replaced this
 			// one: the room's membership is theirs.
+			rm.mu.Unlock()
 			return
 		}
 		side := rm.sides[c.player]
 		delete(rm.clients, c.player)
 		delete(rm.sides, c.player)
+		delete(rm.seen, c)
 		if len(rm.clients) == 0 {
 			rm.idle.Reset(rm.hub.idle)
 		}
+		rm.mu.Unlock()
 		if side < 0 {
-			rm.otherStatesLocked(nil)
+			rm.refreshOthers(nil)
 		}
 	})
 }
@@ -318,23 +372,28 @@ func (rm *duelRoom) input(c *client, data []byte) {
 		return
 	}
 
-	if err := rm.src.Pick(context.Background(), rm.duelID, c.player, in.C); err != nil {
+	ctx, cancel := sourceCtx()
+	err := rm.src.Pick(ctx, rm.duelID, c.player, in.C)
+	cancel()
+	if err != nil {
 		c.push(mustJSON(map[string]any{"t": "err", "m": err.Error()}))
 		return
 	}
-	rm.poll()
+	// A false poll means the room closed itself: nothing left to tell.
+	_ = rm.poll()
 }
 
 // stop closes every client and marks the room dead.
 func (rm *duelRoom) stop(code int, reason string) {
+	rm.dead.Store(true)
 	rm.mu.Lock()
-	rm.dead = true
 	clients := make([]*client, 0, len(rm.clients))
 	for _, c := range rm.clients {
 		clients = append(clients, c)
 	}
 	rm.clients = map[string]*client{}
 	rm.sides = map[string]int{}
+	rm.seen = map[*client]int{}
 	rm.mu.Unlock()
 
 	for _, c := range clients {

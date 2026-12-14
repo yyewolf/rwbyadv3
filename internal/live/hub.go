@@ -262,7 +262,9 @@ func (h *Hub) serveDuel(c *client, r *http.Request, playerID string) {
 		c.closeWith(closeNoDuel, "no_duel")
 		return
 	}
-	id, err := h.duels.Find(r.Context(), playerID, r.URL.Query().Get("duel"))
+	ctx, cancel := sourceCtx()
+	id, err := h.duels.Find(ctx, playerID, r.URL.Query().Get("duel"))
+	cancel()
 	if err != nil {
 		if errors.Is(err, ErrNoDuel) {
 			c.closeWith(closeNoDuel, "no_duel")
@@ -293,27 +295,44 @@ func (h *Hub) serveDuel(c *client, r *http.Request, playerID string) {
 func (h *Hub) getDuelRoom(id uuid.UUID) *duelRoom {
 	key := "duel:" + id.String()
 	h.mu.Lock()
+	if h.stopped {
+		h.mu.Unlock()
+		return nil
+	}
+	if rm := h.duelRooms[key]; rm != nil && !rm.isDead() {
+		h.mu.Unlock()
+		return rm
+	}
+	h.mu.Unlock()
+
+	// The version is read without the hub's lock: a slow database must not
+	// stall the other rooms. A failed read leaves it empty, so the first
+	// poll sends a state.
+	ctx, cancel := sourceCtx()
+	version, _ := h.duels.Version(ctx, id)
+	cancel()
+
+	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.stopped {
 		return nil
 	}
+	// A racing connection may have built the room while the version loaded.
 	if rm := h.duelRooms[key]; rm != nil && !rm.isDead() {
 		return rm
 	}
-
 	rm := &duelRoom{
-		hub:      h,
-		id:       key,
-		duelID:   id,
-		src:      h.duels,
-		clients:  map[string]*client{},
-		sides:    map[string]int{},
-		idle:     time.NewTimer(h.idle),
-		lastTurn: -1,
-		over:     make(chan struct{}),
+		hub:     h,
+		id:      key,
+		duelID:  id,
+		src:     h.duels,
+		clients: map[string]*client{},
+		sides:   map[string]int{},
+		seen:    map[*client]int{},
+		idle:    time.NewTimer(h.idle),
+		version: version,
+		over:    make(chan struct{}),
 	}
-	// A failed read leaves the version empty: the first poll sends a state.
-	rm.version, _ = h.duels.Version(context.Background(), id)
 	h.duelRooms[key] = rm
 	h.wg.Add(1)
 	go rm.run()

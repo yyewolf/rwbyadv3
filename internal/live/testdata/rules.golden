@@ -1,4 +1,5 @@
 ## Constants
+duel_room.go sourceTimeout = 5 * time.Second
 grid.go TileFloor = iota
 grid.go TileWall = iota
 grid.go TilePillar = iota
