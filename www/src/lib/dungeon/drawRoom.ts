@@ -211,26 +211,6 @@ function drawTile(
 			c.stroke();
 			break;
 		}
-		case '$': {
-			drawFloor(c, x, y, v);
-			c.fillStyle = GOLD;
-			c.beginPath();
-			c.arc(x + T / 2, y + T / 2, 4, 0, Math.PI * 2);
-			c.fill();
-			c.fillStyle = '#8a6a1e';
-			c.fillRect(x + T / 2 - 1, y + T / 2 - 3, 2, 6);
-			break;
-		}
-		case 'C': {
-			drawFloor(c, x, y, v);
-			c.fillStyle = '#5a3a22';
-			c.fillRect(x + T / 2 - 10, y + T / 2 - 7, 20, 14);
-			c.fillStyle = '#7a5230';
-			c.fillRect(x + T / 2 - 10, y + T / 2 - 7, 20, 5);
-			c.fillStyle = GOLD;
-			c.fillRect(x + T / 2 - 2, y + T / 2 - 7, 4, 14);
-			break;
-		}
 		case 'A': {
 			drawFloor(c, x, y, v);
 			// Ambrosius: a small robed figure with a hood
@@ -245,17 +225,51 @@ function drawTile(
 			c.fillRect(x + T / 2 + 1, y + T / 2 - 13, 2, 2);
 			break;
 		}
-		case 'o': {
-			drawFloor(c, x, y, v);
-			c.fillStyle = '#54406e';
-			c.fillRect(x + T / 2 - 5, y + T / 2 - 6, 10, 10);
-			c.fillStyle = '#6c5490';
-			c.fillRect(x + T / 2 - 7, y + T / 2 - 8, 14, 4);
-			break;
-		}
 		default:
 			drawFloor(c, x, y, v);
 	}
+}
+
+/**
+ * One pickup lying in the room, centred on (x, y) in low-resolution pixels:
+ * Ambrosius's offers on a pedestal, the chest's boxes as the chest, Liens
+ * as a coin and the secret room's rare box as a violet chest.
+ */
+export function drawPickup(
+	c: CanvasRenderingContext2D,
+	id: string,
+	kind: string,
+	x: number,
+	y: number
+) {
+	x = Math.round(x);
+	y = Math.round(y);
+	const tag = id.slice(id.indexOf('-') + 1, id.indexOf('-') + 2);
+	if (tag === 'o') {
+		c.fillStyle = '#54406e';
+		c.fillRect(x - 5, y - 2, 10, 10);
+		c.fillStyle = '#6c5490';
+		c.fillRect(x - 7, y - 4, 14, 4);
+		y -= 9;
+	}
+	if (kind === 'liens') {
+		c.fillStyle = GOLD;
+		c.beginPath();
+		c.arc(x, y, 4, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = '#8a6a1e';
+		c.fillRect(x - 1, y - 3, 2, 6);
+		return;
+	}
+	const small = tag === 'o';
+	const w = small ? 12 : 20;
+	const h = small ? 9 : 14;
+	c.fillStyle = kind === 'box:rare' ? '#4a2a6a' : '#5a3a22';
+	c.fillRect(x - w / 2, y - h / 2, w, h);
+	c.fillStyle = kind === 'box:rare' ? '#7a4aa8' : '#7a5230';
+	c.fillRect(x - w / 2, y - h / 2, w, Math.round(h / 3));
+	c.fillStyle = GOLD;
+	c.fillRect(x - 2, y - h / 2, 4, h);
 }
 
 function drawFloor(c: CanvasRenderingContext2D, x: number, y: number, v: number) {

@@ -2,6 +2,7 @@ package live
 
 import (
 	"math"
+	"strings"
 
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 )
@@ -123,8 +124,15 @@ func (r *Run) Snapshot(viewer string) []byte {
 func (r *Run) roomView() roomSnap {
 	fr := r.floor.Rooms[r.cur]
 	rows := make([]string, len(fr.Template.Rows))
+	// The loot markers come off: the client draws what still lies there
+	// from the pickup list, so a taken one disappears.
 	for y, row := range fr.Template.Rows {
-		rows[y] = row
+		rows[y] = strings.Map(func(c rune) rune {
+			if c == '$' || c == 'C' || c == 'o' {
+				return '.'
+			}
+			return c
+		}, row)
 	}
 	// The grid says what each doorway is right now.
 	for d := dungeons.Dir(0); d < 4; d++ {

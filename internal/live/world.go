@@ -433,7 +433,7 @@ func (w *World) stepCombat(dt float64) {
 		w.stepPlayer(p, dt)
 	}
 	w.stepProjectiles(dt)
-	for _, e := range w.enemies {
+	for _, e := range w.liveEnemies() {
 		w.stepEnemy(e, dt)
 	}
 	w.stepTelegraphs(dt)

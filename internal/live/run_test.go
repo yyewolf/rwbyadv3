@@ -644,3 +644,47 @@ func TestRunBalance(t *testing.T) {
 		t.Fatal("no seed has a beast in the fight room next to the start")
 	}
 }
+
+// A killed Grimm stops acting: it never winds up again, and its telegraph
+// already on the floor is taken back instead of landing.
+func TestDeadGrimmStopsAttacking(t *testing.T) {
+	r := newRun(t)
+	walkIntoFight(t, r)
+	p := r.players["p"]
+	p.MaxHP, p.HP = 1e9, 1e9
+	e := r.enemies[0]
+	for _, o := range r.enemies[1:] {
+		o.dead = true // only e is left to kill
+	}
+	// Awake, ready to strike, the player in reach.
+	for _, g := range r.enemies {
+		g.wake, g.state, g.timer = 0, "idle", 0
+	}
+	p.Pos = e.Pos.add(vec{e.R + playerRadius + 4, 0})
+	r.tele(e, &telegraph{Kind: "circle", X: p.Pos.X, Y: p.Pos.Y, R: 60, Total: 0.5, mult: 1})
+	r.killEnemy(e)
+	if len(r.teles) != 0 {
+		t.Fatalf("%d telegraphs still armed after the kill", len(r.teles))
+	}
+	hp := p.HP
+	for range 5 * tickRate {
+		r.Step(tick)
+		if len(r.teles) != 0 {
+			t.Fatal("a dead Grimm armed a telegraph")
+		}
+	}
+	if p.HP != hp {
+		t.Errorf("the player lost %.0f health to a dead Grimm", hp-p.HP)
+	}
+}
+
+// The room's rows carry no loot markers: the client draws the pickups from
+// the pickup list, so a taken one leaves the screen.
+func TestRoomViewDropsLootMarkers(t *testing.T) {
+	r, _ := newRunWithRole(t, dungeons.RoleTreasure)
+	for _, c := range []byte{'$', 'C', 'o'} {
+		if rowsHave(r.roomView().Rows, c) {
+			t.Errorf("the room's rows still draw %q", c)
+		}
+	}
+}

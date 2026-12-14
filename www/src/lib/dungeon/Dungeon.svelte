@@ -12,7 +12,7 @@
 	import { InputController } from '../arena/input';
 	import { LOW, drawFx, drawTele, type Fx, type FloatText } from '../arena/draw';
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
-	import { roomCollide, TILE, drawRoomLayer } from './drawRoom';
+	import { roomCollide, TILE, drawRoomLayer, drawPickup } from './drawRoom';
 	import { drawMinimap } from './minimap';
 	import type {
 		DungeonEnd,
@@ -702,6 +702,17 @@
 				ox: (prevRoom.off.x - origin.x) / LOW,
 				oy: (prevRoom.off.y - origin.y) / LOW
 			});
+		}
+
+		// the pickups still lying in the current room
+		for (const pk of lastPk.values()) {
+			drawPickup(
+				c,
+				pk.id,
+				pk.k,
+				(curOff.x + pk.x - origin.x) / LOW,
+				(curOff.y + pk.y - origin.y) / LOW
+			);
 		}
 
 		// telegraphs live in the current room's coordinates: shift into them

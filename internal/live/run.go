@@ -285,6 +285,14 @@ func (r *Run) killEnemy(e *enemy) {
 		return
 	}
 	e.dead = true
+	// Its telegraphs die with it; shots already in flight keep going.
+	keep := r.teles[:0]
+	for _, t := range r.teles {
+		if t.src != e {
+			keep = append(keep, t)
+		}
+	}
+	r.teles = keep
 	if d, ok := r.dropsFor[e.ID]; ok && !r.takenKey[d.id+"|"+kindLiens] {
 		r.loot = append(r.loot, pickup{ID: d.id, Kind: kindLiens, Amount: d.amt, Pos: e.Pos})
 	}
