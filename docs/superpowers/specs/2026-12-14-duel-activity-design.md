@@ -1,7 +1,7 @@
 # Duel Activity: design
 
 Date: 2026-12-14
-Status: draft for the owner's review. Builds on the duel engine
+Status: implemented on feat/duel-activity. Builds on the duel engine
 (`2026-12-12-duel-engine-design.md`), duels in the game (`2026-12-13-duels-in-game-design.md`) and
 the Activity hub (`2026-12-13-arena-activity-design.md`, `2026-12-13-dungeon-activity-design.md`).
 Branch `feat/duel-activity`, on top of `test/rulebook`.

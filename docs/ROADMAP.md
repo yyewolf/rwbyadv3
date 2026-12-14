@@ -77,6 +77,11 @@ The engine's non-goals are this phase's scope.
 - [x] Grimm/PvE and arenas: the 11 v2 Grimm are cards (`scripts/port_grimm.py`); `/grimm fight`
       plays one against a greedy AI (`internal/duel/ai`, `internal/pve`); arenas are server raids
       where each participant's own fight feeds one shared pool (`internal/arenas`).
+- [x] Duel Activity (`feat/duel-activity`): duels play in the Discord Activity with a clash
+      (simultaneous pick, rock-paper-scissors bonus) and spectators.
+  - [ ] Tune the clash card types: dash is rare, so ranged dominates melee/ranged cards.
+  - [ ] Owner to confirm the clash defaults (no first strike, +10 % bonus).
+  - [ ] Move `/grimm` to the Activity.
 
 ## Phase 4: feature parity with v2
 
