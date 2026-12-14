@@ -77,24 +77,26 @@
 	</div>
 
 	<footer class="bar">
-		<p class="msg err" role="alert">{error}</p>
-		<Button variant="ghost" size="sm" onclick={onBack}>{closed ? 'Back' : 'Close'}</Button>
-		{#if actions.includes('cancel')}
-			<Button variant="danger" size="sm" disabled={busy} onclick={() => act('cancel')}>
-				Cancel offer
-			</Button>
-		{/if}
-		{#if actions.includes('decline')}
-			<Button variant="danger" size="sm" disabled={busy} onclick={() => act('decline')}>
-				Decline
-			</Button>
-		{/if}
-		{#if actions.includes('counter')}
-			<Button variant="ghost" size="sm" disabled={busy} onclick={onCounter}>Counter</Button>
-		{/if}
-		{#if actions.includes('accept')}
-			<Button size="sm" disabled={busy} onclick={() => act('accept')}>Accept</Button>
-		{/if}
+		{#if error}<p class="msg err" role="alert">{error}</p>{/if}
+		<div class="actions">
+			<Button variant="ghost" size="sm" onclick={onBack}>{closed ? 'Back' : 'Close'}</Button>
+			{#if actions.includes('cancel')}
+				<Button variant="danger" size="sm" disabled={busy} onclick={() => act('cancel')}>
+					Cancel offer
+				</Button>
+			{/if}
+			{#if actions.includes('decline')}
+				<Button variant="danger" size="sm" disabled={busy} onclick={() => act('decline')}>
+					Decline
+				</Button>
+			{/if}
+			{#if actions.includes('counter')}
+				<Button variant="ghost" size="sm" disabled={busy} onclick={onCounter}>Counter</Button>
+			{/if}
+			{#if actions.includes('accept')}
+				<Button size="sm" disabled={busy} onclick={() => act('accept')}>Accept</Button>
+			{/if}
+		</div>
 	</footer>
 </div>
 
@@ -205,28 +207,39 @@
 	}
 	.bar {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 10px;
+		flex-direction: column;
+		gap: 8px;
 		padding: 10px 2px 0;
 		border-top: 1px solid var(--ra-line);
 		background: var(--ra-canvas-1);
 	}
 	.msg {
-		flex: 1 1 100%;
 		margin: 0;
 		font-size: 13px;
-	}
-	.msg:empty {
-		display: none;
 	}
 	.err {
 		color: #ff8a8a;
 	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 10px;
+	}
+	/* Every action shares one row height and baseline. */
+	.actions :global(.ra-btn) {
+		min-height: 34px;
+	}
 	@media (max-width: 640px) {
 		.sides {
 			grid-template-columns: 1fr;
+		}
+		.actions {
+			width: 100%;
+		}
+		.actions :global(.ra-btn) {
+			flex: 1 1 40%;
 		}
 	}
 </style>

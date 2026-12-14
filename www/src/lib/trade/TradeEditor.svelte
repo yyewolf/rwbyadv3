@@ -140,9 +140,13 @@
 	</div>
 
 	<footer class="bar">
-		<p class="msg" class:err={!!error} role="status">{error || problem || ''}</p>
-		<Button variant="ghost" onclick={onCancel}>Cancel</Button>
-		<Button disabled={busy || !!problem} onclick={submit}>{busy ? 'Sending…' : submitLabel}</Button>
+		{#if error || problem}
+			<p class="msg" class:err={!!error} role="status">{error || problem}</p>
+		{/if}
+		<div class="actions">
+			<Button variant="ghost" onclick={onCancel}>Cancel</Button>
+			<Button disabled={busy || !!problem} onclick={submit}>{busy ? 'Sending…' : submitLabel}</Button>
+		</div>
 	</footer>
 </div>
 
@@ -277,15 +281,13 @@
 	}
 	.bar {
 		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 10px;
+		flex-direction: column;
+		gap: 8px;
 		padding: 10px 2px 0;
 		border-top: 1px solid var(--ra-line);
 		background: var(--ra-canvas-1);
 	}
 	.msg {
-		flex: 1;
 		margin: 0;
 		font-size: 13px;
 		color: var(--ra-ink-lo);
@@ -293,12 +295,29 @@
 	.err {
 		color: #ff8a8a;
 	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 10px;
+	}
+	/* One row, one height: the two actions share the bar's baseline. */
+	.actions :global(.ra-btn) {
+		min-height: 38px;
+	}
 	@media (max-width: 640px) {
 		.sides {
 			grid-template-columns: 1fr;
 		}
 		.chips {
 			max-height: 96px;
+		}
+		.actions {
+			width: 100%;
+		}
+		.actions :global(.ra-btn) {
+			flex: 1;
 		}
 	}
 </style>
