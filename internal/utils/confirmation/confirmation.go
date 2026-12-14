@@ -53,10 +53,7 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 	var buttons []discord.InteractiveComponent
 
 	for i, emoji := range emojis {
-		customID := path.Join(prefix, fmt.Sprintf("/not_ok/%d", i))
-		if i == correct {
-			customID = path.Join(prefix, "ok")
-		}
+		customID := buttonID(prefix, i, correct)
 
 		buttons = append(buttons,
 			discord.
@@ -87,6 +84,16 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 			).
 			AddComponents(row),
 	)
+}
+
+// buttonID is the custom id of the i-th emoji button. It starts with a slash
+// like the routes SetupMux registers: disgo drops custom ids without one, so
+// the buttons would never reach a handler.
+func buttonID(prefix string, i, correct int) string {
+	if i == correct {
+		return path.Join("/", prefix, "ok")
+	}
+	return path.Join("/", prefix, fmt.Sprintf("not_ok/%d", i))
 }
 
 func (c *Handler) HandleOk(data discord.ButtonInteractionData, e *handler.ComponentEvent) error {

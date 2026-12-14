@@ -20,7 +20,7 @@ const (
 	addConfirmationFormat = "auctions/add/%s/%d/confirmation"
 
 	componentId            = "auctions/list/{player_id}/{page}/{action}"
-	componentFormat        = "auctions/list/%s/%d/%s"
+	componentFormat        = "/auctions/list/%s/%d/%s"
 	componentActionPrev    = "prev"
 	componentActionRefresh = "refresh"
 	componentActionNext    = "next"
