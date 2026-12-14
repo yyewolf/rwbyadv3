@@ -33,13 +33,23 @@ func embedText(m discord.MessageCreate) string {
 
 func TestOfferedMessage(t *testing.T) {
 	tr := sampleTrade()
-	msg, comps := offeredMessage(tr, "Ruby")
+	msg, comps := offeredMessage(tr, "Ruby", "https://cdn.discordapp.com/avatars/1/a.png")
 
 	text := embedText(msg)
 	for _, want := range []string{"Ruby", "2 cards", "300 Liens", "1 card"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("embed %q lacks %q", text, want)
 		}
+	}
+	e := msg.Embeds[0]
+	if e.Thumbnail == nil || e.Thumbnail.URL != "https://cdn.discordapp.com/avatars/1/a.png" {
+		t.Errorf("thumbnail = %+v, want the sender's avatar", e.Thumbnail)
+	}
+	if e.Author == nil || e.Author.Name != "Ruby" || e.Author.IconURL != "https://cdn.discordapp.com/avatars/1/a.png" {
+		t.Errorf("author = %+v, want the sender with their avatar", e.Author)
+	}
+	if noPic, _ := offeredMessage(tr, "Ruby", ""); noPic.Embeds[0].Thumbnail != nil {
+		t.Error("an unknown avatar must leave the thumbnail out")
 	}
 	if len(comps) != 1 {
 		t.Fatalf("components = %d, want 1 row", len(comps))

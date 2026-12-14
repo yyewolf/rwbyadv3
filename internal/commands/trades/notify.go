@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/snowflake/v2"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -30,7 +31,7 @@ func (n *DMNotifier) Offered(ctx context.Context, t *models.Trade) {
 		slog.Warn("trade DM: could not load the receiver", "err", err, "trade_id", t.ID)
 		return
 	}
-	msg, rows := offeredMessage(t, sender.Username)
+	msg, rows := offeredMessage(t, sender.Username, n.avatarURL(t.InitiatorID))
 	n.withColor(&msg)
 	notifications.DispatchDm(n.Deps, receiver, notifications.DmCategoryTrades, msg, notifications.MarshalComponents(rows)...)
 }
@@ -48,6 +49,24 @@ func (n *DMNotifier) Closed(ctx context.Context, t *models.Trade) {
 	}
 	n.withColor(&msg)
 	notifications.DispatchDm(n.Deps, sender, notifications.DmCategoryTrades, msg)
+}
+
+// avatarURL is a player's Discord avatar, empty when it cannot be fetched:
+// the DM then goes out without a picture rather than not at all.
+func (n *DMNotifier) avatarURL(playerID string) string {
+	if n.Deps.Client == nil {
+		return ""
+	}
+	id, err := snowflake.Parse(playerID)
+	if err != nil {
+		return ""
+	}
+	user, err := n.Deps.Client.Rest.GetUser(id)
+	if err != nil {
+		slog.Warn("trade DM: could not load the sender's avatar", "err", err, "player_id", playerID)
+		return ""
+	}
+	return user.EffectiveAvatarURL()
 }
 
 // withColor paints the message's embeds in the bot color.
@@ -80,13 +99,18 @@ func side(cards []string, liens int64) string {
 }
 
 // offeredMessage is the DM for a new offer or counter, and its button row.
-func offeredMessage(t *models.Trade, senderName string) (discord.MessageCreate, []discord.LayoutComponent) {
+// The sender's avatar, when known, heads the embed so the receiver
+// recognises them at a glance.
+func offeredMessage(t *models.Trade, senderName, senderAvatar string) (discord.MessageCreate, []discord.LayoutComponent) {
 	embed := discord.NewEmbed().
 		WithTitle("New trade offer").
 		WithDescription(fmt.Sprintf(
 			"**%s** wants to trade.\nThey give: %s\nThey ask: %s",
 			senderName, side(t.OfferCards, t.OfferLiens), side(t.ReceiveCards, t.ReceiveLiens),
 		))
+	if senderAvatar != "" {
+		embed = embed.WithAuthor(senderName, "", senderAvatar).WithThumbnail(senderAvatar)
+	}
 	rows := []discord.LayoutComponent{
 		discord.NewActionRow(discord.NewPrimaryButton("Open offer", openCustomID(t))),
 	}
