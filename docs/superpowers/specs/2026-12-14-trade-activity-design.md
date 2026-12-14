@@ -1,6 +1,6 @@
 # Trades as a Discord Activity — design
 
-Status: approved by the owner 2026-12-14. Branch `feat/trading` (stacked on `feat/duel-activity`).
+Status: implemented on feat/trading (approved by the owner 2026-12-14). Branch `feat/trading` (stacked on `feat/duel-activity`).
 
 ## Intent
 

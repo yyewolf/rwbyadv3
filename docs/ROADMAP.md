@@ -82,6 +82,10 @@ The engine's non-goals are this phase's scope.
   - [ ] Tune the clash card types: dash is rare, so ranged dominates melee/ranged cards.
   - [ ] Owner to confirm the clash defaults (no first strike, +10 % bonus).
   - [ ] Move `/grimm` to the Activity.
+- [x] Trades in the Activity (`feat/trading`): `/trades start` opens the Activity (editor, offer
+      view, inbox), offers DM an **Open offer** button, 7-day lazy expiry, 5 open offers, one per
+      pair, no tax, validation at accept. The browser trade page is gone.
+  - [ ] Live inbox refresh (polling) if players ask.
 
 ## Phase 4: feature parity with v2
 

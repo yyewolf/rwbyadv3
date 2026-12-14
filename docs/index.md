@@ -38,6 +38,18 @@ first. Aura absorbs damage before Health and pays for strong attacks and semblan
 leaves you exposed. Two missed turns in a row lose the duel. Winning gives XP and Liens, at most ten
 rewarded duels per day.
 
+## Trades
+
+`/trades start with:@player` opens the trade Activity on a new offer: pick cards and Liens to give
+and to ask for, then send it. The player gets a DM with an **Open offer** button. Without `with`,
+`/trades start` opens your inbox: offers you received, offers you sent, and the history.
+
+The receiver can accept, decline or counter (a counter closes the offer and sends a new one the
+other way). The sender can cancel. Nothing is locked while an offer is open, so cards and Liens are
+checked when it is accepted: if something changed, the trade fails and nothing moves. Offers
+expire after 7 days. You can have 5 open offers at a time, and one open offer per pair of players.
+Trades have no tax.
+
 ## Grimm fights and arenas
 
 `/grimm fight` sends your selected card against a random Grimm close to its level. It plays like a
@@ -89,9 +101,9 @@ damage, and the top damage dealer gets a Grimm box. If time runs out, nobody get
 |---|---|
 | `/listings add\|list\|remove` | Sell a card at a fixed price |
 | `/auctions add\|list` | Sell a card to the highest bidder |
-| `/trades start` | Trade cards and Liens with another player |
+| `/trades start [with]` | Open the trade Activity: build an offer for a player, or see your offers |
 
-The market and trades also have a web page, linked from the commands.
+The market has a web page, linked from its commands. Trades happen in the Activity.
 
 ### Adventures
 
