@@ -131,7 +131,7 @@ export type InputMsg = {
 	sq?: number;
 };
 
-/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance, arenaOver, runOver and noRun are terminal; retry reconnects on its own. */
+/** Why the socket ended. replaced, noCard, badSession, noArena, foreignInstance, arenaOver, runOver, noRun, noDuel and duelOver are terminal; retry reconnects on its own. */
 export type CloseReason =
 	| { kind: 'replaced' }
 	| { kind: 'noCard' }
@@ -141,12 +141,14 @@ export type CloseReason =
 	| { kind: 'arenaOver' }
 	| { kind: 'runOver' }
 	| { kind: 'noRun' }
+	| { kind: 'noDuel' }
+	| { kind: 'duelOver' }
 	| { kind: 'retry' }
 	| { kind: 'stopped' };
 
 export type ArenaNetOptions<M> = {
 	session: string;
-	/** The query parameters after the session: mode=arena with instance=…, mode=practice with room=…, mode=dungeon-practice alone. */
+	/** The query parameters after the session: mode=arena with instance=…, mode=practice with room=…, mode=duel with an optional duel=…, mode=dungeon-practice alone. */
 	params: Record<string, string>;
 	onMessage: (m: M) => void;
 	onClose: (reason: CloseReason) => void;
@@ -163,6 +165,8 @@ const CLOSE_FOREIGN_INSTANCE = 4006;
 const CLOSE_ARENA_OVER = 4010;
 const CLOSE_RUN_OVER = 4011;
 const CLOSE_NO_RUN = 4012;
+const CLOSE_NO_DUEL = 4013;
+const CLOSE_DUEL_OVER = 4014;
 
 /** One fight-hub connection, with its own retries. The message type is the mode's: the arena's ServerMessage, the dungeon's from $lib/dungeon/types. */
 export class ArenaNet<M = ServerMessage> {
@@ -185,7 +189,8 @@ export class ArenaNet<M = ServerMessage> {
 		this.attempt = 0;
 	}
 
-	send(o: InputMsg): void {
+	/** An input of the mode: the arena's InputMsg, the duel's pick. */
+	send(o: InputMsg | { t: string; c?: string }): void {
 		if (this.open) this.ws?.send(JSON.stringify(o));
 	}
 
@@ -257,6 +262,14 @@ export class ArenaNet<M = ServerMessage> {
 		}
 		if (code === CLOSE_NO_RUN) {
 			this.opts.onClose({ kind: 'noRun' });
+			return;
+		}
+		if (code === CLOSE_NO_DUEL) {
+			this.opts.onClose({ kind: 'noDuel' });
+			return;
+		}
+		if (code === CLOSE_DUEL_OVER) {
+			this.opts.onClose({ kind: 'duelOver' });
 			return;
 		}
 		this.opts.onClose({ kind: 'retry' });

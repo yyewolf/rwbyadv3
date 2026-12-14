@@ -8,6 +8,7 @@
 	} from '../../lib/activity/discord';
 	import Arena from '../../lib/arena/Arena.svelte';
 	import Dungeon from '../../lib/dungeon/Dungeon.svelte';
+	import Duel from '../../lib/duel/Duel.svelte';
 
 	type Me = {
 		id: string;
@@ -21,17 +22,21 @@
 	// uses they have left.
 	type ArenaInfo = { id: string; boss: string; bossName: string; endsAt: number };
 	type DungeonInfo = { id: string; left: number };
+	// The player's own open duel, and the duels running in this Activity's channel.
+	type ChannelDuel = { id: string; names: [string, string]; turn: number };
 	type ArenaStateResponse = {
 		arena: ArenaInfo | null;
 		nextAt: number | null;
 		dungeon: DungeonInfo | null;
 		dungeonsLeft: number;
+		duel: { id: string } | null;
+		channelDuels: ChannelDuel[];
 	};
 
 	// Which view the page shows once the player is logged in: the live
-	// arena, the practice room, a dungeon (practice or the player's run),
+	// arena, the practice room, a dungeon (practice or the player's run), a duel,
 	// the no-arena lobby or a foreign session.
-	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'foreign';
+	type View = 'lobby' | 'arena' | 'practice' | 'dungeon' | 'duel' | 'duels' | 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
@@ -40,6 +45,11 @@
 	let nextAt = $state<number | null>(null);
 	let dungeonsLeft = $state(0);
 	// dungeon plays the player's real run; dungeon-practice the lobby's.
+	// duelId is the duel to spectate; without it the view is the player's own.
+	let duelId = $state<string | undefined>(undefined);
+	let channelDuels = $state<ChannelDuel[]>([]);
+	// Where the player lands when they skip the channel's duels.
+	let rest = $state<View>('lobby');
 	let dungeonMode = $state<'dungeon' | 'dungeon-practice'>('dungeon-practice');
 
 	onMount(async () => {
@@ -76,6 +86,7 @@
 	async function loadArenaState(): Promise<void> {
 		if (!session) return;
 		const q = new URLSearchParams({ session: session.session, instance: session.instanceId });
+		if (session.channelId) q.set('channel', session.channelId);
 		const res = await fetch(`/apis/arena/state?${q}`, {
 			headers: { Authorization: `Bearer ${session.session}` }
 		});
@@ -91,19 +102,36 @@
 		const data = (await res.json()) as ArenaStateResponse;
 		nextAt = data.nextAt;
 		dungeonsLeft = data.dungeonsLeft;
+		channelDuels = data.channelDuels ?? [];
+		// The player's own duel comes first: it is what /duel launched this Activity for.
+		if (data.duel) {
+			duelId = undefined;
+			view = 'duel';
+			return;
+		}
 		// An active run outranks the guild's arena: it is what /dungeons
 		// enter launched this Activity for.
 		if (data.dungeon) {
 			dungeonMode = 'dungeon';
-			view = 'dungeon';
-			return;
+			rest = 'dungeon';
+		} else {
+			rest = data.arena ? 'arena' : 'lobby';
 		}
-		view = data.arena ? 'arena' : 'lobby';
+		// Duels running in the channel come before all of it, one tap from skipped.
+		view = channelDuels.length ? 'duels' : rest;
 	}
 
 	/** Leave the fight: back to the lobby, refreshed from the server. */
 	function leaveArena(): void {
 		view = 'lobby';
+		nextAt = null;
+		loadArenaState();
+	}
+
+	/** Leave the duel: the lobby, or the channel's duel list, refreshed from the server. */
+	function leaveDuel(): void {
+		view = 'lobby';
+		duelId = undefined;
 		nextAt = null;
 		loadArenaState();
 	}
@@ -165,10 +193,34 @@
 			<Arena session={session!} mode="practice" onLeave={leaveArena} />
 		{:else if view === 'dungeon'}
 			<Dungeon session={session!} mode={dungeonMode} onLeave={leaveDungeon} />
+		{:else if view === 'duel'}
+			<Duel session={session!} {duelId} onLeave={leaveDuel} />
 		{:else if view === 'foreign'}
 			<div class="box">
 				<h1>This Activity session is not yours</h1>
 				<p>Relaunch it from Discord.</p>
+			</div>
+		{:else if view === 'duels'}
+			<div class="box">
+				<h1>Duels in this channel</h1>
+				<ul class="duels">
+					{#each channelDuels as d (d.id)}
+						<li>
+							<span>{d.names[0]} vs {d.names[1]} <small>turn {d.turn}</small></span>
+							<button
+								type="button"
+								class="cta"
+								onclick={() => {
+									duelId = d.id;
+									view = 'duel';
+								}}
+							>
+								Watch
+							</button>
+						</li>
+					{/each}
+				</ul>
+				<button type="button" class="cta" onclick={() => (view = rest)}>Not now</button>
 			</div>
 		{:else}
 			<div class="box">
@@ -260,6 +312,29 @@
 		gap: 10px;
 		flex-wrap: wrap;
 		justify-content: center;
+	}
+
+	.duels {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.duels li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		text-align: left;
+	}
+
+	.duels .cta {
+		margin-top: 0;
+		padding: 6px 18px;
 	}
 
 	.dungeons {

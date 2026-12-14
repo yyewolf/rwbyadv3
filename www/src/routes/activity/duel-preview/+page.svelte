@@ -1,0 +1,267 @@
+<script lang="ts">
+	// Dev-only: drives the duel screen with a canned feed so it can be seen and
+	// screenshotted without a bot, a database or Discord. Renders nothing in a
+	// production build.
+	import Duel from '../../../lib/duel/Duel.svelte';
+	import type {
+		DuelChoice,
+		DuelFeed,
+		DuelFighter,
+		DuelMessage,
+		DuelState,
+		TurnEvent
+	} from '../../../lib/duel/types';
+	import type { ActivitySession } from '../../../lib/activity/discord';
+
+	const dev = import.meta.env.DEV;
+
+	const session = { session: 'preview', instanceId: 'preview', channelId: null } as ActivitySession;
+
+	let spectator = $state(false);
+	let run = $state(0);
+	// Seconds to wait for a pick before the preview plays the turn itself.
+	const AUTO_PICK_S = 8;
+
+	const ev = (e: Partial<TurnEvent> & { k: string }): TurnEvent => ({
+		a: 0,
+		tg: 0,
+		atk: '',
+		st: '',
+		src: '',
+		txt: '',
+		amt: 0,
+		ad: 0,
+		hd: 0,
+		...e
+	});
+
+	const ruby = (hp: number, aura: number, statuses: DuelFighter['statuses'] = []): DuelFighter => ({
+		name: 'Ruby Rose',
+		card: 'ruby',
+		rarity: 4,
+		level: 42,
+		hp,
+		mhp: 240,
+		aura,
+		maxa: 100,
+		statuses,
+		resources: {}
+	});
+	const weiss = (
+		hp: number,
+		aura: number,
+		statuses: DuelFighter['statuses'] = []
+	): DuelFighter => ({
+		name: 'Weiss Schnee',
+		card: 'weiss-schnee',
+		rarity: 3,
+		level: 39,
+		hp,
+		mhp: 220,
+		aura,
+		maxa: 100,
+		statuses,
+		resources: { glyphs: 2 }
+	});
+
+	const choices = (aura: number): DuelChoice[] => [
+		{
+			id: 'scythe_sweep',
+			name: 'Scythe Sweep',
+			clash: 'melee',
+			power: 48,
+			cd: 0,
+			cost: 0,
+			legal: true,
+			reason: ''
+		},
+		{
+			id: 'sniper_shot',
+			name: 'Sniper Shot',
+			clash: 'ranged',
+			power: 55,
+			cd: 0,
+			cost: 10,
+			legal: true,
+			reason: ''
+		},
+		{
+			id: 'petal_dash',
+			name: 'Petal Dash',
+			clash: 'dash',
+			power: 62,
+			cd: 2,
+			cost: 0,
+			legal: false,
+			reason: 'cooldown'
+		},
+		{
+			id: 'take_cover',
+			name: 'Take Cover',
+			clash: 'none',
+			power: 0,
+			cd: 0,
+			cost: 0,
+			legal: true,
+			reason: ''
+		},
+		{
+			id: 'semblance',
+			name: 'Rose Burst',
+			clash: 'none',
+			power: 80,
+			cd: 0,
+			cost: 70,
+			legal: aura >= 70,
+			reason: aura >= 70 ? '' : 'aura'
+		}
+	];
+
+	function duelState(
+		side: number,
+		turn: number,
+		f: [DuelFighter, DuelFighter],
+		locked: [boolean, boolean] = [false, false]
+	): DuelState {
+		return {
+			t: 'duel',
+			turn,
+			deadline: Date.now() + 30_000,
+			status: 'active',
+			side,
+			fighters: f,
+			locked,
+			choices: side >= 0 ? choices(f[side].aura) : [],
+			watching: 3
+		};
+	}
+
+	function feed(side: number): DuelFeed {
+		let next: () => void = () => {};
+		return {
+			subscribe(on: (m: DuelMessage) => void) {
+				const timers: ReturnType<typeof setTimeout>[] = [];
+				const at = (ms: number, m: DuelMessage) => timers.push(setTimeout(() => on(m), ms));
+				let turned = false;
+				const turn1 = () => {
+					if (turned) return;
+					turned = true;
+					at(0, duelState(side, 1, [ruby(240, 100), weiss(220, 100)], [true, true]));
+					at(600, {
+						t: 'turn',
+						n: 1,
+						events: [
+							ev({ k: 'turn' }),
+							ev({ k: 'clash', a: 0, atk: 'sniper_shot', txt: 'scythe_sweep' }),
+							ev({ k: 'action', a: 0, atk: 'sniper_shot', src: 'attack' }),
+							ev({ k: 'aura', a: 0, tg: 0, src: 'cost', amt: -10 }),
+							ev({ k: 'damage', a: 0, tg: 1, atk: 'sniper_shot', amt: 61, hd: 44, ad: 17 }),
+							ev({ k: 'status', a: 1, tg: 1, st: 'burn', amt: 2 }),
+							ev({ k: 'stunned', a: 1 }),
+							ev({ k: 'aura', a: 0, tg: 0, src: 'regen', amt: 5 })
+						]
+					});
+					at(
+						600 + 4800,
+						duelState(side, 2, [
+							ruby(240, 95),
+							weiss(159, 83, [{ name: 'burn', strength: 2, turns: 2, stat: 'health' }])
+						])
+					);
+				};
+				const turn2 = () => {
+					at(
+						0,
+						duelState(
+							side,
+							2,
+							[
+								ruby(240, 95),
+								weiss(159, 83, [{ name: 'burn', strength: 2, turns: 2, stat: 'health' }])
+							],
+							[true, true]
+						)
+					);
+					at(500, {
+						t: 'turn',
+						n: 2,
+						events: [
+							ev({ k: 'turn' }),
+							ev({ k: 'action', a: 0, atk: 'scythe_sweep' }),
+							ev({ k: 'dodge', a: 1, tg: 0, atk: 'scythe_sweep' }),
+							ev({ k: 'action', a: 1, atk: 'glyph_shot' }),
+							ev({ k: 'damage', a: 1, tg: 0, atk: 'glyph_shot', amt: 38, hd: 38, ad: 0 }),
+							ev({ k: 'damage', a: 1, tg: 1, src: 'burn', amt: 159, hd: 159, ad: 0 }),
+							ev({ k: 'knockout', a: 0, tg: 1 }),
+							ev({ k: 'end' })
+						]
+					});
+					at(500 + 3400, {
+						t: 'end',
+						winner: 0,
+						reason: 'knockout',
+						notes: ['+120 lien', '+35 xp for Ruby Rose'],
+						recap: {
+							clashes: [1, 0],
+							damage: [61 + 159, 38],
+							biggest: { side: 0, attack: 'sniper_shot', amount: 159 },
+							turns: 2
+						}
+					});
+				};
+				let picks = 0;
+				let auto: ReturnType<typeof setTimeout> | undefined;
+				const step = () => {
+					clearTimeout(auto);
+					if (picks++ === 0) {
+						turn1();
+						auto = setTimeout(step, 6000 + AUTO_PICK_S * 1000);
+					} else turn2();
+				};
+				next = step;
+				at(0, { t: 'welcome', v: 1, mode: 'duel', id: 'preview', side });
+				at(100, duelState(side, 1, [ruby(240, 100), weiss(220, 100)], [false, true]));
+				// A spectator watches the script run by itself; a fighter picks, or the preview plays on after a while.
+				auto = setTimeout(step, AUTO_PICK_S * 1000);
+				timers.push(auto);
+				return () => {
+					timers.forEach(clearTimeout);
+					clearTimeout(auto);
+				};
+			},
+			pick() {
+				next();
+			}
+		};
+	}
+</script>
+
+{#if dev}
+	<div class="bar">
+		<label>
+			<input type="checkbox" bind:checked={spectator} onchange={() => run++} /> Spectator
+		</label>
+		<button type="button" onclick={() => run++}>Restart</button>
+	</div>
+	{#key run}
+		<Duel {session} source={feed(spectator ? -1 : 0)} onLeave={() => run++} />
+	{/key}
+{/if}
+
+<style>
+	.bar {
+		position: fixed;
+		z-index: 50;
+		right: 8px;
+		bottom: 8px;
+		display: flex;
+		gap: 10px;
+		padding: 6px 10px;
+		background: rgb(0 0 0 / 0.7);
+		color: #fff;
+		font:
+			12px system-ui,
+			sans-serif;
+		border-radius: 6px;
+	}
+</style>

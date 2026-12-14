@@ -1,0 +1,99 @@
+// The duel room's protocol (internal/duels/view.go) and the feed the screen
+// reads it from.
+
+export type DuelStatus = {
+	name: string;
+	strength: number;
+	turns: number;
+	stat: string;
+};
+
+export type DuelFighter = {
+	name: string;
+	card: string;
+	rarity: number;
+	level: number;
+	hp: number;
+	mhp: number;
+	aura: number;
+	maxa: number;
+	statuses: DuelStatus[];
+	resources: Record<string, number>;
+};
+
+export type ClashType = 'melee' | 'ranged' | 'dash' | 'none' | '';
+
+export type DuelChoice = {
+	id: string;
+	name: string;
+	clash: ClashType;
+	power: number;
+	cd: number;
+	cost: number;
+	legal: boolean;
+	reason: string;
+};
+
+export type DuelWelcome = { t: 'welcome'; v: number; mode: 'duel'; id: string; side: number };
+
+export type DuelState = {
+	t: 'duel';
+	turn: number;
+	/** Unix milliseconds. */
+	deadline: number;
+	status: string;
+	/** 0 or 1 for a fighter, -1 for a spectator. */
+	side: number;
+	fighters: [DuelFighter, DuelFighter];
+	locked: [boolean, boolean];
+	choices: DuelChoice[];
+	watching: number;
+};
+
+/** One thing that happened in a turn: k is turn, action, clash, damage, dodge, stunned, heal, aura, status, expire, log, knockout or end. */
+export type TurnEvent = {
+	k: string;
+	a: number;
+	tg: number;
+	atk: string;
+	st: string;
+	src: string;
+	txt: string;
+	amt: number;
+	ad: number;
+	hd: number;
+};
+
+export type DuelTurn = { t: 'turn'; n: number; events: TurnEvent[] };
+
+export type DuelRecap = {
+	clashes: [number, number];
+	damage: [number, number];
+	biggest: { side: number; attack: string; amount: number };
+	turns: number;
+};
+
+export type DuelEnd = {
+	t: 'end';
+	winner: number;
+	reason: string;
+	notes: string[];
+	recap: DuelRecap;
+};
+
+export type DuelError = { t: 'err'; m: string };
+
+/** Not from the server: the feed saying the socket is gone, and why. retry means it is reconnecting. */
+export type DuelClosed = {
+	t: 'closed';
+	why: 'duelOver' | 'noDuel' | 'replaced' | 'retry' | 'other';
+};
+
+export type DuelMessage = DuelWelcome | DuelState | DuelTurn | DuelEnd | DuelError | DuelClosed;
+
+/** What the screen talks to: the live socket, or a canned feed in the preview. */
+export type DuelFeed = {
+	/** Starts delivering messages; the returned function stops it. */
+	subscribe(on: (m: DuelMessage) => void): () => void;
+	pick(c: string): void;
+};
