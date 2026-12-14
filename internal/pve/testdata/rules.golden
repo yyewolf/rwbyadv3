@@ -32,14 +32,14 @@ two missed turns: true fled
 a pick in between resets: false
 
 ## Greedy Ruby (level 10, IV 50, common) against every Grimm at its level, seed 1
-beowolf: winner 1 reason 1 turns 12 | ruby 0/0 grimm 50/14 | [semblance/semblance semblance/leap semblance/bite scythe_sweep/lunge scythe_sweep/claws_strike scythe_sweep/leap]
-boarbatusk: winner 1 reason 1 turns 15 | ruby 0/0 grimm 18/7 | [semblance/semblance semblance/hoof semblance/tusks scythe_sweep/body_rolls scythe_sweep/charges scythe_sweep/hoof]
+beowolf: winner 0 reason 1 turns 12 | ruby 6/7 grimm 0/0 | [semblance/semblance semblance/leap semblance/bite scythe_sweep/lunge scythe_sweep/claws_strike scythe_sweep/leap]
+boarbatusk: winner 0 reason 1 turns 12 | ruby 51/0 grimm 0/0 | [semblance/semblance semblance/hoof semblance/tusks scythe_sweep/body_rolls scythe_sweep/charges scythe_sweep/hoof]
 cenitaur: winner 0 reason 1 turns 11 | ruby 40/0 grimm 0/0 | [semblance/semblance semblance/smash semblance/intimidate scythe_sweep/rupture scythe_sweep/smash scythe_sweep/intimidate]
-nevermore: winner 0 reason 1 turns 10 | ruby 67/0 grimm 0/0 | [semblance/semblance semblance/spearlike_feather_quills semblance/headbutt_charge scythe_sweep/beak_attack scythe_sweep/spearlike_feather_quills scythe_sweep/headbutt_charge]
-nuckelavee: winner 0 reason 1 turns 12 | ruby 44/0 grimm 0/0 | [semblance/semblance semblance/sonic_roar semblance/trample sniper_shot/extendable_arms scythe_sweep/horns_attack scythe_sweep/sonic_roar]
-petra-geist: winner 1 reason 1 turns 14 | ruby 0/0 grimm 15/7 | [semblance/semblance semblance/earthquake sniper_shot/rock_ball scythe_sweep/destruction scythe_sweep/charge scythe_sweep/earthquake]
-queen-lancer: winner 0 reason 1 turns 8 | ruby 119/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/firing_stinger sniper_shot/toxik_venom scythe_sweep/ramming scythe_sweep/projectiles scythe_sweep/firing_stinger]
+nevermore: winner 0 reason 1 turns 9 | ruby 110/7 grimm 0/0 | [semblance/semblance semblance/spearlike_feather_quills semblance/headbutt_charge scythe_sweep/beak_attack scythe_sweep/spearlike_feather_quills scythe_sweep/headbutt_charge]
+nuckelavee: winner 0 reason 1 turns 12 | ruby 24/0 grimm 0/0 | [semblance/semblance semblance/sonic_roar semblance/trample sniper_shot/extendable_arms scythe_sweep/horns_attack scythe_sweep/sonic_roar]
+petra-geist: winner 0 reason 1 turns 13 | ruby 16/7 grimm 0/0 | [semblance/semblance semblance/earthquake sniper_shot/rock_ball scythe_sweep/destruction scythe_sweep/charge scythe_sweep/earthquake]
+queen-lancer: winner 0 reason 1 turns 7 | ruby 148/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/firing_stinger sniper_shot/toxik_venom scythe_sweep/ramming scythe_sweep/projectiles scythe_sweep/firing_stinger]
 regular-deathstalker: winner 1 reason 1 turns 13 | ruby 0/0 grimm 2/6 | [semblance/semblance semblance/venom semblance/sting scythe_sweep/deadly_bite scythe_sweep/pinches scythe_sweep/venom]
-sabyr: winner 0 reason 1 turns 8 | ruby 138/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/biting sniper_shot/charging sniper_shot/howl scythe_sweep/biting scythe_sweep/charging]
-teryx: winner 0 reason 1 turns 7 | ruby 181/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/lunges sniper_shot/bites scythe_sweep/claw_strikes scythe_sweep/lunges scythe_sweep/bites]
-wyvern: winner 0 reason 1 turns 8 | ruby 132/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/spawning_grimm sniper_shot/bite sniper_shot/ramming scythe_sweep/spawning_grimm scythe_sweep/bite]
+sabyr: winner 0 reason 1 turns 7 | ruby 150/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/biting sniper_shot/charging sniper_shot/howl scythe_sweep/biting scythe_sweep/charging]
+teryx: winner 0 reason 1 turns 7 | ruby 140/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/lunges sniper_shot/bites scythe_sweep/claw_strikes scythe_sweep/lunges scythe_sweep/bites]
+wyvern: winner 0 reason 1 turns 7 | ruby 145/0 grimm 0/0 | [sniper_shot/semblance sniper_shot/spawning_grimm sniper_shot/bite sniper_shot/ramming scythe_sweep/spawning_grimm scythe_sweep/bite]

@@ -3,7 +3,9 @@ package duel
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
+	"slices"
 
 	"go.starlark.net/starlark"
 
@@ -66,6 +68,7 @@ type FighterView struct {
 	MaxAura   int
 	Stats     cards.Stats
 	Statuses  []StatusView
+	Resources map[string]int // script-defined counters; nil when none is set
 }
 
 type fighterState struct {
@@ -81,6 +84,7 @@ type fighterState struct {
 	stunProtected bool           // the fighter's last action was lost to a stun
 	stunLostTurn  int            // the turn that action was lost
 	onDeathFired  bool           // on_death ran once when this fighter reached 0 health
+	resources     map[string]int // script-defined counters (combo points and the like), never below 0
 }
 
 // Fight runs one 1v1 duel. Same seed and same choices give identical events.
@@ -95,6 +99,14 @@ type Fight struct {
 	reason EndReason
 
 	pending []Event
+
+	// history is what each side played, in order, for policies.
+	history [2][]Choice
+
+	// boost is the clash bonus in percent while the clash winner's own
+	// action runs, -1 otherwise; boostSide is the winner it belongs to.
+	boost     int
+	boostSide Side
 
 	// Script state: each fight runs its fighters' program top levels in
 	// fresh threads, so fights never share globals or state.
@@ -132,6 +144,7 @@ func New(a, b Fighter, seed uint64, rules Rules) (*Fight, error) {
 	f := &Fight{
 		rules: rules,
 		rng:   rand.New(rand.NewPCG(seed, seed)),
+		boost: -1,
 	}
 	for i, fighter := range [2]Fighter{a, b} {
 		f.fighters[i] = fighterState{
@@ -250,9 +263,34 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 		}
 	}
 
+	for s := Side(0); s <= 1; s++ {
+		f.history[s] = append(f.history[s], choices[s])
+	}
+
 	f.turn++
 	f.emit(Event{Kind: EventTurn})
 
+	f.turnStart()
+	if !f.ended {
+		winner := f.clashOf(a, b)
+		if winner >= 0 {
+			f.announceClash(winner, choices)
+		}
+		f.act(f.orderOf(a, b, winner), choices, winner)
+	}
+	f.turnEnd()
+
+	events := f.pending
+	f.pending = nil
+	if f.scriptErr != nil {
+		return events, f.scriptErr
+	}
+	return events, nil
+}
+
+// turnStart runs everything that happens before the actions: each fighter's
+// script may act first, then aura regen, then burn.
+func (f *Fight) turnStart() {
 	// Turn start: each fighter's script may act before anything else.
 	for s := Side(0); s <= 1; s++ {
 		f.callHook(s, "on_turn_start", nil, 0)
@@ -281,9 +319,41 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 		}
 		f.checkKnockout()
 	}
+}
 
-	// Order: attack (or semblance) speed plus fighter speed, highest first;
-	// ties broken by the seeded generator.
+// clashOf returns the side whose attack type beats the other's, or -1 when
+// the choices do not clash. A semblance never clashes.
+func (f *Fight) clashOf(a, b Choice) int {
+	choices := [2]Choice{a, b}
+	var types [2]string
+	for s := Side(0); s <= 1; s++ {
+		types[s] = cards.ClashNone
+		if choices[s].Semblance {
+			continue
+		}
+		if atk, ok := findAttack(f.fighters[s].fighter.Card, choices[s].Attack); ok {
+			types[s] = ClashType(&atk)
+		}
+	}
+	return f.rules.Clash.Winner(types[0], types[1])
+}
+
+// announceClash emits the clash event and lets both scripts react to it.
+func (f *Fight) announceClash(winner int, choices [2]Choice) {
+	w := Side(winner)
+	f.emit(Event{Kind: EventClash, Actor: w, Target: other(w), Attack: choiceID(choices[w]), Text: choiceID(choices[other(w)])})
+	for s := Side(0); s <= 1; s++ {
+		f.callHookWon(s, "on_clash", s == w)
+	}
+}
+
+// orderOf is the order the sides act in: the clash winner first with first
+// strike, else attack (or semblance) speed plus fighter speed, highest first,
+// ties broken by the seeded generator.
+func (f *Fight) orderOf(a, b Choice, winner int) [2]Side {
+	if winner >= 0 && f.rules.Clash.FirstStrike {
+		return [2]Side{Side(winner), other(Side(winner))}
+	}
 	order := [2]Side{0, 1}
 	pa, pb := f.priority(0, a), f.priority(1, b)
 	switch {
@@ -294,7 +364,12 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 			order = [2]Side{1, 0}
 		}
 	}
+	return order
+}
 
+// act plays both sides' actions in order. The clash winner's action runs
+// with the clash bonus on; a winner knocked out or stunned first gets none.
+func (f *Fight) act(order [2]Side, choices [2]Choice, winner int) {
 	for _, s := range order {
 		if f.ended {
 			break
@@ -315,11 +390,18 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 			f.emit(Event{Kind: EventStunned, Actor: s})
 			continue
 		}
+		if winner >= 0 && s == Side(winner) {
+			f.boost, f.boostSide = f.rules.Clash.BonusPct, s
+		}
 		f.performAction(s, choices[s])
+		f.boost = -1
 		f.checkKnockout()
 	}
+}
 
-	// Turn end: every active status counts down; the ones at 0 expire.
+// turnEnd counts every active status down, the ones at 0 expire, and ends a
+// fight that reached the turn cap.
+func (f *Fight) turnEnd() {
 	if !f.ended {
 		f.tickStatuses()
 	}
@@ -335,13 +417,11 @@ func (f *Fight) Resolve(a, b Choice) ([]Event, error) {
 		}
 		f.end(EndTurnCap, winner)
 	}
+}
 
-	events := f.pending
-	f.pending = nil
-	if f.scriptErr != nil {
-		return events, f.scriptErr
-	}
-	return events, nil
+// History lists the choices side s played, in order.
+func (f *Fight) History(s Side) []Choice {
+	return slices.Clone(f.history[s])
 }
 
 func (f *Fight) priority(s Side, c Choice) int {
@@ -595,6 +675,10 @@ func (f *Fight) Snapshot(s Side) FighterView {
 			statuses[i] = StatusView{Name: status.Name, Strength: status.Strength, Turns: status.Turns, Stat: status.Stat}
 		}
 	}
+	var resources map[string]int
+	if len(st.resources) > 0 {
+		resources = maps.Clone(st.resources)
+	}
 	return FighterView{
 		Health:    st.health,
 		MaxHealth: st.maxHealth,
@@ -602,5 +686,6 @@ func (f *Fight) Snapshot(s Side) FighterView {
 		MaxAura:   st.maxAura,
 		Stats:     f.stats(s),
 		Statuses:  statuses,
+		Resources: resources,
 	}
 }

@@ -32,6 +32,14 @@ func (f *Fight) applyDamage(src, dst Side, amount int, opts damageOpts, depth in
 		return nil
 	}
 
+	// The clash winner's own action hits harder, before any hook sees it.
+	if f.boost >= 0 && src == f.boostSide {
+		switch opts.Source {
+		case "attack", "semblance", "script":
+			amount = amount * (100 + f.boost) / 100
+		}
+	}
+
 	// before_hit hooks see the pre-armor amount. A script error aborts the
 	// hit; the fight is already ending.
 	var hit *hitValue

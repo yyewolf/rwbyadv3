@@ -30,6 +30,25 @@ func isKnownStatus(status string) bool {
 // applyDamage at depth+1. A Starlark error or an exceeded step limit ends the
 // fight with a *ScriptError, retrievable from Resolve.
 func (f *Fight) callHook(s Side, hook string, hit *hitValue, depth int) {
+	f.invokeHook(s, hook, depth, func(ctx *scriptCtx) starlark.Tuple {
+		if hit == nil {
+			return starlark.Tuple{ctx}
+		}
+		hit.writable = hook == "before_hit"
+		return starlark.Tuple{ctx, hit}
+	})
+}
+
+// callHookWon invokes a hook that takes the outcome of a clash: (ctx, won).
+func (f *Fight) callHookWon(s Side, hook string, won bool) {
+	f.invokeHook(s, hook, 0, func(ctx *scriptCtx) starlark.Tuple {
+		return starlark.Tuple{ctx, starlark.Bool(won)}
+	})
+}
+
+// invokeHook builds the ctx for one hook call and calls the hook with the
+// arguments args makes from it.
+func (f *Fight) invokeHook(s Side, hook string, depth int, args func(*scriptCtx) starlark.Tuple) {
 	if f.scriptErr != nil || f.ended {
 		return
 	}
@@ -59,13 +78,7 @@ func (f *Fight) callHook(s Side, hook string, hit *hitValue, depth int) {
 		state: f.scriptStates[s],
 	}
 
-	args := starlark.Tuple{ctx}
-	if hit != nil {
-		hit.writable = hook == "before_hit"
-		args = starlark.Tuple{ctx, hit}
-	}
-
-	if _, err := starlark.Call(thread, fn, args, nil); err != nil {
+	if _, err := starlark.Call(thread, fn, args(ctx), nil); err != nil {
 		f.failScript(s, hook, err)
 	}
 }

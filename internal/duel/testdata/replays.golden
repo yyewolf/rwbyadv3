@@ -7,9 +7,11 @@ t1 damage 1>0 atk=dummy_smash src=attack 56 (aura 56 hp 0)
 t2 turn 0>0
 t2 aura 0>0 src=regen 7
 t2 aura 1>1 src=regen 6
+t2 clash 1>0 atk=dummy_smash text=petal_dash
+t2 action 1>0 atk=dummy_smash src=attack
+t2 dodge 0>1 atk=dummy_smash src=attack
 t2 action 0>0 atk=petal_dash src=attack
 t2 damage 0>1 atk=petal_dash src=attack 26 (aura 26 hp 0)
-t2 stunned 1>0
 t3 turn 0>0
 t3 aura 0>0 src=regen 7
 t3 aura 1>1 src=regen 6
@@ -22,49 +24,52 @@ t3 expire 0>0 status=guard
 t4 turn 0>0
 t4 aura 0>0 src=regen 7
 t4 aura 1>1 src=regen 6
-t4 action 1>0 atk=dummy_smash src=attack
-t4 damage 1>0 atk=dummy_smash src=attack 56 (aura 56 hp 0)
+t4 clash 0>1 atk=sniper_shot text=dummy_smash
 t4 action 0>0 atk=sniper_shot src=attack
 t4 aura 0>0 atk=sniper_shot src=cost -20
-t4 damage 0>1 atk=sniper_shot src=attack 56 (aura 56 hp 0)
+t4 damage 0>1 atk=sniper_shot src=attack 67 (aura 67 hp 0)
+t4 action 1>0 atk=dummy_smash src=attack
+t4 damage 1>0 atk=dummy_smash src=attack 56 (aura 56 hp 0)
 t5 turn 0>0
 t5 aura 0>0 src=regen 7
 t5 aura 1>1 src=regen 6
 t5 action 0>0 atk=scythe_sweep src=attack
-t5 damage 0>1 atk=scythe_sweep src=attack 50 (aura 24 hp 26)
+t5 damage 0>1 atk=scythe_sweep src=attack 50 (aura 13 hp 37)
 t5 action 1>0 atk=dummy_smash src=attack
 t5 damage 1>0 atk=dummy_smash src=attack 56 (aura 18 hp 38)
 t6 turn 0>0
 t6 aura 0>0 src=regen 7
 t6 aura 1>1 src=regen 6
+t6 clash 1>0 atk=dummy_smash text=petal_dash
+t6 action 1>0 atk=dummy_smash src=attack
+t6 damage 1>0 atk=dummy_smash src=attack 68 (aura 7 hp 61)
 t6 action 0>0 atk=petal_dash src=attack
 t6 damage 0>1 atk=petal_dash src=attack 26 (aura 6 hp 20)
-t6 action 1>0 atk=dummy_smash src=attack
-t6 damage 1>0 atk=dummy_smash src=attack 56 (aura 7 hp 49)
 t7 turn 0>0
 t7 aura 0>0 src=regen 7
 t7 aura 1>1 src=regen 6
 t7 action 0>0 atk=take_cover src=attack
 t7 aura 0>0 atk=take_cover src=gain 15
 t7 status 0>0 status=guard 40
-t7 action 1>0 atk=dummy_smash src=attack
-t7 dodge 0>1 atk=dummy_smash src=attack
+t7 stunned 1>0
 t7 expire 0>0 status=guard
 t8 turn 0>0
 t8 aura 0>0 src=regen 7
 t8 aura 1>1 src=regen 6
+t8 clash 0>1 atk=sniper_shot text=dummy_smash
+t8 action 0>0 atk=sniper_shot src=attack
+t8 aura 0>0 atk=sniper_shot src=cost -20
+t8 damage 0>1 atk=sniper_shot src=attack 67 (aura 12 hp 55)
 t8 action 1>0 atk=dummy_smash src=attack
-t8 damage 1>0 atk=dummy_smash src=attack 56 (aura 29 hp 27)
-t8 log 0>0 atk=sniper_shot text=not enough aura for sniper_shot, used scythe_sweep instead
-t8 action 0>0 atk=scythe_sweep src=attack
-t8 damage 0>1 atk=scythe_sweep src=attack 50 (aura 12 hp 38)
+t8 damage 1>0 atk=dummy_smash src=attack 56 (aura 9 hp 47)
 t9 turn 0>0
 t9 aura 0>0 src=regen 7
 t9 aura 1>1 src=regen 6
+t9 clash 1>0 atk=dummy_smash text=petal_dash
+t9 action 1>0 atk=dummy_smash src=attack
+t9 damage 1>0 atk=dummy_smash src=attack 68 (aura 7 hp 61)
 t9 action 0>0 atk=petal_dash src=attack
 t9 damage 0>1 atk=petal_dash src=attack 26 (aura 6 hp 20)
-t9 action 1>0 atk=dummy_smash src=attack
-t9 damage 1>0 atk=dummy_smash src=attack 56 (aura 7 hp 49)
 t10 turn 0>0
 t10 aura 0>0 src=regen 7
 t10 aura 1>1 src=regen 6
@@ -81,43 +86,22 @@ t11 action 0>0 atk=scythe_sweep src=attack
 t11 damage 0>1 atk=scythe_sweep src=attack 50 (aura 12 hp 38)
 t11 action 1>0 atk=dummy_smash src=attack
 t11 damage 1>0 atk=dummy_smash src=attack 56 (aura 7 hp 49)
-t12 turn 0>0
-t12 aura 0>0 src=regen 7
-t12 aura 1>1 src=regen 6
-t12 action 0>0 atk=petal_dash src=attack
-t12 damage 0>1 atk=petal_dash src=attack 26 (aura 6 hp 20)
-t12 action 1>0 atk=dummy_smash src=attack
-t12 dodge 0>1 atk=dummy_smash src=attack
-t13 turn 0>0
-t13 aura 0>0 src=regen 7
-t13 aura 1>1 src=regen 6
-t13 action 0>0 atk=take_cover src=attack
-t13 aura 0>0 atk=take_cover src=gain 15
-t13 status 0>0 status=guard 40
-t13 action 1>0 atk=dummy_smash src=attack
-t13 damage 1>0 atk=dummy_smash src=attack 33 (aura 29 hp 4)
-t13 expire 0>0 status=guard
-t14 turn 0>0
-t14 aura 0>0 src=regen 7
-t14 aura 1>1 src=regen 6
-t14 action 0>0 atk=scythe_sweep src=attack
-t14 damage 0>1 atk=scythe_sweep src=attack 50 (aura 12 hp 38)
-t14 action 1>0 atk=dummy_smash src=attack
-t14 damage 1>0 atk=dummy_smash src=attack 56 (aura 7 hp 49)
-t14 knockout 1>0
-t14 end 0>0
+t11 knockout 1>0
+t11 end 0>0
 
 ## weiss-schnee vs dummy, side A, seed 1
 t1 turn 0>0
+t1 clash 1>0 atk=dummy_smash text=rush_in
+t1 action 1>0 atk=dummy_smash src=attack
+t1 damage 1>0 atk=dummy_smash src=attack 66 (aura 66 hp 0)
 t1 action 0>0 atk=rush_in src=attack
 t1 damage 0>1 atk=rush_in src=attack 44 (aura 44 hp 0)
-t1 stunned 1>0
 t2 turn 0>0
+t2 aura 0>0 src=regen 6
 t2 aura 1>1 src=regen 6
 t2 action 0>0 atk=parade src=attack
 t2 damage 0>1 atk=parade src=attack 34 (aura 34 hp 0)
-t2 action 1>0 atk=dummy_smash src=attack
-t2 damage 1>0 atk=dummy_smash src=attack 55 (aura 55 hp 0)
+t2 stunned 1>0
 t3 turn 0>0
 t3 aura 0>0 src=regen 6
 t3 aura 1>1 src=regen 6
@@ -131,14 +115,15 @@ t4 aura 1>1 src=regen 6
 t4 action 0>0 atk=steelfang_slash src=attack
 t4 damage 0>1 atk=steelfang_slash src=attack 28 (aura 25 hp 3)
 t4 action 1>0 atk=dummy_smash src=attack
-t4 damage 1>0 atk=dummy_smash src=attack 55 (aura 27 hp 28)
+t4 damage 1>0 atk=dummy_smash src=attack 55 (aura 22 hp 33)
 t5 turn 0>0
 t5 aura 0>0 src=regen 6
 t5 aura 1>1 src=regen 6
+t5 clash 1>0 atk=dummy_smash text=rush_in
+t5 action 1>0 atk=dummy_smash src=attack
+t5 damage 1>0 atk=dummy_smash src=attack 66 (aura 6 hp 60)
 t5 action 0>0 atk=rush_in src=attack
 t5 damage 0>1 atk=rush_in src=attack 44 (aura 6 hp 38)
-t5 action 1>0 atk=dummy_smash src=attack
-t5 damage 1>0 atk=dummy_smash src=attack 55 (aura 6 hp 49)
 t6 turn 0>0
 t6 aura 0>0 src=regen 6
 t6 aura 1>1 src=regen 6
@@ -162,19 +147,11 @@ t8 damage 1>0 atk=dummy_smash src=attack 55 (aura 6 hp 49)
 t9 turn 0>0
 t9 aura 0>0 src=regen 6
 t9 aura 1>1 src=regen 6
-t9 action 0>0 atk=rush_in src=attack
-t9 damage 0>1 atk=rush_in src=attack 44 (aura 6 hp 38)
+t9 clash 1>0 atk=dummy_smash text=rush_in
 t9 action 1>0 atk=dummy_smash src=attack
-t9 damage 1>0 atk=dummy_smash src=attack 55 (aura 6 hp 49)
-t10 turn 0>0
-t10 aura 0>0 src=regen 6
-t10 aura 1>1 src=regen 6
-t10 action 0>0 atk=steelfang_slash src=attack
-t10 damage 0>1 atk=steelfang_slash src=attack 28 (aura 6 hp 22)
-t10 action 1>0 atk=dummy_smash src=attack
-t10 damage 1>0 atk=dummy_smash src=attack 55 (aura 6 hp 49)
-t10 knockout 1>0
-t10 end 0>0
+t9 damage 1>0 atk=dummy_smash src=attack 66 (aura 6 hp 60)
+t9 knockout 1>0
+t9 end 0>0
 
 ## adam vs dummy, side A, seed 1
 t1 turn 0>0
@@ -298,18 +275,19 @@ t3 expire 0>0 status=guard
 t4 turn 0>0
 t4 aura 0>0 src=regen 9
 t4 aura 1>1 src=regen 6
+t4 clash 1>0 atk=dummy_smash text=overcharge
 t4 action 1>0 atk=dummy_smash src=attack
-t4 damage 1>0 atk=dummy_smash src=attack 54 (aura 54 hp 0)
-t4 action 0>0 atk=overcharge src=attack
-t4 aura 0>0 atk=overcharge src=cost -25
-t4 damage 0>1 atk=overcharge src=attack 50 (aura 50 hp 0)
+t4 damage 1>0 atk=dummy_smash src=attack 65 (aura 65 hp 0)
+t4 log 0>0 atk=overcharge text=not enough aura for overcharge, used hammer_smash instead
+t4 action 0>0 atk=hammer_smash src=attack
+t4 damage 0>1 atk=hammer_smash src=attack 48 (aura 48 hp 0)
 t5 turn 0>0
 t5 aura 0>0 src=regen 9
 t5 aura 1>1 src=regen 6
 t5 action 1>0 atk=dummy_smash src=attack
-t5 damage 1>0 atk=dummy_smash src=attack 54 (aura 12 hp 42)
+t5 damage 1>0 atk=dummy_smash src=attack 54 (aura 26 hp 28)
 t5 action 0>0 atk=hammer_smash src=attack
-t5 damage 0>1 atk=hammer_smash src=attack 48 (aura 36 hp 12)
+t5 damage 0>1 atk=hammer_smash src=attack 48 (aura 38 hp 10)
 t6 turn 0>0
 t6 aura 0>0 src=regen 9
 t6 aura 1>1 src=regen 6
@@ -395,8 +373,9 @@ t1 damage 0>1 atk=magnetic_slash src=attack 46 (aura 46 hp 0)
 t1 stunned 1>0
 t2 turn 0>0
 t2 aura 1>1 src=regen 6
+t2 clash 0>1 atk=snipe_hit text=dummy_smash
 t2 action 0>0 atk=snipe_hit src=attack
-t2 damage 0>1 atk=snipe_hit src=attack 32 (aura 32 hp 0)
+t2 damage 0>1 atk=snipe_hit src=attack 38 (aura 38 hp 0)
 t2 action 1>0 atk=dummy_smash src=attack
 t2 damage 1>0 atk=dummy_smash src=attack 50 (aura 50 hp 0)
 t3 turn 0>0
@@ -417,7 +396,7 @@ t5 turn 0>0
 t5 aura 0>0 src=regen 7
 t5 aura 1>1 src=regen 6
 t5 action 0>0 atk=magnetic_slash src=attack
-t5 damage 0>1 atk=magnetic_slash src=attack 46 (aura 24 hp 22)
+t5 damage 0>1 atk=magnetic_slash src=attack 46 (aura 18 hp 28)
 t5 action 1>0 atk=dummy_smash src=attack
 t5 damage 1>0 atk=dummy_smash src=attack 50 (aura 21 hp 29)
 t6 turn 0>0
@@ -443,8 +422,9 @@ t8 damage 1>0 atk=dummy_smash src=attack 50 (aura 7 hp 43)
 t9 turn 0>0
 t9 aura 0>0 src=regen 7
 t9 aura 1>1 src=regen 6
+t9 clash 0>1 atk=snipe_hit text=dummy_smash
 t9 action 0>0 atk=snipe_hit src=attack
-t9 damage 0>1 atk=snipe_hit src=attack 32 (aura 6 hp 26)
+t9 damage 0>1 atk=snipe_hit src=attack 38 (aura 6 hp 32)
 t9 action 1>0 atk=dummy_smash src=attack
 t9 damage 1>0 atk=dummy_smash src=attack 50 (aura 7 hp 43)
 t10 turn 0>0
@@ -483,17 +463,17 @@ t14 damage 1>0 atk=dummy_smash src=attack 50 (aura 14 hp 36)
 t15 turn 0>0
 t15 aura 0>0 src=regen 7
 t15 aura 1>1 src=regen 6
+t15 clash 0>1 atk=snipe_hit text=dummy_smash
 t15 action 0>0 atk=snipe_hit src=attack
-t15 damage 0>1 atk=snipe_hit src=attack 32 (aura 6 hp 26)
-t15 action 1>0 atk=dummy_smash src=attack
-t15 damage 1>0 atk=dummy_smash src=attack 50 (aura 7 hp 43)
-t15 knockout 1>0
+t15 damage 0>1 atk=snipe_hit src=attack 38 (aura 6 hp 32)
+t15 knockout 0>1
 t15 end 0>0
 
 ## nevermore vs dummy, side A, seed 1
 t1 turn 0>0
+t1 clash 0>1 atk=spearlike_feather_quills text=dummy_smash
 t1 action 0>0 atk=spearlike_feather_quills src=attack
-t1 damage 0>1 atk=spearlike_feather_quills src=attack 34 (aura 34 hp 0)
+t1 damage 0>1 atk=spearlike_feather_quills src=attack 41 (aura 41 hp 0)
 t1 stunned 1>0
 t2 turn 0>0
 t2 aura 1>1 src=regen 6
@@ -511,15 +491,17 @@ t3 damage 1>0 atk=dummy_smash src=attack 54 (aura 54 hp 0)
 t4 turn 0>0
 t4 aura 0>0 src=regen 6
 t4 aura 1>1 src=regen 6
+t4 clash 1>0 atk=dummy_smash text=headbutt_charge
+t4 action 1>0 atk=dummy_smash src=attack
+t4 damage 1>0 atk=dummy_smash src=attack 65 (aura 34 hp 31)
 t4 action 0>0 atk=headbutt_charge src=attack
 t4 damage 0>1 atk=headbutt_charge src=attack 33 (aura 33 hp 0)
-t4 action 1>0 atk=dummy_smash src=attack
-t4 damage 1>0 atk=dummy_smash src=attack 54 (aura 34 hp 20)
 t5 turn 0>0
 t5 aura 0>0 src=regen 6
 t5 aura 1>1 src=regen 6
+t5 clash 0>1 atk=spearlike_feather_quills text=dummy_smash
 t5 action 0>0 atk=spearlike_feather_quills src=attack
-t5 damage 0>1 atk=spearlike_feather_quills src=attack 34 (aura 27 hp 7)
+t5 damage 0>1 atk=spearlike_feather_quills src=attack 41 (aura 20 hp 21)
 t5 action 1>0 atk=dummy_smash src=attack
 t5 damage 1>0 atk=dummy_smash src=attack 54 (aura 6 hp 48)
 t6 turn 0>0
@@ -538,8 +520,9 @@ t7 damage 1>0 atk=dummy_smash src=attack 54 (aura 12 hp 42)
 t8 turn 0>0
 t8 aura 0>0 src=regen 6
 t8 aura 1>1 src=regen 6
+t8 clash 0>1 atk=spearlike_feather_quills text=dummy_smash
 t8 action 0>0 atk=spearlike_feather_quills src=attack
-t8 damage 0>1 atk=spearlike_feather_quills src=attack 34 (aura 6 hp 28)
+t8 damage 0>1 atk=spearlike_feather_quills src=attack 41 (aura 6 hp 35)
 t8 action 1>0 atk=dummy_smash src=attack
 t8 damage 1>0 atk=dummy_smash src=attack 54 (aura 6 hp 48)
 t9 turn 0>0
@@ -552,9 +535,8 @@ t9 damage 1>0 atk=dummy_smash src=attack 54 (aura 6 hp 48)
 t10 turn 0>0
 t10 aura 0>0 src=regen 6
 t10 aura 1>1 src=regen 6
-t10 action 0>0 atk=headbutt_charge src=attack
-t10 damage 0>1 atk=headbutt_charge src=attack 33 (aura 6 hp 27)
+t10 clash 1>0 atk=dummy_smash text=headbutt_charge
 t10 action 1>0 atk=dummy_smash src=attack
-t10 damage 1>0 atk=dummy_smash src=attack 54 (aura 6 hp 48)
+t10 damage 1>0 atk=dummy_smash src=attack 65 (aura 6 hp 59)
 t10 knockout 1>0
 t10 end 0>0

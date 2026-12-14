@@ -30,6 +30,7 @@ func (e *ScriptError) Unwrap() error { return e.Err }
 // attack's script name.
 var fixedHooks = map[string]bool{
 	"on_turn_start": true,
+	"on_clash":      true,
 	"before_hit":    true,
 	"on_hit":        true,
 	"on_damaged":    true,

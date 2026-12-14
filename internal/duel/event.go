@@ -16,6 +16,7 @@ type EventKind string
 
 const (
 	EventTurn     EventKind = "turn"
+	EventClash    EventKind = "clash"
 	EventAction   EventKind = "action"
 	EventStunned  EventKind = "stunned"
 	EventDodge    EventKind = "dodge"
@@ -34,13 +35,13 @@ const (
 type Event struct {
 	Turn   int
 	Kind   EventKind
-	Actor  Side // the side that did the thing (the dodger, the stunned fighter, the winner of a knockout)
+	Actor  Side // the side that did the thing (the dodger, the stunned fighter, the winner of a knockout or a clash)
 	Target Side // the side the thing happened to (the defender, the fighter whose aura changed)
 
 	Attack string // attack id, or "semblance"
 	Status string // status name for status/expire events
 	Source string // "attack", "semblance", "regen", "cost", "gain", "burn", "bleed", "script"
-	Text   string // free text for log events
+	Text   string // free text for log events; the loser's choice id for clash events
 
 	Amount       int // total damage (AuraDamage+HealthDamage), or the heal/aura delta
 	AuraDamage   int

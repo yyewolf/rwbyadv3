@@ -203,12 +203,16 @@ func (c *scriptCtx) Attr(name string) (starlark.Value, error) {
 		return starlark.NewBuiltin("aura", c.aura), nil
 	case "log":
 		return starlark.NewBuiltin("log", c.log), nil
+	case "resource":
+		return starlark.NewBuiltin("resource", c.resource), nil
+	case "add_resource":
+		return starlark.NewBuiltin("add_resource", c.addResource), nil
 	}
 	return nil, nil
 }
 
 func (c *scriptCtx) AttrNames() []string {
-	return []string{"self", "foe", "turn", "state", "roll", "randint", "damage", "heal", "apply", "cleanse", "aura", "log"}
+	return []string{"self", "foe", "turn", "state", "roll", "randint", "damage", "heal", "apply", "cleanse", "aura", "log", "resource", "add_resource"}
 }
 
 // source names the origin of effects this hook requests: a semblance's own
@@ -355,5 +359,29 @@ func (c *scriptCtx) log(thread *starlark.Thread, b *starlark.Builtin, args starl
 		return nil, err
 	}
 	c.f.emit(Event{Kind: EventLog, Actor: c.side, Source: c.source(), Text: string(text)})
+	return starlark.None, nil
+}
+
+func (c *scriptCtx) resource(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	var name string
+	if err := starlark.UnpackPositionalArgs(b.Name(), args, kwargs, 1, &name); err != nil {
+		return nil, err
+	}
+	return starlark.MakeInt(c.f.fighters[c.side].resources[name]), nil
+}
+
+// addResource changes one of the caller's counters by n; the result never
+// goes below 0.
+func (c *scriptCtx) addResource(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	var name string
+	var n int
+	if err := starlark.UnpackPositionalArgs(b.Name(), args, kwargs, 2, &name, &n); err != nil {
+		return nil, err
+	}
+	st := &c.f.fighters[c.side]
+	if st.resources == nil {
+		st.resources = make(map[string]int)
+	}
+	st.resources[name] = max(st.resources[name]+n, 0)
 	return starlark.None, nil
 }
