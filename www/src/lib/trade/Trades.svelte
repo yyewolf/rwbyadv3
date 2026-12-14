@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button, Skeleton, Tabs } from '@rwby/design-core';
+	import { newBadgeLine } from '../badges';
+	import type { BadgeView } from '../badges';
 	import { createOffer, counterOffer, getInbox, getOffer } from './api';
 	import { counterDraft, expiresIn } from './offer';
 	import OfferViewScreen from './OfferView.svelte';
@@ -45,7 +47,7 @@
 	onMount(async () => {
 		if (tradeId) {
 			const res = await getOffer(tradeId);
-			if (res.ok) screen = { kind: 'offer', offer: res.data };
+			if (res.ok) showOffer(res.data);
 			else {
 				error = res.error;
 				fromInbox = true;
@@ -59,6 +61,21 @@
 		screen = { kind: 'inbox' };
 		fromInbox = true;
 		await loadInbox();
+	}
+
+	// The badges an accept just earned. Cleared whenever another offer
+	// screen is entered; only the accept answer carries them.
+	let newBadges = $state<BadgeView[]>([]);
+
+	function showOffer(o: OfferView) {
+		screen = { kind: 'offer', offer: o };
+		newBadges = [];
+	}
+
+	// A changed offer is the one already open: an accept may carry badges.
+	function offerChanged(o: OfferView) {
+		screen = { kind: 'offer', offer: o };
+		newBadges = o.newBadges ?? [];
 	}
 
 	// The inbox is where a closed screen goes back to, unless the Activity opened on this offer alone.
@@ -77,7 +94,7 @@
 					: null;
 		if (!res) return 'Something went wrong. Try again.';
 		if (!res.ok) return res.error;
-		screen = { kind: 'offer', offer: res.data };
+		showOffer(res.data);
 		return null;
 	}
 
@@ -116,7 +133,7 @@
 				<ul>
 					{#each list as o (o.id)}
 						<li>
-							<button type="button" onclick={() => (screen = { kind: 'offer', offer: o })}>
+							<button type="button" onclick={() => showOffer(o)}>
 								<span class="who">{o.you === 'sender' ? 'To' : 'From'} {o.other.name}</span>
 								<span class="sum">{summary(o)}</span>
 								<span class="chip {o.status}">{o.status}</span>
@@ -128,13 +145,22 @@
 			{/if}
 		</div>
 	{:else if screen.kind === 'offer'}
-		<OfferViewScreen
-			offer={screen.offer}
-			onChange={(o) => (screen = { kind: 'offer', offer: o })}
-			onCounter={() =>
-				screen.kind === 'offer' && (screen = { kind: 'counter', offer: screen.offer })}
-			onBack={back}
-		/>
+		<div class="offer">
+			{#if newBadges.length}
+				<div class="badges" role="status">
+					{#each newBadges as b (b.id)}
+						<p>{newBadgeLine(b)}</p>
+					{/each}
+				</div>
+			{/if}
+			<OfferViewScreen
+				offer={screen.offer}
+				onChange={offerChanged}
+				onCounter={() =>
+					screen.kind === 'offer' && (screen = { kind: 'counter', offer: screen.offer })}
+				onBack={back}
+			/>
+		</div>
 	{:else if screen.kind === 'counter'}
 		{@const o = screen.offer}
 		<TradeEditor
@@ -175,6 +201,29 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+	}
+	.offer {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	/* The offer view fills the rest of the row below the badge lines. */
+	.offer :global(.view) {
+		height: auto;
+		flex: 1;
+		min-height: 0;
+	}
+	.badges {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.badges p {
+		margin: 0;
+		font-size: 14px;
+		color: var(--ra-ink-hi);
 	}
 	h2 {
 		margin: 0;

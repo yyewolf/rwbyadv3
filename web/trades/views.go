@@ -25,6 +25,10 @@ type OfferView struct {
 	GiveLiens  int64              `json:"giveLiens"`
 	GetLiens   int64              `json:"getLiens"`
 	Actions    []string           `json:"actions"`
+	// NewBadges lists the badges the viewer newly earned by accepting
+	// this offer. It is set only in the accept answer: reading the offer
+	// never carries it.
+	NewBadges []views.BadgeView `json:"newBadges,omitempty"`
 }
 
 // OfferPlayer is the other player of an offer.

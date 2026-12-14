@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button } from '@rwby/design-core';
 	import { formatIv, getCardIconUri, getCardRarityName, rarityToColor } from '../card';
+	import { newBadgeLine } from '../badges';
 	import { pauses, sortByRarity } from './order';
 	import type { Opened, OpenedCard } from './types';
 
@@ -89,6 +90,13 @@
 				</i>
 			{/each}
 		</div>
+		{#if opened.newBadges.length}
+			<div class="badges">
+				{#each opened.newBadges as b (b.id)}
+					<p>{newBadgeLine(b)}</p>
+				{/each}
+			</div>
+		{/if}
 	</div>
 	<div class="actions">
 		<Button variant="ghost" size="sm" onclick={onBack}>Back to shelf</Button>
@@ -194,6 +202,16 @@
 	}
 	.summary i {
 		font-style: normal;
+	}
+	.badges {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.badges p {
+		margin: 0;
+		font-size: 13px;
+		color: var(--ra-ink-hi);
 	}
 	.actions {
 		display: flex;

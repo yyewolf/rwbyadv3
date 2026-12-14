@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,10 +19,12 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/web/session"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 var (
@@ -91,12 +95,18 @@ func (e *env) player(t *testing.T, liens int64) *models.Player {
 
 func (e *env) card(t *testing.T, owner string, available bool) uuid.UUID {
 	t.Helper()
-	ct := &models.CardType{ID: "ruby", Name: "Ruby Rose", SCategories: "team rwby;huntress"}
+	return e.typedCard(t, owner, available, "ruby")
+}
+
+// typedCard inserts one card of the given card type for its owner.
+func (e *env) typedCard(t *testing.T, owner string, available bool, cardType string) uuid.UUID {
+	t.Helper()
+	ct := &models.CardType{ID: cardType, Name: cardType, SCategories: "team rwby;huntress"}
 	if _, err := e.db.CardTypes.Upsert(t.Context(), ct, ant.OnConflict(&models.CardTypes.ID)); err != nil {
 		t.Fatal(err)
 	}
 	c := &models.Card{
-		PlayerID: owner, CardType: "ruby", Available: available, Level: 10, IndividualValue: 50,
+		PlayerID: owner, CardType: cardType, Available: available, Level: 10, IndividualValue: 50,
 		Metadata: models.CardMetadata{Location: "inventory"}, OwnedAt: time.Now(),
 	}
 	c.ExperiencePointsThreshold = c.GetNextLevelXP()
@@ -104,6 +114,22 @@ func (e *env) card(t *testing.T, owner string, available bool) uuid.UUID {
 		t.Fatal(err)
 	}
 	return c.ID
+}
+
+// useBadgeCards points the global card library at the four Team RWBY
+// members and restores it when the test ends.
+func useBadgeCards(t *testing.T) map[string]*cards.Card {
+	t.Helper()
+	cs := map[string]*cards.Card{
+		"ruby":  {ID: "ruby", Name: "Ruby Rose", Categories: []string{"Team RWBY"}},
+		"weiss": {ID: "weiss", Name: "Weiss Schnee", Categories: []string{"Team RWBY"}},
+		"blake": {ID: "blake", Name: "Blake Belladonna", Categories: []string{"Team RWBY"}},
+		"yang":  {ID: "yang", Name: "Yang Xiao Long", Categories: []string{"Team RWBY"}},
+	}
+	old := cards.Cards
+	cards.Cards = cs
+	t.Cleanup(func() { cards.Cards = old })
+	return cs
 }
 
 // call sends a request as player and decodes the answer's data into out.
@@ -383,6 +409,48 @@ func TestCardsInOtherOffer(t *testing.T) {
 	mine = nil
 	e.call(t, b.ID, "GET", "/self/cards", nil, &mine)
 	check(mine, map[uuid.UUID][2]bool{theirs: {true, true}})
+}
+
+// TestAcceptReportsNewBadges: the accept answer names the badges the
+// accepter newly earned, and a plain read of the offer carries none.
+func TestAcceptReportsNewBadges(t *testing.T) {
+	e := newEnv(t)
+	useBadgeCards(t)
+	a, b := e.player(t, 0), e.player(t, 0)
+	// Ruby, Weiss and Yang leave Blake as the missing member.
+	for _, cardType := range []string{"weiss", "blake", "yang"} {
+		e.typedCard(t, b.ID, true, cardType)
+	}
+	ruby := e.typedCard(t, a.ID, true, "ruby")
+
+	tr, err := e.svc.Create(t.Context(), a.ID, b.ID, trades.Offer{Give: []uuid.UUID{ruby}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/offer/" + tr.ID.String()
+
+	var accepted OfferView
+	if code := e.call(t, b.ID, "POST", path+"/accept", nil, &accepted); code != 200 {
+		t.Fatalf("accept: %d", code)
+	}
+	want := []views.BadgeView{{ID: "team-rwby", Name: "RWBY Fan", Emoji: "🌹"}}
+	if !slices.Equal(accepted.NewBadges, want) {
+		t.Fatalf("newBadges = %+v, want %+v", accepted.NewBadges, want)
+	}
+
+	// Only the accept answer carries them: reading the offer does not,
+	// and the field is left out of the JSON entirely.
+	var plain OfferView
+	if code := e.call(t, b.ID, "GET", path, nil, &plain); code != 200 {
+		t.Fatalf("get: %d", code)
+	}
+	if len(plain.NewBadges) != 0 {
+		t.Fatalf("get decoded newBadges: %+v", plain.NewBadges)
+	}
+	resp := e.api.Do("GET", "/apis/trades"+path, "X-Test-Player: "+b.ID)
+	if strings.Contains(resp.Body.String(), "newBadges") {
+		t.Fatalf("get body carries newBadges: %s", resp.Body.String())
+	}
 }
 
 // The stdlib mux refuses patterns that overlap without one being more

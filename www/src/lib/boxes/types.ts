@@ -1,4 +1,5 @@
 // Shapes of /apis/boxes (web/boxes/shelf.go and open.go).
+import type { BadgeView } from '../badges';
 
 /** One row of the shelf: a tier, the held set boxes, or the card boxes. */
 export type ShelfRow = {
@@ -34,8 +35,10 @@ export type OpenedCard = {
 };
 
 /** What an open run produced: the cards in opening order, plus how many
- * boxes of the bulk set the backpack could not take. */
+ * boxes of the bulk set the backpack could not take, and the badges the
+ * run newly earned. */
 export type Opened = {
 	cards: OpenedCard[];
 	left: number;
+	newBadges: BadgeView[];
 };

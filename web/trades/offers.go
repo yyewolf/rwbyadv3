@@ -8,6 +8,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/session"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 // historySize is how many closed offers the inbox remembers.
@@ -125,6 +126,15 @@ func (h *TradeApiHandler) Intent(ctx context.Context, _ *struct{}) (*api.Output[
 
 // offerOut is the viewer's view of one offer.
 func (h *TradeApiHandler) offerOut(ctx context.Context, viewerID string, id uuid.UUID) (*api.Output[*OfferView], error) {
+	v, err := h.offerView(ctx, viewerID, id)
+	if err != nil {
+		return nil, err
+	}
+	return api.OK(v), nil
+}
+
+// offerView is the viewer's view of one offer, without the output wrap.
+func (h *TradeApiHandler) offerView(ctx context.Context, viewerID string, id uuid.UUID) (*OfferView, error) {
 	t, err := h.deps.Trades.Get(ctx, id)
 	if err != nil {
 		if models.IsNotFound(err) {
@@ -141,7 +151,7 @@ func (h *TradeApiHandler) offerOut(ctx context.Context, viewerID string, id uuid
 	if err != nil {
 		return nil, HandleErrorJson(err, "Failed to show the offer")
 	}
-	return api.OK(vs[0]), nil
+	return vs[0], nil
 }
 
 func parseOfferID(s string) (uuid.UUID, error) {
@@ -173,11 +183,24 @@ func (h *TradeApiHandler) act(ctx context.Context, rawID string, do func(ctx con
 	return h.offerOut(ctx, me, id)
 }
 
+// Accept swaps the offer and reports the badges the viewer newly earned
+// by taking their side; the other player's are awarded silently.
 func (h *TradeApiHandler) Accept(ctx context.Context, in *OfferInput) (*api.Output[*OfferView], error) {
-	return h.act(ctx, in.ID, func(ctx context.Context, id uuid.UUID, me string) error {
-		_, _, err := h.deps.Trades.Accept(ctx, id, me)
-		return err
-	})
+	me := session.GetSessionFromContext(ctx).PlayerID
+	id, err := parseOfferID(in.ID)
+	if err != nil {
+		return nil, err
+	}
+	_, newBadges, err := h.deps.Trades.Accept(ctx, id, me)
+	if err != nil {
+		return nil, tradeError(err, "Failed to answer the offer")
+	}
+	v, err := h.offerView(ctx, me, id)
+	if err != nil {
+		return nil, err
+	}
+	v.NewBadges = views.BadgesAs(newBadges)
+	return api.OK(v), nil
 }
 
 func (h *TradeApiHandler) Decline(ctx context.Context, in *OfferInput) (*api.Output[*OfferView], error) {

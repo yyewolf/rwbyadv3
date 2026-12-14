@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -24,6 +25,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/session"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 var idSeq atomic.Int64
@@ -62,11 +64,15 @@ func fakeOpen(res *lootbox.OpenResult, err error) func(context.Context, *models.
 	}
 }
 
-// testCards is a hand-built library: two White Fang families, a Team RWBY
-// one, and a card released today so its newness boost is running.
+// testCards is a hand-built library: two White Fang families, all four
+// Team RWBY members, and a card released today so its newness boost is
+// running.
 func testCards() map[string]*cards.Card {
 	return map[string]*cards.Card{
 		"test-ruby":             {ID: "test-ruby", Name: "Ruby Rose", Categories: []string{"Team RWBY"}},
+		"test-weiss":            {ID: "test-weiss", Name: "Weiss Schnee", Categories: []string{"Team RWBY"}},
+		"test-blake":            {ID: "test-blake", Name: "Blake Belladonna", Categories: []string{"Team RWBY"}},
+		"test-yang":             {ID: "test-yang", Name: "Yang Xiao Long", Categories: []string{"Team RWBY"}},
 		"white-fang-grunt":      {ID: "white-fang-grunt", Name: "White Fang Grunt", Categories: []string{"White Fang"}},
 		"white-fang-lieutenant": {ID: "white-fang-lieutenant", Name: "White Fang Lieutenant", Categories: []string{"White Fang"}},
 		"brand-new-card":        {ID: "brand-new-card", Name: "Brand New Card", Released: time.Now().Format("2006-01-02")},
@@ -168,6 +174,23 @@ func (e *env) box(t *testing.T, playerID string, box *models.LootBox) {
 	t.Helper()
 	box.PlayerID = playerID
 	if err := e.db.LootBoxes.Insert(t.Context(), box); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// giveCard inserts one card of a card type into the player's backpack.
+func (e *env) giveCard(t *testing.T, playerID, cardType string) {
+	t.Helper()
+	c := &models.Card{
+		PlayerID:  playerID,
+		CardType:  cardType,
+		Available: true,
+		Level:     1,
+		Metadata:  models.CardMetadata{Location: "inventory"},
+		OwnedAt:   time.Now(),
+	}
+	c.ExperiencePointsThreshold = c.GetNextLevelXP()
+	if err := e.db.Cards.Insert(t.Context(), c); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -344,6 +367,56 @@ func TestOpenBackpackFull(t *testing.T) {
 	}
 	if msg != "Your backpack is full" {
 		t.Fatalf("message = %q", msg)
+	}
+}
+
+// TestOpenReportsNewBadges: the open that completes a team names the badge
+// in its answer, for the Activity to show a line for it.
+func TestOpenReportsNewBadges(t *testing.T) {
+	e := newEnv(t)
+	p := e.player(t)
+	// Ruby, Weiss and Yang leave Blake as the missing member.
+	for _, cardType := range []string{"test-ruby", "test-weiss", "test-yang"} {
+		e.giveCard(t, p.ID, cardType)
+	}
+	cardID := "test-blake"
+	e.box(t, p.ID, &models.LootBox{Type: models.LootBoxSpecial, CardTypeID: &cardID})
+
+	var opened Opened
+	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "card", "count": 1}, &opened); code != 200 {
+		t.Fatalf("open: %d", code)
+	}
+	if len(opened.Cards) != 1 || opened.Cards[0].CardType != "test-blake" {
+		t.Fatalf("cards = %+v, want the Blake card", opened.Cards)
+	}
+	want := []views.BadgeView{{ID: "team-rwby", Name: "RWBY Fan", Emoji: "🌹"}}
+	if !slices.Equal(opened.NewBadges, want) {
+		t.Fatalf("newBadges = %+v, want %+v", opened.NewBadges, want)
+	}
+}
+
+// TestOpenNewBadgesAlwaysList: with nothing newly earned the open still
+// sends newBadges as [], never null: the Activity reads its length, and a
+// null crashed the shelf rows the same way on preprod.
+func TestOpenNewBadgesAlwaysList(t *testing.T) {
+	e := newEnv(t)
+	p := e.player(t)
+	e.handler.open = fakeOpen(&lootbox.OpenResult{
+		Cards: []*models.Card{{CardType: "test-ruby"}},
+	}, nil)
+
+	resp := e.api.Do("POST", "/apis/boxes/open", "X-Test-Player: "+p.ID, map[string]any{"kind": "special", "count": 1})
+	if resp.Code != http.StatusOK {
+		t.Fatalf("open: %d %s", resp.Code, resp.Body.String())
+	}
+	var raw struct {
+		Data map[string]json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(resp.Body.Bytes(), &raw); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(raw.Data["newBadges"]); got != "[]" {
+		t.Errorf("newBadges = %s, want []", got)
 	}
 }
 

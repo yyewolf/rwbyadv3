@@ -11,6 +11,7 @@
 	import ShelfScreen from './Shelf.svelte';
 	import Reveal from './Reveal.svelte';
 	import Batch from './Batch.svelte';
+	import type { BadgeView } from '../badges';
 	import type { Opened, OpenedCard, Shelf, ShelfRow } from './types';
 
 	type Props = { onLeave: () => void };
@@ -19,7 +20,7 @@
 	// shelf → reveal (one box) or batch (Open 10 / Open all) → shelf.
 	type Screen =
 		| { kind: 'shelf' }
-		| { kind: 'reveal'; row: ShelfRow; card: OpenedCard; left: number }
+		| { kind: 'reveal'; row: ShelfRow; card: OpenedCard; left: number; newBadges: BadgeView[] }
 		| { kind: 'batch'; opened: Opened };
 
 	// svelte-ignore state_referenced_locally
@@ -59,7 +60,13 @@
 			const res = await openBoxes(kind, 1);
 			if (!res.ok) return await failThenShelf(res.error);
 			seq += 1;
-			screen = { kind: 'reveal', row, card: res.data.cards[0], left: Math.max(0, left) };
+			screen = {
+				kind: 'reveal',
+				row,
+				card: res.data.cards[0],
+				left: Math.max(0, left),
+				newBadges: res.data.newBadges ?? []
+			};
 		} finally {
 			opening = false;
 		}
@@ -119,6 +126,7 @@
 				canNext={left > 0}
 				{opening}
 				{skip}
+				newBadges={screen.newBadges}
 				onToggleSkip={toggleSkip}
 				onNext={() => openOne(row.kind, row, left - 1)}
 				onBack={backToShelf}

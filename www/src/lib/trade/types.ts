@@ -1,6 +1,7 @@
 // Shapes of /apis/trades (web/trades/*.go). An OfferView is framed from the
 // viewer's side: give is what they hand over, get is what they receive.
 import type { Card } from '../card';
+import type { BadgeView } from '../badges';
 
 export type TradeStatus =
 	'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'countered' | 'failed';
@@ -24,6 +25,8 @@ export type OfferView = {
 	giveLiens: number;
 	getLiens: number;
 	actions: Action[];
+	/** Badges the viewer newly earned, set only by the accept answer. */
+	newBadges?: BadgeView[];
 };
 
 export type Inbox = {

@@ -14,6 +14,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/session"
+	"github.com/yyewolf/rwbyadv3/web/views"
 )
 
 // pullRarity is the rarity a pull starts at: only Legendary and Collector
@@ -46,6 +47,9 @@ type Opened struct {
 	Cards []OpenedCard `json:"cards"`
 	// Left counts the boxes of the bulk set the backpack could not take.
 	Left int `json:"left"`
+	// NewBadges lists the badges the run newly earned, always a list so
+	// the Activity can read its length: each is a line after the flips.
+	NewBadges []views.BadgeView `json:"newBadges"`
 }
 
 // Open opens loot boxes: one box of a shelf row, or a bulk open of the
@@ -71,7 +75,11 @@ func (h *BoxesApiHandler) Open(ctx context.Context, in *OpenInput) (*api.Output[
 		return nil, HandleErrorJson(err, "Failed to open your loot boxes")
 	}
 
-	out := Opened{Cards: make([]OpenedCard, 0, len(res.Cards)), Left: res.Left}
+	out := Opened{
+		Cards:     make([]OpenedCard, 0, len(res.Cards)),
+		Left:      res.Left,
+		NewBadges: views.BadgesAs(res.NewBadges),
+	}
 	for _, c := range res.Cards {
 		out.Cards = append(out.Cards, OpenedCard{
 			ID:       c.ID.String(),

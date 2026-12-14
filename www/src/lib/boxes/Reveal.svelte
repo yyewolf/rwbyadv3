@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Button } from '@rwby/design-core';
 	import { getCardIconUri, formatIv, getCardRarityName, rarityToColor } from '../card';
+	import { newBadgeLine } from '../badges';
+	import type { BadgeView } from '../badges';
 	import { revealLength } from './order';
 	import type { OpenedCard } from './types';
 
@@ -14,11 +16,14 @@
 		opening: boolean;
 		/** The session's "Skip animations" flag. */
 		skip: boolean;
+		/** Badges this open newly earned, shown once the card is. */
+		newBadges?: BadgeView[];
 		onToggleSkip: () => void;
 		onNext: () => void;
 		onBack: () => void;
 	};
-	let { card, boxToken, canNext, opening, skip, onToggleSkip, onNext, onBack }: Props = $props();
+	let { card, boxToken, canNext, opening, skip, newBadges, onToggleSkip, onNext, onBack }: Props =
+		$props();
 
 	// The animation timeline, from the approved mockup: the box shakes, pops,
 	// a flash in the rarity color, then the card falls in under the rays.
@@ -87,6 +92,13 @@
 			</div>
 		</div>
 	</div>
+	{#if phase === 'done' && newBadges?.length}
+		<div class="badges" role="status">
+			{#each newBadges as b (b.id)}
+				<p>{newBadgeLine(b)}</p>
+			{/each}
+		</div>
+	{/if}
 	<div class="actions">
 		{#if canNext}
 			<Button size="sm" disabled={opening} onclick={onNext}>Next box</Button>
@@ -294,5 +306,16 @@
 		display: flex;
 		gap: 8px;
 		justify-content: center;
+	}
+	.badges {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		align-items: center;
+	}
+	.badges p {
+		margin: 0;
+		font-size: 13px;
+		color: var(--ra-ink-hi);
 	}
 </style>
