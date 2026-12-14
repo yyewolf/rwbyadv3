@@ -93,3 +93,17 @@ func TestClosedMessage(t *testing.T) {
 		}
 	}
 }
+
+func TestLegacyReply(t *testing.T) {
+	for _, id := range []string{"accept_trade", "decline_trade"} {
+		msg, ok := legacyReply(id)
+		if !ok || !strings.Contains(msg, "/trades") {
+			t.Errorf("%s: got %q, %v", id, msg, ok)
+		}
+	}
+	for _, id := range []string{"", "/trades/x/open", "accept"} {
+		if _, ok := legacyReply(id); ok {
+			t.Errorf("%q should not be handled", id)
+		}
+	}
+}

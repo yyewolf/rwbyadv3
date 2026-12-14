@@ -44,8 +44,6 @@ func TradesCommand(deps *deps.Deps) builder.Command {
 			r.Command("/trades/start", cmd.Start)
 
 			r.ButtonComponent(componentIdOpen, cmd.Open)
-			r.ButtonComponent(componentIdLegacyAccept, cmd.Legacy)
-			r.ButtonComponent(componentIdLegacyDecline, cmd.Legacy)
 		},
 	}
 }

@@ -100,6 +100,7 @@ func New(options ...Option) *App {
 			bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagGuilds)),
 			bot.WithEventListenerFunc(app.OnReady),
 			bot.WithEventListenerFunc(botEvent.OnMessage(app.deps)),
+			bot.WithEventListenerFunc(tradescmd.LegacyListener()),
 			bot.WithEventListeners(app.handler),
 		)
 		if err != nil {

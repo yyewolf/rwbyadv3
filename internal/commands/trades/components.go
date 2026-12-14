@@ -1,9 +1,11 @@
 package trades
 
 import (
+	"log/slog"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -12,9 +14,10 @@ const (
 	componentIdOpen = "/trades/{trade_id}/open"
 
 	// Custom ids of the buttons on DMs sent before trades moved to the
-	// Activity. They are bare ids, without a leading slash.
-	componentIdLegacyAccept  = "/accept_trade"
-	componentIdLegacyDecline = "/decline_trade"
+	// Activity. They are bare ids, without a leading slash, so the handler
+	// router drops them: LegacyListener answers them before it.
+	legacyIdAccept  = "accept_trade"
+	legacyIdDecline = "decline_trade"
 
 	legacyNotice = "Trades are now handled in the Activity — use `/trades`."
 )
@@ -39,7 +42,27 @@ func (cmd *tradesCommand) Open(data discord.ButtonInteractionData, event *handle
 	return event.LaunchActivity()
 }
 
-// Legacy answers the accept and decline buttons of old trade DMs.
-func (cmd *tradesCommand) Legacy(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	return event.CreateMessage(ephemeral(legacyNotice))
+// legacyReply says whether a custom id belongs to an old trade DM button,
+// and the notice to answer it with.
+func legacyReply(customID string) (string, bool) {
+	switch customID {
+	case legacyIdAccept, legacyIdDecline:
+		return legacyNotice, true
+	}
+	return "", false
+}
+
+// LegacyListener answers the accept and decline buttons of old trade DMs. It
+// is an event listener, not a route, because bare custom ids never reach the
+// router.
+func LegacyListener() func(*events.ComponentInteractionCreate) {
+	return func(event *events.ComponentInteractionCreate) {
+		notice, ok := legacyReply(event.Data.CustomID())
+		if !ok {
+			return
+		}
+		if err := event.CreateMessage(ephemeral(notice)); err != nil {
+			slog.Warn("legacy trade button: could not reply", "err", err)
+		}
+	}
 }
