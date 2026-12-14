@@ -40,10 +40,11 @@ export function counterDraft(o: OfferView): Draft {
 /** The trades view to open for an intent; a trade wins over a target. */
 export function landingTarget(
 	intent: Intent | null
-): { view: 'trades'; tradeId?: string; targetId?: string } | null {
+): { view: 'trades'; tradeId?: string; targetId?: string; targetName?: string } | null {
 	if (!intent) return null;
 	if (intent.tradeId) return { view: 'trades', tradeId: intent.tradeId };
-	if (intent.targetId) return { view: 'trades', targetId: intent.targetId };
+	if (intent.targetId)
+		return { view: 'trades', targetId: intent.targetId, targetName: intent.targetName };
 	if (intent.inbox) return { view: 'trades' };
 	return null;
 }

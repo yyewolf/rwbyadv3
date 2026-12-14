@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button, GameCard, LienAmount, Panel } from '@rwby/design-core';
 	import { getCardIconUri } from '../card';
-	import { answerOffer } from './api';
+	import { answerOffer, getOffer } from './api';
 	import { cardName, expiresIn, offerActions } from './offer';
 	import type { OfferView, TradeCard } from './types';
 
@@ -37,9 +37,17 @@
 		busy = true;
 		error = '';
 		const res = await answerOffer(offer.id, a);
+		if (res.ok) {
+			busy = false;
+			onChange(res.data);
+			return;
+		}
+		// The offer may have moved on (lost a race, or failed on the other side):
+		// show the real state with the message kept.
+		error = res.error;
+		const fresh = await getOffer(offer.id);
+		if (fresh.ok) onChange(fresh.data);
 		busy = false;
-		if (res.ok) onChange(res.data);
-		else error = res.error;
 	}
 </script>
 
@@ -99,8 +107,8 @@
 					icon={getCardIconUri(c.card_type)}
 					name={cardName(c)}
 					rarity={c.rarity ?? 0}
-					level={c.level}
-					iv={Math.round(c.individual_value)}
+					level={c.level ?? 0}
+					iv={Math.round(c.individual_value ?? 0)}
 				/>
 			</li>
 		{/each}

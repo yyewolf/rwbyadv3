@@ -26,10 +26,16 @@ export type OfferView = {
 	actions: Action[];
 };
 
-export type Inbox = { received: OfferView[]; sent: OfferView[]; history: OfferView[] };
+export type Inbox = {
+	received: OfferView[];
+	sent: OfferView[];
+	history: OfferView[];
+	/** The viewer's spendable Liens. */
+	liens: number;
+};
 
 /** Where the Activity should land; GET /apis/trades/intent consumes it. */
-export type Intent = { targetId?: string; tradeId?: string; inbox?: true };
+export type Intent = { targetId?: string; targetName?: string; tradeId?: string; inbox?: true };
 
 /** An offer being built: the card ids and Liens of each side. */
 export type Draft = { give: string[]; get: string[]; giveLiens: number; getLiens: number };

@@ -127,6 +127,13 @@ describe('landingTarget', () => {
 	it('lands on a target', () => {
 		expect(landingTarget({ targetId: '42' })).toEqual({ view: 'trades', targetId: '42' });
 	});
+	it('keeps the target name', () => {
+		expect(landingTarget({ targetId: '42', targetName: 'Weiss' })).toEqual({
+			view: 'trades',
+			targetId: '42',
+			targetName: 'Weiss'
+		});
+	});
 	it('lands on a trade, which wins over a target', () => {
 		expect(landingTarget({ tradeId: 't1', targetId: '42' })).toEqual({
 			view: 'trades',

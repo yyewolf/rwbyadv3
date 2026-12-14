@@ -12,9 +12,11 @@
 		tradeId?: string;
 		/** Start a new offer to this player. */
 		targetId?: string;
+		/** The target's name, for the editor's header. */
+		targetName?: string;
 		onLeave: () => void;
 	};
-	let { tradeId, targetId, onLeave }: Props = $props();
+	let { tradeId, targetId, targetName, onLeave }: Props = $props();
 
 	type Screen =
 		| { kind: 'inbox' }
@@ -26,6 +28,7 @@
 	// svelte-ignore state_referenced_locally
 	let screen = $state<Screen>(targetId ? { kind: 'new', targetId } : { kind: 'inbox' });
 	let inbox = $state<Inbox | null>(null);
+	let liens = $state<number | undefined>(undefined);
 	let tab = $state('received');
 	let error = $state('');
 	// svelte-ignore state_referenced_locally
@@ -35,7 +38,7 @@
 		const res = await getInbox();
 		if (res.ok) {
 			inbox = res.data;
-			error = '';
+			liens = res.data.liens;
 		} else error = res.error;
 	}
 
@@ -48,7 +51,8 @@
 				fromInbox = true;
 			}
 		}
-		if (screen.kind === 'inbox') await loadInbox();
+		// The inbox also carries the Liens the editors check against.
+		await loadInbox();
 	});
 
 	async function toInbox() {
@@ -82,7 +86,7 @@
 		{ id: 'sent', label: `Sent${inbox ? ` (${inbox.sent.length})` : ''}` },
 		{ id: 'history', label: 'History' }
 	]);
-	let list = $derived(inbox ? (inbox[tab as keyof Inbox] ?? []) : []);
+	let list = $derived(inbox ? (inbox[tab as 'received' | 'sent' | 'history'] ?? []) : []);
 
 	function summary(o: OfferView): string {
 		const side = (n: number, liens: number) =>
@@ -139,13 +143,16 @@
 			title={`Counter ${o.other.name}'s offer`}
 			submitLabel="Send counter"
 			initial={counterDraft(o)}
+			myLiens={liens}
 			onSubmit={send}
 			onCancel={() => (screen = { kind: 'offer', offer: o })}
 		/>
 	{:else}
 		<TradeEditor
 			otherId={screen.targetId}
-			title="New trade offer"
+			otherName={targetName}
+			myLiens={liens}
+			title={targetName ? `Trade with ${targetName}` : 'New trade offer'}
 			submitLabel="Send offer"
 			onSubmit={send}
 			onCancel={back}

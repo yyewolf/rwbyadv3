@@ -163,6 +163,9 @@ func TestCreateAndInbox(t *testing.T) {
 	var inA, inB InboxView
 	e.call(t, a.ID, "GET", "/inbox", nil, &inA)
 	e.call(t, b.ID, "GET", "/inbox", nil, &inB)
+	if inA.Liens != 500 || inB.Liens != 0 {
+		t.Fatalf("liens: a=%d b=%d", inA.Liens, inB.Liens)
+	}
 	if len(inA.Sent) != 1 || len(inA.Received) != 0 || len(inB.Received) != 1 || len(inB.Sent) != 0 {
 		t.Fatalf("inboxes: a=%+v b=%+v", inA, inB)
 	}
@@ -257,7 +260,7 @@ func TestIntentPairRedirect(t *testing.T) {
 	_ = e.svc.SetIntent(t.Context(), b.ID, &c.ID, nil)
 	got = IntentOutput{}
 	e.call(t, b.ID, "GET", "/intent", nil, &got)
-	if got.Intent == nil || got.Intent.TargetID != c.ID || got.Intent.TradeID != nil {
+	if got.Intent == nil || got.Intent.TargetID != c.ID || got.Intent.TradeID != nil || got.Intent.TargetName != c.Username {
 		t.Fatalf("target intent = %+v", got.Intent)
 	}
 	_ = e.svc.SetIntent(t.Context(), b.ID, nil, nil)

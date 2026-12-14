@@ -61,8 +61,8 @@
 							icon={getCardIconUri(c.card_type)}
 							name={cardName(c)}
 							rarity={c.rarity ?? 0}
-							level={c.level}
-							iv={Math.round(c.individual_value)}
+							level={c.level ?? 0}
+							iv={Math.round(c.individual_value ?? 0)}
 						/>
 						{#if on}
 							<span class="tag chosen">Added</span>

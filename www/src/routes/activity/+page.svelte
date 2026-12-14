@@ -56,6 +56,7 @@
 	// The offer or player the trades view opens on; none opens the inbox.
 	let tradeId = $state<string | undefined>(undefined);
 	let tradeTargetId = $state<string | undefined>(undefined);
+	let tradeTargetName = $state<string | undefined>(undefined);
 	let dungeonMode = $state<'dungeon' | 'dungeon-practice'>('dungeon-practice');
 
 	onMount(async () => {
@@ -99,6 +100,7 @@
 		if (!target) return false;
 		tradeId = target.tradeId;
 		tradeTargetId = target.targetId;
+		tradeTargetName = target.targetName;
 		view = 'trades';
 		return true;
 	}
@@ -163,6 +165,7 @@
 		view = 'lobby';
 		tradeId = undefined;
 		tradeTargetId = undefined;
+		tradeTargetName = undefined;
 		nextAt = null;
 		if (me?.selectedCard) loadArenaState();
 	}
@@ -218,7 +221,7 @@
 			<p>Signing you in with Discord.</p>
 		</div>
 	{:else if view === 'trades'}
-		<Trades {tradeId} targetId={tradeTargetId} onLeave={leaveTrades} />
+		<Trades {tradeId} targetId={tradeTargetId} targetName={tradeTargetName} onLeave={leaveTrades} />
 	{:else if me.selectedCard}
 		{#if view === 'arena'}
 			<Arena session={session!} mode="arena" onLeave={leaveArena} />
@@ -279,6 +282,7 @@
 						onclick={() => {
 							tradeId = undefined;
 							tradeTargetId = undefined;
+							tradeTargetName = undefined;
 							view = 'trades';
 						}}
 					>

@@ -19,13 +19,17 @@ type InboxView struct {
 	Received []*OfferView `json:"received"`
 	Sent     []*OfferView `json:"sent"`
 	History  []*OfferView `json:"history"`
+	// Liens is the viewer's spendable balance, for the offer form.
+	Liens int64 `json:"liens"`
 }
 
 // IntentView is where the Activity should land.
 type IntentView struct {
-	TargetID string     `json:"targetId,omitempty"`
-	TradeID  *uuid.UUID `json:"tradeId,omitempty"`
-	Inbox    bool       `json:"inbox,omitempty"`
+	TargetID string `json:"targetId,omitempty"`
+	// TargetName is the target's name, set with TargetID.
+	TargetName string     `json:"targetName,omitempty"`
+	TradeID    *uuid.UUID `json:"tradeId,omitempty"`
+	Inbox      bool       `json:"inbox,omitempty"`
 }
 
 type IntentOutput struct {
@@ -70,7 +74,16 @@ func (h *TradeApiHandler) Inbox(ctx context.Context, _ *struct{}) (*api.Output[*
 	if err != nil {
 		return nil, HandleErrorJson(err, "Failed to show your offers")
 	}
+	ps, err := h.deps.DB.Players.Where(ant.Eq(&models.Players.ID, me)).All(ctx)
+	if err != nil {
+		return nil, HandleErrorJson(err, "Failed to fetch your balance")
+	}
+	var liens int64
+	if len(ps) > 0 {
+		liens = ps[0].AvailableBalance()
+	}
 	return api.OK(&InboxView{
+		Liens:    liens,
 		Received: vs[:len(received)],
 		Sent:     vs[len(received) : len(received)+len(sent)],
 		History:  vs[len(received)+len(sent):],
@@ -101,7 +114,11 @@ func (h *TradeApiHandler) Intent(ctx context.Context, _ *struct{}) (*api.Output[
 		if pair != nil {
 			return api.OK(IntentOutput{&IntentView{TradeID: &pair.ID}}), nil
 		}
-		return api.OK(IntentOutput{&IntentView{TargetID: *intent.TargetID}}), nil
+		name := ""
+		if ps, err := h.deps.DB.Players.Where(ant.Eq(&models.Players.ID, *intent.TargetID)).All(ctx); err == nil && len(ps) > 0 {
+			name = ps[0].Username
+		}
+		return api.OK(IntentOutput{&IntentView{TargetID: *intent.TargetID, TargetName: name}}), nil
 	}
 	return api.OK(IntentOutput{&IntentView{Inbox: true}}), nil
 }

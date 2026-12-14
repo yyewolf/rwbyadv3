@@ -102,13 +102,19 @@
 				return json({
 					received: [offers.r1, offers.r2],
 					sent: [offers.s1],
-					history: [offers.h1, offers.h2, offers.h3]
+					history: [offers.h1, offers.h2, offers.h3],
+					liens: 5000
 				});
 			if (path === 'self/cards') return json(mine);
 			if (path.startsWith('cards/')) return json(theirs);
 			let o = path.match(/^offer\/([^/]+)$/);
 			if (o) return json(offers[o[1]]);
 			o = path.match(/^offer\/([^/]+)\/(accept|decline|cancel)$/);
+			if (o && o[1] === 'r2') {
+				// The loser of a race: the offer was cancelled meanwhile.
+				offers.r2 = { ...offers.r2, status: 'cancelled', actions: [] };
+				return json({ message: 'This offer is no longer open.' }, 409);
+			}
 			if (o) {
 				const status = { accept: 'accepted', decline: 'declined', cancel: 'cancelled' }[
 					o[2] as 'accept'
@@ -131,12 +137,13 @@
 		};
 	}
 
-	const props: Record<string, { tradeId?: string; targetId?: string }> = {
+	const props: Record<string, { tradeId?: string; targetId?: string; targetName?: string }> = {
 		inbox: {},
 		offer: { tradeId: 'r1' },
 		sent: { tradeId: 's1' },
 		closed: { tradeId: 'h2' },
-		editor: { targetId: '42' }
+		editor: { targetId: '42', targetName: 'Weiss' },
+		race: { tradeId: 'r2' }
 	};
 </script>
 

@@ -43,6 +43,7 @@
 	let theirs = $state<PickerCard[]>([]);
 	let side = $state<'give' | 'get'>('give');
 	let loadError = $state('');
+	let loaded = $state(false);
 	let error = $state('');
 	let busy = $state(false);
 
@@ -50,13 +51,15 @@
 		const [a, b] = await Promise.all([myCards(), theirCards(otherId)]);
 		if (a.ok) mine = a.data;
 		if (b.ok) theirs = b.data;
+		loaded = true;
 		loadError = !a.ok ? a.error : !b.ok ? b.error : '';
 	});
 
-	// Cards of an offer that are gone from the pool (sold meanwhile) still show by id.
+	// A card of the draft that is gone from the pool (sold or traded since) shows as a
+	// placeholder with a remove button, so it never rides along unseen.
 	const pool = (s: 'give' | 'get') => (s === 'give' ? mine : theirs);
 	const chosen = (s: 'give' | 'get') =>
-		draft[s].map((id) => pool(s).find((c) => c.id === id)).filter((c): c is PickerCard => !!c);
+		draft[s].map((id) => ({ id, card: pool(s).find((c) => c.id === id) }));
 
 	function liens(e: Event, s: 'giveLiens' | 'getLiens') {
 		const raw = (e.currentTarget as HTMLInputElement).value;
@@ -88,15 +91,23 @@
 						</button>
 					</div>
 					<ul class="chips">
-						{#each chosen(s) as c (c.id)}
-							<li>
-								<img src={getCardIconUri(c.card_type)} alt="" />
-								<span class="n">{cardName(c)}</span>
-								<span class="lv">Lv {c.level}</span>
+						{#each chosen(s) as { id, card: c } (id)}
+							{@const gone = loaded && !c}
+							{@const label = c ? cardName(c) : 'Card'}
+							<li class:gone={gone || (c && !c.available)}>
+								{#if c}
+									<img src={getCardIconUri(c.card_type)} alt="" />
+								{/if}
+								<span class="n">{c ? label : gone ? 'Card no longer available' : '…'}</span>
+								{#if c && !c.available}
+									<span class="lv">Unavailable</span>
+								{:else if c}
+									<span class="lv">Lv {c.level ?? 0}</span>
+								{/if}
 								<button
 									type="button"
-									aria-label={`Remove ${cardName(c)}`}
-									onclick={() => (draft[s] = toggleCard(draft[s], c.id))}
+									aria-label={`Remove ${label}`}
+									onclick={() => (draft[s] = toggleCard(draft[s], id))}
 								>
 									×
 								</button>
@@ -209,6 +220,9 @@
 		font-size: 13px;
 		background: var(--ra-canvas-2);
 		border-radius: var(--ra-radius-md);
+	}
+	.chips li.gone .n {
+		color: #ff8a8a;
 	}
 	.chips li.none {
 		background: none;
