@@ -49,10 +49,23 @@ func testDB(t *testing.T) *models.DB {
 	return db
 }
 
-type fakeNotifier struct{ offered, closed int }
+// fakeNotifier counts calls; accepts run concurrently in some tests.
+type fakeNotifier struct {
+	mu              sync.Mutex
+	offered, closed int
+}
 
-func (f *fakeNotifier) Offered(context.Context, *models.Trade) { f.offered++ }
-func (f *fakeNotifier) Closed(context.Context, *models.Trade)  { f.closed++ }
+func (f *fakeNotifier) Offered(context.Context, *models.Trade) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.offered++
+}
+
+func (f *fakeNotifier) Closed(context.Context, *models.Trade) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed++
+}
 
 func newService(t *testing.T) (*Service, *fakeNotifier) {
 	t.Helper()
