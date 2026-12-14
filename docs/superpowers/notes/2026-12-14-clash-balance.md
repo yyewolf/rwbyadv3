@@ -98,9 +98,9 @@ the outliers do not depend on a perfect reader.
 ### Type coverage
 
 Distinct clash types per character card, ignoring none: 54 cards have 1, 117
-have 2, 13 have 3. All 54 single-type cards are melee only. Nobody is
-single-type dash or ranged, and the dash type is rare (only the 13 three-type
-cards, plus none of the two-type cards, which are all melee and ranged).
+have 2, 13 have 3. All 54 single-type cards are melee only. The two-type
+cards are 88 melee and ranged and 29 dash and melee; the three-type cards have
+all of dash, melee and ranged.
 
 Mean and max delta at the default (bonus 20, first strike), by the two cards'
 type counts:
@@ -132,8 +132,8 @@ melee). Only 3-type vs 3-type stays under 15 (max 19).
   This cannot reach max <= 15.
 - Even with first strike off and bonus 10 the max is 35, so a hard max <= 15
   needs the card data too: most of the wheel is melee and ranged (melee beats
-  dash, ranged beats melee, dash beats ranged), with dash almost absent, so a
-  melee/ranged pair is a coin flip decided by who holds the one winning type. Giving more
+  dash, ranged beats melee, dash beats ranged), with dash on only 42 cards, so a
+  melee/ranged pair is decided by who holds the one winning type. Giving more
   cards a dash attack, or relaxing the max criterion to a share-over-15 target,
   are the alternatives.
 - The mixed policy gives the same picture, so the result does not rest on a
