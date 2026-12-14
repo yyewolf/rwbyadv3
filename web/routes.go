@@ -118,6 +118,7 @@ func apiConfig() huma.Config {
 func (w *WebApp) RegisterRoutes() {
 	// Auth goes first: the others guard their routes with it.
 	auth.NewAuthHandler(w.deps, w.Mux)
+	auth.NewSessionHandler(w.deps, w.API, w.Mux)
 	metrics.NewMetricsHandler(w.deps, w.Mux, "/apis/metrics")
 	market.NewMarketHandler(w.deps, w.API, w.Mux, "/apis/market")
 	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")

@@ -4,6 +4,8 @@
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { Toaster } from '@rwby/design-core';
 	import { marketSSE } from '#lib/sseClient.js';
+	import { page } from '$app/state';
+	import { getMe, signInHref, signOutHref, type Me } from '#lib/account.js';
 
 	// Register GSAP plugins
 	gsap.registerPlugin(ScrollTrigger);
@@ -12,6 +14,11 @@
 	let isMenuOpen = $state(false);
 	let searchQuery = $state('');
 	let subroute = $state('market');
+	// Who is signed in: undefined while the check runs, so the header shows
+	// neither button until it knows.
+	let me = $state<Me | null | undefined>(undefined);
+	// Signing out comes back to the page it was clicked on.
+	let signOut = $derived(signOutHref(page.url.pathname));
 
 	// References for animation
 	let navbar: HTMLElement;
@@ -25,6 +32,10 @@
 		{ name: 'Listings', href: '/market/listings/', active: () => subroute === 'listings' },
 		{ name: 'Auctions', href: '/market/auctions/', active: () => subroute === 'auctions' }
 	];
+
+	// The account links wear the kit's ghost button.
+	const accountLink =
+		'font-display bg-surface border-line rounded-[var(--ra-radius-md)] border px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] hover:brightness-110';
 
 	function toggleMenu() {
 		isMenuOpen = !isMenuOpen;
@@ -45,6 +56,8 @@
 		const timeline = gsap.timeline({ defaults: { ease: 'power2.out' } });
 
 		marketSSE.connect();
+
+		getMe().then((player) => (me = player));
 
 		// Check from URL to set subroute
 		const path = window.location.pathname;
@@ -136,6 +149,29 @@
 						/>
 					</div>
 
+					<!-- Account: who is signed in, and the way in or out -->
+					{#if me !== undefined}
+						<div class="ml-3 hidden shrink-0 items-center gap-3 md:flex">
+							{#if me}
+								<span
+									class="text-ink-lo max-w-[10rem] truncate text-sm"
+									title="Signed in as {me.name}"
+								>
+									<span
+										class="bg-success mr-1.5 inline-block h-2 w-2 rounded-full"
+										aria-hidden="true"
+									></span>
+									{me.name}
+								</span>
+								<a href={signOut} data-sveltekit-reload class="{accountLink} text-ink">Sign out</a>
+							{:else}
+								<a href={signInHref} data-sveltekit-reload class="{accountLink} text-ink">
+									Sign in
+								</a>
+							{/if}
+						</div>
+					{/if}
+
 					<!-- Mobile menu button -->
 					<button
 						onclick={toggleMenu}
@@ -196,6 +232,28 @@
 							{item.name}
 						</a>
 					{/each}
+					{#if me !== undefined}
+						<div class="border-line mt-2 border-t pt-2">
+							{#if me}
+								<p class="text-ink-faint px-3 py-1 text-sm">Signed in as {me.name}</p>
+								<a
+									href={signOut}
+									data-sveltekit-reload
+									class="text-ink-lo hover:text-ink-hi block rounded-[var(--ra-radius-md)] px-3 py-2 text-base font-medium"
+								>
+									Sign out
+								</a>
+							{:else}
+								<a
+									href={signInHref}
+									data-sveltekit-reload
+									class="text-ink-lo hover:text-ink-hi block rounded-[var(--ra-radius-md)] px-3 py-2 text-base font-medium"
+								>
+									Sign in with Discord
+								</a>
+							{/if}
+						</div>
+					{/if}
 				</div>
 			</div>
 		{/if}
