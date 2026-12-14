@@ -1,0 +1,6 @@
+## The welcome-back pack
+veterans.go PackClassic = 10
+veterans.go PackRare = 5
+veterans.go PackLiens = 10_000
+veterans.go ClaimWindow = 365 * 24 * time.Hour
+main sets: [Team RWBY Team JNPR Team STRQ]

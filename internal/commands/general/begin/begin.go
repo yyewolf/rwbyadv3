@@ -1,13 +1,17 @@
 package begin
 
 import (
+	"context"
 	"strconv"
+	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
 
 const (
@@ -59,26 +63,15 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 	st := newStarter(playerID, event.User().Username)
 	player := st.player
 
-	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		if err := tx.Players.Insert(event.Ctx, st.player); err != nil {
-			return err
-		}
-		if err := tx.GithubStars.Insert(event.Ctx, st.star); err != nil {
-			return err
-		}
-		if err := tx.Dailies.Insert(event.Ctx, st.daily); err != nil {
-			return err
-		}
-		if err := tx.PlayerLimits.Insert(event.Ctx, st.limits); err != nil {
-			return err
-		}
-		return tx.LootBoxes.Insert(event.Ctx, st.boxes...)
-	})
+	claim, err := createPlayerTx(event.Ctx, cmd.deps.DB, st, cards.Cards, time.Now())
 	if err != nil {
 		return err
 	}
 
 	embed, components := cmd.generator(player, 0)
+	if claim != nil {
+		embed = embed.AddField("Welcome back", welcomeBack(claim), false)
+	}
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
@@ -144,4 +137,36 @@ func newStarter(playerID, username string) starter {
 		limits: &models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons},
 		boxes:  []*models.LootBox{{PlayerID: playerID, Type: models.LootBoxClassic}},
 	}
+}
+
+// createPlayerTx inserts everything /begin creates for a new player, then
+// claims any veteran welcome-back pack waiting for their Discord id, in one
+// transaction. It returns the claim, nil when the player is not a veteran.
+func createPlayerTx(ctx context.Context, db *models.DB, st starter, cs map[string]*cards.Card, now time.Time) (*veterans.Claimed, error) {
+	var claim *veterans.Claimed
+	err := db.Tx(ctx, func(tx *models.DB) error {
+		if err := tx.Players.Insert(ctx, st.player); err != nil {
+			return err
+		}
+		if err := tx.GithubStars.Insert(ctx, st.star); err != nil {
+			return err
+		}
+		if err := tx.Dailies.Insert(ctx, st.daily); err != nil {
+			return err
+		}
+		if err := tx.PlayerLimits.Insert(ctx, st.limits); err != nil {
+			return err
+		}
+		if err := tx.LootBoxes.Insert(ctx, st.boxes...); err != nil {
+			return err
+		}
+
+		var err error
+		claim, err = veterans.Claim(ctx, tx, st.player.ID, cs, now)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return claim, nil
 }

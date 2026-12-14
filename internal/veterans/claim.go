@@ -1,0 +1,93 @@
+package veterans
+
+import (
+	"context"
+	"time"
+
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/lootbox"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+// Claim awards a veteran their welcome-back pack inside the transaction tx:
+// the veteran badge, one special box of their set, PackRare rare and
+// PackClassic classic boxes, and PackLiens Ⱡ — exactly once per Discord id.
+// It returns what was claimed, or nil nil when there is no row, the pack is
+// already claimed or the import is older than ClaimWindow: that row is
+// treated as absent and stays for the periodic job to purge. The caller
+// must claim for a Discord id that has a player: /begin just created
+// theirs, and the periodic job checks first — otherwise the badge's foreign
+// key refuses the claim and the transaction rolls back.
+func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*cards.Card, now time.Time) (*Claimed, error) {
+	// Lock the row so /begin and the periodic job cannot both claim it:
+	// the loser waits for this transaction, then sees the stamp.
+	row, err := tx.Veterans.
+		Where(ant.Eq(&models.Veterans.DiscordID, discordID)).
+		ForUpdate().
+		Single(ctx)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if row.ClaimedAt != nil {
+		return nil, nil
+	}
+	if row.ImportedAt.Before(now.Add(-ClaimWindow)) {
+		return nil, nil
+	}
+
+	// The badge first, then the pack, then the claim stamp — all inside tx,
+	// so a failure anywhere grants nothing at all.
+	if _, err := badges.Award(ctx, tx, discordID, "veteran", now); err != nil {
+		return nil, err
+	}
+	if err := lootbox.GrantSpecial(ctx, tx, discordID, "", setID(row), cs); err != nil {
+		return nil, err
+	}
+	for range PackRare {
+		if err := tx.LootBoxes.Insert(ctx, &models.LootBox{PlayerID: discordID, Type: models.LootBoxRare}); err != nil {
+			return nil, err
+		}
+	}
+	for range PackClassic {
+		if err := tx.LootBoxes.Insert(ctx, &models.LootBox{PlayerID: discordID, Type: models.LootBoxClassic}); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.UpdatePlayer(ctx, discordID, ant.Inc(&models.Players.Liens, PackLiens)); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Veterans.
+		Where(ant.Eq(&models.Veterans.DiscordID, discordID)).
+		Update(ctx,
+			ant.Set(&models.Veterans.ClaimedAt, &now),
+			ant.Set(&models.Veterans.SetID, nil),
+			ant.Set(&models.Veterans.CardName, nil),
+		); err != nil {
+		return nil, err
+	}
+
+	return &Claimed{SetID: setID(row), CardName: cardName(row)}, nil
+}
+
+// setID reads a row's set, empty when the row carries none — GrantSpecial
+// then grants a box for any card. Real rows always carry a main set: the
+// import refuses anything else.
+func setID(row *models.Veteran) string {
+	if row.SetID == nil {
+		return ""
+	}
+	return *row.SetID
+}
+
+// cardName reads a row's card name, empty when the set was random.
+func cardName(row *models.Veteran) string {
+	if row.CardName == nil {
+		return ""
+	}
+	return *row.CardName
+}
