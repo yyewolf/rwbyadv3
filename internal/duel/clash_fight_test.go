@@ -11,6 +11,9 @@ import (
 func clashRules() Rules {
 	rules := testRules()
 	rules.Clash = DefaultRules().Clash
+	// Explicit values: these tests pin the mechanics, not the tuned defaults.
+	rules.Clash.BonusPct = 20
+	rules.Clash.FirstStrike = true
 	return rules
 }
 

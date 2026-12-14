@@ -24,8 +24,8 @@ func DefaultRules() Rules {
 		HookDepth:     3,
 		Clash: ClashRules{
 			Beats:       map[string][]string{"dash": {"ranged"}, "ranged": {"melee"}, "melee": {"dash"}},
-			BonusPct:    20,
-			FirstStrike: true,
+			BonusPct:    10,
+			FirstStrike: false,
 		},
 	}
 }

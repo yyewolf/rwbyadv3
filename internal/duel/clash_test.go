@@ -24,7 +24,7 @@ func TestClashWinnerTable(t *testing.T) {
 			}
 		}
 	}
-	if r.BonusPct != 20 || !r.FirstStrike {
+	if r.BonusPct != 10 || r.FirstStrike {
 		t.Errorf("clash values = %d, %v", r.BonusPct, r.FirstStrike)
 	}
 	if got := strings.Join(r.Types(), ","); got != "dash,melee,ranged" {

@@ -140,3 +140,12 @@ melee). Only 3-type vs 3-type stays under 15 (max 19).
   perfect counter-player.
 
 No default was changed.
+
+## Decision
+
+`DefaultRules().Clash` is now no first strike and a 10% bonus (the best option
+measured: max 35, median 3, 2.8% of matchups over 15), pending owner
+confirmation. The remaining outliers come from the type data: dash is rare, so
+ranged dominates melee/ranged cards. That is a card-data follow-up, not a
+rules one. The rulebook goldens were regenerated; `--no-first-strike` is now
+a no-op on the default rules.

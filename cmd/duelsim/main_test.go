@@ -141,9 +141,6 @@ func TestNoFirstStrikeFlag(t *testing.T) {
 		}
 	}
 	rules := duel.DefaultRules()
-	if !rules.Clash.FirstStrike {
-		t.Fatal("default rules lost first strike")
-	}
 	fs := flag.NewFlagSet("t", flag.ContinueOnError)
 	cf := addClashFlags(fs)
 	if err := fs.Parse([]string{"--no-first-strike"}); err != nil {
