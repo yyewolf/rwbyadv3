@@ -1,0 +1,36 @@
+id: gamma
+name: Gamma
+type: character
+team: Test
+base_stats:
+  health: 180
+  aura: 80
+  armor: 20
+  damage: 50
+  healing: 0
+  speed: 5
+attacks:
+  - id: g_shot
+    name: Shot
+    kind: ranged
+    clash: ranged
+    power: 120
+    speed: 10
+  - id: g_shot2
+    name: Shot 2
+    kind: ranged
+    clash: ranged
+    power: 40
+    speed: 10
+  - id: g_shot3
+    name: Shot 3
+    kind: ranged
+    clash: ranged
+    power: 40
+    speed: 10
+  - id: g_shot4
+    name: Shot 4
+    kind: ranged
+    clash: ranged
+    power: 40
+    speed: 10

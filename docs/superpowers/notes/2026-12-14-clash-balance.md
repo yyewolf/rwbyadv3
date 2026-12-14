@@ -12,7 +12,7 @@ Same seeds in every run (1..100 per matchup, sides alternating).
 ```
 go build -o $HOME/.cache/gotmp/duelsim ./cmd/duelsim
 duelsim matrix --policy clash --characters -n 100 --no-clash          # baseline
-duelsim matrix --policy clash --characters -n 100 --clash-bonus 20    # also 15, 10, 0
+duelsim matrix --policy clash --characters -n 100 --first-strike --clash-bonus 20    # also 15, 10, 0
 ```
 
 `--no-clash` empties `Beats`, so no clash happens. Delta for a matchup is
@@ -23,15 +23,15 @@ median < 8.
 
 | bonus | max delta | median | mean | matchups over 15 points |
 |------:|----------:|-------:|-----:|------------------------:|
-| 20 (default) | 64 | 6 | 9.0 | 21.2% |
+| 20 (then default) | 64 | 6 | 9.0 | 21.2% |
 | 15 | 63 | 5 | 7.7 | 16.1% |
 | 10 | 58 | 4 | 6.6 | 11.7% |
 | 0 (first strike only) | 38 | 3 | 4.4 | 5.0% |
 
 The median passes at every bonus. The max fails at every bonus, including 0,
 so no value among 20, 15 and 10 passes and `DefaultRules().Clash.BonusPct`
-stays at 20 (no golden change). The large deltas are not run noise: octavia-ember
-vs neptune-vasilias at -n 2000 gives 84.2% with the default clash and 28.4%
+was left at 20 when these runs were made. The large deltas are not run noise: octavia-ember
+vs neptune-vasilias at -n 2000 gives 84.2% with the clash (bonus 20, first strike) and 28.4%
 without.
 
 ## Ten largest movers at bonus 20
@@ -53,23 +53,18 @@ Skin variants of the same two cards move together and are listed once.
 
 ## Reading
 
-The bonus is not the main lever: with a 0% bonus the max is still 38, so the
-first strike (the clash winner acts first) and which attack types a card owns
-decide the outliers. The big movers are cards whose attack types cover the
-counter wheel (cinder-fall, octavia-ember) against cards that lack types.
-Lowering the bonus shrinks the spread (mean 9.0 to 6.6 at 10) but cannot meet
-the max target; that needs a change to first strike or to the card attack
-types, which is a design decision, not a bonus value.
-
-## Chosen bonus
-
-20 (unchanged). No candidate passes the max criterion; the median criterion
-passes at all of them.
+Both levers matter and they combine. Removing the bonus (20 to 0, first strike
+kept) takes the max from 64 to 38, the mean from 9.0 to 4.4 and the over-15
+share from 21% to 5%. Removing first strike (bonus 20 kept) takes the max from
+64 to 47, the mean from 9.0 to 6.5 and the over-15 share from 21% to 10%. The
+bonus is the larger of the two. The big movers are cards whose attack types
+cover the counter wheel (cinder-fall, octavia-ember) against cards that lack
+types, so no value of either lever alone reaches max <= 15.
 
 ## Follow-up: first strike, a mixed policy and type coverage
 
 Same matrix as above (184 characters, 33,672 matchups, -n 100, same seeds),
-with `--no-first-strike` (clash winner no longer acts first). Max, median and
+with `--first-strike=false` (clash winner no longer acts first). Max, median and
 mean are in points of win %; "over 15" is the share of matchups above 15.
 
 ### Clash policy on both sides, baseline `--no-clash`
@@ -126,10 +121,10 @@ melee). Only 3-type vs 3-type stays under 15 (max 19).
 ### Options
 
 - Drop first strike. Alone it cuts the max from 64 to 47 at bonus 20 and to 35
-  at bonus 10, and the over-15 share from 21% to 10% and 3%. It is the largest
-  single lever, larger than the bonus.
-- Keep first strike and lower the bonus: max stays at 58 even at 10 and 38 at 0.
-  This cannot reach max <= 15.
+  at bonus 10, and the over-15 share from 21% to 10% and 3%.
+- Lower the bonus. With first strike kept, the max is 58 at 10 and 38 at 0, and
+  the over-15 share 11.7% and 5.0%. Alone this is the stronger lever; the two
+  combine (bonus 10 without first strike is the best measured).
 - Even with first strike off and bonus 10 the max is 35, so a hard max <= 15
   needs the card data too: most of the wheel is melee and ranged (melee beats
   dash, ranged beats melee, dash beats ranged), with dash on only 42 cards, so a
@@ -139,13 +134,12 @@ melee). Only 3-type vs 3-type stays under 15 (max 19).
 - The mixed policy gives the same picture, so the result does not rest on a
   perfect counter-player.
 
-No default was changed.
-
 ## Decision
 
+The measurements above were taken on the first-strike-on, bonus-20 defaults.
 `DefaultRules().Clash` is now no first strike and a 10% bonus (the best option
 measured: max 35, median 3, 2.8% of matchups over 15), pending owner
 confirmation. The remaining outliers come from the type data: dash is rare, so
 ranged dominates melee/ranged cards. That is a card-data follow-up, not a
-rules one. The rulebook goldens were regenerated; `--no-first-strike` is now
-a no-op on the default rules.
+rules one. The rulebook goldens were regenerated. Use `--first-strike` (or
+`--first-strike=false`) and `--clash-bonus N` to rerun the other settings.

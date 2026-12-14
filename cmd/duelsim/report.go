@@ -130,7 +130,7 @@ func renderBench(w io.Writer, res pairResult, names [2]string, n int, policyName
 }
 
 // renderMatrix writes the row-vs-column win % table for every card.
-func renderMatrix(w io.Writer, ids, cols []string, cells [][]float64, n int, policyName string, rules duel.Rules, opts simOpts) {
+func renderMatrix(w io.Writer, ids []string, cells [][]float64, n int, policyName string, rules duel.Rules, opts simOpts) {
 	fmt.Fprintf(w, "matrix  policy %s  %d fights per matchup  seeds 1..%d  level %d iv %v rarity %d buffs %d  clash bonus %d%% types %d\n",
 		policyName, n, n, opts.level, opts.iv, opts.rarity, opts.buffs, rules.Clash.BonusPct, len(rules.Clash.Beats))
 	fmt.Fprintln(w, "cell: row card's win % against the column card (draws not shown)")
@@ -140,19 +140,17 @@ func renderMatrix(w io.Writer, ids, cols []string, cells [][]float64, n int, pol
 	cellWidth := len("100.0%")
 	for _, id := range ids {
 		width = max(width, len(id))
-	}
-	for _, id := range cols {
 		cellWidth = max(cellWidth, len(id))
 	}
 	fmt.Fprintf(w, "%-*s", width, "card")
-	for _, id := range cols {
+	for _, id := range ids {
 		fmt.Fprintf(w, "  %*s", cellWidth, id)
 	}
 	fmt.Fprintln(w)
 	for i, row := range ids {
 		fmt.Fprintf(w, "%-*s", width, row)
-		for j, col := range cols {
-			if row == col {
+		for j := range ids {
+			if i == j {
 				fmt.Fprintf(w, "  %*s", cellWidth, "-")
 				continue
 			}

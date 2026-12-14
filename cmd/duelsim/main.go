@@ -34,9 +34,8 @@ const usageText = `duelsim [--cards cards/yml] [--level 10 --iv 50 --rarity 0 --
 
 Policies: random, greedy, clash (counters the opponent's likely clash type),
 mixed (clash or greedy, half each).
-fight, bench and matrix take [--clash-bonus N] [--no-clash] [--no-first-strike] to change the
-clash rules; matrix takes [--characters] [--sample K] to skip Grimm and face
-a seeded sample of K cards. Benches use seeds 1..n; a fight's policy rng is
+fight, bench and matrix take [--clash-bonus N] [--no-clash] [--first-strike=false] to change the
+clash rules; matrix takes [--characters] to skip Grimm. Benches use seeds 1..n; a fight's policy rng is
 seeded with seed+1000000, separate from the fight's rng, and the fighters'
 sides alternate between even and odd seeds.`
 
@@ -101,14 +100,14 @@ func run(args []string, stdout io.Writer) int {
 type clashFlags struct {
 	bonus   *int
 	noClash *bool
-	noFirst *bool
+	first   *bool
 }
 
 func addClashFlags(fs *flag.FlagSet) clashFlags {
 	return clashFlags{
 		bonus:   fs.Int("clash-bonus", duel.DefaultRules().Clash.BonusPct, "clash damage bonus in percent"),
 		noClash: fs.Bool("no-clash", false, "play without clashes"),
-		noFirst: fs.Bool("no-first-strike", false, "the clash winner does not act first"),
+		first:   fs.Bool("first-strike", duel.DefaultRules().Clash.FirstStrike, "the clash winner acts first"),
 	}
 }
 
@@ -116,9 +115,7 @@ func addClashFlags(fs *flag.FlagSet) clashFlags {
 func (c clashFlags) rules() duel.Rules {
 	r := duel.DefaultRules()
 	r.Clash.BonusPct = *c.bonus
-	if *c.noFirst {
-		r.Clash.FirstStrike = false
-	}
+	r.Clash.FirstStrike = *c.first
 	if *c.noClash {
 		r.Clash.Beats = nil
 	}
@@ -178,7 +175,8 @@ func runFight(args []string, opts simOpts, stdout, errOut io.Writer) int {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 1
 	}
-	policy, err := newPolicy(*policyName, cardA, cardB, cf.rules())
+	rules := cf.rules()
+	policy, err := newPolicy(*policyName, cardA, cardB, rules)
 	if err != nil {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 2
@@ -189,7 +187,7 @@ func runFight(args []string, opts simOpts, stdout, errOut io.Writer) int {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 1
 	}
-	f, err := duel.New(fa, fb, *seed, cf.rules())
+	f, err := duel.New(fa, fb, *seed, rules)
 	if err != nil {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 1
@@ -251,7 +249,8 @@ func runBench(args []string, opts simOpts, stdout, errOut io.Writer) int {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 1
 	}
-	policy, err := newPolicy(*policyName, cardA, cardB, cf.rules())
+	rules := cf.rules()
+	policy, err := newPolicy(*policyName, cardA, cardB, rules)
 	if err != nil {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 2
@@ -264,7 +263,7 @@ func runBench(args []string, opts simOpts, stdout, errOut io.Writer) int {
 	}
 
 	names := [2]string{cardA.ID, cardB.ID}
-	res, err := runPair(fa, fb, policy, cf.rules(), *n)
+	res, err := runPair(fa, fb, policy, rules, *n)
 	if err != nil {
 		fmt.Fprintf(errOut, "duelsim: %v\n", err)
 		return 1
@@ -281,7 +280,6 @@ func runMatrix(args []string, opts simOpts, stdout, errOut io.Writer) int {
 	policyName := fs.String("policy", defaultPolicy, "move policy: random, greedy, clash or mixed")
 	cf := addClashFlags(fs)
 	characters := fs.Bool("characters", false, "skip Grimm cards")
-	sample := fs.Int("sample", 0, "face only a seeded sample of this many cards (0 for all)")
 	positional, err := parseFlags(fs, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -290,7 +288,7 @@ func runMatrix(args []string, opts simOpts, stdout, errOut io.Writer) int {
 		return 2
 	}
 	if len(positional) != 0 {
-		fmt.Fprintln(errOut, "usage: duelsim matrix [-n 1000] [--policy greedy] [--characters] [--sample K]")
+		fmt.Fprintln(errOut, "usage: duelsim matrix [-n 1000] [--policy greedy] [--characters]")
 		return 2
 	}
 	if *n < 1 {
@@ -312,17 +310,6 @@ func runMatrix(args []string, opts simOpts, stdout, errOut io.Writer) int {
 	}
 	sort.Strings(ids)
 
-	// Every row card faces the columns: all cards, or a seeded sample.
-	cols := ids
-	if *sample > 0 && *sample < len(ids) {
-		rng := rand.New(rand.NewPCG(1, 1))
-		cols = make([]string, len(ids))
-		copy(cols, ids)
-		rng.Shuffle(len(cols), func(i, j int) { cols[i], cols[j] = cols[j], cols[i] })
-		cols = cols[:*sample]
-		sort.Strings(cols)
-	}
-
 	rules := cf.rules()
 	fighters := make(map[string]duel.Fighter, len(ids))
 	for _, id := range ids {
@@ -334,11 +321,11 @@ func runMatrix(args []string, opts simOpts, stdout, errOut io.Writer) int {
 		fighters[id] = f
 	}
 
-	// cells[i][j] is the share of fights card ids[i] wins against cols[j].
+	// cells[i][j] is the share of fights card ids[i] wins against ids[j].
 	cells := make([][]float64, len(ids))
 	for i, row := range ids {
-		cells[i] = make([]float64, len(cols))
-		for j, col := range cols {
+		cells[i] = make([]float64, len(ids))
+		for j, col := range ids {
 			if row == col {
 				continue
 			}
@@ -355,7 +342,7 @@ func runMatrix(args []string, opts simOpts, stdout, errOut io.Writer) int {
 			cells[i][j] = 100 * float64(res.wins[0]) / float64(*n)
 		}
 	}
-	renderMatrix(stdout, ids, cols, cells, *n, *policyName, rules, opts)
+	renderMatrix(stdout, ids, cells, *n, *policyName, rules, opts)
 	return 0
 }
 

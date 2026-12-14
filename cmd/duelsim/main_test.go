@@ -1,15 +1,15 @@
 package main
 
 import (
-	"flag"
-	"math/rand/v2"
-
 	"bytes"
-	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"flag"
 	"io"
+	"math/rand/v2"
 	"strings"
 	"testing"
+
+	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/duel"
 )
 
 func TestFightPrintsEventsAndResult(t *testing.T) {
@@ -130,23 +130,49 @@ func TestMatrixFlags(t *testing.T) {
 	if strings.Contains(out.String(), "clash") {
 		t.Errorf("--no-clash fight still printed a clash event:\n%s", out.String())
 	}
+
+	// Positive control: gamma's ranged attack beats alpha's melee ones, so the
+	// same fight with the default rules does print a clash event.
+	out.Reset()
+	if code := run([]string{"--cards", "testdata/cards", "fight", "alpha", "gamma"}, &out); code != 0 {
+		t.Fatalf("fight alpha gamma exited %d:\n%s", code, out.String())
+	}
+	if !strings.Contains(out.String(), "clash") {
+		t.Errorf("default fight printed no clash event:\n%s", out.String())
+	}
+	out.Reset()
+	if code := run([]string{"--cards", "testdata/cards", "fight", "alpha", "gamma", "--no-clash"}, &out); code != 0 {
+		t.Fatalf("fight --no-clash exited %d:\n%s", code, out.String())
+	}
+	if strings.Contains(out.String(), "clash") {
+		t.Errorf("--no-clash fight alpha gamma still printed a clash event:\n%s", out.String())
+	}
 }
 
-func TestNoFirstStrikeFlag(t *testing.T) {
-	for _, flags := range [][]string{{}, {"--no-first-strike"}} {
+func TestFirstStrikeFlag(t *testing.T) {
+	for _, flags := range [][]string{{}, {"--first-strike"}, {"--first-strike=false"}} {
 		var out bytes.Buffer
 		args := append([]string{"--cards", "testdata/cards", "bench", "alpha", "beta", "-n", "6", "--policy", "mixed"}, flags...)
 		if code := run(args, &out); code != 0 {
 			t.Fatalf("bench %v exited %d:\n%s", flags, code, out.String())
 		}
 	}
-	rules := duel.DefaultRules()
-	fs := flag.NewFlagSet("t", flag.ContinueOnError)
-	cf := addClashFlags(fs)
-	if err := fs.Parse([]string{"--no-first-strike"}); err != nil {
-		t.Fatal(err)
-	}
-	if got := cf.rules().Clash; got.FirstStrike || got.BonusPct != rules.Clash.BonusPct {
-		t.Errorf("--no-first-strike gave %+v", got)
+	for _, tc := range []struct {
+		args []string
+		want bool
+	}{
+		{nil, duel.DefaultRules().Clash.FirstStrike},
+		{[]string{"--first-strike"}, true},
+		{[]string{"--first-strike=false"}, false},
+	} {
+		fs := flag.NewFlagSet("t", flag.ContinueOnError)
+		cf := addClashFlags(fs)
+		if err := fs.Parse(tc.args); err != nil {
+			t.Fatal(err)
+		}
+		got := cf.rules().Clash
+		if got.FirstStrike != tc.want || got.BonusPct != duel.DefaultRules().Clash.BonusPct {
+			t.Errorf("%v gave %+v, want first strike %v", tc.args, got, tc.want)
+		}
 	}
 }
