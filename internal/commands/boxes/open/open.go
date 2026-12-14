@@ -3,6 +3,7 @@ package open
 import (
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
@@ -126,7 +127,7 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 			return errNoSlots
 		}
 
-		newCard = boxOf(currentLootbox.Type).PickFrom(currentLootbox, cards.Cards)
+		newCard = lootbox.OpenBox(currentLootbox, cards.Cards, time.Now())
 
 		newCard.PlayerID = event.User().ID.String()
 
@@ -190,22 +191,4 @@ func (cmd *openCommand) HandleInteraction(data discord.ButtonInteractionData, ev
 	}
 
 	return err
-}
-
-// boxOf is the loot box a box type opens with.
-func boxOf(t models.LootBoxType) *lootbox.Lootbox {
-	switch t {
-	case models.LootBoxClassicGrimm:
-		return lootbox.ClassicGrimmLootBox
-	case models.LootBoxRare:
-		return lootbox.RareLootBox
-	case models.LootBoxRareGrimm:
-		return lootbox.RareGrimmLootBox
-	case models.LootBoxLimited:
-		return lootbox.LimitedLootBox
-	case models.LootBoxSpecial:
-		return lootbox.SpecialLootBox
-	default:
-		return lootbox.NormalLootBox
-	}
 }

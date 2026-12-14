@@ -1,0 +1,22 @@
+## Rolls over 20000 seeded boxes per tier: rarity common..collector, IV mean, IV range
+classic:  81.33% 15.04% 3.00% 0.51% 0.10% 0.01%, 50.0, 0.2..99.9
+rare:  0.00% 95.04% 3.93% 0.81% 0.18% 0.04%, 55.0, 0.2..100.0
+special:  0.00% 0.00% 98.19% 1.39% 0.32% 0.12%, 62.0, 2.2..100.0
+
+## Pick share per scarcity step over 20000 seeded picks (every card is scarcity 3 until the owner sets them)
+scarcity 1: 0.00%
+scarcity 2: 0.00%
+scarcity 3: 100.00%
+scarcity 4: 0.00%
+scarcity 5: 0.00%
+
+## Seasonal variants seen in 20000 classic picks
+2026-03-01: 0
+2026-07-15: 3222
+
+## Team RWBY set picks over 20000 seeded opens on 2026-03-01: share landing on out-of-season variants
+out-of-season variants: 78.97%
+
+## Newness boost at fixed dates
+released 2026-02-15 on 2026-03-01 (day 14): 4
+released 2026-02-15 on 2026-03-08 (day 21): 3

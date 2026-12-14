@@ -5,72 +5,49 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/filters"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
-type Lootbox struct {
-	possibilities []*cards.Card
-
-	filter filters.Filter
-
-	ivDie     stats.Dice
-	rarityDie stats.Dice
-}
-
-func NewLootbox(options ...LootboxOption) *Lootbox {
-	l := &Lootbox{}
-
-	for _, option := range options {
-		option(l)
-	}
-
-	return l
-}
-
-func (l *Lootbox) PickCard(m map[string]*cards.Card) *models.Card {
-	// Only used the first time around
-	if len(l.possibilities) == 0 {
-		cards := make([]*cards.Card, 0, len(m))
-		for _, card := range m {
-			cards = append(cards, card)
-		}
-		l.possibilities = l.filter(cards)
-	}
-
-	n := stats.RandN(0, len(l.possibilities))
-	pickedCard := l.possibilities[n]
-
-	return l.roll(pickedCard)
-}
-
-// PickFrom opens a granted box: one whose row carries a CardTypeID yields
-// exactly that card, still rolling this box's IV and rarity dice. Without a
-// card type, or when the card no longer exists, any card passes the filter.
-func (l *Lootbox) PickFrom(box *models.LootBox, m map[string]*cards.Card) *models.Card {
-	if box.CardTypeID != nil {
-		if pickedCard, ok := m[*box.CardTypeID]; ok {
-			return l.roll(pickedCard)
-		}
-	}
-
-	return l.PickCard(m)
-}
-
-func (l *Lootbox) roll(pickedCard *cards.Card) *models.Card {
-	// Convert to model
+// Roll turns a picked card into a level-1 inventory card with the
+// tier's IV and rarity dice. The tier's floor clamps the rarity up —
+// never re-rolls it, so the Legendary and Collector shares stay the
+// dice's own — and a floor of 0 leaves every rarity alone.
+func Roll(t Tier, card *cards.Card) *models.Card {
 	c := models.Card{
 		Level:           1,
 		Available:       true,
 		OwnedAt:         time.Now(),
 		Metadata:        models.CardMetadata{Location: "inventory"},
-		CardType:        string(pickedCard.ID),
-		IndividualValue: stats.Roll(l.ivDie),
-		Rarity:          int(math.Ceil(stats.Roll(l.rarityDie)/(100.0/6.0)) - 1),
+		CardType:        card.ID,
+		IndividualValue: stats.Roll(t.IVDie),
+		Rarity:          int(math.Ceil(stats.Roll(t.RarityDie)/(100.0/6.0)) - 1),
+	}
+	if c.Rarity < t.Floor {
+		c.Rarity = t.Floor
 	}
 
 	c.ExperiencePointsThreshold = c.GetNextLevelXP()
 
 	return &c
+}
+
+// OpenBox opens one granted box row with its tier: a box granted for a
+// card yields exactly that card while it exists, and a vanished card,
+// or a box without a card type, falls back to an any-card pick. Set
+// boxes arrive with the set_id column.
+func OpenBox(box *models.LootBox, cs map[string]*cards.Card, now time.Time) *models.Card {
+	tier := TierOf(box.Type)
+
+	if box.CardTypeID != nil {
+		if card, ok := cs[*box.CardTypeID]; ok {
+			return Roll(tier, card)
+		}
+	}
+
+	picked := Pick(cs, "", now)
+	if picked == nil {
+		return nil
+	}
+	return Roll(tier, picked)
 }
