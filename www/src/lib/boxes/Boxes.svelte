@@ -137,6 +137,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+		justify-content: safe center;
 		min-height: 0;
 		overflow-y: auto;
 		text-align: left;
