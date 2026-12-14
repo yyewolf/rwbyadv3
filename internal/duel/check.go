@@ -90,6 +90,14 @@ func Check(cs map[string]*cards.Card, rules Rules) error {
 	var errs []error
 	for _, id := range ids {
 		card := cs[id]
+		for _, a := range card.Attacks {
+			if a.Clash == "" || a.Clash == cards.ClashNone {
+				continue
+			}
+			if _, ok := rules.Clash.Beats[a.Clash]; !ok {
+				errs = append(errs, fmt.Errorf("card %s: attack %s: unknown clash type %q", card.ID, a.ID, a.Clash))
+			}
+		}
 		stats := cards.ComputeStats(card, checkLevel, checkIV, checkRarity, checkBuffs)
 		for _, side := range [2]Side{SideA, SideB} {
 			for _, seed := range checkSeeds {

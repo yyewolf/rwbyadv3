@@ -9,6 +9,7 @@ type Rules struct {
 	TurnCap       int // fight ends with EndTurnCap after this many turns
 	StepLimit     uint64
 	HookDepth     int
+	Clash         ClashRules
 }
 
 // DefaultRules returns the starting values for the rules. The simulator tunes them.
@@ -21,5 +22,10 @@ func DefaultRules() Rules {
 		TurnCap:       50,
 		StepLimit:     100_000,
 		HookDepth:     3,
+		Clash: ClashRules{
+			Beats:       map[string][]string{"dash": {"ranged"}, "ranged": {"melee"}, "melee": {"dash"}},
+			BonusPct:    20,
+			FirstStrike: true,
+		},
 	}
 }

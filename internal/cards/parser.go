@@ -30,6 +30,10 @@ type Effect struct {
 	Stat     string // buff/debuff only: damage|armor|speed|healing
 }
 
+// ClashNone is the clash type of an attack that takes no part in the
+// rock-paper-scissors: it neither beats nor loses to anything.
+const ClashNone = "none"
+
 type Attack struct {
 	ID       string
 	Name     string
@@ -42,7 +46,8 @@ type Attack struct {
 	Cooldown int
 	Effects  []Effect
 	Script   string    // name of a function in the card's script
-	Kind     SkillKind `yaml:"kind"` // melee, ranged or dash; how it behaves in the arena
+	Kind     SkillKind `yaml:"kind"`  // melee, ranged or dash; how it behaves in the arena
+	Clash    string    `yaml:"clash"` // clash type in duels; empty derives it from the attack
 }
 
 type Semblance struct {
@@ -236,6 +241,9 @@ func mergeAttack(parent, variant Attack) Attack {
 	}
 	if variant.Kind != "" {
 		merged.Kind = variant.Kind
+	}
+	if variant.Clash != "" {
+		merged.Clash = variant.Clash
 	}
 
 	return merged

@@ -27,6 +27,13 @@ func TestRulebook(t *testing.T) {
 	b.Rule("script step limit", r.StepLimit)
 	b.Rule("script hook depth", r.HookDepth)
 
+	b.Section("Clash")
+	for _, t := range r.Clash.Types() {
+		b.Rule("beats "+t, strings.Join(r.Clash.Beats[t], ","))
+	}
+	b.Rule("bonus %", r.Clash.BonusPct)
+	b.Rule("first strike", r.Clash.FirstStrike)
+
 	b.Section("Dodge chance by defender speed − attacker speed")
 	for diff := -5; diff <= 15; diff++ {
 		a := mkFighter("a", mkStats(100, 0, 0, 10, 0, 10), cards.Attack{ID: "hit", Power: 100})
@@ -72,8 +79,16 @@ func TestRulebook(t *testing.T) {
 	}
 	b.Rule("fights at level/iv/rarity/buffs", fmt.Sprint(checkLevel, " ", checkIV, " ", checkRarity, " ", checkBuffs))
 
-	b.Section("Every card against the dummy: side seed -> winner reason turns | hp/aura card, hp/aura dummy | events")
 	cs := loadLibrary(t)
+	b.Section("Clash type of every attack: card attack -> type")
+	for _, id := range sortedIDs(cs) {
+		for i := range cs[id].Attacks {
+			a := &cs[id].Attacks[i]
+			b.Linef("%s %s -> %s", id, a.ID, ClashType(a))
+		}
+	}
+
+	b.Section("Every card against the dummy: side seed -> winner reason turns | hp/aura card, hp/aura dummy | events")
 	lib, err := NewLibrary(cs, r)
 	if err != nil {
 		t.Fatal(err)
