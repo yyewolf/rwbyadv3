@@ -328,20 +328,19 @@
 	let recapRows = $derived.by(() => {
 		if (!ended) return [];
 		const r = ended.recap;
+		// Short labels so every cell is one line; the pairs read in screen order, your fighter first.
 		const rows: { label: string; value: string | number }[] = [
 			{ label: 'Turns', value: r.turns },
-			{ label: `${fighterName(order[0])} clashes`, value: r.clashes[order[0]] },
-			{ label: `${fighterName(order[1])} clashes`, value: r.clashes[order[1]] },
-			{ label: `${fighterName(order[0])} damage`, value: r.damage[order[0]] },
-			{ label: `${fighterName(order[1])} damage`, value: r.damage[order[1]] }
+			{ label: 'Clashes won', value: `${r.clashes[order[0]]} to ${r.clashes[order[1]]}` },
+			{ label: 'Damage dealt', value: `${r.damage[order[0]]} to ${r.damage[order[1]]}` },
+			{
+				label: 'Biggest hit',
+				value:
+					r.biggest.amount > 0
+						? `${r.biggest.amount}, ${attackName(r.biggest.attack, r.biggest.side)}`
+						: 'No hit landed'
+			}
 		];
-		rows.push({
-			label: 'Biggest hit',
-			value:
-				r.biggest.amount > 0
-					? `${r.biggest.amount} with ${attackName(r.biggest.attack, r.biggest.side)}`
-					: 'no hit landed'
-		});
 		return rows;
 	});
 
@@ -602,13 +601,16 @@
 				</p>
 			{/if}
 
-			<p class="legend" class:clearing={phase === 'out'}>
-				<span class="nb">{@render icon('dash')} Dash</span> beats
-				<span class="nb">{@render icon('ranged')} Ranged</span>
-				beats <span class="nb">{@render icon('melee')} Melee</span> beats
-				<span class="nb">{@render icon('dash')} Dash</span>
+			<div class="legend" class:clearing={phase === 'out'}>
+				<div class="rels">
+					<span class="rel">{@render icon('dash')} Dash &gt; {@render icon('ranged')} Ranged</span>
+					<span class="rel">
+						{@render icon('ranged')} Ranged &gt; {@render icon('melee')} Melee
+					</span>
+					<span class="rel">{@render icon('melee')} Melee &gt; {@render icon('dash')} Dash</span>
+				</div>
 				<small>The winner of a clash deals +{bonus}%.</small>
-			</p>
+			</div>
 		{:else if closed === 'noDuel'}
 			<Panel class="notice">
 				<h2>No duel here</h2>
@@ -1047,17 +1049,23 @@
 	.legend {
 		margin: 0;
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 4px 8px;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
 		font-size: 0.78rem;
 		color: var(--ra-ink-lo);
 	}
-	.legend .nb {
+	.rels {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 4px 12px;
+	}
+	/* Each relation wraps as a whole, never mid-chain. */
+	.rel {
 		white-space: nowrap;
 	}
 	.legend small {
-		flex-basis: 100%;
 		text-align: center;
 	}
 
@@ -1128,8 +1136,9 @@
 	}
 	.recap {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-		gap: 8px 16px;
+		grid-template-columns: 1fr 1fr;
+		align-items: start;
+		gap: 12px 16px;
 		width: 100%;
 		text-align: left;
 	}
@@ -1213,9 +1222,6 @@
 		}
 		.top {
 			gap: 6px 12px;
-		}
-		.recap {
-			grid-template-columns: 1fr 1fr;
 		}
 		.moves :global(.move) {
 			padding-block: 6px;

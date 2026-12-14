@@ -169,7 +169,7 @@
 								t: 'end',
 								winner,
 								reason: winner < 0 ? 'both fighters fell' : 'knockout',
-								notes: winner < 0 ? [] : ['+120 lien', '+35 xp for Ruby Rose'],
+								notes: winner < 0 ? [] : ['+120 Liens', '+35 xp for Ruby Rose'],
 								recap: {
 									clashes: [3, 1],
 									damage: [412, 296],
@@ -253,7 +253,7 @@
 						t: 'end',
 						winner: 0,
 						reason: 'knockout',
-						notes: ['+120 lien', '+35 xp for Ruby Rose'],
+						notes: ['+120 Liens', '+35 xp for Ruby Rose'],
 						recap: {
 							clashes: [1, 0],
 							damage: [61 + 159, 38],
