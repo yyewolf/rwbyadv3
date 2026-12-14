@@ -3,17 +3,20 @@
 package admin
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
@@ -121,6 +124,19 @@ func AdminCommand(deps *deps.Deps) builder.Command {
 						},
 					},
 				},
+				&discord.ApplicationCommandOptionSubCommand{
+					Name:        "give-badge",
+					Description: "Give a granted badge to a player",
+					Options: []discord.ApplicationCommandOption{
+						userOption(),
+						discord.ApplicationCommandOptionString{
+							Name:        "badge",
+							Description: "Which badge to give",
+							Required:    true,
+							Choices:     badgeChoices(),
+						},
+					},
+				},
 			},
 		},
 		Register: func(r handler.Router) {
@@ -128,6 +144,7 @@ func AdminCommand(deps *deps.Deps) builder.Command {
 			r.Command("/admin/give-gold-stars", cmd.GiveGoldStars)
 			r.Command("/admin/give-box", cmd.GiveBox)
 			r.Command("/admin/give-xp", cmd.GiveXP)
+			r.Command("/admin/give-badge", cmd.GiveBadge)
 
 			r.Autocomplete("/admin/give-box/card", cmd.autocompleteCard)
 			r.Autocomplete("/admin/give-box/set", cmd.autocompleteSet)
@@ -353,6 +370,80 @@ func (cmd *adminCommand) GiveXP(event *handler.CommandEvent) error {
 	logAction(adminID, player.ID, "give_xp", "amount", amount)
 
 	return event.CreateMessage(ephemeral(fmt.Sprintf("Added %d XP to %s (level %d).", amount, player.Username, player.Level)))
+}
+
+// GiveBadge handles /admin give-badge: it grants a granted-kind badge to a
+// player.
+func (cmd *adminCommand) GiveBadge(event *handler.CommandEvent) error {
+	adminID := event.User().ID.String()
+	if !cmd.deps.Config.IsAdmin(adminID) {
+		return event.CreateMessage(ephemeral("You are not allowed to use this command."))
+	}
+
+	player, err := cmd.loadTarget(event)
+	if err != nil {
+		if errors.As(err, new(errNotBegun)) {
+			return event.CreateMessage(ephemeral(err.Error()))
+		}
+		return err
+	}
+
+	badgeID := event.SlashCommandInteractionData().String("badge")
+
+	reply, err := cmd.giveBadge(event.Ctx, adminID, player, badgeID, time.Now())
+	if err != nil {
+		var refused errRefused
+		if errors.As(err, &refused) {
+			return event.CreateMessage(ephemeral(err.Error()))
+		}
+		return err
+	}
+
+	return event.CreateMessage(ephemeral(reply))
+}
+
+// errRefused is a user-facing refusal of a grant: nothing was written and
+// the message says why.
+type errRefused string
+
+func (e errRefused) Error() string { return string(e) }
+
+// giveBadge awards a granted badge to a player and returns the reply
+// message. Earned badges are refused: they come from play, not from a
+// command. A refused grant writes nothing.
+func (cmd *adminCommand) giveBadge(ctx context.Context, adminID string, player *models.Player, badgeID string, now time.Time) (string, error) {
+	badge, ok := badges.Get(badgeID)
+	if !ok {
+		return "", errRefused("Unknown badge.")
+	}
+	if badge.Kind != badges.KindGranted {
+		return "", errRefused(fmt.Sprintf("The %s **%s** badge is earned by playing: it cannot be given.", badge.Emoji, badge.Name))
+	}
+
+	if _, err := badges.Award(ctx, cmd.deps.DB, player.ID, badgeID, now); err != nil {
+		return "", err
+	}
+
+	logAction(adminID, player.ID, "give_badge", "badge", badgeID)
+
+	return fmt.Sprintf("Gave the %s **%s** badge to %s.", badge.Emoji, badge.Name, player.Username), nil
+}
+
+// badgeChoices lists the badges the badge option offers: the granted badges
+// only, since earned badges come from play.
+func badgeChoices() []discord.ApplicationCommandOptionChoiceString {
+	choices := make([]discord.ApplicationCommandOptionChoiceString, 0, 2)
+	for _, badge := range badges.All() {
+		if badge.Kind != badges.KindGranted {
+			continue
+		}
+		choices = append(choices, discord.ApplicationCommandOptionChoiceString{
+			Name:  fmt.Sprintf("%s %s", badge.Emoji, badge.Name),
+			Value: badge.ID,
+		})
+	}
+
+	return choices
 }
 
 // autocompleteCard suggests card type ids for /admin give-box's card option.

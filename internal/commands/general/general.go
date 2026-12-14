@@ -2,6 +2,7 @@ package general
 
 import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/general/badges"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/begin"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/help"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/invite"
@@ -19,6 +20,7 @@ func Commands(deps *deps.Deps, commands func() []builder.Command, menus func() [
 		help.HelpCommand(deps, commands, menus),
 		profile.ProfileCommand(deps),
 		begin.BeginCommand(deps),
+		badges.BadgesCommand(deps),
 		settings.SettingsCommand(deps),
 		stats.StatsCommand(deps),
 		invite.InviteCommand(deps),
