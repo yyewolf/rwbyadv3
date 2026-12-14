@@ -20,10 +20,9 @@ func parseDuelID(event *handler.ComponentEvent) (uuid.UUID, error) {
 }
 
 // Accept handles the challenge's Accept button: only the challenged player
-// may press it.
+// may press it. Accepting launches the Activity straight away, so the duel
+// does not need a second click on Join duel.
 func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	event.DeferUpdateMessage()
-
 	id, err := parseDuelID(event)
 	if err != nil {
 		return err
@@ -32,11 +31,11 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 	_, err = cmd.engine().Accept(event.Ctx, id, event.User().ID.String())
 	if err != nil {
 		if msg := friendly(err); msg != "" {
-			return followup(event, msg)
+			return event.CreateMessage(ephemeral(msg))
 		}
 		return err
 	}
-	return nil
+	return event.LaunchActivity()
 }
 
 // Decline handles the challenge's Decline button.
