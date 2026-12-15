@@ -20,7 +20,7 @@
 - Main teams for the set box: `Team RWBY`, `Team JNPR`, `Team STRQ`.
 - Unclaimed `veterans` rows are deleted when `imported_at` is more than 1 year old (365 days). A claim clears `set_id` and `card_name`.
 - No admin command or Discord attachment imports veterans.
-- Every game rule gets a line in its package rulebook (`internal/rulebook`, `testdata/*.golden`); run `make rules`, and `make rules-update` only for intended diffs.
+- Every game rule gets a line in its package rulebook (`internal/rulebook`, `testdata/*.golden`); run `task rules`, and `task rules-update` only for intended diffs.
 - Don't import `web/*` from `internal/*`.
 - Commit messages: conventional (`feat(badges): …`), no `Co-Authored-By` or other trailers.
 
@@ -160,7 +160,7 @@
 - [ ] **Step 1: Failing tests.** Golden: pack constants and main sets. DB: `TestClaimGrantsPack` (1 special with set, 5 rare, 10 classic, +10,000 Ⱡ, `veteran` badge, `claimed_at` set, `set_id`/`card_name` NULL); `TestClaimTwice` (second returns nil, nothing more granted); `TestClaimNoRow`; `TestClaimExpired` (imported_at 366 days ago → nil); `TestClaimConcurrent` (two goroutines, each in its own tx → exactly one pack).
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement.
 - [ ] **Step 4:** `/begin`: call `Claim` inside the creation tx after the starter rows; on a claim, add the welcome-back embed text: "Welcome back, hunter. You played RWBY Adventures before: here's a 🎖️ Veteran badge and a pack to start again." then the pack list, then "Your {CardName}'s been waiting for you: here's a {SetID} box." when CardName is set, else "Here's a {SetID} box.". Test it with a fake veteran row.
-- [ ] **Step 5:** `go test ./internal/veterans/... ./internal/commands/general/...` → PASS; `make rules` → only the new golden.
+- [ ] **Step 5:** `go test ./internal/veterans/... ./internal/commands/general/...` → PASS; `task rules` → only the new golden.
 - [ ] **Step 6:** Commit `feat(veterans): welcome-back pack claimed at /begin`.
 
 ### Task 7: Periodic job: claim for existing players, purge, backfill
@@ -213,7 +213,7 @@
 
 - [ ] `go build ./... && go vet ./...`
 - [ ] `go test ./...` with `TEST_DATABASE_URL` on a fresh database → PASS
-- [ ] `make rules` → PASS (goldens committed)
+- [ ] `task rules` → PASS (goldens committed)
 - [ ] `go run ./cmd/migrate check` → exit 0
 - [ ] `npm run check -w www && npm test -w www && npm run build -w www`
 - [ ] `git grep -nE '[0-9]{17,19}' -- ':!*.golden' ':!**/testdata/**'` shows no real Discord IDs added by this branch (synthetic test IDs only).

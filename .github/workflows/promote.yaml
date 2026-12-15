@@ -5,7 +5,7 @@
 # Runs in the "prod" environment, so required reviewers can gate it.
 name: Promote
 
-on: # yamllint disable-line rule:truthy
+on:
   workflow_dispatch:
     inputs:
       rc:

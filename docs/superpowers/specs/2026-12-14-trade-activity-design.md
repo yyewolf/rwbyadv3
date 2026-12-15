@@ -66,7 +66,7 @@ The `trades` row gains:
 
 *(My call)* Existing rows are closed as `expired` by the migration: their DM buttons never worked, and the old request couldn't set Liens, so the old `liens` column is always 0 and is dropped.
 
-All of this needs a migration (`cmd/migrate`; `make db-check` must stay green).
+All of this needs a migration (`cmd/migrate`; `task db-check` must stay green).
 
 Expiry is **lazy**: a pending row past `expires_at` is treated as expired everywhere: listing, accept, and the open-offer count. A job may sweep rows to `expired`, but correctness must not depend on it.
 

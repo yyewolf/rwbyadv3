@@ -4,7 +4,7 @@
 # Stable releases for prod are cut by the Promote workflow.
 name: Release
 
-on: # yamllint disable-line rule:truthy
+on:
   push:
     branches:
     - main

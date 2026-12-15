@@ -228,7 +228,7 @@ owner's machine.
 
 ### Rulebook
 
-New goldens, regenerated with `make rules-update` and reviewed:
+New goldens, regenerated with `task rules-update` and reviewed:
 
 - the registry: every badge, its kind and condition,
 - collection checks: a player one family short, complete with variants

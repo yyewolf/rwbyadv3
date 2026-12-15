@@ -85,7 +85,7 @@ for a set or a card on the special tier), `notifications/playerLevelUp.go`
 (the level-25 reward picks its card with the new weighted, two-step pick,
 newness and seasons included, instead of uniformly: Claude's call). In-progress dungeon runs
 holding `box:classic_grimm` pickups map to classic. Their goldens are regenerated
-with `make rules-update` and the diffs reviewed.
+with `task rules-update` and the diffs reviewed.
 
 ### Sets
 

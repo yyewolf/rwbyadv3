@@ -13,8 +13,8 @@ serves (`www/`, SvelteKit), the design system (`design/`), and the card data as 
 
 1. `git submodule update --init`, then `npm ci` at the root.
 2. Copy your settings into `.env` (see `.env.example`), with a Discord application and a Postgres
-   database (`make compose` starts one).
-3. `make build_www build_dungeons`, then `make serve` (or `go run ./cmd/bot`).
+   database (`task compose` starts one).
+3. `task build-www`, then `go run ./cmd/bot`.
 
 Cards are YAML files in `cards/yml`; `go run ./cmd/duelsim check` validates them and
 `go run ./cmd/duelsim matrix` compares every card against every other.
@@ -49,13 +49,13 @@ The bot migrates the database itself when it starts.
   applied by [goose](https://github.com/pressly/goose) at startup. Each instance takes
   a Postgres lock first, so two never migrate at once.
 - Background jobs (DMs, level-up rewards, auction ends, cleanups): [River](https://riverqueue.com),
-  in the same database. `make compose` starts River UI on port 8080.
+  in the same database. `task compose` starts River UI on port 8080.
 - Market live updates go through an in-process event bus, so the bot runs as one replica.
 
 ## Changing the schema
 
 1. Change the structs in [internal/models/models.go](internal/models/models.go).
-2. Run `make db-migrate name=<what_changed>`. ant compares the models with
+2. Run `task db-migrate name=<what_changed>`. ant compares the models with
    `internal/models/migrations/schema.snapshot.json` and writes the difference as a new SQL file.
 3. Review the file and commit it with the updated snapshot.
 

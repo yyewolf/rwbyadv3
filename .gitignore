@@ -30,22 +30,22 @@ db_data
 # Templ
 *_templ.go
 
-# Docs
-venv/
-
 # NodeJS
 node_modules/
 
-# Air
-bin/*
+# Local build output
+bin/
 tmp/
-
-!.gitkeep
 
 # IntelliJ
 .idea/
-__pycache__/
 
 # v1 player data: the dump and the extracted list never enter the repo
 veterans*.csv
 .superpowers/*.sql
+
+# One-off Python scripts (kept locally, not tracked)
+scripts/*.py
+venv/
+__pycache__/
+.pytest_cache/

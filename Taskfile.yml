@@ -1,0 +1,44 @@
+version: '3'
+
+dotenv: ['.env']
+
+tasks:
+  build-www:
+    desc: Build the www frontend (npm workspace)
+    cmds:
+      - npm run build -w www
+
+  build-design-docs:
+    desc: Build the design system docs site
+    cmds:
+      - npm run design:build
+
+  generate:
+    desc: Run go generate
+    cmds:
+      - go generate ./...
+
+  compose:
+    desc: "docker compose on infrastructure/docker-compose.yml (pass args after --, e.g. task compose -- up -d)"
+    cmds:
+      - docker compose -f infrastructure/docker-compose.yml --env-file=.env {{.CLI_ARGS}}
+
+  db-migrate:
+    desc: "Write a migration for what changed in internal/models (task db-migrate name=add_bio)"
+    cmds:
+      - go run ./cmd/migrate diff {{.name}}
+
+  db-check:
+    desc: Fail if a model changed with no migration
+    cmds:
+      - go run ./cmd/migrate check
+
+  rules:
+    desc: Check the game's rulebooks against their testdata/*.golden files
+    cmds:
+      - go test ./... -run TestRulebook
+
+  rules-update:
+    desc: Accept rule changes by rewriting the goldens (review them in the diff)
+    cmds:
+      - go test ./... -run TestRulebook -update

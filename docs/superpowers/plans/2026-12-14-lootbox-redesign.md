@@ -19,7 +19,7 @@
 - Rarity floors (clamp, never re-roll): classic none (0), rare Uncommon (1), special Rare (2). Dice: classic `stats.NormalLootDie`/`NormalLootExp`, rare `RareLootDie`/`RareLootExp`, special `LimitedLootDie`/`LimitedLootExp`.
 - Bulk opens (count > 1) take only classic and rare boxes, classic first, oldest first.
 - Every roll is on the server and seedable through `stats.Seed`. Iterate cards in **sorted ID order**, never in map order, so goldens are deterministic.
-- Gameplay changes go through the rulebook. Run `make rules`. If a diff is intended, run `make rules-update` and say which golden changed in the commit message.
+- Gameplay changes go through the rulebook. Run `task rules`. If a diff is intended, run `task rules-update` and say which golden changed in the commit message.
 - Go tests: `export GOTMPDIR=$HOME/.cache/gotmp GOFLAGS=-p=2 GOMAXPROCS=4`. Never run `go clean -cache` or delete caches. DB tests need `TEST_DATABASE_URL`, a fresh database each time.
 - `internal/*` packages never import `web/*`.
 - Commits: conventional style (`feat(lootbox): …`), no Co-Authored-By or other trailers.
@@ -59,7 +59,7 @@
   - `TestValidateScarcity`: `validate` rejects `Scarcity: 6`, `Scarcity: -1` and `Released: "2026-13-01"`.
 - [ ] **Step 2: Run them.** `go test ./internal/cards/ -run 'Scarcity' -v`. Expected: FAIL (fields undefined).
 - [ ] **Step 3: Implement.** Add the fields and methods. In `doVariants`, a variant takes the parent's `Scarcity` and `Released` unless it sets its own (same rule as `Team`). In `validate`, scarcity must be in 0..5, and `Released` must be empty or parse with `time.Parse("2006-01-02", …)`.
-- [ ] **Step 4: Run** `go test ./internal/cards/... && make rules`. Expected: PASS, no golden diff (no real card has the fields yet).
+- [ ] **Step 4: Run** `go test ./internal/cards/... && task rules`. Expected: PASS, no golden diff (no real card has the fields yet).
 - [ ] **Step 5: Commit** `feat(cards): scarcity, release date and season kind`.
 
 ### Task 2: Weighted pick, newness, seasons and rarity floors
@@ -114,7 +114,7 @@ weighted draw: n := stats.RandN(0, total); walk the cumulative weights
   - `EffectiveScarcity` of a fake card released 2026-02-15, on 2026-03-01 (day 14 → +1) and 2026-03-08 (day 21 → +0)
   
   Delete `internal/commands/boxes/open/rules_test.go` and its `testdata/rules.golden`.
-- [ ] **Step 5: Run** `go test ./internal/lootbox/ -run TestRulebook -update`, then `make rules`, `go build ./...` and `go test ./internal/lootbox/... ./internal/commands/...`. Expected: PASS. Check the new golden by hand: the rare tier has 0% Common, the special tier has 0% Common and Uncommon, and Legendary/Collector match the spec table (0.16/0.06 for rare, 0.38/0.12 for special) to ±0.05.
+- [ ] **Step 5: Run** `go test ./internal/lootbox/ -run TestRulebook -update`, then `task rules`, `go build ./...` and `go test ./internal/lootbox/... ./internal/commands/...`. Expected: PASS. Check the new golden by hand: the rare tier has 0% Common, the special tier has 0% Common and Uncommon, and Legendary/Collector match the spec table (0.16/0.06 for rare, 0.38/0.12 for special) to ±0.05.
 - [ ] **Step 6: Commit** `feat(lootbox): weighted pick, fading newness, seasons, rarity floors`. Mention the new `internal/lootbox/testdata/rules.golden` in the message.
 
 ### Task 3: Three tiers, set boxes and the migration
@@ -155,7 +155,7 @@ weighted draw: n := stats.RandN(0, total); walk the cumulative weights
   UPDATE "loot_boxes" SET "type" = 'special' WHERE "type" = 'limited';
   ```
   with a header comment that says why (spec, "Box model"). Then fix every compile error in the files listed above.
-- [ ] **Step 4: Run** `go build ./... && go vet ./... && make db-check && make rules`. Golden diffs are expected in `models`, `shop`, `dungeons`, `live` (dungeon replay: Grimm pickups merged into classic) and `begin`. Read each diff: the only change must be Grimm/limited → classic/rare/special and removed shop items. Then run `make rules-update` and `go test ./...` (with `TEST_DATABASE_URL`).
+- [ ] **Step 4: Run** `go build ./... && go vet ./... && task db-check && task rules`. Golden diffs are expected in `models`, `shop`, `dungeons`, `live` (dungeon replay: Grimm pickups merged into classic) and `begin`. Read each diff: the only change must be Grimm/limited → classic/rare/special and removed shop items. Then run `task rules-update` and `go test ./...` (with `TEST_DATABASE_URL`).
 - [ ] **Step 5: Commit** `feat(lootbox): three tiers, set boxes, migrate old box types`. List the changed goldens.
 
 ### Task 4: `lootbox.Open` service and the Discord `/open` buttons
@@ -205,7 +205,7 @@ weighted draw: n := stats.RandN(0, total); walk the cumulative weights
   - Map `ErrNoBox` / `ErrNoSlots` to today's two messages.
   - The public card embed stays as it is. That is the step-1 "announcement".
   - `embed_test.go`: `generator` for a player holding 2 classic and 1 `set:White Fang` gives 4 buttons, and the White Fang button's custom id round-trips through the unescape.
-- [ ] **Step 5: Run** `go build ./... && go test ./internal/lootbox/... ./internal/commands/boxes/... && make rules`.
+- [ ] **Step 5: Run** `go build ./... && go test ./internal/lootbox/... ./internal/commands/boxes/... && task rules`.
 - [ ] **Step 6: Commit** `feat(lootbox): transactional Open service behind /open`.
 
 ### Task 5: Level-25 reward uses the weighted pick
@@ -217,12 +217,12 @@ weighted draw: n := stats.RandN(0, total); walk the cumulative weights
 Do **not** fix the `stats.HasChance` bug in this task (see the note at the end).
 
 - [ ] **Step 1:** Make `rollRewards` take `now time.Time` and use `lootbox.Pick`. The worker passes `time.Now()`. Update the test call sites.
-- [ ] **Step 2: Run** `make rules`. Expected: a diff only where special-box card ids are pinned. Then `make rules-update` and `go test ./internal/notifications/...`.
+- [ ] **Step 2: Run** `task rules`. Expected: a diff only where special-box card ids are pinned. Then `task rules-update` and `go test ./internal/notifications/...`.
 - [ ] **Step 3: Commit** `feat(notifications): level-25 special box uses weighted pick`.
 
 ### Task 6: Step 1 gate
 
-- [ ] `go build ./... && go vet ./... && make db-check && make rules && go test ./...` with `TEST_DATABASE_URL` set on a fresh database. Expected: all PASS.
+- [ ] `go build ./... && go vet ./... && task db-check && task rules && go test ./...` with `TEST_DATABASE_URL` set on a fresh database. Expected: all PASS.
 - [ ] `git log --oneline main..HEAD` shows Tasks 1–5. Stop here for owner review on preprod before Step 2.
 
 ---
@@ -254,7 +254,7 @@ Do **not** fix the `stats.HasChance` bug in this task (see the note at the end).
   - `TakeLanding` returns true once, then false.
   - `AnnounceChannel` returns the channel after landing, and `""` at `now + 61m`.
   - A second `SetIntent` resets `Landed`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** (model, migration, funcs). **Step 4: Run** `make db-check && go test ./internal/lootbox/...` → PASS.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement** (model, migration, funcs). **Step 4: Run** `task db-check && go test ./internal/lootbox/...` → PASS.
 - [ ] **Step 5: Commit** `feat(lootbox): box intent for Activity landing and announcements`.
 
 ### Task 8: REST API `web/boxes` and announcements
@@ -333,7 +333,7 @@ Behaviour (spec §"The boxes view"):
 
 ### Task 11: Step 2 gate
 
-- [ ] `go build ./... && go vet ./... && make db-check && make rules && go test ./...` (fresh DB). Then `npm run check -w www && npm run test -w www && npm run build -w www`. Expected: all PASS.
+- [ ] `go build ./... && go vet ./... && task db-check && task rules && go test ./...` (fresh DB). Then `npm run check -w www && npm run test -w www && npm run build -w www`. Expected: all PASS.
 - [ ] Manual on preprod: `/open` in a guild channel launches the Activity on the shelf. A forced Legendary (admin give-box special + preprod) posts in that channel. `/open` in a DM launches with no announcement.
 
 ---

@@ -35,7 +35,7 @@ design kit, and fun**. Fun means four things, matchmaking excluded:
 5. **Discord side reduced to the edges:** challenge (Accept/Decline), then one message with a
    **Join duel** button that launches the Activity, kept up to date with a compact score, and the
    result. The Discord move picker is removed.
-6. **Every new rule pinned** in the rulebook goldens (`make rules`).
+6. **Every new rule pinned** in the rulebook goldens (`task rules`).
 
 ## Non-goals
 

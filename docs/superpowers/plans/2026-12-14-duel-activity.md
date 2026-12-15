@@ -17,7 +17,7 @@
 - Deleting files: `gio trash <path>` (plain `rm` is blocked).
 - Go commands run gently: `GOFLAGS=-p=2 GOMAXPROCS=4 GOTMPDIR=$HOME/.cache/gotmp nice go test ...`.
 - npm commands from the repo root with `-w www` (e.g. `npm run check -w www`).
-- Every gameplay rule change shows in the rulebook goldens: run `make rules`; when the diff is intended, `make rules-update`, and **read the diff** before committing it. Randomness stays seeded.
+- Every gameplay rule change shows in the rulebook goldens: run `task rules`; when the diff is intended, `task rules-update`, and **read the diff** before committing it. Randomness stays seeded.
 - Clash values (spec): `Beats = {dash: [ranged], ranged: [melee], melee: [dash]}`, `BonusPct = 20`, `FirstStrike = true`. Turn timeout **30 s**, first turn **2 min**. Close codes **4013 `no_duel`**, **4014 `duel_over`**.
 - Match the surrounding code: comment density, naming, idiom (see existing files in each package).
 
@@ -55,7 +55,7 @@
   - `TestCheckRejectsUnknownClash`: a card map with one attack `Clash:"fire"` → `Check` error containing the card id, the attack id and `fire`; `Clash:"none"` passes.
 - [ ] **Step 2:** Run `go test ./internal/duel -run 'Clash' ` — FAIL (undefined).
 - [ ] **Step 3:** Implement the interfaces above. Check card YAML variant merging in `parser.go` keeps `Clash` like the other attack fields.
-- [ ] **Step 4:** Run `go test ./internal/duel ./internal/cards` — PASS. `make rules` will differ in the cards library and duel defaults; add to the `duel` rulebook (`internal/duel/rules_test.go`) a section "Clash" listing the `Beats` table, `BonusPct`, `FirstStrike`, and a section listing `card attack -> clash type` for every attack in the library (sorted). `make rules-update`, read the diff, confirm only additions.
+- [ ] **Step 4:** Run `go test ./internal/duel ./internal/cards` — PASS. `task rules` will differ in the cards library and duel defaults; add to the `duel` rulebook (`internal/duel/rules_test.go`) a section "Clash" listing the `Beats` table, `BonusPct`, `FirstStrike`, and a section listing `card attack -> clash type` for every attack in the library (sorted). `task rules-update`, read the diff, confirm only additions.
 - [ ] **Step 5: Commit** `feat(duel): clash types and matchup table`.
 
 ### Task 2: Phased resolution, clash outcome, bonus, on_clash, resources
@@ -87,7 +87,7 @@
   - `TestReplayIsDeterministicWithClash`: two fights from the same seed and choice list (10 turns, mixed types) produce identical event slices.
 - [ ] **Step 2:** `go test ./internal/duel -run 'Clash|Resources|Replay'` — FAIL.
 - [ ] **Step 3:** Implement. Keep each phase method short; comments in the style of `fight.go`.
-- [ ] **Step 4:** `go test ./internal/duel/...` — PASS, then `make rules`. Expected: `internal/duel` goldens change where clashes happen (every-card-vs-dummy, replays), and downstream (`internal/pve`, `internal/arenas` if they use `duel.Fight`). Read the diff: changes must be explained by clash events/order/bonus only. `make rules-update`. In the commit body, summarise the win/turn changes in the every-card-vs-dummy table (count of rows changed, winners flipped).
+- [ ] **Step 4:** `go test ./internal/duel/...` — PASS, then `task rules`. Expected: `internal/duel` goldens change where clashes happen (every-card-vs-dummy, replays), and downstream (`internal/pve`, `internal/arenas` if they use `duel.Fight`). Read the diff: changes must be explained by clash events/order/bonus only. `task rules-update`. In the commit body, summarise the win/turn changes in the every-card-vs-dummy table (count of rows changed, winners flipped).
 - [ ] **Step 5: Commit** `feat(duel): clash resolution, on_clash hook and resource slot`.
 
 ### Task 3: Balance check in duelsim
@@ -103,7 +103,7 @@
 
 - [ ] **Step 1:** Test `TestClashPolicyCountersLastType`: opponent history `[ranged, ranged]`, own legal attacks dash(power 30) and melee(power 60) → policy picks the dash. Test `TestMatrixFlags`: `--no-clash` run on two cards yields no `clash` events (via the fight command output or the bench path).
 - [ ] **Step 2:** run, FAIL. **Step 3:** implement. **Step 4:** PASS.
-- [ ] **Step 5: Measure.** Run `matrix --policy clash -n 100` over character cards (skip Grimm) with `--no-clash` and with the default (20). If one run takes over 10 minutes, use `-n 30`. Compute per matchup |Δ win %|. Acceptance (spec): max ≤ 15 points, median < 8. If it fails, re-run with `--clash-bonus 15`, then 10; set `DefaultRules().Clash.BonusPct` to the highest passing value and `make rules-update` (read the diff). Write the note file: command lines, max/median Δ, the 10 largest movers, chosen bonus.
+- [ ] **Step 5: Measure.** Run `matrix --policy clash -n 100` over character cards (skip Grimm) with `--no-clash` and with the default (20). If one run takes over 10 minutes, use `-n 30`. Compute per matchup |Δ win %|. Acceptance (spec): max ≤ 15 points, median < 8. If it fails, re-run with `--clash-bonus 15`, then 10; set `DefaultRules().Clash.BonusPct` to the highest passing value and `task rules-update` (read the diff). Write the note file: command lines, max/median Δ, the 10 largest movers, chosen bonus.
 - [ ] **Step 6: Commit** `feat(duelsim): clash-aware policy and balance check`.
 
 ### Task 4: Duel timing and turn log
@@ -119,7 +119,7 @@
   - `type TurnLog struct { Turns [][]duel.Event; Fight *duel.Fight }` and `func Replay(lib *duel.Library, d *models.Duel) (*TurnLog, error)` — rebuilds the fight from the row's fighters, seed and choices, keeping each turn's events (same construction as `BuildFight`; share code, don't duplicate).
   - `type Recap struct { ClashesWon [2]int; Damage [2]int; BiggestHit struct{ Side int; Attack string; Amount int }; Turns int }` and `func RecapOf(log *TurnLog) Recap`.
 - [ ] **Step 1:** Tests: `TestReplayMatchesBuildFight` (same final `Snapshot` both sides as `BuildFight` for a 6-turn choice list); `TestRecapCounts` on a hand-made event list (2 clashes for side 0, damages summed per actor, biggest hit picked); `TestFirstTurnDeadline` on the pure state helper if one exists, else on the constant values in the `duels` rulebook (add `FirstTurnTimeout` there).
-- [ ] **Step 2–4:** FAIL → implement → PASS; `make rules`, `make rules-update` (timeouts changed), read diff.
+- [ ] **Step 2–4:** FAIL → implement → PASS; `task rules`, `task rules-update` (timeouts changed), read diff.
 - [ ] **Step 5: Commit** `feat(duels): 30 s turns, replay log and recap`.
 
 ### Task 5: Duel view and DuelSource
@@ -224,6 +224,6 @@
 
 ### Task 9: Wrap-up
 
-- [ ] `GOFLAGS=-p=2 GOMAXPROCS=4 nice go test ./...`, `go vet ./...`, `gofmt -l .` (empty), `make rules` clean, `npm run check -w www`, `npm run build -w www`.
+- [ ] `GOFLAGS=-p=2 GOMAXPROCS=4 nice go test ./...`, `go vet ./...`, `gofmt -l .` (empty), `task rules` clean, `npm run check -w www`, `npm run build -w www`.
 - [ ] Update `docs/ROADMAP.md` if it lists duels, and the spec's Status line to "implemented on feat/duel-activity".
 - [ ] Commit `docs: duel activity status`. Do not push.

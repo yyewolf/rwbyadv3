@@ -40,7 +40,7 @@
   - Go commands run as `GOFLAGS=-p=2 GOMAXPROCS=4 GOTMPDIR=$HOME/.cache/gotmp nice go …`. `/tmp` is a small tmpfs.
   - Commits are local and GPG-signed (`git commit -S`). Every message ends with `Claude-Session: https://claude.ai/code/session_01TrgPsaTNxWNeytvPmHu2en`. Never push.
   - Delete files with `gio trash` (the rm guard blocks `rm`). Never edit the cards submodule. Never print secrets from `.env`.
-  - Gameplay rules go in rulebook goldens: run `make rules`, and `make rules-update` when the diff is intended.
+  - Gameplay rules go in rulebook goldens: run `task rules`, and `task rules-update` when the diff is intended.
   - DB tests use `TEST_DATABASE_URL`. Run them against a throwaway container:
     ```
     docker run -d --rm --name trade-testdb -e POSTGRES_PASSWORD=test -e POSTGRES_DB=test -p 55432:5432 postgres:17-alpine
@@ -131,8 +131,8 @@ func FriendlyError(err error) string // short sentence per error, "" for unknown
   - trade tax = 0 %
   - intent lifetime (minutes) = 10
 
-  Run `make rules-update`, then check that the new golden matches those values.
-- [ ] **Step 5: Verify** `go test ./internal/trades/ ./internal/models/` (with the DB), `make db-check`, `make rules`, `go vet ./...` and `gofmt -l .`: all pass and clean.
+  Run `task rules-update`, then check that the new golden matches those values.
+- [ ] **Step 5: Verify** `go test ./internal/trades/ ./internal/models/` (with the DB), `task db-check`, `task rules`, `go vet ./...` and `gofmt -l .`: all pass and clean.
 - [ ] **Step 6: Commit** with the message `feat(trades): offer model, migration and creation rules`.
 
 ### Task 2: Accept, decline, cancel and counter
@@ -324,5 +324,5 @@ export function landingTarget(intent: Intent | null): { view: 'trades'; tradeId?
 - [ ] **Step 1:**
   - Update the `/trades` docs: what it does now, the 7-day expiry, the 5 open offers, and no tax.
   - Add a ROADMAP entry: trades in the Activity are done. Follow-up: live inbox refresh (polling) if players ask.
-- [ ] **Step 2: Verify** the full `go test ./...` (and with the DB, the trades packages), `make rules`, `make db-check`, `cd www && npx vitest run && npm run build`.
+- [ ] **Step 2: Verify** the full `go test ./...` (and with the DB, the trades packages), `task rules`, `task db-check`, `cd www && npx vitest run && npm run build`.
 - [ ] **Step 3: Commit** with the message `docs: trades in the Activity`.
