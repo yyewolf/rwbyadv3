@@ -82,7 +82,7 @@
 				class:rm
 				class:best={bestId === card.id}
 				style={`--rc:${rarityToColor(card.rarity)}; animation-delay:${delayOf.get(card.id)}ms`}
-				animate:flip={rm ? { duration: 0 } : {}}
+				animate:flip={{ duration: rm ? 0 : 350 }}
 			>
 				<img
 					src={artOf(card)}
