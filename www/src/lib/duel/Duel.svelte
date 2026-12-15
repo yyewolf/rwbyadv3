@@ -4,7 +4,8 @@
 	import type { ActivitySession } from '../activity/discord';
 	import { getCardIconUri } from '../card';
 	import { netFeed } from './feed';
-	import { isMuted, play as sfx, setMuted, unlock } from './sound';
+	import { load, play as sfx, unlock } from '../sound';
+	import MuteButton from '../sound/MuteButton.svelte';
 	import { beats, pickAfterState, prettify, type Beat } from './reveal';
 	import type {
 		DuelChoice,
@@ -41,7 +42,6 @@
 	let ended = $state<DuelEnd | null>(null);
 	// The end of the fight: the arena clears ('out'), then the winner takes over the screen ('finale').
 	let phase = $state<'fight' | 'out' | 'finale'>('fight');
-	let muted = $state(isMuted());
 	let finaleCards: HTMLElement[] = [];
 	let now = $state(Date.now());
 	let narrow = $state(false);
@@ -192,7 +192,7 @@
 		stage = { picks, stunned, flipped: false };
 		await sleep(calm ? 0 : 250);
 		stage.flipped = true;
-		sfx('reveal');
+		sfx('card-flip');
 		await sleep(calm ? 300 : 650);
 		for (const b of bs) {
 			if (!alive) return;
@@ -218,10 +218,10 @@
 		}
 		if (b.kind === 'action') {
 			lungeAt(b.side);
-			if (b.attack === 'semblance') sfx('semblance');
+			if (b.attack === 'semblance') sfx('sem');
 		}
 		if (b.kind === 'damage') sfx('hit');
-		if (b.kind === 'knockout') sfx('ko');
+		if (b.kind === 'knockout') sfx('down');
 		if (b.kind === 'damage' || b.kind === 'knockout') hitAt(b.side);
 		if (b.hp) hp = setAt(hp, b.side, clampTo(hp[b.side] + b.hp, st?.fighters[b.side].mhp ?? 0));
 		if (b.aura)
@@ -312,13 +312,6 @@
 		return (id && moveOf(id, i)?.clash) || '';
 	}
 
-	function toggleSound(): void {
-		unlock();
-		muted = !muted;
-		setMuted(muted);
-		if (!muted) sfx('click');
-	}
-
 	function endTitle(e: DuelEnd): string {
 		if (e.winner < 0) return 'Draw';
 		if (!mine) return `${fighterName(e.winner)} wins`;
@@ -345,6 +338,7 @@
 	});
 
 	onMount(() => {
+		void load('ui', 'combat');
 		const mq = matchMedia('(max-width: 479px)');
 		narrow = mq.matches;
 		const onMq = () => (narrow = mq.matches);
@@ -380,12 +374,6 @@
 			<path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" />
 		{:else if kind === 'clock'}
 			<circle cx="8" cy="8.5" r="5.5" /><path d="M8 5.5v3l2 1.5M6.5 1.5h3" />
-		{:else if kind === 'sound'}
-			<path d="M2.5 6v4h2.5L9 13V3L5 6Z" /><path
-				d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6.3 6.3 0 0 1 0 9"
-			/>
-		{:else if kind === 'mute'}
-			<path d="M2.5 6v4h2.5L9 13V3L5 6Z" /><path d="m11.5 6 3 4M14.5 6l-3 4" />
 		{:else if kind === 'eye'}
 			<path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8Z" /><circle
 				cx="8"
@@ -409,16 +397,7 @@
 			{#if st}
 				<span class="watching">{@render icon('eye')} {st.watching} watching</span>
 			{/if}
-			<button
-				type="button"
-				class="sound"
-				aria-pressed={muted}
-				aria-label={muted ? 'Unmute sounds' : 'Mute sounds'}
-				title={muted ? 'Unmute sounds' : 'Mute sounds'}
-				onclick={toggleSound}
-			>
-				{@render icon(muted ? 'mute' : 'sound')}
-			</button>
+			<MuteButton />
 		</header>
 
 		{#if st && ended && phase === 'finale'}
@@ -680,32 +659,6 @@
 	.watching {
 		font-size: 0.85rem;
 		color: var(--ra-ink-lo);
-	}
-	.sound {
-		display: inline-grid;
-		place-items: center;
-		width: 2.25rem;
-		height: 2.25rem;
-		padding: 0;
-		border-radius: var(--ra-radius-md);
-		border: 1px solid var(--ra-line);
-		background: var(--ra-canvas-3);
-		color: var(--ra-torch);
-		font-size: 1.1rem;
-		cursor: pointer;
-		transition:
-			border-color var(--ra-duration-fast) var(--ra-ease-out),
-			color var(--ra-duration-fast) var(--ra-ease-out);
-	}
-	.sound:hover {
-		border-color: var(--ra-torch-dim);
-	}
-	.sound[aria-pressed='true'] {
-		color: var(--ra-ink-lo);
-	}
-	.sound:focus-visible {
-		outline: 2px solid var(--ra-torch);
-		outline-offset: 2px;
 	}
 
 	/* The fight is over: everything but the standing card fades before the takeover. */
@@ -1251,8 +1204,7 @@
 		.loser,
 		.arena.clearing .info,
 		.arena.clearing .center,
-		.moves.clearing,
-		.sound {
+		.moves.clearing {
 			transition: none;
 		}
 	}
