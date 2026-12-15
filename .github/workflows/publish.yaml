@@ -49,8 +49,8 @@ jobs:
     - name: Fetch the sound set
       env:
         TOKEN: ${{ secrets.SUBMODULES_TOKEN }}
-      if: env.TOKEN != ''
       run: |
+        if [ -z "$TOKEN" ]; then echo "::warning::SUBMODULES_TOKEN is not set: building without sound"; exit 0; fi
         git config --global url."https://x-access-token:${TOKEN}@github.com/yyewolf/rwbyadv3-sfx".insteadOf https://github.com/yyewolf/rwbyadv3-sfx
         git submodule update --init media/sfx
 
