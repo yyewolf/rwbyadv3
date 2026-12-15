@@ -9,6 +9,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils/confirmation"
 )
 
@@ -122,4 +123,27 @@ func AuctionsCommand(deps *deps.Deps) builder.Command {
 			cmd.addConfirmation.SetupMux(r)
 		},
 	}
+}
+
+// guildID returns the server the interaction ran in, or nil in a DM.
+func guildID(event *handler.ComponentEvent) *string {
+	if id := event.GuildID(); id != nil {
+		s := id.String()
+		return &s
+	}
+	return nil
+}
+
+// cardName is the card's definition name, or its type id when the library
+// does not know the definition.
+func cardName(card *models.Card) string {
+	if def := card.Primitive(); def != nil {
+		return def.Name
+	}
+	return card.CardType
+}
+
+// mention renders a user mention: announcements show it, they never ping.
+func mention(playerID string) string {
+	return "<@" + playerID + ">"
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/announce"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -89,13 +90,15 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 
 	var auction *models.Auction
 
+	guild := guildID(event)
+
 	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		endsAt := time.Now().Add(time.Duration(duration) * time.Hour)
 		if duration == 0 {
 			endsAt = time.Now().Add(time.Minute)
 		}
 
-		auction = &models.Auction{PlayerID: currentPlayer.ID, CardID: card.ID, EndsAt: endsAt}
+		auction = &models.Auction{PlayerID: currentPlayer.ID, CardID: card.ID, EndsAt: endsAt, GuildID: guild}
 
 		err := tx.Auctions.Insert(event.Ctx, auction)
 		if err != nil {
@@ -140,6 +143,16 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 	}
 
 	cmd.deps.Events.Send(events.NewAuction, auction.ID)
+
+	// The auction is live: announce it in the server it started from. A
+	// DM start or a server without market announcements gets nothing, and
+	// a failed announcement must not fail the auction.
+	announce.Market(event.Ctx, cmd.deps, auction.GuildID,
+		discord.NewMessageCreate().WithContent(
+			fmt.Sprintf("%s put %s up for auction, ends <t:%d:R>",
+				mention(auction.PlayerID), cardName(card), auction.EndsAt.Unix()),
+		),
+	)
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,

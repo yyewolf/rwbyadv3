@@ -12,6 +12,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/announce"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/events"
@@ -73,7 +74,10 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 		With("user_id", auction.PlayerID).
 		With("auction_id", auction.ID)
 
-	var message string
+	var (
+		message      string
+		announceText string
+	)
 
 	err = cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Lock the auction so no bid can slip in while it closes: a bid
@@ -112,7 +116,12 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 			latestBid := bids[0]
 			logger.Info("bids found, giving to the highest bidder")
 			message = fmt.Sprintf("Your auction ended and someone got it for : **%d**Ⱡ", latestBid.Price)
-			return cmd.auctionEndBidder(ctx, tx, locked, card, latestBid)
+			text, err := cmd.auctionEndBidder(ctx, tx, locked, card, latestBid)
+			if err != nil {
+				return err
+			}
+			announceText = text
+			return nil
 		}
 
 		// If no bids, give back to seller
@@ -139,6 +148,14 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 	}
 
 	cmd.deps.Events.Send(events.RemoveAuction, auction.ID)
+
+	// The sale is settled: announce it in the server the auction started
+	// from. A DM start or a server without market announcements gets
+	// nothing, and a failed announcement must not fail the job.
+	if announceText != "" {
+		announce.Market(ctx, cmd.deps, auction.GuildID,
+			discord.NewMessageCreate().WithContent(announceText))
+	}
 
 	// The auction is closed: a failed DM must not fail the job
 	c := cmd.deps.Client
@@ -173,19 +190,22 @@ func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, tx *models.DB, 
 	return tx.Auctions.DeleteByID(ctx, auction.ID)
 }
 
-func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) error {
+// auctionEndBidder settles the sale: money to the seller, card to the
+// winner. It returns the market announcement for the sale, to post once the
+// transaction has committed.
+func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) (string, error) {
 	// Money transfer
 	err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
 		ant.Dec(&models.Players.LiensInAuction, latestBid.Price),
 		ant.Dec(&models.Players.BackpackReservedSlots, 1),
 	)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	err = tx.UpdatePlayer(ctx, auction.PlayerID, ant.Inc(&models.Players.Liens, latestBid.Price))
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	// Card transfer
@@ -197,7 +217,7 @@ func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB,
 		ant.Set(&models.Cards.Metadata, card.Metadata),
 	)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	// The card is the winner's: their collection check runs in a
@@ -205,5 +225,9 @@ func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB,
 	badges.Collect(ctx, tx, latestBid.PlayerID, cards.Cards, time.Now())
 
 	// Bids go with the auction (ON DELETE CASCADE)
-	return tx.Auctions.DeleteByID(ctx, auction.ID)
+	if err := tx.Auctions.DeleteByID(ctx, auction.ID); err != nil {
+		return "", err
+	}
+
+	return fmt.Sprintf("%s sold to %s for **%d**Ⱡ", cardName(card), mention(latestBid.PlayerID), latestBid.Price), nil
 }

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00021_activity_launch_game",
+  "latest": "00022_add_auction_guild",
   "tables": [
     {
       "name": "activity_launches",
@@ -229,6 +229,11 @@
         {
           "name": "ends_at",
           "type": "timestamptz"
+        },
+        {
+          "name": "guild_id",
+          "type": "text",
+          "nullable": true
         }
       ],
       "primaryKey": {

@@ -553,6 +553,9 @@ type Auction struct {
 	TimeExtensions int
 	EndsAt         time.Time
 
+	// GuildID is the server the auction was started from, nil from a DM.
+	GuildID *string
+
 	OwnedBy *Player
 	Card    *Card
 	Bids    []AuctionBid
