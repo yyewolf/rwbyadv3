@@ -19,6 +19,10 @@ on:
         description: Floating image tag to move as well (beta, latest)
         required: true
         type: string
+    secrets:
+      SUBMODULES_TOKEN:
+        description: Read access to the private yyewolf/rwbyadv3-sfx (without it the image is silent)
+        required: false
 
 permissions:
   contents: read

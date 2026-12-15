@@ -65,3 +65,6 @@ jobs:
       version: ${{ needs.tag.outputs.version }}
       environment: beta
       channel-tag: beta
+    # The private sound set (media/sfx): a called workflow sees no secret it isn't passed.
+    secrets:
+      SUBMODULES_TOKEN: ${{ secrets.SUBMODULES_TOKEN }}
