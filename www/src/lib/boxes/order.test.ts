@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pauses, revealLength, sortByRarity } from './order';
+import { accentFor, bestOf, sortByRarity } from './order';
+import { flipDelays } from './timing';
 import type { OpenedCard } from './types';
 
 const card = (rarity: number, iv: number, id = ''): OpenedCard => ({
@@ -31,22 +32,31 @@ describe('sortByRarity', () => {
 	});
 });
 
-describe('revealLength', () => {
-	it('plays the short version for Common and Uncommon', () => {
-		expect(revealLength(0)).toBe('short');
-		expect(revealLength(1)).toBe('short');
+describe('accentFor', () => {
+	it('gives Common and Uncommon no accent', () => {
+		expect(accentFor(0)).toBeNull();
+		expect(accentFor(1)).toBeNull();
 	});
-	it('plays the full version from Rare up', () => {
-		for (const r of [2, 3, 4, 5]) expect(revealLength(r)).toBe('full');
+	it('maps each higher rarity to its accent id', () => {
+		expect(accentFor(2)).toBe('accent-rare');
+		expect(accentFor(3)).toBe('accent-very-rare');
+		expect(accentFor(4)).toBe('accent-legendary');
+		expect(accentFor(5)).toBe('accent-collector');
 	});
 });
 
-describe('pauses', () => {
-	it('does not pause on Common or Uncommon', () => {
-		expect(pauses(0)).toBe(false);
-		expect(pauses(1)).toBe(false);
+describe('bestOf', () => {
+	it('is the first of the rarity sort', () => {
+		const cards = [card(0, 10), card(4, 50), card(2, 90)];
+		expect(bestOf(cards)).toEqual(sortByRarity(cards)[0]);
 	});
-	it('pauses on Rare or better', () => {
-		for (const r of [2, 3, 4, 5]) expect(pauses(r)).toBe(true);
+	it('is undefined for an empty batch', () => {
+		expect(bestOf([])).toBeUndefined();
+	});
+});
+
+describe('flipDelays', () => {
+	it('spaces the flips evenly in draw order, whatever the rarities', () => {
+		expect(flipDelays(4)).toEqual([0, 180, 360, 540]);
 	});
 });

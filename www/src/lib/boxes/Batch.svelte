@@ -1,47 +1,67 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { flip } from 'svelte/animate';
 	import { Button } from '@rwby/design-core';
 	import { formatIv, getCardIconUri, getCardRarityName, rarityToColor } from '../card';
 	import { newBadgeLine } from '../badges';
-	import { pauses, sortByRarity } from './order';
+	import { accentFor, bestOf, sortByRarity } from './order';
+	import { flipDelays } from './timing';
+	import { play, stopGroup } from '../sound';
 	import type { Opened, OpenedCard } from './types';
 
 	type Props = {
 		opened: Opened;
-		/** The session's "Skip animations" flag, or reduced motion: no flips. */
-		skip: boolean;
 		onBack: () => void;
 	};
-	let { opened, skip, onBack }: Props = $props();
+	let { opened, onBack }: Props = $props();
 
 	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-	let skipAnim = $derived(skip || reduced());
+	let rm = $derived(reduced());
 
-	// The results are sorted by rarity from the start.
-	let sorted = $derived(sortByRarity(opened.cards));
+	// The grid shows the cards in draw order, so nothing marks a good pull
+	// before its card is visible. Once the last one has flipped, the grid
+	// re-orders by rarity, and only then the summary shows and the best pull
+	// glows.
+	let sortedNow = $state(false);
+	let order = $derived(sortedNow ? sortByRarity(opened.cards) : opened.cards);
 
-	// Flip delays: ~180 ms apart, with an extra ~500 ms pause before each
-	// Rare-or-better card, so a good pull lands on its own beat.
-	const STEP_MS = 180;
-	const PAUSE_MS = 500;
-	function delayFor(i: number): number {
-		let extra = 0;
-		for (let j = 0; j <= i; j++) {
-			if (pauses(sorted[j].rarity)) extra += PAUSE_MS;
-		}
-		return i * STEP_MS + extra;
-	}
+	// Flip starts in draw order, evenly spaced. Each card keeps its own start
+	// after the sort: a moved card's delay must not change, or its finished
+	// flip would rewind and hide it.
+	let delays = $derived(flipDelays(opened.cards.length));
+	let delayOf = $derived(new Map(opened.cards.map((c, i) => [c.id, delays[i]])));
 
 	// The summary waits for the last flip, so it never spoils the grid.
-	let doneMs = $derived(sorted.length > 0 ? delayFor(sorted.length - 1) + 350 : 0);
+	let doneMs = $derived(delays.length > 0 ? delays[delays.length - 1] + 350 : 0);
 
-	// The best pull of the batch glows, when it is Legendary or better.
-	let best = $derived(sorted.length > 0 && sorted[0].rarity >= 4);
+	// The best pull glows after the sort, when it is Legendary or better.
+	let bestId = $state<string | null>(null);
 
 	// Per-rarity counts, best first, only the rarities that came out.
 	let counts = $derived.by(() => {
 		const m = new Map<number, number>();
-		for (const c of sorted) m.set(c.rarity, (m.get(c.rarity) ?? 0) + 1);
+		for (const c of sortByRarity(opened.cards)) m.set(c.rarity, (m.get(c.rarity) ?? 0) + 1);
 		return [...m.entries()].sort((a, b) => b[0] - a[0]);
+	});
+
+	// The sound: the pack opens, one jingle as the flips start, a short flick
+	// per flip so a long batch riffles, and the best card's accent when the
+	// summary shows. Leaving the batch fades the boxes group out.
+	onMount(() => {
+		play('pack-open');
+		play('jingle');
+		for (const d of delays) play('card-flick', { delay: d / 1000 });
+		const accent = accentFor(bestOf(opened.cards)?.rarity ?? 0);
+		if (accent) play(accent, { delay: doneMs / 1000 });
+		const t = setTimeout(() => {
+			sortedNow = true;
+			const best = bestOf(opened.cards);
+			if (best && best.rarity >= 4) bestId = best.id;
+		}, doneMs);
+		return () => {
+			clearTimeout(t);
+			stopGroup('boxes', 150);
+		};
 	});
 
 	function artOf(card: OpenedCard): string {
@@ -56,12 +76,13 @@
 
 <div class="batch">
 	<div class="grid">
-		{#each sorted as card, i (card.id)}
+		{#each order as card (card.id)}
 			<div
 				class="mini"
-				class:skip={skipAnim}
-				class:best={best && i === 0}
-				style={`--rc:${rarityToColor(card.rarity)}; animation-delay:${delayFor(i)}ms`}
+				class:rm
+				class:best={bestId === card.id}
+				style={`--rc:${rarityToColor(card.rarity)}; animation-delay:${delayOf.get(card.id)}ms`}
+				animate:flip={rm ? { duration: 0 } : {}}
 			>
 				<img
 					src={artOf(card)}
@@ -78,7 +99,7 @@
 			</div>
 		{/each}
 	</div>
-	<div class="after" class:skip={skipAnim} style={`animation-delay:${doneMs}ms`}>
+	<div class="after" style={`animation-delay:${doneMs}ms`}>
 		{#if opened.left > 0}
 			<p class="left">{opened.left} boxes left: your backpack is full</p>
 		{/if}
@@ -131,7 +152,8 @@
 		object-fit: cover;
 		object-position: top;
 	}
-	.mini.skip {
+	/* Reduced motion: the cards just show, and the sort jumps instead of sliding. */
+	.mini.rm {
 		animation: none;
 		opacity: 1;
 	}
@@ -178,10 +200,6 @@
 		gap: 12px;
 		opacity: 0;
 		animation: fadein 0.3s ease-out forwards;
-	}
-	.after.skip {
-		animation: none;
-		opacity: 1;
 	}
 	.mini.best {
 		box-shadow: 0 0 16px -2px var(--rc);

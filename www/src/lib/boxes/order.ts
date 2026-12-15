@@ -1,5 +1,6 @@
-// Pure helpers of the boxes view: how opened cards are ordered, how long
-// their reveal plays, where the batch grid pauses and the color of a box.
+// Pure helpers of the boxes view: how opened cards are ordered, which sound
+// a rarity earns, and the color of a box.
+import type { SoundId } from '../sound';
 import type { OpenedCard } from './types';
 
 /** Rarity desc, then IV desc; stable for equal cards, and never mutates. */
@@ -7,15 +8,26 @@ export function sortByRarity(cards: OpenedCard[]): OpenedCard[] {
 	return [...cards].sort((a, b) => b.rarity - a.rarity || b.iv - a.iv);
 }
 
-/** The reveal a pull plays: Common and Uncommon a short one, Rare or better
- * the full build-up. */
-export function revealLength(rarity: number): 'short' | 'full' {
-	return rarity >= 2 ? 'full' : 'short';
+/** The best card of an open run: the first of the rarity sort. */
+export function bestOf(cards: OpenedCard[]): OpenedCard | undefined {
+	return sortByRarity(cards)[0];
 }
 
-/** Whether the batch grid pauses briefly on this pull: Rare or better. */
-export function pauses(rarity: number): boolean {
-	return rarity >= 2;
+/** The rarity accent a pull earns, played on the jingle's final chord; Common
+ * and Uncommon get none, so nothing sounds before a card deserves it. */
+export function accentFor(rarity: number): SoundId | null {
+	switch (rarity) {
+		case 2:
+			return 'accent-rare';
+		case 3:
+			return 'accent-very-rare';
+		case 4:
+			return 'accent-legendary';
+		case 5:
+			return 'accent-collector';
+		default:
+			return null;
+	}
 }
 
 /** The rarity a box draws its color from: classic = Common, rare = Rare,

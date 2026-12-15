@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Button } from '@rwby/design-core';
 	import { getCardIconUri, formatIv, getCardRarityName, rarityToColor } from '../card';
 	import { newBadgeLine } from '../badges';
 	import type { BadgeView } from '../badges';
-	import { revealLength } from './order';
+	import { accentFor } from './order';
+	import { ACCENT_AFTER_JINGLE_S, CARD_AT_MS, DONE_AT_MS } from './timing';
+	import { play, stopGroup } from '../sound';
 	import type { OpenedCard } from './types';
 
 	type Props = {
@@ -14,44 +17,46 @@
 		canNext: boolean;
 		/** An open request is in flight; Next waits for it. */
 		opening: boolean;
-		/** The session's "Skip animations" flag. */
-		skip: boolean;
 		/** Badges this open newly earned, shown once the card is. */
 		newBadges?: BadgeView[];
-		onToggleSkip: () => void;
 		onNext: () => void;
 		onBack: () => void;
 	};
-	let { card, boxToken, canNext, opening, skip, newBadges, onToggleSkip, onNext, onBack }: Props =
-		$props();
+	let { card, boxToken, canNext, opening, newBadges, onNext, onBack }: Props = $props();
 
-	// The animation timeline, from the approved mockup: the box shakes, pops,
-	// a flash in the rarity color, then the card falls in under the rays.
-	// The short one plays for Common and Uncommon pulls.
-	type Timeline = { cardAt: number; doneAt: number };
-	const FULL: Timeline = { cardAt: 1400, doneAt: 2000 };
-	const SHORT: Timeline = { cardAt: 420, doneAt: 770 };
-
+	// Every pull runs the same full timeline, so nothing hints at the rarity
+	// before the card shows: the box shakes, pops, a flash in the box color,
+	// then the card falls in under the rays. The flash and rays take the box
+	// color (--tc); only the card itself wears the rarity color (--rc).
 	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	let rm = $derived(reduced());
 
-	let len = $derived(revealLength(card.rarity));
-	let skipAnim = $derived(skip || reduced());
-
-	// box → card → done: when the actions may show. skipAnim jumps to done.
+	// box → card → done: when the actions may show. Reduced motion keeps the
+	// timers, so the card simply appears at CARD_AT_MS.
 	let phase = $state<'box' | 'card' | 'done'>('box');
 
 	$effect(() => {
-		if (skipAnim) {
-			phase = 'done';
-			return;
-		}
-		const tl = len === 'full' ? FULL : SHORT;
-		const t1 = setTimeout(() => (phase = 'card'), tl.cardAt);
-		const t2 = setTimeout(() => (phase = 'done'), tl.doneAt);
+		const t1 = setTimeout(() => (phase = 'card'), CARD_AT_MS);
+		const t2 = setTimeout(() => (phase = 'done'), DONE_AT_MS);
 		return () => {
 			clearTimeout(t1);
 			clearTimeout(t2);
 		};
+	});
+
+	// The sound runs in full even without motion: the pack opens, paper
+	// rustles under the shake, the card lands on the jingle's first note, and
+	// the rarity accent rides the jingle's final chord. Leaving this reveal —
+	// next box or back — fades the boxes group out.
+	onMount(() => {
+		play('pack-open');
+		play('paper-rustle', { delay: 0.15 });
+		const atCard = CARD_AT_MS / 1000;
+		play('card-place', { delay: atCard });
+		play('jingle', { delay: atCard });
+		const accent = accentFor(card.rarity);
+		if (accent) play(accent, { delay: atCard + ACCENT_AFTER_JINGLE_S });
+		return () => stopGroup('boxes', 150);
 	});
 
 	// The card art: the battle render, falling back to the icon.
@@ -69,18 +74,17 @@
 </script>
 
 <div class="reveal">
-	<div
-		class="stage"
-		class:short={len === 'short'}
-		class:skip={skipAnim}
-		style={`--rc:${rarityToColor(card.rarity)}; --tc:${boxToken}`}
-	>
-		{#if !skipAnim}
+	<div class="stage" class:rm style={`--rc:${rarityToColor(card.rarity)}; --tc:${boxToken}`}>
+		{#if !rm}
 			<div class="rays" aria-hidden="true"></div>
 			<div class="flash" aria-hidden="true"></div>
 			<div class="box bigbox" aria-hidden="true"></div>
 		{/if}
-		<div class="card" aria-hidden={phase === 'box' && !skipAnim ? 'true' : undefined}>
+		<div
+			class="card"
+			class:shown={phase !== 'box'}
+			aria-hidden={phase === 'box' ? 'true' : undefined}
+		>
 			<img src={art} alt={card.name} onerror={artFailed} />
 			<div class="lbl">
 				{card.name}
@@ -103,9 +107,6 @@
 		{#if canNext}
 			<Button size="sm" disabled={opening} onclick={onNext}>Next box</Button>
 		{/if}
-		<Button variant="ghost" size="sm" onclick={onToggleSkip}>
-			{skip ? 'Show animations' : 'Skip animations'}
-		</Button>
 		<Button variant="ghost" size="sm" onclick={onBack}>Back</Button>
 	</div>
 </div>
@@ -152,11 +153,13 @@
 		height: 14px;
 		background: color-mix(in oklab, var(--tc) 40%, var(--ra-canvas-0));
 	}
+	/* The flash and rays glow in the box color until the card is visible;
+	 * only the card's frame and label carry the rarity color. */
 	.flash {
 		position: absolute;
 		inset: 0;
 		opacity: 0;
-		background: radial-gradient(circle at 50% 55%, var(--rc) 0, transparent 60%);
+		background: radial-gradient(circle at 50% 55%, var(--tc) 0, transparent 60%);
 	}
 	.rays {
 		position: absolute;
@@ -165,7 +168,7 @@
 		opacity: 0;
 		background: repeating-conic-gradient(
 			from 0deg,
-			color-mix(in oklab, var(--rc) 50%, transparent) 0 6deg,
+			color-mix(in oklab, var(--tc) 50%, transparent) 0 6deg,
 			transparent 6deg 18deg
 		);
 		border-radius: 50%;
@@ -194,7 +197,10 @@
 		right: 0;
 		bottom: 0;
 		padding: 6px 8px;
-		background: linear-gradient(transparent, color-mix(in srgb, var(--ra-canvas-0) 95%, transparent));
+		background: linear-gradient(
+			transparent,
+			color-mix(in srgb, var(--ra-canvas-0) 95%, transparent)
+		);
 		font-family: var(--ra-font-display);
 		color: var(--ra-ink-hi);
 		font-size: 13px;
@@ -205,45 +211,30 @@
 		font-family: var(--ra-font-mono);
 		font-size: 10.5px;
 	}
-	/* The full timeline: shake → pop → flash → rays → card. */
-	.stage:not(.skip):not(.short) .bigbox {
+	/* The timeline: shake → pop → flash → rays → card at 1.4s (CARD_AT_MS). */
+	.stage:not(.rm) .bigbox {
 		animation:
 			shake 1.1s ease-in 0s 1 forwards,
 			pop 0.25s ease-out 1.1s forwards;
 	}
-	.stage:not(.skip):not(.short) .flash {
+	.stage:not(.rm) .flash {
 		animation: flash 0.9s ease-out 1.25s forwards;
 	}
-	.stage:not(.skip):not(.short) .rays {
+	.stage:not(.rm) .rays {
 		animation:
 			rays 3s linear 1.25s infinite,
 			fadein 0.4s 1.25s forwards;
 	}
-	.stage:not(.skip):not(.short) .card {
+	.stage:not(.rm) .card {
 		animation: cardin 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 1.4s forwards;
 	}
-	/* The short one for Common and Uncommon pulls: ~0.5 s to the card. */
-	.stage:not(.skip).short .bigbox {
-		animation:
-			shake 0.3s ease-in 0s 1 forwards,
-			pop 0.12s ease-out 0.3s forwards;
-	}
-	.stage:not(.skip).short .flash {
-		animation: flash 0.3s ease-out 0.32s forwards;
-	}
-	.stage:not(.skip).short .rays {
-		animation:
-			rays 3s linear 0.32s infinite,
-			fadein 0.25s 0.32s forwards;
-	}
-	.stage:not(.skip).short .card {
-		animation: cardin 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) 0.42s forwards;
-	}
-	/* Skipping: the card stands still, fully shown. */
-	.stage.skip .card {
+	/* Reduced motion: no shake, flash, rays or flip; the phase timers are
+	 * unchanged, so the card simply appears when the phase turns. */
+	.stage.rm .card {
 		animation: none;
+	}
+	.stage.rm .card.shown {
 		opacity: 1;
-		transform: none;
 	}
 	@keyframes shake {
 		0% {

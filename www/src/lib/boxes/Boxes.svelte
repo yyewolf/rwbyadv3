@@ -1,13 +1,10 @@
-<script lang="ts" module>
-	// "Skip animations" persists for the whole Activity session, across visits.
-	let skipAnimations = false;
-</script>
-
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button, tierToken, Toaster, toasts } from '@rwby/design-core';
 	import { getShelf, openBoxes } from './api';
 	import { tierRarity } from './order';
+	import { load, unlock } from '../sound';
+	import MuteButton from '../sound/MuteButton.svelte';
 	import ShelfScreen from './Shelf.svelte';
 	import Reveal from './Reveal.svelte';
 	import Batch from './Batch.svelte';
@@ -23,8 +20,6 @@
 		| { kind: 'reveal'; row: ShelfRow; card: OpenedCard; left: number; newBadges: BadgeView[] }
 		| { kind: 'batch'; opened: Opened };
 
-	// svelte-ignore state_referenced_locally
-	let skip = $state(skipAnimations);
 	let screen = $state<Screen>({ kind: 'shelf' });
 	let shelf = $state<Shelf | null>(null);
 	let opening = $state(false);
@@ -39,11 +34,6 @@
 		const res = await getShelf();
 		if (res.ok) shelf = res.data;
 		else toast(res.error);
-	}
-
-	function toggleSkip(): void {
-		skip = !skip;
-		skipAnimations = skip;
 	}
 
 	async function failThenShelf(error: string): Promise<void> {
@@ -96,7 +86,17 @@
 		return `var(${tierToken(rarity)})`;
 	}
 
-	onMount(loadShelf);
+	onMount(() => {
+		void load('boxes', 'ui');
+		// Browsers only let a page make sound after a gesture.
+		const wake = () => unlock();
+		window.addEventListener('pointerdown', wake);
+		window.addEventListener('keydown', wake);
+		return () => {
+			window.removeEventListener('pointerdown', wake);
+			window.removeEventListener('keydown', wake);
+		};
+	});
 </script>
 
 <div class="boxes">
@@ -104,7 +104,10 @@
 	{#if screen.kind === 'shelf'}
 		<header>
 			<h2>Loot boxes</h2>
-			<Button variant="ghost" size="sm" onclick={onLeave}>Back</Button>
+			<span class="tools">
+				<MuteButton />
+				<Button variant="ghost" size="sm" onclick={onLeave}>Back</Button>
+			</span>
 		</header>
 		{#if !shelf}
 			<p class="empty">Loading…</p>
@@ -125,15 +128,13 @@
 				boxToken={boxToken(row)}
 				canNext={left > 0}
 				{opening}
-				{skip}
 				newBadges={screen.newBadges}
-				onToggleSkip={toggleSkip}
 				onNext={() => openOne(row.kind, row, left - 1)}
 				onBack={backToShelf}
 			/>
 		{/key}
 	{:else}
-		<Batch opened={screen.opened} {skip} onBack={backToShelf} />
+		<Batch opened={screen.opened} onBack={backToShelf} />
 	{/if}
 </div>
 
@@ -154,6 +155,11 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
+	}
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 	}
 	h2 {
 		margin: 0;
