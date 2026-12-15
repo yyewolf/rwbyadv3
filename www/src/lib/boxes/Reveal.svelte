@@ -47,7 +47,7 @@
 	// The sound runs in full even without motion: the pack opens, paper
 	// rustles under the shake, the card lands on the jingle's first note, and
 	// the rarity accent rides the jingle's final chord. Leaving this reveal —
-	// next box or back — fades the boxes group out.
+	// next box or a tap on the card — fades the boxes group out.
 	onMount(() => {
 		play('pack-open');
 		play('paper-rustle', { delay: 0.15 });
@@ -80,21 +80,26 @@
 			<div class="flash" aria-hidden="true"></div>
 			<div class="box bigbox" aria-hidden="true"></div>
 		{/if}
-		<div
+		<!-- The card is the way out: tap it to return to the shelf. -->
+		<button
+			type="button"
 			class="card"
 			class:shown={phase !== 'box'}
+			disabled={phase === 'box'}
 			aria-hidden={phase === 'box' ? 'true' : undefined}
+			aria-label={`${card.name}: back to the shelf`}
+			onclick={onBack}
 		>
 			<img src={art} alt={card.name} onerror={artFailed} />
-			<div class="lbl">
+			<span class="lbl">
 				{card.name}
 				<small>
 					{rarityIcon(card.rarity)}
 					{getCardRarityName(card.rarity).toUpperCase()} · IV
 					{formatIv(card.iv)}%
 				</small>
-			</div>
-		</div>
+			</span>
+		</button>
 	</div>
 	{#if phase === 'done' && newBadges?.length}
 		<div class="badges" role="status">
@@ -107,7 +112,7 @@
 		{#if canNext}
 			<Button size="sm" disabled={opening} onclick={onNext}>Next box</Button>
 		{/if}
-		<Button variant="ghost" size="sm" onclick={onBack}>Back</Button>
+		<p class="hint" class:on={phase === 'done'}>Tap the card to return to the shelf</p>
 	</div>
 </div>
 
@@ -185,6 +190,30 @@
 		box-shadow: 0 0 30px -4px var(--rc);
 		background: var(--ra-canvas-2);
 	}
+	button.card {
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		text-align: left;
+		cursor: pointer;
+		/* translate/scale, not transform: the cardin animation holds transform. */
+		transition:
+			translate 0.15s ease-out,
+			scale 0.15s ease-out,
+			box-shadow 0.15s ease-out;
+	}
+	button.card:disabled {
+		cursor: default;
+	}
+	button.card:not(:disabled):hover {
+		translate: 0 -3px;
+		scale: 1.03;
+		box-shadow: 0 0 40px -2px var(--rc);
+	}
+	button.card:focus-visible {
+		outline: 2px solid var(--ra-ink-hi);
+		outline-offset: 3px;
+	}
 	.card img {
 		width: 100%;
 		height: 100%;
@@ -192,6 +221,7 @@
 		object-position: top;
 	}
 	.lbl {
+		display: block;
 		position: absolute;
 		left: 0;
 		right: 0;
@@ -295,8 +325,19 @@
 	}
 	.actions {
 		display: flex;
+		flex-direction: column;
 		gap: 8px;
-		justify-content: center;
+		align-items: center;
+	}
+	.hint {
+		margin: 0;
+		font-size: 12px;
+		color: var(--ra-ink-lo);
+		opacity: 0;
+		transition: opacity 0.3s;
+	}
+	.hint.on {
+		opacity: 1;
 	}
 	.badges {
 		display: flex;
