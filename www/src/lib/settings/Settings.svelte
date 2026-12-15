@@ -80,7 +80,7 @@
 			<section>
 				<h3>This server</h3>
 				{#if settings.guild.canManage}
-					<label class="row">
+					<label class="row channel">
 						<span>Announcements channel</span>
 						<select value={settings.guild.channelId} onchange={changeChannel}>
 							<option value="" disabled={settings.guild.channelId !== ''}>No channel</option>
@@ -163,6 +163,15 @@
 		gap: 12px;
 		padding: 8px 0;
 		cursor: pointer;
+	}
+	/* Channel names run long: the picker gets its own full-width line. */
+	.row.channel {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 6px;
+	}
+	.row.channel select {
+		max-width: none;
 	}
 	.row span {
 		color: var(--ra-ink-hi);
