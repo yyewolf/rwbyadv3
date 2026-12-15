@@ -11,6 +11,7 @@
 	import Duel from '../../lib/duel/Duel.svelte';
 	import Trades from '../../lib/trade/Trades.svelte';
 	import Boxes from '../../lib/boxes/Boxes.svelte';
+	import Settings from '../../lib/settings/Settings.svelte';
 	import { takeIntent } from '../../lib/trade/api';
 	import { landingTarget } from '../../lib/trade/offer';
 	import { takeLanding } from '../../lib/boxes/api';
@@ -41,9 +42,18 @@
 
 	// Which view the page shows once the player is logged in: the live
 	// arena, the practice room, a dungeon (practice or the player's run), a duel,
-	// the boxes, the no-arena lobby or a foreign session.
+	// the boxes, the settings, the no-arena lobby or a foreign session.
 	type View =
-		'lobby' | 'arena' | 'practice' | 'dungeon' | 'duel' | 'duels' | 'trades' | 'boxes' | 'foreign';
+		| 'lobby'
+		| 'arena'
+		| 'practice'
+		| 'dungeon'
+		| 'duel'
+		| 'duels'
+		| 'trades'
+		| 'boxes'
+		| 'settings'
+		| 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
@@ -223,6 +233,11 @@
 		loadArenaState();
 	}
 
+	/** Leave the settings: back to the lobby; nothing there depends on them. */
+	function leaveSettings(): void {
+		view = 'lobby';
+	}
+
 	function relTime(unix: number): string {
 		const s = Math.max(0, Math.round(unix - Date.now() / 1000));
 		if (s < 60) return `in ${s} s`;
@@ -270,6 +285,8 @@
 		<Trades {tradeId} targetId={tradeTargetId} targetName={tradeTargetName} onLeave={leaveTrades} />
 	{:else if view === 'boxes'}
 		<Boxes instance={session.instanceId} onLeave={leaveBoxes} />
+	{:else if view === 'settings'}
+		<Settings instance={session.instanceId} onLeave={leaveSettings} />
 	{:else if me.selectedCard}
 		{#if view === 'arena'}
 			<Arena session={session!} mode="arena" onLeave={leaveArena} />
@@ -345,6 +362,15 @@
 					>
 						Boxes
 					</button>
+					<button
+						type="button"
+						class="cta"
+						onclick={() => {
+							view = 'settings';
+						}}
+					>
+						Settings
+					</button>
 				</div>
 				<p class="dungeons">Dungeons: {dungeonsLeft} left. Use /dungeons enter.</p>
 			</div>
@@ -353,6 +379,15 @@
 		<div class="box">
 			<h1>Hello {me.name}</h1>
 			<p>Select a card with /select first, then reopen this Activity.</p>
+			<button
+				type="button"
+				class="cta"
+				onclick={() => {
+					view = 'settings';
+				}}
+			>
+				Settings
+			</button>
 		</div>
 	{/if}
 </main>
