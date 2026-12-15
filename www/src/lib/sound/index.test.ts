@@ -45,6 +45,14 @@ describe('Limiter', () => {
 	});
 });
 
+describe('Limiter with sounds scheduled ahead', () => {
+	it('lets a 10-card batch schedule every flick, 180 ms apart', () => {
+		const l = new Limiter();
+		const got = Array.from({ length: 10 }, (_, i) => l.allow('card-flick', 1000 + i * 180));
+		expect(got.every(Boolean)).toBe(true);
+	});
+});
+
 describe('mute', () => {
 	it('migrates the duel mute on first read', async () => {
 		vi.resetModules();

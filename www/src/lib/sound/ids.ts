@@ -50,7 +50,9 @@ const DEFAULT_LIMITS: Limits = { voices: 4, gapMs: 40 };
 const OVERRIDES: Partial<Record<SoundId, Limits>> = {
 	snarl: { voices: 2, gapMs: 300 },
 	'boss-enter': { voices: 1, gapMs: 40 },
-	jingle: { voices: 1, gapMs: 40 }
+	jingle: { voices: 1, gapMs: 40 },
+	// A batch schedules every flip's flick up front, ~180 ms apart: they all count as live.
+	'card-flick': { voices: 12, gapMs: 40 }
 };
 
 export function limitsOf(id: string): Limits {

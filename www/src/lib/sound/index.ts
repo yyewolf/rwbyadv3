@@ -59,6 +59,9 @@ const wanted = new Set<Group>();
 const lastVariant = new Map<SoundId, number>();
 const limiter = new Limiter();
 const voices = new Map<SoundId, Voice[]>();
+// Loops asked for before they could start (no gesture yet, not decoded yet):
+// they start as soon as both are true, unless stopped first.
+const pendingLoops = new Map<SoundId, number>();
 
 function readMuted(): boolean {
 	try {
@@ -112,7 +115,11 @@ function ensureCtx(): boolean {
 /** Call from a user gesture: creates the context the first time, and wakes it if the browser suspended it. */
 export function unlock(): void {
 	const fresh = ensureCtx();
-	if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+	if (ctx && ctx.state === 'suspended')
+		void ctx
+			.resume()
+			.then(flushLoops)
+			.catch(() => {});
 	// A load before any context could exist decoded nothing; catch up now.
 	if (fresh && wanted.size) void loadGroups([...wanted]).catch(() => {});
 }
@@ -192,6 +199,11 @@ async function loadGroups(groups: Group[]): Promise<void> {
 		}
 	}
 	if (jobs.length) await Promise.all(jobs);
+	flushLoops();
+}
+
+function flushLoops(): void {
+	for (const [id, fadeMs] of [...pendingLoops]) loop(id, fadeMs);
 }
 
 /** Fetches the index once and decodes the listed groups into the cache. Never rejects. */
@@ -241,24 +253,32 @@ export function play(id: SoundId, opts?: { delay?: number; gain?: number }): voi
 	if (muted || !ctx || !master || ctx.state !== 'running') return;
 	const list = decoded.get(id);
 	if (!list || list.length === 0) return;
-	if (!limiter.allow(id, ctx.currentTime * 1000)) return;
+	const at = ctx.currentTime + Math.max(0, opts?.delay ?? 0);
+	// Limits count from when the voice starts, so sounds scheduled ahead (a batch's
+	// flicks) are spaced by their start times, not by when they were asked for.
+	if (!limiter.allow(id, at * 1000)) return;
 	const vi = pickVariant(list.length, lastVariant.get(id) ?? -1, Math.random);
 	lastVariant.set(id, vi);
 	const rate = 1 + (Math.random() * 2 - 1) * RATE_JITTER;
 	const db = (Math.random() * 2 - 1) * DB_JITTER;
 	startVoice(id, list[vi], {
-		at: ctx.currentTime + (opts?.delay ?? 0),
+		at,
 		rate,
 		vol: Math.pow(10, db / 20) * (opts?.gain ?? 1)
 	});
 }
 
-/** Starts the id looping, fading in over fadeMs; a second loop of the same id is ignored. */
+/** Starts the id looping, fading in over fadeMs; a second loop of the same id is ignored.
+ * Muting doesn't stop a loop (the master gain does), so it's there again on unmute. Asked
+ * for before the first gesture or before its group decoded, it starts once both happen. */
 export function loop(id: SoundId, fadeMs = 400): void {
-	if (muted || !ctx || !master || ctx.state !== 'running') return;
 	if ((voices.get(id) ?? []).length > 0) return;
 	const list = decoded.get(id);
-	if (!list || list.length === 0) return;
+	if (!ctx || !master || ctx.state !== 'running' || !list || list.length === 0) {
+		pendingLoops.set(id, fadeMs);
+		return;
+	}
+	pendingLoops.delete(id);
 	if (!limiter.allow(id, ctx.currentTime * 1000)) return;
 	const vi = pickVariant(list.length, lastVariant.get(id) ?? -1, Math.random);
 	lastVariant.set(id, vi);
@@ -273,6 +293,7 @@ export function loop(id: SoundId, fadeMs = 400): void {
 
 /** Fades the id's live voices out over fadeMs and stops them. */
 export function stop(id: SoundId, fadeMs = 150): void {
+	pendingLoops.delete(id);
 	if (!ctx) return;
 	const t = ctx.currentTime;
 	for (const v of voices.get(id) ?? []) {

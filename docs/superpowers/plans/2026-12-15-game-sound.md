@@ -278,7 +278,7 @@
   - In `order.ts`: `accentFor(rarity: number): SoundId | null` and `bestOf(cards: OpenedCard[]): OpenedCard | undefined`.
   - In `timing.ts`:
     - `CARD_AT_MS = 1400`, `DONE_AT_MS = 2000`.
-    - `ACCENT_AFTER_JINGLE_S = 1.44`: the B♭ chord, 20 × 0.07 s plus the 0.04 s lead.
+    - `ACCENT_AFTER_JINGLE_S = 1.42`: the B♭ chord, measured in the rendered jingle (20 steps of 0.07 s after its first note).
     - `FLIP_STEP_MS = 180`.
     - `flipDelays(n: number): number[]`.
 
