@@ -2,6 +2,9 @@
 	import { palette, loadCanvasFonts } from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
+	import { load, play, unlock } from '../sound';
+	import { NewIds, eventSound } from '../sound/combat';
+	import MuteButton from '../sound/MuteButton.svelte';
 	import {
 		ArenaNet,
 		type EndMsg,
@@ -131,6 +134,10 @@
 	let meId = 0;
 	let snap: Snapshot | null = null;
 	let phase = 'fight';
+	// Sound: each Grimm snarls once per telegraph id, and the boss enters once
+	// per welcome — on the first snapshot after it, when the fight is visible.
+	const telegraphIds = new NewIds();
+	let bossEnter = false;
 	const ents = new Map<number, DisplayEntity>();
 	const roster = new Map<number, RosterEntry>();
 	const partyData = new Map<number, Omit<PartyEntry, 'id' | 'me'>>();
@@ -199,8 +206,10 @@
 		send({ t: 'sk', i, fx: ax, fy: ay });
 		facing = [ax, ay];
 		attackAnim = 0.2;
-		if (s.kind === 'melee')
+		if (s.kind === 'melee') {
 			fx.push({ k: 'slash', x: pred.x, y: pred.y, dx: ax, dy: ay, t: 0, d: 0.16 });
+			play('slash');
+		}
 		if (s.kind === 'dash') {
 			pred.startMotion([ax, ay], DASH);
 			fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
@@ -216,6 +225,7 @@
 		[dx, dy] = norm(dx, dy);
 		pred.startMotion([dx, dy], ROLL);
 		fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
+		play('roll');
 	}
 
 	function semblance(): void {
@@ -288,6 +298,7 @@
 			setRoster(m.roster);
 			renderer?.setWorld(W, H, WALL, PILLARS);
 			pred.reset();
+			bossEnter = true;
 			ended = false;
 			overlay = null;
 			hud.joined = true;
@@ -304,6 +315,10 @@
 		if (m.t !== 's') return;
 		snap = m;
 		phase = m.ph;
+		if (bossEnter) {
+			bossEnter = false;
+			play('boss-enter');
+		}
 		const b = m.b;
 		boss.tx = b.x;
 		boss.ty = b.y;
@@ -329,12 +344,15 @@
 		for (const id of [...ents.keys()]) {
 			if (!seen.has(id)) ents.delete(id);
 		}
+		for (const id of telegraphIds.fresh((m.tg ?? []).map((t) => t.id))) play('snarl');
 		for (const ev of m.ev ?? []) onEvent(ev);
 		updateHud();
 	}
 
 	function onEvent(ev: ArenaEvent): void {
 		const mine = ev.id === meId;
+		const snd = eventSound(ev.k, mine);
+		if (snd) play(snd);
 		switch (ev.k) {
 			case 'hit':
 				texts.push({
@@ -396,6 +414,7 @@
 
 	function onEnd(m: EndMsg): void {
 		ended = true;
+		play(m.won ? 'victory' : 'defeat');
 		hud.endTitle = m.won ? 'Victory!' : 'The boss escaped.';
 		hud.endText = m.won
 			? `${snap?.b.name ?? 'The boss'} is down. Loot has been paid.`
@@ -499,6 +518,11 @@
 	}
 
 	onMount(() => {
+		void load('combat', 'ui');
+		// Browsers only let a page make sound after a gesture.
+		const wake = () => unlock();
+		window.addEventListener('pointerdown', wake);
+		window.addEventListener('keydown', wake);
 		void loadCanvasFonts();
 		if (!viewEl) return;
 		renderer = new Renderer(viewEl);
@@ -558,6 +582,8 @@
 		now = last / 1000;
 		raf = requestAnimationFrame(frame);
 		return () => {
+			window.removeEventListener('pointerdown', wake);
+			window.removeEventListener('keydown', wake);
 			cancelAnimationFrame(raf);
 			net?.stop();
 			net = null;
@@ -580,6 +606,10 @@
 				<b style:transform={`scaleX(${hpFrac(hud.bossHp, hud.bossMaxHp)})`}></b>
 				<i style:transform={`scaleX(${hpFrac(hud.bossHp, hud.bossMaxHp)})`}></i>
 			</div>
+		</div>
+
+		<div class="sound">
+			<MuteButton />
 		</div>
 
 		<div class="party">
@@ -767,6 +797,12 @@
 	.bossbar .name span:last-child {
 		font-size: 14px;
 		color: var(--ra-ink-lo);
+	}
+	.sound {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		pointer-events: auto;
 	}
 	.bar {
 		height: 14px;

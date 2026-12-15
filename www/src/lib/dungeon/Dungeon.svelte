@@ -15,6 +15,9 @@
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup } from './drawRoom';
 	import { drawMinimap } from './minimap';
+	import { load, play, unlock } from '../sound';
+	import { NewIds, eventSound } from '../sound/combat';
+	import MuteButton from '../sound/MuteButton.svelte';
 	import type {
 		DungeonEnd,
 		DungeonMessage,
@@ -138,6 +141,9 @@
 	let meId = 0;
 	let snap: DungeonSnapshot | null = null;
 	let phase = 'fight';
+	// Sound: each Grimm snarls once per telegraph id, so attacks are announced
+	// once no matter how long the telegraph lasts.
+	const telegraphIds = new NewIds();
 	let curRoom: RoomSnap | null = null;
 	// The camera works in absolute coordinates: a room at floor position
 	// (rx, ry) occupies [rx*960, …) × [ry*576, …), and the player's absolute
@@ -250,8 +256,10 @@
 		send({ t: 'sk', i, fx: ax, fy: ay });
 		facing = [ax, ay];
 		attackAnim = 0.2;
-		if (s.kind === 'melee')
+		if (s.kind === 'melee') {
 			fx.push({ k: 'slash', x: pred.x, y: pred.y, dx: ax, dy: ay, t: 0, d: 0.16 });
+			play('slash');
+		}
 		if (s.kind === 'dash') {
 			pred.startMotion([ax, ay], DASH);
 			fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
@@ -267,6 +275,7 @@
 		[dx, dy] = norm(dx, dy);
 		pred.startMotion([dx, dy], ROLL);
 		fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
+		play('roll');
 	}
 
 	function semblance(): void {
@@ -359,11 +368,12 @@
 		onSnapshot(m);
 	}
 
-	/** The room changed: remember the old room for the slide, reset the pickup tracking. */
-	function onRoomChange(room: RoomSnap, map: DungeonSnapshot['map']): void {
+	/** The room changed: remember the old room for the slide, reset the pickup
+	 * tracking, and report whether the camera actually moved to a new room. */
+	function onRoomChange(room: RoomSnap, map: DungeonSnapshot['map']): boolean {
 		const here = map.find((r) => r.s === 'here');
 		const off = here ? { x: here.x * W, y: here.y * H } : curOff;
-		if (off.x === curOff.x && off.y === curOff.y) return;
+		if (off.x === curOff.x && off.y === curOff.y) return false;
 		if (curRoom) {
 			// a room we were in exists: slide from the old camera position to
 			// the new room over 0.25 s, the old room's tiles still drawn
@@ -379,12 +389,15 @@
 		}
 		curOff = off;
 		lastPk = new Map();
+		// Entering the boss's room announces it, as the long growl.
+		if (here?.r === 'boss') play('boss-enter');
+		return true;
 	}
 
 	function onSnapshot(m: DungeonSnapshot): void {
 		snap = m;
 		phase = m.ph;
-		onRoomChange(m.room, m.map);
+		const roomChanged = onRoomChange(m.room, m.map);
 		curRoom = m.room;
 		hud.locked = m.room.locked;
 
@@ -437,10 +450,15 @@
 				});
 			}
 		}
+		// A Grimm that left the list died: a growl pitched down as it dissolves.
+		// A room change swaps the whole roster, so those departures stay silent.
 		for (const id of [...enemies.keys()]) {
-			if (!seenE.has(id)) enemies.delete(id);
+			if (seenE.has(id)) continue;
+			enemies.delete(id);
+			if (!roomChanged) play('grimm-death');
 		}
 
+		for (const id of telegraphIds.fresh((m.tg ?? []).map((t) => t.id))) play('snarl');
 		for (const ev of m.ev ?? []) onEvent(ev);
 		updateLoot(m.pk);
 		updateHud();
@@ -455,9 +473,11 @@
 			if (cur.has(id)) continue;
 			if (p.k === 'liens') {
 				loot.liens += p.n;
+				play('coins');
 			} else if (p.k.startsWith('box:')) {
 				const kind = p.k.slice(4);
 				loot.boxes[kind] = (loot.boxes[kind] ?? 0) + p.n;
+				play('chips');
 			}
 		}
 		hud.loot = { liens: loot.liens, boxes: { ...loot.boxes } };
@@ -466,6 +486,8 @@
 
 	function onEvent(ev: ArenaEvent): void {
 		const mine = ev.id === meId;
+		const snd = eventSound(ev.k, mine);
+		if (snd) play(snd);
 		switch (ev.k) {
 			case 'hit':
 				texts.push({
@@ -542,6 +564,7 @@
 
 	function onEnd(m: DungeonEnd): void {
 		ended = true;
+		play(m.won ? 'victory' : 'defeat');
 		hud.endTitle = m.won ? 'The run is won!' : 'Knocked out.';
 		hud.endText = m.won
 			? 'The boss room is cleared. Loot has been kept.'
@@ -935,6 +958,11 @@
 	}
 
 	onMount(() => {
+		void load('combat', 'ui');
+		// Browsers only let a page make sound after a gesture.
+		const wake = () => unlock();
+		window.addEventListener('pointerdown', wake);
+		window.addEventListener('keydown', wake);
 		void loadCanvasFonts();
 		if (!viewEl) return;
 		ctx = viewEl.getContext('2d');
@@ -993,6 +1021,8 @@
 		now = last / 1000;
 		raf = requestAnimationFrame(frame);
 		return () => {
+			window.removeEventListener('pointerdown', wake);
+			window.removeEventListener('keydown', wake);
 			cancelAnimationFrame(raf);
 			net?.stop();
 			net = null;
@@ -1016,6 +1046,7 @@
 			{#each boxEntries as [kind, n] (kind)}
 				<span class="box">×{n} {boxLabel(kind)}</span>
 			{/each}
+			<span class="sound"><MuteButton /></span>
 		</div>
 
 		{#if hud.locked && !hud.endTitle}
@@ -1197,6 +1228,10 @@
 		color: var(--ra-ink);
 		font-size: 14px;
 		align-self: center;
+	}
+	.loot .sound {
+		align-self: center;
+		pointer-events: auto;
 	}
 	.lockedmsg {
 		position: absolute;
