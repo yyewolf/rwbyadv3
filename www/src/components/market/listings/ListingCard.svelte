@@ -114,7 +114,7 @@
 			<!-- Overlay with "Listing Removed" message -->
 			<div class="absolute inset-0 flex items-center justify-center">
 				<!-- backdrop -->
-				<div class="absolute inset-0 z-10 bg-[rgb(18_10_28/0.7)]"></div>
+				<div class="absolute inset-0 z-10 bg-canvas-0/70"></div>
 				<div
 					class="border-line bg-canvas-0 z-20 rounded-[var(--ra-radius-lg)] border px-4 py-3 text-center"
 				>

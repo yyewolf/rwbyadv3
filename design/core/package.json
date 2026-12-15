@@ -11,6 +11,7 @@
     },
     "./tokens.css": "./css/tokens.css",
     "./primitives.css": "./css/primitives.css",
+    "./fonts.css": "./css/fonts.css",
     "./fonts/*": "./fonts/*"
   },
   "scripts": {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { palette, loadCanvasFonts } from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
 	import {
@@ -340,7 +341,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: ev.n ?? 0,
-					col: mine ? '#fff' : '#c9bde0',
+					col: mine ? palette.inkHi : palette.ink,
 					size: mine ? 22 : 15,
 					t: 0,
 					d: 0.8,
@@ -353,7 +354,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: ev.n ?? 0,
-					col: '#ff5a64',
+					col: palette.danger,
 					size: mine ? 22 : 15,
 					t: 0,
 					d: 0.9,
@@ -366,7 +367,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: `+${ev.n ?? 0}`,
-					col: '#59d18a',
+					col: palette.success,
 					size: 16,
 					t: 0,
 					d: 0.9,
@@ -498,6 +499,7 @@
 	}
 
 	onMount(() => {
+		void loadCanvasFonts();
 		if (!viewEl) return;
 		renderer = new Renderer(viewEl);
 		input = new InputController(viewEl, {
@@ -717,9 +719,9 @@
 
 	.overlay .box {
 		text-align: center;
-		background: rgb(22 16 34 / 0.88);
-		border: 2px solid #3b2d55;
-		border-radius: 12px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-md);
 		padding: 16px 26px;
 		min-width: 280px;
 		max-width: 420px;
@@ -732,7 +734,7 @@
 
 	.overlay p {
 		margin: 0;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		line-height: 1.5;
 	}
 
@@ -742,8 +744,8 @@
 		inset: 0;
 		pointer-events: none;
 		z-index: 5;
-		color: #ece6f7;
-		font-family: 'Pixelify Sans', system-ui, sans-serif;
+		color: var(--ra-ink-hi);
+		font-family: var(--ra-font-display);
 	}
 	.bossbar {
 		position: absolute;
@@ -756,7 +758,7 @@
 	.bossbar .name {
 		font-size: 18px;
 		font-weight: 700;
-		text-shadow: 0 2px 0 #000;
+		text-shadow: 0 2px 0 var(--ra-team-black);
 		display: flex;
 		justify-content: space-between;
 		align-items: baseline;
@@ -764,12 +766,12 @@
 	}
 	.bossbar .name span:last-child {
 		font-size: 14px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 	}
 	.bar {
 		height: 14px;
-		background: #1a1226;
-		border: 2px solid #000;
+		background: var(--ra-canvas-1);
+		border: 2px solid var(--ra-team-black);
 		border-radius: 4px;
 		overflow: hidden;
 		position: relative;
@@ -778,24 +780,24 @@
 		position: absolute;
 		inset: 0;
 		transform-origin: left;
-		background: #e0434e;
+		background: var(--ra-danger);
 		transition: transform 0.12s linear;
 	}
 	.bar > b {
 		position: absolute;
 		inset: 0;
 		transform-origin: left;
-		background: #fff8;
+		background: color-mix(in srgb, var(--ra-ink-hi) 53%, transparent);
 		transition: transform 0.6s ease-out 0.15s;
 	}
 	.bossbar .bar {
 		height: 18px;
 	}
 	.bossbar .bar > i {
-		background: linear-gradient(#e2394a, #8e0f22);
+		background: linear-gradient(var(--ra-danger), var(--ra-danger-dim));
 	}
 	.bossbar.rage .bar > i {
-		background: linear-gradient(#ff7a1a, #b3122e);
+		background: linear-gradient(color-mix(in srgb, var(--ra-torch) 50%, var(--ra-danger)), var(--ra-danger-dim));
 		animation: pulse 0.5s infinite alternate;
 	}
 	@keyframes pulse {
@@ -813,9 +815,9 @@
 		width: 180px;
 	}
 	.party .m {
-		background: rgb(22 16 34 / 0.88);
-		border: 1px solid #3b2d55;
-		border-radius: 6px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 1px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-sm);
 		padding: 4px 6px;
 		display: grid;
 		grid-template-columns: 26px 1fr;
@@ -838,10 +840,10 @@
 		opacity: 0.5;
 	}
 	.party .m.me {
-		border-color: #c78bff;
+		border-color: var(--ra-torch);
 	}
 	.party .m .dl {
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		font-size: 10px;
 		float: right;
 	}
@@ -862,14 +864,14 @@
 		gap: 3px;
 	}
 	.me .bars .bar.aura > i {
-		background: linear-gradient(#ffe08a, #d99a1f);
+		background: linear-gradient(var(--ra-torch-bright), var(--ra-torch));
 	}
 	.me .bars .bar.hp > i {
-		background: linear-gradient(#ff6a74, #b3122e);
+		background: linear-gradient(var(--ra-danger-bright), var(--ra-danger-dim));
 	}
 	.me .bars .lbl {
 		font-size: 11px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		display: flex;
 		justify-content: space-between;
 	}
@@ -880,10 +882,10 @@
 	.sk {
 		width: 64px;
 		height: 64px;
-		border-radius: 10px;
-		border: 2px solid #3b2d55;
-		background: rgb(22 16 34 / 0.88);
-		color: #ece6f7;
+		border-radius: var(--ra-radius-md);
+		border: 2px solid var(--ra-canvas-4);
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		color: var(--ra-ink-hi);
 		font: inherit;
 		font-size: 10px;
 		line-height: 1.05;
@@ -903,11 +905,11 @@
 		top: 3px;
 		left: 5px;
 		font-size: 12px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 	}
 	.sk .kind {
 		font-size: 9px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		top: 4px;
 		position: absolute;
 		right: 4px;
@@ -916,7 +918,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: conic-gradient(rgb(0 0 0 / 0.7) calc(var(--cd, 0) * 360deg), transparent 0);
+		background: conic-gradient(color-mix(in srgb, var(--ra-team-black) 70%, transparent) calc(var(--cd, 0) * 360deg), transparent 0);
 	}
 	.sk .t {
 		position: absolute;
@@ -926,21 +928,21 @@
 		font-size: 18px;
 		font-weight: 700;
 		z-index: 2;
-		text-shadow: 0 2px 0 #000;
+		text-shadow: 0 2px 0 var(--ra-team-black);
 	}
 	.sk.sem {
-		border-color: #6b4c1a;
+		border-color: var(--ra-torch-dim);
 	}
 	.sk.sem.ready {
-		border-color: #f2c14e;
-		box-shadow: 0 0 14px #f2c14e;
+		border-color: var(--ra-team-yellow);
+		box-shadow: 0 0 14px var(--ra-team-yellow);
 		animation: pulse 0.6s infinite alternate;
 	}
 	.sk.sem::after {
 		background: linear-gradient(
 			to top,
-			rgb(242 193 78 / 0.35) calc(var(--ch, 0) * 100%),
-			rgb(0 0 0 / 0.55) 0
+			color-mix(in srgb, var(--ra-team-yellow) 35%, transparent) calc(var(--ch, 0) * 100%),
+			color-mix(in srgb, var(--ra-team-black) 55%, transparent) 0
 		);
 	}
 	.banner {
@@ -949,9 +951,9 @@
 		left: 50%;
 		transform: translate(-50%, -50%);
 		text-align: center;
-		background: rgb(22 16 34 / 0.88);
-		border: 2px solid #3b2d55;
-		border-radius: 12px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-md);
 		padding: 16px 26px;
 		min-width: 280px;
 	}
@@ -970,29 +972,29 @@
 	}
 	.banner td:last-child {
 		text-align: right;
-		color: #f2c14e;
+		color: var(--ra-team-yellow);
 	}
 	.banner td.liens {
 		text-align: right;
-		color: #f2c14e;
+		color: var(--ra-team-yellow);
 	}
 	.banner td.star {
 		text-align: center;
-		color: #f2c14e;
+		color: var(--ra-team-yellow);
 	}
 	.back {
 		margin-top: 12px;
 		font: inherit;
 		font-size: 15px;
 		padding: 8px 22px;
-		border: 2px solid #3b2d55;
-		border-radius: 8px;
-		background: #1a1226;
-		color: #ece6f7;
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-sm);
+		background: var(--ra-canvas-1);
+		color: var(--ra-ink-hi);
 		cursor: pointer;
 	}
 	.back:hover {
-		border-color: #c78bff;
+		border-color: var(--ra-torch);
 	}
 	.downmsg {
 		position: absolute;
@@ -1000,14 +1002,14 @@
 		left: 50%;
 		transform: translateX(-50%);
 		font-size: 22px;
-		text-shadow: 0 2px 0 #000;
+		text-shadow: 0 2px 0 var(--ra-team-black);
 	}
 	.dbg {
 		position: absolute;
 		bottom: 6px;
 		right: 8px;
 		font-size: 11px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		pointer-events: auto;
 	}
 	/* Phones and short screens: thumbs on the bottom corners. The joystick

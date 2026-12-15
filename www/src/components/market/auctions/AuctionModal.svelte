@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { Modal, Button, Input, LienAmount, GameCard, RarityBadge } from '@rwby/design-core';
+	import { Modal, Button, Input, LienAmount, GameCard, RarityBadge, palette, alpha } from '@rwby/design-core';
 	import type { Auction, AuctionBid } from '#lib/types.js';
 	import {
 		type TimeRemaining,
@@ -70,7 +70,7 @@
 			// Animation for ended auction
 			if (timerElement) {
 				gsap.to(timerElement, {
-					backgroundColor: 'rgba(227, 55, 74, 0.8)',
+					backgroundColor: alpha(palette.danger, 0.8),
 					color: 'white',
 					duration: 1,
 					ease: 'power2.inOut'
@@ -88,7 +88,7 @@
 			if (timeRemaining.minutes === 0 && timeRemaining.seconds <= 60) {
 				gsap.to(timerElement, {
 					backgroundColor:
-						timeRemaining.seconds % 2 === 0 ? 'rgba(242, 169, 59, 0.9)' : 'rgba(242, 169, 59, 0.6)',
+						timeRemaining.seconds % 2 === 0 ? alpha(palette.torch, 0.9) : alpha(palette.torch, 0.6),
 					scale: 1.03,
 					duration: 0.3,
 					yoyo: true,
@@ -186,7 +186,7 @@
 		// Create a notification element
 		const notification = document.createElement('div');
 		notification.className =
-			'absolute inset-0 flex items-center justify-center bg-[rgb(18_10_28/0.8)] z-50';
+			'absolute inset-0 flex items-center justify-center bg-canvas-0/80 z-50';
 		notification.innerHTML = `
 			<div class="border-line bg-canvas-0 rounded-[var(--ra-radius-lg)] border p-4 text-center">
 				<svg class="text-danger mx-auto mb-2 h-12 w-12" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">

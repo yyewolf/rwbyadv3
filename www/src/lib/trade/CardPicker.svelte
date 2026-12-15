@@ -153,7 +153,7 @@
 		background: var(--ra-torch);
 	}
 	.tag.other {
-		background: #f2c14e;
+		background: var(--ra-team-yellow);
 	}
 	.empty {
 		margin: 0;

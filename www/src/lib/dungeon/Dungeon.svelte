@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { palette, alpha, fonts, loadCanvasFonts } from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
 	import {
@@ -471,7 +472,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: ev.n ?? 0,
-					col: mine ? '#fff' : '#c9bde0',
+					col: mine ? palette.inkHi : palette.ink,
 					size: mine ? 22 : 15,
 					t: 0,
 					d: 0.8,
@@ -484,7 +485,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: ev.n ?? 0,
-					col: '#ff5a64',
+					col: palette.danger,
 					size: mine ? 22 : 15,
 					t: 0,
 					d: 0.9,
@@ -497,7 +498,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: `+${ev.n ?? 0}`,
-					col: '#59d18a',
+					col: palette.success,
 					size: 16,
 					t: 0,
 					d: 0.9,
@@ -529,7 +530,7 @@
 					x: ev.x,
 					y: ev.y,
 					n: `+${ev.n ?? 0}`,
-					col: '#f2c14e',
+					col: palette.teamYellow,
 					size: 16,
 					t: 0,
 					d: 0.9,
@@ -683,7 +684,7 @@
 		const c = lctx;
 		c.setTransform(1, 0, 0, 1, 0, 0);
 		c.imageSmoothingEnabled = false;
-		c.fillStyle = '#0d0a14';
+		c.fillStyle = palette.canvas0;
 		c.fillRect(0, 0, low.width, low.height);
 
 		// the rooms' tiles, the old one still on screen while the camera slides
@@ -733,19 +734,19 @@
 			const g = drawGrimm({ body: e.body, fx: e.fx, fy: e.fy, fl: e.fl }, now, moving);
 			const x = (curOff.x + e.x - origin.x) / LOW;
 			const y = (curOff.y + e.y - origin.y) / LOW;
-			c.fillStyle = 'rgb(0 0 0 / 0.4)';
+			c.fillStyle = alpha(palette.teamBlack, 0.4);
 			c.beginPath();
 			c.ellipse(x, y + 4, e.r / LOW + 2, (e.r / LOW) * 0.6, 0, 0, TAU);
 			c.fill();
 			if (e.st === 'wind') {
-				c.fillStyle = `rgb(255 40 60 / ${0.25 + 0.15 * Math.sin(now * 20)})`;
+				c.fillStyle = alpha(palette.danger, 0.25 + 0.15 * Math.sin(now * 20));
 				c.beginPath();
 				c.arc(x, y, e.r / LOW + 4, 0, TAU);
 				c.fill();
 			}
 			const gx = Math.round(x - g.width / 2);
 			const gy = Math.round(y - g.height / 2);
-			const rim = outlined(g, '#8a76a8');
+			const rim = outlined(g, palette.canvas6);
 			for (const [dx, dy] of [
 				[1, 0],
 				[-1, 0],
@@ -762,9 +763,9 @@
 				const x = (curOff.x + pr[0] - origin.x) / LOW;
 				const y = (curOff.y + pr[1] - origin.y) / LOW;
 				const hostile = pr[3] > 0;
-				c.fillStyle = hostile ? '#ff5a64' : '#fff3b0';
+				c.fillStyle = hostile ? palette.danger : palette.torchBright;
 				c.fillRect(x - 1, y - 1, 3, 3);
-				c.fillStyle = hostile ? 'rgb(255 90 100 / 0.4)' : 'rgb(255 220 120 / 0.4)';
+				c.fillStyle = hostile ? alpha(palette.danger, 0.4) : alpha(palette.torchBright, 0.4);
 				c.fillRect(x - 2, y - 2, 5, 5);
 			}
 		}
@@ -787,12 +788,12 @@
 			const spr = charSprite(r.body, r.pal, v, frame);
 			const x = Math.round((curOff.x + e.x - origin.x) / LOW);
 			const y = Math.round((curOff.y + e.y - origin.y) / LOW);
-			c.fillStyle = 'rgb(0 0 0 / 0.4)';
+			c.fillStyle = alpha(palette.teamBlack, 0.4);
 			c.beginPath();
 			c.ellipse(x, y + 1, 5, 2, 0, 0, TAU);
 			c.fill();
 			if (isMe) {
-				c.strokeStyle = 'rgb(199 139 255 / 0.8)';
+				c.strokeStyle = alpha(palette.torch, 0.8);
 				c.beginPath();
 				c.ellipse(x, y + 1, 7, 3, 0, 0, TAU);
 				c.stroke();
@@ -822,7 +823,7 @@
 		// upscale: the camera's window of the low canvas, onto the screen
 		const ctx2 = ctx;
 		ctx2.setTransform(1, 0, 0, 1, 0, 0);
-		ctx2.fillStyle = '#0d0a14';
+		ctx2.fillStyle = palette.canvas0;
 		ctx2.fillRect(0, 0, ctx2.canvas.width, ctx2.canvas.height);
 		ctx2.imageSmoothingEnabled = false;
 		const sx = Math.max(0, (camX - origin.x) / LOW);
@@ -841,23 +842,23 @@
 		// full-res overlay: names, mini bars, numbers, the minimap
 		const dpr = window.devicePixelRatio || 1;
 		ctx2.textAlign = 'center';
-		ctx2.font = `600 ${Math.round(11 * dpr)}px "Pixelify Sans", sans-serif`;
+		ctx2.font = `600 ${Math.round(11 * dpr)}px ${fonts.display}`;
 		for (const [id, e] of players) {
 			const sp = e.s;
 			const r = roster.get(id);
 			if (!sp || !r) continue;
 			const X = ox + (curOff.x + e.x) * scale;
 			const Y = oy + (curOff.y + e.y - 36) * scale;
-			ctx2.fillStyle = '#000a';
+			ctx2.fillStyle = alpha(palette.teamBlack, 0.67);
 			ctx2.fillText(r.name, X + 1, Y + 1);
-			ctx2.fillStyle = id === meId ? '#e3c8ff' : '#ece6f7';
+			ctx2.fillStyle = id === meId ? palette.torchBright : palette.inkHi;
 			ctx2.fillText(r.name, X, Y);
 			if (id !== meId) {
 				const w = 28 * scale;
 				const h = 3 * scale;
-				ctx2.fillStyle = '#000';
+				ctx2.fillStyle = palette.teamBlack;
 				ctx2.fillRect(X - w / 2 - 1, Y + 3, w + 2, h + 2);
-				ctx2.fillStyle = '#e0434e';
+				ctx2.fillStyle = palette.danger;
 				ctx2.fillRect(X - w / 2, Y + 4, w * (sp.hp / sp.mhp), h);
 			}
 		}
@@ -868,9 +869,9 @@
 			const Y = oy + (curOff.y + e.y - e.r - 14) * scale;
 			const w = 34 * scale;
 			const h = 4 * scale;
-			ctx2.fillStyle = '#000';
+			ctx2.fillStyle = palette.teamBlack;
 			ctx2.fillRect(X - w / 2 - 1, Y - 1, w + 2, h + 2);
-			ctx2.fillStyle = '#e0434e';
+			ctx2.fillStyle = palette.danger;
 			ctx2.fillRect(X - w / 2, Y, w * (e.hp / e.mhp), h);
 		}
 		for (let i = texts.length - 1; i >= 0; i--) {
@@ -884,8 +885,8 @@
 			const X = ox + (curOff.x + t2.x + t2.vx * p) * scale;
 			const Y = oy + (curOff.y + t2.y - 30 * p) * scale;
 			ctx2.globalAlpha = 1 - p * p;
-			ctx2.font = `700 ${Math.round(t2.size * dpr * (p < 0.12 ? 1.3 : 1))}px "Pixelify Sans", sans-serif`;
-			ctx2.fillStyle = '#000';
+			ctx2.font = `700 ${Math.round(t2.size * dpr * (p < 0.12 ? 1.3 : 1))}px ${fonts.display}`;
+			ctx2.fillStyle = palette.teamBlack;
 			ctx2.fillText(String(t2.n), X + 2, Y + 2);
 			ctx2.fillStyle = t2.col;
 			ctx2.fillText(String(t2.n), X, Y);
@@ -895,12 +896,12 @@
 		// joystick
 		const joy = input?.joy;
 		if (joy && joy.id !== null) {
-			ctx2.strokeStyle = 'rgb(255 255 255 / .35)';
+			ctx2.strokeStyle = alpha(palette.inkHi, .35);
 			ctx2.lineWidth = 3 * dpr;
 			ctx2.beginPath();
 			ctx2.arc(joy.ox * dpr, joy.oy * dpr, 45 * dpr, 0, TAU);
 			ctx2.stroke();
-			ctx2.fillStyle = 'rgb(255 255 255 / .35)';
+			ctx2.fillStyle = alpha(palette.inkHi, .35);
 			const dx = joy.x - joy.ox;
 			const dy = joy.y - joy.oy;
 			const l = Math.min(45, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
@@ -934,6 +935,7 @@
 	}
 
 	onMount(() => {
+		void loadCanvasFonts();
 		if (!viewEl) return;
 		ctx = viewEl.getContext('2d');
 		low = document.createElement('canvas');
@@ -1149,9 +1151,9 @@
 
 	.overlay .box {
 		text-align: center;
-		background: rgb(22 16 34 / 0.88);
-		border: 2px solid #3b2d55;
-		border-radius: 12px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-md);
 		padding: 16px 26px;
 		min-width: 280px;
 		max-width: 420px;
@@ -1164,7 +1166,7 @@
 
 	.overlay p {
 		margin: 0;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		line-height: 1.5;
 	}
 
@@ -1174,8 +1176,8 @@
 		inset: 0;
 		pointer-events: none;
 		z-index: 5;
-		color: #ece6f7;
-		font-family: 'Pixelify Sans', system-ui, sans-serif;
+		color: var(--ra-ink-hi);
+		font-family: var(--ra-font-display);
 	}
 	.loot {
 		position: absolute;
@@ -1186,13 +1188,13 @@
 		gap: 12px;
 		font-size: 18px;
 		font-weight: 700;
-		text-shadow: 0 2px 0 #000;
+		text-shadow: 0 2px 0 var(--ra-team-black);
 	}
 	.loot .liens {
-		color: #f2c14e;
+		color: var(--ra-team-yellow);
 	}
 	.loot .box {
-		color: #c9bde0;
+		color: var(--ra-ink);
 		font-size: 14px;
 		align-self: center;
 	}
@@ -1202,8 +1204,8 @@
 		left: 50%;
 		transform: translateX(-50%);
 		font-size: 14px;
-		color: #ff8a94;
-		text-shadow: 0 2px 0 #000;
+		color: var(--ra-danger-bright);
+		text-shadow: 0 2px 0 var(--ra-team-black);
 	}
 	.party {
 		position: absolute;
@@ -1215,9 +1217,9 @@
 		width: 180px;
 	}
 	.party .m {
-		background: rgb(22 16 34 / 0.88);
-		border: 1px solid #3b2d55;
-		border-radius: 6px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 1px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-sm);
 		padding: 4px 6px;
 		display: grid;
 		grid-template-columns: 26px 1fr;
@@ -1240,10 +1242,10 @@
 		opacity: 0.5;
 	}
 	.party .m.me {
-		border-color: #c78bff;
+		border-color: var(--ra-torch);
 	}
 	.party .m .dl {
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		font-size: 10px;
 		float: right;
 	}
@@ -1265,8 +1267,8 @@
 	}
 	.me .bars .bar {
 		height: 14px;
-		background: #1a1226;
-		border: 2px solid #000;
+		background: var(--ra-canvas-1);
+		border: 2px solid var(--ra-team-black);
 		border-radius: 4px;
 		overflow: hidden;
 		position: relative;
@@ -1275,18 +1277,18 @@
 		position: absolute;
 		inset: 0;
 		transform-origin: left;
-		background: #e0434e;
+		background: var(--ra-danger);
 		transition: transform 0.12s linear;
 	}
 	.me .bars .bar.aura > i {
-		background: linear-gradient(#ffe08a, #d99a1f);
+		background: linear-gradient(var(--ra-torch-bright), var(--ra-torch));
 	}
 	.me .bars .bar.hp > i {
-		background: linear-gradient(#ff6a74, #b3122e);
+		background: linear-gradient(var(--ra-danger-bright), var(--ra-danger-dim));
 	}
 	.me .bars .lbl {
 		font-size: 11px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		display: flex;
 		justify-content: space-between;
 	}
@@ -1297,10 +1299,10 @@
 	.sk {
 		width: 64px;
 		height: 64px;
-		border-radius: 10px;
-		border: 2px solid #3b2d55;
-		background: rgb(22 16 34 / 0.88);
-		color: #ece6f7;
+		border-radius: var(--ra-radius-md);
+		border: 2px solid var(--ra-canvas-4);
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		color: var(--ra-ink-hi);
 		font: inherit;
 		font-size: 10px;
 		line-height: 1.05;
@@ -1320,11 +1322,11 @@
 		top: 3px;
 		left: 5px;
 		font-size: 12px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 	}
 	.sk .kind {
 		font-size: 9px;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		top: 4px;
 		position: absolute;
 		right: 4px;
@@ -1333,7 +1335,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: conic-gradient(rgb(0 0 0 / 0.7) calc(var(--cd, 0) * 360deg), transparent 0);
+		background: conic-gradient(color-mix(in srgb, var(--ra-team-black) 70%, transparent) calc(var(--cd, 0) * 360deg), transparent 0);
 	}
 	.sk .t {
 		position: absolute;
@@ -1343,21 +1345,21 @@
 		font-size: 18px;
 		font-weight: 700;
 		z-index: 2;
-		text-shadow: 0 2px 0 #000;
+		text-shadow: 0 2px 0 var(--ra-team-black);
 	}
 	.sk.sem {
-		border-color: #6b4c1a;
+		border-color: var(--ra-torch-dim);
 	}
 	.sk.sem.ready {
-		border-color: #f2c14e;
-		box-shadow: 0 0 14px #f2c14e;
+		border-color: var(--ra-team-yellow);
+		box-shadow: 0 0 14px var(--ra-team-yellow);
 		animation: pulse 0.6s infinite alternate;
 	}
 	.sk.sem::after {
 		background: linear-gradient(
 			to top,
-			rgb(242 193 78 / 0.35) calc(var(--ch, 0) * 100%),
-			rgb(0 0 0 / 0.55) 0
+			color-mix(in srgb, var(--ra-team-yellow) 35%, transparent) calc(var(--ch, 0) * 100%),
+			color-mix(in srgb, var(--ra-team-black) 55%, transparent) 0
 		);
 	}
 	@keyframes pulse {
@@ -1371,9 +1373,9 @@
 		left: 50%;
 		transform: translate(-50%, -50%);
 		text-align: center;
-		background: rgb(22 16 34 / 0.88);
-		border: 2px solid #3b2d55;
-		border-radius: 12px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-md);
 		padding: 16px 26px;
 		min-width: 280px;
 	}
@@ -1392,22 +1394,22 @@
 	}
 	.banner td.liens {
 		text-align: right;
-		color: #f2c14e;
+		color: var(--ra-team-yellow);
 	}
 	.back {
 		margin-top: 12px;
 		font: inherit;
 		font-size: 15px;
 		padding: 8px 22px;
-		border: 2px solid #3b2d55;
-		border-radius: 8px;
-		background: #1a1226;
-		color: #ece6f7;
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-sm);
+		background: var(--ra-canvas-1);
+		color: var(--ra-ink-hi);
 		cursor: pointer;
 		pointer-events: auto;
 	}
 	.back:hover {
-		border-color: #c78bff;
+		border-color: var(--ra-torch);
 	}
 	.downmsg {
 		position: absolute;
@@ -1415,7 +1417,7 @@
 		left: 50%;
 		transform: translateX(-50%);
 		font-size: 22px;
-		text-shadow: 0 2px 0 #000;
+		text-shadow: 0 2px 0 var(--ra-team-black);
 	}
 	/* Phones and short screens: thumbs on the bottom corners. The joystick
 	   takes the left, so the skills sit bottom-right in a grid. */

@@ -161,9 +161,9 @@
 		inset: 0;
 		display: grid;
 		padding: 16px;
-		background: radial-gradient(ellipse at 50% 30%, #2a1840 0%, #0d0a14 70%);
-		color: #ece6f7;
-		font-family: 'Pixelify Sans', system-ui, sans-serif;
+		background: radial-gradient(ellipse at 50% 30%, var(--ra-canvas-2) 0%, var(--ra-canvas-0) 70%);
+		color: var(--ra-ink-hi);
+		font-family: var(--ra-font-body);
 		overflow: hidden;
 	}
 </style>

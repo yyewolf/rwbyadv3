@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { createEventDispatcher, onMount, onDestroy } from 'svelte';
-	import { GameCard, Panel, Button, LienAmount, RarityBadge, Skeleton } from '@rwby/design-core';
+	import { GameCard, Panel, Button, LienAmount, RarityBadge, Skeleton, palette, alpha } from '@rwby/design-core';
 	import { gsap } from 'gsap';
 	import type { Auction, AuctionBid } from '#lib/types.js';
 	import {
@@ -55,7 +55,7 @@
 			// For auctions ending soon, highlight the timer
 			if (!prevTimeRemaining || prevTimeRemaining.minutes !== timeRemaining.minutes) {
 				gsap.to(timerElement, {
-					backgroundColor: 'rgba(242, 169, 59, 0.9)',
+					backgroundColor: alpha(palette.torch, 0.9),
 					scale: 1.05,
 					duration: 0.3,
 					yoyo: true,
@@ -70,7 +70,7 @@
 			clearInterval(countdownTimer);
 			if (timerElement) {
 				gsap.to(timerElement, {
-					backgroundColor: 'rgba(227, 55, 74, 0.8)',
+					backgroundColor: alpha(palette.danger, 0.8),
 					color: 'white',
 					duration: 0.5
 				});
@@ -96,11 +96,11 @@
 			gsap.fromTo(
 				cardElement,
 				{
-					boxShadow: '0 0 0 3px rgba(242, 169, 59, 0.8)',
+					boxShadow: '0 0 0 3px color-mix(in srgb, var(--ra-torch) 80%, transparent)',
 					scale: 1.03
 				},
 				{
-					boxShadow: '0 0 0 0px rgba(242, 169, 59, 0)',
+					boxShadow: '0 0 0 0px color-mix(in srgb, var(--ra-torch) 0%, transparent)',
 					scale: 1,
 					duration: 0.8,
 					ease: 'elastic.out(1, 0.3)'
@@ -210,7 +210,7 @@
 					bind:this={timerElement}
 					class="text-ink-hi rounded-[var(--ra-radius-sm)] px-2 py-1 text-xs font-medium whitespace-nowrap"
 					style={timeRemaining?.hasEnded
-						? 'background-color: rgb(227 55 74 / 0.8);'
+						? 'background-color: color-mix(in srgb, var(--ra-danger) 80%, transparent);'
 						: 'background-color: var(--ra-canvas-3);'}
 				>
 					{compactTime(timeRemaining)}
@@ -248,7 +248,7 @@
 			<!-- Overlay with "Auction Removed" message -->
 			<div class="absolute inset-0 flex items-center justify-center">
 				<!-- backdrop -->
-				<div class="absolute inset-0 z-10 bg-[rgb(18_10_28/0.7)]"></div>
+				<div class="absolute inset-0 z-10 bg-canvas-0/70"></div>
 				<div
 					class="border-line bg-canvas-0 z-20 rounded-[var(--ra-radius-lg)] border px-4 py-3 text-center"
 				>

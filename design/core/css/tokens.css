@@ -111,6 +111,8 @@
   --ra-link: var(--ra-torch);
   --ra-danger: var(--ra-team-red);
   --ra-success: var(--ra-rarity-uncommon);
+  --ra-danger-dim: color-mix(in srgb, var(--ra-team-black) 40%, var(--ra-team-red));
+  --ra-danger-bright: color-mix(in srgb, var(--ra-team-white) 40%, var(--ra-team-red));
 
   /* Fonts (§6) */
   --ra-font-display: 'Chakra Petch', system-ui, sans-serif;
@@ -204,6 +206,8 @@
   --color-link: var(--ra-link);
   --color-danger: var(--ra-danger);
   --color-success: var(--ra-success);
+  --color-danger-dim: var(--ra-danger-dim);
+  --color-danger-bright: var(--ra-danger-bright);
 
   /* Fonts */
   --font-display: var(--ra-font-display);

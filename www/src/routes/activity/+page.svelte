@@ -364,9 +364,9 @@
 		display: grid;
 		place-items: center;
 		padding: 16px;
-		background: radial-gradient(ellipse at 50% 30%, #2a1840 0%, #0d0a14 70%);
-		color: #ece6f7;
-		font-family: 'Pixelify Sans', system-ui, sans-serif;
+		background: radial-gradient(ellipse at 50% 30%, var(--ra-canvas-2) 0%, var(--ra-canvas-0) 70%);
+		color: var(--ra-ink-hi);
+		font-family: var(--ra-font-body);
 		overflow: hidden;
 	}
 
@@ -377,21 +377,22 @@
 		align-items: center;
 		gap: 10px;
 		text-align: center;
-		background: rgb(22 16 34 / 0.88);
-		border: 2px solid #3b2d55;
-		border-radius: 10px;
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		border: 2px solid var(--ra-canvas-4);
+		border-radius: var(--ra-radius-md);
 		padding: 22px;
 	}
 
 	h1 {
 		margin: 0;
+		font-family: var(--ra-font-display);
 		font-size: 26px;
 		letter-spacing: 1px;
 	}
 
 	p {
 		margin: 0;
-		color: #a99cc2;
+		color: var(--ra-ink-lo);
 		line-height: 1.5;
 	}
 
@@ -400,15 +401,15 @@
 		font: inherit;
 		font-size: 18px;
 		padding: 10px 28px;
-		border: 2px solid #c78bff;
-		border-radius: 8px;
-		background: #241536;
-		color: #ece6f7;
+		border: 2px solid var(--ra-torch);
+		border-radius: var(--ra-radius-sm);
+		background: var(--ra-canvas-2);
+		color: var(--ra-ink-hi);
 		cursor: pointer;
 	}
 
 	.cta:hover {
-		background: #32204a;
+		background: var(--ra-canvas-3);
 	}
 
 	.ctas {
@@ -445,15 +446,15 @@
 	.dungeons {
 		margin-top: 4px;
 		font-size: 14px;
-		color: #f2c14e;
+		color: var(--ra-team-yellow);
 	}
 
 	.cta.dungeon {
-		border-color: #f2c14e;
-		color: #f2c14e;
+		border-color: var(--ra-team-yellow);
+		color: var(--ra-team-yellow);
 	}
 
 	.cta.dungeon:hover {
-		background: #2d2413;
+		background: color-mix(in srgb, var(--ra-torch) 12%, var(--ra-canvas-0));
 	}
 </style>

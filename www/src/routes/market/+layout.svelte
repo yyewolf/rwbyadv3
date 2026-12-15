@@ -90,7 +90,7 @@
 	<!-- Navigation -->
 	<nav
 		bind:this={navbar}
-		class="border-line fixed top-0 z-50 w-full border-b bg-[rgb(18_10_28/0.85)] backdrop-blur"
+		class="border-line fixed top-0 z-50 w-full border-b bg-canvas-0/85 backdrop-blur"
 	>
 		<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 			<div class="flex h-16 items-center justify-between gap-4">

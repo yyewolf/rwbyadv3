@@ -3,6 +3,7 @@
 // predicts against the same tiles the server pushes circles out of, so a
 // room renders and plays the same on both sides.
 
+import { palette, alpha, mix } from '@rwby/design-core';
 import { LOW } from '../arena/draw';
 import type { Collide } from '../arena/predict';
 
@@ -22,16 +23,18 @@ export type RoomLayerOpts = {
 const T = TILE / LOW;
 
 // The room palette, kin to the arena's: dark purples, bone spikes, gold loot.
-const FLOOR_A = '#231b2e';
-const FLOOR_B = '#2a2138';
-const FLOOR_LINE = '#1a1322';
-const WALL = '#120c19';
-const WALL_EDGE = '#2d2140';
-const PIT = '#0b0710';
-const PIT_EDGE = '#050308';
-const BAR = '#3a2c4e';
-const BONE = '#b8ad9e';
-const GOLD = '#f2c14e';
+const FLOOR_A = palette.canvas2;
+const FLOOR_B = palette.canvas2;
+const FLOOR_LINE = palette.canvas1;
+const WALL = palette.canvas0;
+const WALL_EDGE = palette.canvas3;
+const PIT = palette.canvas0;
+const PIT_EDGE = palette.canvas0;
+const BAR = palette.canvas4;
+const BONE = mix(palette.ink, palette.torchDim, 0.2);
+const WOOD = mix(palette.torchDim, palette.canvas0, 0.55);
+const WOOD_LID = mix(palette.torchDim, palette.canvas0, 0.35);
+const GOLD = palette.teamYellow;
 
 /** A tile's brightness wiggle, stable per cell so floors do not shimmer. */
 function tileShade(tx: number, ty: number): number {
@@ -127,19 +130,19 @@ function drawTile(
 			c.fillRect(x, y, T, T);
 			const px = x + T / 2;
 			const py = y + T / 2;
-			c.fillStyle = 'rgb(0 0 0 / 0.35)';
+			c.fillStyle = alpha(palette.teamBlack, 0.35);
 			c.beginPath();
 			c.ellipse(px + 2, py + 4, T * 0.32, T * 0.26, 0, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = '#3a2c4e';
+			c.fillStyle = palette.canvas4;
 			c.beginPath();
 			c.arc(px, py, T * 0.3, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = '#54406e';
+			c.fillStyle = palette.canvas5;
 			c.beginPath();
 			c.arc(px - 2, py - 2, T * 0.24, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = '#6c5490';
+			c.fillStyle = palette.canvas6;
 			c.fillRect(px - 6, py - 8, 5, 3);
 			break;
 		}
@@ -149,7 +152,7 @@ function drawTile(
 			c.fillStyle = PIT_EDGE;
 			c.fillRect(x, y, T, 3);
 			c.fillRect(x, y, 3, T);
-			c.fillStyle = 'rgb(70 50 100 / 0.18)';
+			c.fillStyle = alpha(palette.canvas5, 0.18);
 			c.fillRect(x + T - 4, y + 4, 2, T - 8);
 			break;
 		}
@@ -180,14 +183,14 @@ function drawTile(
 			c.fillStyle = v % 2 ? FLOOR_A : FLOOR_B;
 			c.fillRect(x, y, T, T);
 			if (o.locked) {
-				c.fillStyle = 'rgb(6 4 10 / 0.9)';
+				c.fillStyle = alpha(palette.canvas0, 0.9);
 				c.fillRect(x + 2, y + 2, T - 4, T - 4);
 				c.fillStyle = BAR;
 				for (let k = 0; k < 3; k++) c.fillRect(x + 8 + k * 8, y + 4, 2, T - 8);
 				c.fillRect(x + 4, y + T / 2 - 1, T - 8, 2);
 			} else {
 				// an open door: a lit threshold in the wall
-				c.fillStyle = '#3d2d55';
+				c.fillStyle = palette.canvas4;
 				c.fillRect(x, y, T, 2);
 				c.fillRect(x, y + T - 2, T, 2);
 				if (ty === 0 || ty === 8) {
@@ -214,13 +217,13 @@ function drawTile(
 		case 'A': {
 			drawFloor(c, x, y, v);
 			// Ambrosius: a small robed figure with a hood
-			c.fillStyle = '#d9cfe8';
+			c.fillStyle = palette.ink;
 			c.fillRect(x + T / 2 - 6, y + T / 2 - 10, 12, 16);
-			c.fillStyle = '#f0eaf8';
+			c.fillStyle = palette.inkHi;
 			c.beginPath();
 			c.arc(x + T / 2, y + T / 2 - 12, 6, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = '#3a2c4e';
+			c.fillStyle = palette.canvas4;
 			c.fillRect(x + T / 2 - 3, y + T / 2 - 13, 2, 2);
 			c.fillRect(x + T / 2 + 1, y + T / 2 - 13, 2, 2);
 			break;
@@ -246,9 +249,9 @@ export function drawPickup(
 	y = Math.round(y);
 	const tag = id.slice(id.indexOf('-') + 1, id.indexOf('-') + 2);
 	if (tag === 'o') {
-		c.fillStyle = '#54406e';
+		c.fillStyle = palette.canvas5;
 		c.fillRect(x - 5, y - 2, 10, 10);
-		c.fillStyle = '#6c5490';
+		c.fillStyle = palette.canvas6;
 		c.fillRect(x - 7, y - 4, 14, 4);
 		y -= 9;
 	}
@@ -257,16 +260,16 @@ export function drawPickup(
 		c.beginPath();
 		c.arc(x, y, 4, 0, Math.PI * 2);
 		c.fill();
-		c.fillStyle = '#8a6a1e';
+		c.fillStyle = palette.torchDim;
 		c.fillRect(x - 1, y - 3, 2, 6);
 		return;
 	}
 	const small = tag === 'o';
 	const w = small ? 12 : 20;
 	const h = small ? 9 : 14;
-	c.fillStyle = kind === 'box:rare' ? '#4a2a6a' : '#5a3a22';
+	c.fillStyle = kind === 'box:rare' ? palette.canvas5 : WOOD;
 	c.fillRect(x - w / 2, y - h / 2, w, h);
-	c.fillStyle = kind === 'box:rare' ? '#7a4aa8' : '#7a5230';
+	c.fillStyle = kind === 'box:rare' ? palette.canvas6 : WOOD_LID;
 	c.fillRect(x - w / 2, y - h / 2, w, Math.round(h / 3));
 	c.fillStyle = GOLD;
 	c.fillRect(x - 2, y - h / 2, 4, h);

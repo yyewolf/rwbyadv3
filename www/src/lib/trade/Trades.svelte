@@ -280,11 +280,11 @@
 		background: var(--ra-torch);
 	}
 	.chip.accepted {
-		background: #6fcf97;
+		background: var(--ra-success);
 	}
 	.chip.failed,
 	.chip.declined {
-		background: #ff8a8a;
+		background: var(--ra-danger-bright);
 	}
 	.exp {
 		grid-area: exp;
@@ -298,6 +298,6 @@
 	}
 	.err {
 		margin: 0;
-		color: #ff8a8a;
+		color: var(--ra-danger-bright);
 	}
 </style>

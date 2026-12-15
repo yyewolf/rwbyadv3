@@ -1,5 +1,6 @@
 // The pixel sprites: 12×16 character templates recoloured per card palette,
 // and the procedural Grimm bodies. Ported from the prototype unchanged.
+import { palette, alpha, mix } from '@rwby/design-core';
 
 export const TAU = Math.PI * 2;
 
@@ -164,15 +165,15 @@ export function charSprite(
 	const cached = spriteCache.get(key);
 	if (cached) return cached;
 	const colours: Record<string, string> = {
-		k: '#140f1c',
+		k: palette.canvas0,
 		h: pal[0],
 		H: shade(pal[0], 0.7),
-		s: pal[3] || '#f0d2bd',
-		e: '#1a1424',
+		s: pal[3] || '#f0d2bd', // skin is character art, not a UI color
+		e: palette.canvas1,
 		o: pal[1],
 		O: shade(pal[1], 0.65),
 		a: pal[2],
-		w: '#c9d0dc'
+		w: palette.ink
 	};
 	const g = applyBody(baseGrid(view), body, view, frame);
 	const c = document.createElement('canvas');
@@ -182,7 +183,7 @@ export function charSprite(
 	g.forEach((row, yy) =>
 		row.forEach((ch, xx) => {
 			if (ch === '.') return;
-			x.fillStyle = colours[ch] || '#f0f';
+			x.fillStyle = colours[ch] || '#f0f'; // magenta flags a sprite cell with no colour
 			x.fillRect(xx, yy, 1, 1);
 		})
 	);
@@ -203,10 +204,10 @@ export function drawGrimm(b: GrimmLook, t: number, moving: boolean): HTMLCanvasE
 	c.imageSmoothingEnabled = false;
 	c.translate(size / 2, size / 2);
 	c.rotate(Math.atan2(b.fy, b.fx) + Math.PI / 2);
-	const BLACK = '#100b12';
-	const FUR = '#2a1d2c';
-	const BONE = '#ece4d8';
-	const accent = b.rage ? '#ff7a1a' : '#ff2a3a';
+	const BLACK = palette.canvas0;
+	const FUR = palette.canvas2;
+	const BONE = palette.inkHi;
+	const accent = b.rage ? mix(palette.danger, palette.torch, 0.5) : palette.danger;
 	const stride = moving ? Math.sin(t * 12) * 3 : 0;
 	const ell = (x: number, y: number, rx: number, ry: number, col: string) => {
 		c.fillStyle = col;
@@ -285,7 +286,7 @@ export function drawGrimm(b: GrimmLook, t: number, moving: boolean): HTMLCanvasE
 	}
 	if (b.fl) {
 		c.globalCompositeOperation = 'source-atop';
-		c.fillStyle = 'rgb(255 255 255 / 0.75)';
+		c.fillStyle = alpha(palette.inkHi, 0.75);
 		c.fillRect(-size, -size, size * 2, size * 2);
 	}
 	c.setTransform(1, 0, 0, 1, 0, 0);

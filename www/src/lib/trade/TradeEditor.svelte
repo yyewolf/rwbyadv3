@@ -228,7 +228,7 @@
 		border-radius: var(--ra-radius-md);
 	}
 	.chips li.gone .n {
-		color: #ff8a8a;
+		color: var(--ra-danger-bright);
 	}
 	.chips li.none {
 		background: none;
@@ -295,7 +295,7 @@
 		color: var(--ra-ink-lo);
 	}
 	.err {
-		color: #ff8a8a;
+		color: var(--ra-danger-bright);
 	}
 	.actions {
 		display: flex;

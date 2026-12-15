@@ -3,6 +3,7 @@
 // numbers are drawn on top at full resolution. The camera follows the local
 // player and never shows past the arena's edges.
 
+import { palette, alpha, mix, fonts } from '@rwby/design-core';
 import type { BossSnap, Circle, RosterEntry, Snapshot, Telegraph } from './net';
 import { interpolateEntities, type DisplayEntity, type Prediction } from './predict';
 import { TAU, charSprite, drawGrimm, outlined } from './sprites';
@@ -151,19 +152,19 @@ export class Renderer {
 			const x = p.p.X / LOW;
 			const y = p.p.Y / LOW;
 			const r = p.r / LOW;
-			c.fillStyle = 'rgb(0 0 0 / 0.35)';
+			c.fillStyle = alpha(palette.teamBlack, 0.35);
 			c.beginPath();
 			c.ellipse(x + 2, y + 3, r, r * 0.8, 0, 0, TAU);
 			c.fill();
-			c.fillStyle = '#3a2c4e';
+			c.fillStyle = palette.canvas4;
 			c.beginPath();
 			c.arc(x, y, r, 0, TAU);
 			c.fill();
-			c.fillStyle = '#54406e';
+			c.fillStyle = palette.canvas5;
 			c.beginPath();
 			c.arc(x - 2, y - 2, r - 3, 0, TAU);
 			c.fill();
-			c.fillStyle = '#6c5490';
+			c.fillStyle = palette.canvas6;
 			c.fillRect(x - 5, y - 6, 4, 2);
 		}
 
@@ -180,7 +181,7 @@ export class Renderer {
 				s.now,
 				s.boss.moving
 			);
-			c.fillStyle = 'rgb(0 0 0 / 0.4)';
+			c.fillStyle = alpha(palette.teamBlack, 0.4);
 			c.beginPath();
 			c.ellipse(
 				s.boss.x / LOW,
@@ -193,14 +194,14 @@ export class Renderer {
 			);
 			c.fill();
 			if (bd.st === 'wind') {
-				c.fillStyle = `rgb(255 40 60 / ${0.25 + 0.15 * Math.sin(s.now * 20)})`;
+				c.fillStyle = alpha(palette.danger, 0.25 + 0.15 * Math.sin(s.now * 20));
 				c.beginPath();
 				c.arc(s.boss.x / LOW, s.boss.y / LOW, s.boss.r / LOW + 4, 0, TAU);
 				c.fill();
 			}
 			const gx = Math.round(s.boss.x / LOW - g.width / 2);
 			const gy = Math.round(s.boss.y / LOW - g.height / 2);
-			const rim = outlined(g, bd.rage ? '#ff7a1a' : '#8a76a8');
+			const rim = outlined(g, bd.rage ? mix(palette.danger, palette.torch, 0.5) : palette.canvas6);
 			for (const [dx, dy] of [
 				[1, 0],
 				[-1, 0],
@@ -216,9 +217,9 @@ export class Renderer {
 			for (const pr of s.snap.pr ?? []) {
 				const x = pr[0] / LOW;
 				const y = pr[1] / LOW;
-				c.fillStyle = '#fff3b0';
+				c.fillStyle = palette.torchBright;
 				c.fillRect(x - 1, y - 1, 3, 3);
-				c.fillStyle = 'rgb(255 220 120 / 0.4)';
+				c.fillStyle = alpha(palette.torchBright, 0.4);
 				c.fillRect(x - 2, y - 2, 5, 5);
 			}
 		}
@@ -239,12 +240,12 @@ export class Renderer {
 			const spr = charSprite(r.body, r.pal, v, frame);
 			const x = Math.round(e.x / LOW);
 			const y = Math.round(e.y / LOW);
-			c.fillStyle = 'rgb(0 0 0 / 0.4)';
+			c.fillStyle = alpha(palette.teamBlack, 0.4);
 			c.beginPath();
 			c.ellipse(x, y + 1, 5, 2, 0, 0, TAU);
 			c.fill();
 			if (isMe) {
-				c.strokeStyle = 'rgb(199 139 255 / 0.8)';
+				c.strokeStyle = alpha(palette.torch, 0.8);
 				c.beginPath();
 				c.ellipse(x, y + 1, 7, 3, 0, 0, TAU);
 				c.stroke();
@@ -270,7 +271,7 @@ export class Renderer {
 		// upscale
 		const ctx = this.ctx;
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
-		ctx.fillStyle = '#0d0a14';
+		ctx.fillStyle = palette.canvas0;
 		ctx.fillRect(0, 0, this.view.width, this.view.height);
 		ctx.imageSmoothingEnabled = false;
 		let sx = 0;
@@ -285,23 +286,23 @@ export class Renderer {
 		// full-res overlay: names, mini bars, numbers
 		const dpr = window.devicePixelRatio || 1;
 		ctx.textAlign = 'center';
-		ctx.font = `600 ${Math.round(11 * dpr)}px "Pixelify Sans", sans-serif`;
+		ctx.font = `600 ${Math.round(11 * dpr)}px ${fonts.display}`;
 		for (const [id, e] of list) {
 			const sp = e.s;
 			const r = s.roster.get(id);
 			if (!sp || !r) continue;
 			const X = this.ox + e.x * this.scale;
 			const Y = this.oy + (e.y - 36) * this.scale;
-			ctx.fillStyle = '#000a';
+			ctx.fillStyle = alpha(palette.teamBlack, 0.67);
 			ctx.fillText(r.name, X + 1, Y + 1);
-			ctx.fillStyle = id === s.meId ? '#e3c8ff' : '#ece6f7';
+			ctx.fillStyle = id === s.meId ? palette.torchBright : palette.inkHi;
 			ctx.fillText(r.name, X, Y);
 			if (id !== s.meId) {
 				const w = 28 * this.scale;
 				const h = 3 * this.scale;
-				ctx.fillStyle = '#000';
+				ctx.fillStyle = palette.teamBlack;
 				ctx.fillRect(X - w / 2 - 1, Y + 3, w + 2, h + 2);
-				ctx.fillStyle = '#e0434e';
+				ctx.fillStyle = palette.danger;
 				ctx.fillRect(X - w / 2, Y + 4, w * (sp.hp / sp.mhp), h);
 			}
 		}
@@ -316,8 +317,8 @@ export class Renderer {
 			const X = this.ox + (t.x + t.vx * p) * this.scale;
 			const Y = this.oy + (t.y - 30 * p) * this.scale;
 			ctx.globalAlpha = 1 - p * p;
-			ctx.font = `700 ${Math.round(t.size * dpr * (p < 0.12 ? 1.3 : 1))}px "Pixelify Sans", sans-serif`;
-			ctx.fillStyle = '#000';
+			ctx.font = `700 ${Math.round(t.size * dpr * (p < 0.12 ? 1.3 : 1))}px ${fonts.display}`;
+			ctx.fillStyle = palette.teamBlack;
 			ctx.fillText(String(t.n), X + 2, Y + 2);
 			ctx.fillStyle = t.col;
 			ctx.fillText(String(t.n), X, Y);
@@ -325,12 +326,12 @@ export class Renderer {
 		}
 		// joystick
 		if (s.joy.id !== null) {
-			ctx.strokeStyle = 'rgb(255 255 255 / .35)';
+			ctx.strokeStyle = alpha(palette.inkHi, .35);
 			ctx.lineWidth = 3 * dpr;
 			ctx.beginPath();
 			ctx.arc(s.joy.ox * dpr, s.joy.oy * dpr, 45 * dpr, 0, TAU);
 			ctx.stroke();
-			ctx.fillStyle = 'rgb(255 255 255 / .35)';
+			ctx.fillStyle = alpha(palette.inkHi, .35);
 			const dx = s.joy.x - s.joy.ox;
 			const dy = s.joy.y - s.joy.oy;
 			const l = Math.min(45, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
@@ -380,13 +381,13 @@ export function drawTele(c: CanvasRenderingContext2D, t: Telegraph, now: number)
 	};
 	const blink = p > 0.75 && Math.floor(now * 16) % 2 === 0;
 	path(1);
-	c.fillStyle = blink ? 'rgb(255 60 70 / 0.32)' : 'rgb(255 40 60 / 0.16)';
+	c.fillStyle = blink ? alpha(palette.danger, 0.32) : alpha(palette.danger, 0.16);
 	c.fill('evenodd');
-	c.strokeStyle = 'rgb(255 70 80 / 0.85)';
+	c.strokeStyle = alpha(palette.danger, 0.85);
 	c.lineWidth = 1;
 	c.stroke();
 	path(Math.max(0.02, p));
-	c.fillStyle = 'rgb(255 40 60 / 0.30)';
+	c.fillStyle = alpha(palette.danger, 0.30);
 	c.fill('evenodd');
 }
 
@@ -405,33 +406,33 @@ export function drawFx(c: CanvasRenderingContext2D, fx: Fx[], dt: number): void 
 		c.save();
 		if (f.k === 'slash') {
 			const a = Math.atan2(f.dy ?? 0, f.dx ?? 0);
-			c.strokeStyle = `rgb(255 255 255 / ${1 - p})`;
+			c.strokeStyle = alpha(palette.inkHi, 1 - p);
 			c.lineWidth = 2;
 			c.beginPath();
 			c.arc(x, y, 18 + p * 6, a - 0.9 + p * 0.6, a + 0.9 + p * 0.6);
 			c.stroke();
 		} else if (f.k === 'dust') {
-			c.fillStyle = `rgb(200 190 220 / ${0.5 * (1 - p)})`;
+			c.fillStyle = alpha(palette.inkLo, 0.5 * (1 - p));
 			for (let k = 0; k < 4; k++) c.fillRect(x - 4 + k * 3, y + 6 - p * 4 - (k % 2) * 2, 2, 2);
 		} else if (f.k === 'spark') {
-			c.fillStyle = `rgb(255 240 180 / ${1 - p})`;
+			c.fillStyle = alpha(palette.torchBright, 1 - p);
 			for (let k = 0; k < 5; k++) {
 				const a = k * 1.3;
 				c.fillRect(x + Math.cos(a) * p * 14, y + Math.sin(a) * p * 14, 2, 2);
 			}
 		} else if (f.k === 'sem') {
-			c.strokeStyle = `rgb(242 193 78 / ${1 - p})`;
+			c.strokeStyle = alpha(palette.teamYellow, 1 - p);
 			c.lineWidth = 3;
 			c.beginPath();
 			c.arc(x, y, 10 + p * 60, 0, TAU);
 			c.stroke();
-			c.strokeStyle = `rgb(255 255 255 / ${0.6 * (1 - p)})`;
+			c.strokeStyle = alpha(palette.inkHi, 0.6 * (1 - p));
 			c.lineWidth = 1;
 			c.beginPath();
 			c.arc(x, y, 6 + p * 45, 0, TAU);
 			c.stroke();
 		} else if (f.k === 'boom') {
-			c.fillStyle = `rgb(255 80 60 / ${0.35 * (1 - p)})`;
+			c.fillStyle = alpha(palette.danger, 0.35 * (1 - p));
 			c.beginPath();
 			c.arc(x, y, 8 + p * 20, 0, TAU);
 			c.fill();
@@ -448,25 +449,25 @@ export function buildFloor(w: number, h: number, wall: number): HTMLCanvasElemen
 	const c = floor.getContext('2d')!;
 	let seed = 7;
 	const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-	c.fillStyle = '#231b2e';
+	c.fillStyle = palette.canvas2;
 	c.fillRect(0, 0, floor.width, floor.height);
 	const T = 16;
 	for (let y = 0; y < floor.height; y += T) {
 		for (let x = 0; x < floor.width; x += T) {
 			const off = (y / T) % 2 ? T / 2 : 0;
-			const v = 30 + Math.floor(rnd() * 10);
-			c.fillStyle = `rgb(${v + 6},${v - 2},${v + 16})`;
+			const v = Math.floor(rnd() * 10) / 10;
+			c.fillStyle = mix(palette.canvas2, palette.canvas3, 0.3 + 0.5 * v);
 			c.fillRect(x + off - T / 2 + 1, y + 1, T - 2, T - 2);
-			c.fillStyle = `rgb(${v + 14},${v + 6},${v + 24})`;
+			c.fillStyle = mix(palette.canvas3, palette.canvas4, 0.5 * v);
 			c.fillRect(x + off - T / 2 + 1, y + 1, T - 2, 1);
 			if (rnd() < 0.15) {
-				c.fillStyle = '#1a1322';
+				c.fillStyle = palette.canvas1;
 				c.fillRect(x + off - 4 + rnd() * 8, y + 4 + rnd() * 6, 3 + rnd() * 4, 1);
 			}
 		}
 	}
 	// a faded emblem in the middle
-	c.strokeStyle = 'rgb(179 18 46 / 0.18)';
+	c.strokeStyle = alpha(palette.dangerDim, 0.18);
 	c.lineWidth = 2;
 	c.beginPath();
 	c.arc(floor.width / 2, floor.height / 2, 70, 0, TAU);
@@ -476,17 +477,17 @@ export function buildFloor(w: number, h: number, wall: number): HTMLCanvasElemen
 	c.stroke();
 	// walls
 	const wl = wall / LOW;
-	c.fillStyle = '#120c19';
+	c.fillStyle = palette.canvas0;
 	c.fillRect(0, 0, floor.width, wl);
 	c.fillRect(0, floor.height - wl, floor.width, wl);
 	c.fillRect(0, 0, wl, floor.height);
 	c.fillRect(floor.width - wl, 0, wl, floor.height);
-	c.fillStyle = '#2d2140';
+	c.fillStyle = palette.canvas3;
 	for (let x = 0; x < floor.width; x += 8) {
 		c.fillRect(x + ((x / 8) % 2) * 4, wl - 3, 6, 2);
 		c.fillRect(x, floor.height - wl + 1, 6, 1);
 	}
-	c.fillStyle = '#3d2d55';
+	c.fillStyle = palette.canvas4;
 	c.fillRect(wl, wl, floor.width - 2 * wl, 1);
 	return floor;
 }

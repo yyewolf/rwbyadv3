@@ -62,7 +62,9 @@
 		{ token: '--ra-line', note: '= var(--ra-canvas-4) — hairlines, borders' },
 		{ token: '--ra-link', note: '= var(--ra-torch) — links, CTAs' },
 		{ token: '--ra-danger', note: '= var(--ra-team-red) — destructive states' },
-		{ token: '--ra-success', note: '= var(--ra-rarity-uncommon) — positive states' }
+		{ token: '--ra-success', note: '= var(--ra-rarity-uncommon) — positive states' },
+		{ token: '--ra-danger-dim', note: 'danger shaded 40% toward team-black — health-bar depth, pressed danger' },
+		{ token: '--ra-danger-bright', note: 'danger lifted 40% toward team-white — error text on dark surfaces' }
 	];
 </script>
 

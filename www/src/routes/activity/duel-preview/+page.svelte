@@ -310,11 +310,9 @@
 		display: flex;
 		gap: 10px;
 		padding: 6px 10px;
-		background: rgb(0 0 0 / 0.7);
-		color: #fff;
-		font:
-			12px system-ui,
-			sans-serif;
-		border-radius: 6px;
+		background: color-mix(in srgb, var(--ra-team-black) 70%, transparent);
+		color: var(--ra-ink-hi);
+		font: 12px var(--ra-font-mono);
+		border-radius: var(--ra-radius-sm);
 	}
 </style>

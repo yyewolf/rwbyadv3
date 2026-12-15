@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@rwby/design-core/fonts.css';
 @import '@rwby/design-core/tokens.css';
 @import '@rwby/design-core/primitives.css';
 

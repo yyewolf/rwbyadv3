@@ -3,14 +3,15 @@
 // rooms are filled, merely seen ones are outlined, and special rooms show
 // their icon once seen. The secret room is on the map only once found.
 
+import { palette, alpha, fonts } from '@rwby/design-core';
 import type { MapRoom } from './types';
 
 const CELL = 13; // one room square's edge
 const PITCH = 17; // squares plus the gap between them
-const FILLED = '#4a3a66';
-const OUTLINE = '#3b2d55';
-const HERE = '#c78bff';
-const BACK = 'rgb(22 16 34 / 0.88)';
+const FILLED = palette.canvas5;
+const OUTLINE = palette.canvas4;
+const HERE = palette.torch;
+const BACK = alpha(palette.canvas1, 0.88);
 
 /** Draws the minimap with its top-right corner at (x, y) on a full-resolution canvas. */
 export function drawMinimap(
@@ -54,7 +55,7 @@ export function drawMinimap(
 		c.strokeRect(bx + 0.5, by + 0.5, CELL - 1, CELL - 1);
 		drawRole(c, r.r, bx + CELL / 2, by + CELL / 2);
 		if (here) {
-			c.fillStyle = '#fff';
+			c.fillStyle = palette.inkHi;
 			c.fillRect(bx + CELL / 2 - 1, by + CELL / 2 - 1, 2, 2);
 		}
 	}
@@ -64,29 +65,29 @@ export function drawMinimap(
 function drawRole(c: CanvasRenderingContext2D, role: string, cx: number, cy: number): void {
 	switch (role) {
 		case 'boss':
-			c.fillStyle = '#e0434e';
+			c.fillStyle = palette.danger;
 			c.beginPath();
 			c.arc(cx, cy, 3, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = '#120c19';
+			c.fillStyle = palette.canvas0;
 			c.fillRect(cx - 2, cy - 1, 1, 1);
 			c.fillRect(cx + 1, cy - 1, 1, 1);
 			break;
 		case 'treasure':
-			c.fillStyle = '#f2c14e';
+			c.fillStyle = palette.teamYellow;
 			c.fillRect(cx - 3, cy - 2, 6, 4);
-			c.fillStyle = '#120c19';
+			c.fillStyle = palette.canvas0;
 			c.fillRect(cx - 0.5, cy - 2, 1, 4);
 			break;
 		case 'ambrosius':
-			c.fillStyle = '#f0eaf8';
+			c.fillStyle = palette.inkHi;
 			c.beginPath();
 			c.arc(cx, cy, 2.5, 0, Math.PI * 2);
 			c.fill();
 			break;
 		case 'secret':
-			c.fillStyle = '#a99cc2';
-			c.font = 'bold 9px "Pixelify Sans", sans-serif';
+			c.fillStyle = palette.inkLo;
+			c.font = `700 9px ${fonts.display}`;
 			c.textAlign = 'center';
 			c.fillText('?', cx, cy + 3);
 			break;

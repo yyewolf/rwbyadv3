@@ -160,18 +160,18 @@
 		background: var(--ra-torch);
 	}
 	.chip.accepted {
-		background: #6fcf97;
+		background: var(--ra-success);
 	}
 	.chip.failed,
 	.chip.declined {
-		background: #ff8a8a;
+		background: var(--ra-danger-bright);
 	}
 	.fail {
 		margin: 0;
 		padding: 8px 12px;
 		font-size: 14px;
-		color: #ffb4b4;
-		background: color-mix(in oklab, #ff8a8a 12%, transparent);
+		color: var(--ra-danger-bright);
+		background: color-mix(in oklab, var(--ra-danger-bright) 12%, transparent);
 		border-radius: var(--ra-radius-md);
 	}
 	.sides {
@@ -218,7 +218,7 @@
 		font-size: 13px;
 	}
 	.err {
-		color: #ff8a8a;
+		color: var(--ra-danger-bright);
 	}
 	.actions {
 		display: flex;

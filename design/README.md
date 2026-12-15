@@ -57,13 +57,20 @@ Prerequisites: Node >= 22. The kit lives in the rwbyadv3 monorepo as an npm work
 
 - `www/package.json` depends on `@rwby/design-core` (workspace link).
 - `www/src/app.css` imports `tailwindcss`, then `@rwby/design-core/tokens.css`,
-  then `@rwby/design-core/primitives.css`; basecoat is still imported and is
-  dropped progressively as pages migrate.
+  then `@rwby/design-core/primitives.css`. Basecoat is gone; every page and
+  Activity screen styles itself from the `--ra-*` tokens.
+- Canvas code (the dungeon and arena renderers) can't read CSS variables, so it
+  takes colors from `palette` (with `mix` and `alpha` for shades and
+  translucency) and font stacks from `fonts`; call `loadCanvasFonts()` when a
+  canvas screen mounts so its text doesn't draw in the fallback face. Both
+  mirror `tokens.css`, and `tests/palette.test.ts` fails if they drift.
+- `www/src/app.css` also imports `@rwby/design-core/fonts.css`, which serves
+  the vendored faces from the app's own origin (the Discord Activity iframe
+  can't load Google Fonts).
 - `www/src/lib/card.ts` `rarityToColor()` / `getCardRarityName()` delegate to
   `tierToken()` / `tierName()` (same tier order 0–5). `rarityToColor` returns a
   `var(--ra-rarity-*)` string, so use it in `style=`, not in SVG presentation
   attributes like `fill=`.
-- Migration order suggestion: landing → market → trade → dungeons shell
 - www keeps GSAP; use `motion.ts` exports to stay in the kit's motion language
 
 ## Fonts

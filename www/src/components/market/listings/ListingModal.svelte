@@ -55,7 +55,7 @@
 		// Create a notification element
 		const notification = document.createElement('div');
 		notification.className =
-			'absolute inset-0 flex items-center justify-center bg-[rgb(18_10_28/0.8)] z-50';
+			'absolute inset-0 flex items-center justify-center bg-canvas-0/80 z-50';
 		notification.innerHTML = `
 			<div class="border-line bg-canvas-0 rounded-[var(--ra-radius-lg)] border p-4 text-center">
 				<svg class="text-danger mx-auto mb-2 h-12 w-12" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">

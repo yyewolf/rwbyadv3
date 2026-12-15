@@ -65,7 +65,7 @@
 		width: 100%;
 		overflow-y: auto;
 		scrollbar-width: thin;
-		scrollbar-color: rgb(156 143 181 / 0.5) transparent; /* --ra-ink-lo */
+		scrollbar-color: color-mix(in srgb, var(--ra-ink-lo) 50%, transparent) transparent; /* --ra-ink-lo */
 	}
 
 	/* For Webkit browsers like Chrome/Safari */
@@ -78,7 +78,7 @@
 	}
 
 	.trade-grid-container::-webkit-scrollbar-thumb {
-		background-color: rgb(156 143 181 / 0.5);
+		background-color: color-mix(in srgb, var(--ra-ink-lo) 50%, transparent);
 		border-radius: 6px;
 	}
 

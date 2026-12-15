@@ -194,7 +194,7 @@
 		right: 0;
 		bottom: 0;
 		padding: 6px 8px;
-		background: linear-gradient(transparent, rgb(10 5 18 / 0.95));
+		background: linear-gradient(transparent, color-mix(in srgb, var(--ra-canvas-0) 95%, transparent));
 		font-family: var(--ra-font-display);
 		color: var(--ra-ink-hi);
 		font-size: 13px;

@@ -143,7 +143,7 @@
 		font-size: 9px;
 		font-family: var(--ra-font-mono);
 		padding: 2px 4px;
-		background: rgb(10 5 18 / 0.85);
+		background: color-mix(in srgb, var(--ra-canvas-0) 85%, transparent);
 		color: var(--rc);
 		font-weight: 400;
 	}
