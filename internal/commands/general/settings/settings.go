@@ -9,6 +9,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	shared "github.com/yyewolf/rwbyadv3/internal/settings"
 )
 
 const (
@@ -18,58 +19,6 @@ const (
 	componentId    = "/settings/{player_id}/{setting}"
 	componentIdFmt = "/settings/%s/%s"
 )
-
-// settingToggle is one notification a player can turn on or off.
-type settingToggle struct {
-	key   string
-	label string
-	get   func(*models.PlayerSetting) bool
-	set   func(*models.PlayerSetting, bool)
-}
-
-// toggles are the settings a player can flip, in display order.
-var toggles = []settingToggle{
-	{
-		key:   "level_up",
-		label: "Level up DMs",
-		get:   func(s *models.PlayerSetting) bool { return s.NotifyLevelUp },
-		set:   func(s *models.PlayerSetting, on bool) { s.NotifyLevelUp = on },
-	},
-	{
-		key:   "card_level_up",
-		label: "Card level up DMs",
-		get:   func(s *models.PlayerSetting) bool { return s.NotifyCardLevelUp },
-		set:   func(s *models.PlayerSetting, on bool) { s.NotifyCardLevelUp = on },
-	},
-	{
-		key:   "market",
-		label: "Market DMs",
-		get:   func(s *models.PlayerSetting) bool { return s.NotifyMarket },
-		set:   func(s *models.PlayerSetting, on bool) { s.NotifyMarket = on },
-	},
-	{
-		key:   "trades",
-		label: "Trade DMs",
-		get:   func(s *models.PlayerSetting) bool { return s.NotifyTrades },
-		set:   func(s *models.PlayerSetting, on bool) { s.NotifyTrades = on },
-	},
-	{
-		key:   "missions",
-		label: "Mission DMs",
-		get:   func(s *models.PlayerSetting) bool { return s.NotifyMissions },
-		set:   func(s *models.PlayerSetting, on bool) { s.NotifyMissions = on },
-	},
-}
-
-func toggleByKey(key string) (settingToggle, bool) {
-	for _, t := range toggles {
-		if t.key == key {
-			return t, true
-		}
-	}
-
-	return settingToggle{}, false
-}
 
 type settingsCommand struct {
 	deps *deps.Deps
@@ -122,7 +71,7 @@ func (cmd *settingsCommand) HandleInteraction(data discord.ButtonInteractionData
 		return nil
 	}
 
-	toggle, ok := toggleByKey(setting)
+	toggle, ok := shared.PlayerToggle(setting)
 	if !ok {
 		return nil
 	}
@@ -156,13 +105,13 @@ func (cmd *settingsCommand) settingsFor(ctx context.Context, playerID string) (*
 	return settings, nil
 }
 
-func (cmd *settingsCommand) toggle(ctx context.Context, playerID string, toggle settingToggle) (*models.PlayerSetting, error) {
+func (cmd *settingsCommand) toggle(ctx context.Context, playerID string, toggle shared.Toggle[models.PlayerSetting]) (*models.PlayerSetting, error) {
 	settings, err := cmd.settingsFor(ctx, playerID)
 	if err != nil {
 		return nil, err
 	}
 
-	toggle.set(settings, !toggle.get(settings))
+	toggle.Set(settings, !toggle.Get(settings))
 
 	err = cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		_, err := tx.PlayerSettings.Upsert(ctx, settings, ant.OnConflict(&models.PlayerSettings.PlayerID))

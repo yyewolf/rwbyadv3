@@ -10,18 +10,12 @@ import (
 	"github.com/disgoorg/omit"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/settings"
 )
 
 const (
 	commandName        = "config"
 	commandDescription = "Configure the bot in this server"
-)
-
-// setting keys as they appear in the /config toggle command.
-const (
-	SettingDuels              = "duels"
-	SettingMarketAnnouncement = "market_announcements"
-	SettingArenas             = "arenas"
 )
 
 type configCommand struct {
@@ -67,9 +61,9 @@ func ConfigCommand(deps *deps.Deps) builder.Command {
 							Description: "Which setting to change",
 							Required:    true,
 							Choices: []discord.ApplicationCommandOptionChoiceString{
-								{Name: "Duels", Value: SettingDuels},
-								{Name: "Market announcements", Value: SettingMarketAnnouncement},
-								{Name: "Arenas", Value: SettingArenas},
+								{Name: "Duels", Value: settings.SettingDuels},
+								{Name: "Market announcements", Value: settings.SettingMarketAnnouncement},
+								{Name: "Arenas", Value: settings.SettingArenas},
 							},
 						},
 						discord.ApplicationCommandOptionBool{
@@ -140,7 +134,7 @@ func (cmd *configCommand) Toggle(event *handler.CommandEvent) error {
 		return event.CreateMessage(ephemeral("This command only works in a server."))
 	}
 
-	toggle, ok := toggleByKey(event.SlashCommandInteractionData().String("setting"))
+	toggle, ok := settings.GuildToggle(event.SlashCommandInteractionData().String("setting"))
 	if !ok {
 		return event.CreateMessage(ephemeral("Unknown setting."))
 	}
@@ -152,7 +146,7 @@ func (cmd *configCommand) Toggle(event *handler.CommandEvent) error {
 		return err
 	}
 
-	toggle.set(setting, enabled)
+	toggle.Set(setting, enabled)
 
 	if err := cmd.deps.DB.SaveGuildSetting(event.Ctx, setting); err != nil {
 		return err
@@ -160,14 +154,14 @@ func (cmd *configCommand) Toggle(event *handler.CommandEvent) error {
 
 	slog.Info("guild setting changed",
 		"guild_id", *guildID,
-		"setting", toggle.key,
+		"setting", toggle.Key,
 		"enabled", enabled,
 		"admin_id", event.User().ID,
 	)
 
 	if enabled {
-		return event.CreateMessage(ephemeral(toggle.label + " enabled."))
+		return event.CreateMessage(ephemeral(toggle.Label + " enabled."))
 	}
 
-	return event.CreateMessage(ephemeral(toggle.label + " disabled."))
+	return event.CreateMessage(ephemeral(toggle.Label + " disabled."))
 }

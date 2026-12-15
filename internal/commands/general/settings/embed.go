@@ -5,6 +5,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	shared "github.com/yyewolf/rwbyadv3/internal/settings"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -13,9 +14,9 @@ func (cmd *settingsCommand) generator(settings *models.PlayerSetting) discord.Em
 		WithTitle("Your settings").
 		WithColor(cmd.deps.Config.App.BotColor)
 
-	lines := make([]string, 0, len(toggles))
-	for _, t := range toggles {
-		lines = append(lines, fmt.Sprintf("%s : %s", t.label, utils.BoolToString(t.get(settings))))
+	lines := make([]string, 0, len(shared.PlayerToggles))
+	for _, t := range shared.PlayerToggles {
+		lines = append(lines, fmt.Sprintf("%s : %s", t.Label, utils.BoolToString(t.Get(settings))))
 	}
 
 	return embed.
@@ -26,15 +27,15 @@ func (cmd *settingsCommand) generator(settings *models.PlayerSetting) discord.Em
 
 func (cmd *settingsCommand) components(settings *models.PlayerSetting) discord.LayoutComponent {
 	var buttons []discord.InteractiveComponent
-	for _, t := range toggles {
+	for _, t := range shared.PlayerToggles {
 		button := discord.NewSecondaryButton(
-			fmt.Sprintf("%s : %s", t.label, utils.BoolToString(t.get(settings))),
-			fmt.Sprintf(componentIdFmt, settings.PlayerID, t.key),
+			fmt.Sprintf("%s : %s", t.Label, utils.BoolToString(t.Get(settings))),
+			fmt.Sprintf(componentIdFmt, settings.PlayerID, t.Key),
 		)
-		if t.get(settings) {
+		if t.Get(settings) {
 			button = discord.NewPrimaryButton(
-				fmt.Sprintf("%s : %s", t.label, utils.BoolToString(t.get(settings))),
-				fmt.Sprintf(componentIdFmt, settings.PlayerID, t.key),
+				fmt.Sprintf("%s : %s", t.Label, utils.BoolToString(t.Get(settings))),
+				fmt.Sprintf(componentIdFmt, settings.PlayerID, t.Key),
 			)
 		}
 		buttons = append(buttons, button)
