@@ -153,6 +153,9 @@ func (cmd *rpCommand) HandleCommand(event *handler.CommandEvent) error {
 	}
 
 	def := card.Primitive()
+	if def == nil {
+		return event.CreateMessage(ephemeral("That card cannot speak right now..."))
+	}
 
 	embed := discord.NewEmbed().
 		WithTitlef("%s says:", def.Name).

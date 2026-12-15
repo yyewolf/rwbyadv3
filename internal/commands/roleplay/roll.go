@@ -16,7 +16,7 @@ const (
 	rollName        = "roll"
 	rollDescription = "Roll a number between two bounds"
 
-	// Roll defaults, v2 parity.
+	// Roll defaults: v2 used 1–10, a d100 suits roleplay checks better.
 	defaultRollMin = 1
 	defaultRollMax = 100
 )
