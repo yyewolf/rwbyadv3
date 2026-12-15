@@ -4,7 +4,6 @@
 	import type { ActivitySession } from '../activity/discord';
 	import { load, play, unlock } from '../sound';
 	import { NewIds, eventSound } from '../sound/combat';
-	import SkillBar from './SkillBar.svelte';
 	import MuteButton from '../sound/MuteButton.svelte';
 	import {
 		ArenaNet,
@@ -81,6 +80,33 @@
 	let arenaOver = $state(false);
 	let debug = $state('');
 
+	const kindIcon: Record<string, string> = { melee: 'melee', ranged: 'shot', dash: 'dash' };
+
+	function skillCd(i: number): number {
+		const cd = hud.me?.cds[i] ?? 0;
+		return cd > 0 ? cd / (skills[i]?.cd || 1) : 0;
+	}
+	function skillCdText(i: number): string {
+		const cd = hud.me?.cds[i] ?? 0;
+		return cd > 0.05 ? cd.toFixed(1) : '';
+	}
+	function rollCd(): number {
+		return (hud.me?.rcd ?? 0) / ROLL_CD;
+	}
+	function rollCdText(): string {
+		const r = hud.me?.rcd ?? 0;
+		return r > 0.05 ? r.toFixed(1) : '';
+	}
+	function semCh(): number {
+		return (hud.me?.ch ?? 0) / SEM_FULL;
+	}
+	function semReady(): boolean {
+		return (hud.me?.ch ?? 0) >= SEM_FULL;
+	}
+	function semText(): string {
+		const ch = hud.me?.ch ?? 0;
+		return ch >= SEM_FULL ? '' : `${Math.floor(ch)}%`;
+	}
 	function hpFrac(hp: number, mhp: number): number {
 		return mhp > 0 ? hp / mhp : 0;
 	}
@@ -101,8 +127,8 @@
 	let WALL = 24;
 	let PR = 12;
 	let SPEED = 160;
-	let ROLL_CD = $state(2.5);
-	let SEM_FULL = $state(100);
+	let ROLL_CD = 2.5;
+	let SEM_FULL = 100;
 	let PILLARS: { p: { X: number; Y: number }; r: number }[] = [];
 
 	let meId = 0;
@@ -641,17 +667,47 @@
 					<i style:transform={`scaleX(${hud.me ? hpFrac(hud.me.hp, hud.me.mhp) : 0})`}></i>
 				</div>
 			</div>
-			<SkillBar
-				{skills}
-				cds={hud.me?.cds ?? []}
-				rcd={hud.me?.rcd ?? 0}
-				rollCd={ROLL_CD}
-				ch={hud.me?.ch ?? 0}
-				semFull={SEM_FULL}
-				onSkill={(i) => useSkill(i, aimDir())}
-				onRoll={roll}
-				onSemblance={semblance}
-			/>
+			<div class="skills">
+				{#each skills as s, i (i)}
+					<button
+						type="button"
+						class="sk"
+						style:--cd={skillCd(i)}
+						onpointerdown={(e) => {
+							e.preventDefault();
+							useSkill(i, aimDir());
+						}}
+					>
+						<span class="key">{i === 0 ? '1 LMB' : i + 1}</span>
+						<span class="kind">{kindIcon[s.kind] ?? s.kind}</span>
+						<span class="t">{skillCdText(i)}</span>
+						{s.name}
+					</button>
+				{/each}
+				<button
+					type="button"
+					class="sk"
+					style:--cd={rollCd()}
+					onpointerdown={(e) => {
+						e.preventDefault();
+						roll();
+					}}
+				>
+					<span class="key">Space</span><span class="t">{rollCdText()}</span>Roll
+				</button>
+				<button
+					type="button"
+					class="sk sem"
+					class:ready={semReady()}
+					style:--ch={semCh()}
+					onpointerdown={(e) => {
+						e.preventDefault();
+						semblance();
+					}}
+				>
+					<span class="key">R</span><span class="t">{semText()}</span>Semblance
+				</button>
+			</div>
 		</div>
 
 		{#if debug}
@@ -777,10 +833,7 @@
 		background: linear-gradient(var(--ra-danger), var(--ra-danger-dim));
 	}
 	.bossbar.rage .bar > i {
-		background: linear-gradient(
-			color-mix(in srgb, var(--ra-torch) 50%, var(--ra-danger)),
-			var(--ra-danger-dim)
-		);
+		background: linear-gradient(color-mix(in srgb, var(--ra-torch) 50%, var(--ra-danger)), var(--ra-danger-dim));
 		animation: pulse 0.5s infinite alternate;
 	}
 	@keyframes pulse {
@@ -839,8 +892,7 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 6px;
-		/* only the skill buttons take the pointer */
-		pointer-events: none;
+		pointer-events: auto;
 	}
 	.me .bars {
 		width: min(420px, 90vw);
@@ -858,6 +910,76 @@
 		color: var(--ra-ink-lo);
 		display: flex;
 		justify-content: space-between;
+	}
+	.skills {
+		display: flex;
+		gap: 6px;
+	}
+	.sk {
+		width: 64px;
+		height: 64px;
+		border-radius: var(--ra-radius-md);
+		border: 2px solid var(--ra-canvas-4);
+		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		color: var(--ra-ink-hi);
+		font: inherit;
+		font-size: 10px;
+		line-height: 1.05;
+		position: relative;
+		overflow: hidden;
+		padding: 4px;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: center;
+		text-align: center;
+		cursor: pointer;
+		touch-action: none;
+	}
+	.sk .key {
+		position: absolute;
+		top: 3px;
+		left: 5px;
+		font-size: 12px;
+		color: var(--ra-ink-lo);
+	}
+	.sk .kind {
+		font-size: 9px;
+		color: var(--ra-ink-lo);
+		top: 4px;
+		position: absolute;
+		right: 4px;
+	}
+	.sk::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: conic-gradient(color-mix(in srgb, var(--ra-team-black) 70%, transparent) calc(var(--cd, 0) * 360deg), transparent 0);
+	}
+	.sk .t {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-size: 18px;
+		font-weight: 700;
+		z-index: 2;
+		text-shadow: 0 2px 0 var(--ra-team-black);
+	}
+	.sk.sem {
+		border-color: var(--ra-torch-dim);
+	}
+	.sk.sem.ready {
+		border-color: var(--ra-team-yellow);
+		box-shadow: 0 0 14px var(--ra-team-yellow);
+		animation: pulse 0.6s infinite alternate;
+	}
+	.sk.sem::after {
+		background: linear-gradient(
+			to top,
+			color-mix(in srgb, var(--ra-team-yellow) 35%, transparent) calc(var(--ch, 0) * 100%),
+			color-mix(in srgb, var(--ra-team-black) 55%, transparent) 0
+		);
 	}
 	.banner {
 		position: absolute;
@@ -932,8 +1054,8 @@
 		.party {
 			width: 118px;
 			gap: 3px;
-			top: calc(max(6px, env(safe-area-inset-top)) + 42px);
-			left: max(6px, env(safe-area-inset-left));
+			top: 6px;
+			left: 6px;
 		}
 		.party .m {
 			font-size: 10px;
@@ -954,20 +1076,15 @@
 		.bossbar .bar {
 			height: 10px;
 		}
-		/* The skills own the bottom-right corner; aura and health move up
-		   to the top-left, above the party, out from under the thumbs. */
 		.me {
 			left: auto;
-			right: max(8px, env(safe-area-inset-right));
-			bottom: max(8px, env(safe-area-inset-bottom));
+			right: 8px;
+			bottom: 8px;
 			transform: none;
 			align-items: flex-end;
 		}
 		.me .bars {
-			position: fixed;
-			top: max(6px, env(safe-area-inset-top));
-			left: max(6px, env(safe-area-inset-left));
-			width: min(150px, 26vw);
+			width: 180px;
 			gap: 1px;
 		}
 		.me .bars .lbl {
@@ -976,6 +1093,19 @@
 		.me .bars .bar {
 			height: 6px;
 			border-width: 1px;
+		}
+		.skills {
+			display: grid;
+			grid-template-columns: repeat(3, 52px);
+			gap: 5px;
+		}
+		.sk {
+			width: 52px;
+			height: 52px;
+			font-size: 9px;
+		}
+		.sk .key {
+			display: none;
 		}
 		.banner {
 			top: 40%;
