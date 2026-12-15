@@ -42,3 +42,23 @@ tasks:
     desc: Accept rule changes by rewriting the goldens (review them in the diff)
     cmds:
       - go test ./... -run TestRulebook -update
+
+  sfx:fetch:
+    desc: Download the sound sources into ~/.cache/rwbyadv3-sfx (Monsters SFX Vol.1 is placed by hand)
+    cmds:
+      - python3 -I tools/sfx/fetch.py
+
+  sfx:stage:
+    desc: "Render every sound (or some: task sfx:stage -- hit slash) for the audition page"
+    cmds:
+      - python3 -I tools/sfx/render.py stage {{.CLI_ARGS}}
+
+  sfx:audition:
+    desc: "Serve the audition page (SFX_BIND=host:port, default 127.0.0.1:8765)"
+    cmds:
+      - python3 -I tools/sfx/audition.py
+
+  sfx:
+    desc: Publish the approved sounds into the private media/sfx submodule
+    cmds:
+      - python3 -I tools/sfx/render.py publish media/sfx
