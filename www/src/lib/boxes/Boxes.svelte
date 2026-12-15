@@ -87,6 +87,7 @@
 	}
 
 	onMount(() => {
+		void loadShelf();
 		void load('boxes', 'ui');
 		// Browsers only let a page make sound after a gesture.
 		const wake = () => unlock();
