@@ -49,3 +49,7 @@ scripts/*.py
 venv/
 __pycache__/
 .pytest_cache/
+
+# sound pipeline
+tools/sfx/**/__pycache__/
+tools/sfx/.out/
