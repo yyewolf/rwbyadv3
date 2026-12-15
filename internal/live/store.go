@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -145,29 +144,15 @@ func (s dbStore) Fighter(ctx context.Context, playerID string) (Fighter, error) 
 	}, nil
 }
 
+// GuildOf resolves the instance through the shared activities lookup,
+// mapping its foreign-instance refusal to the store's own error, the one
+// the hub closes foreign sockets with.
 func (s dbStore) GuildOf(ctx context.Context, instanceID, playerID string) (string, error) {
-	// A dev run names its guild directly: the local browser has no real
-	// Activity instance to ask Discord about.
-	if s.dev {
-		if instanceID == "dev" {
-			return "", nil // a dev browser without ?guild=: practice only
-		}
-		if guild, ok := strings.CutPrefix(instanceID, "dev-"); ok && guild != "" {
-			return guild, nil
-		}
-	}
-	if s.instances == nil {
-		return "", fmt.Errorf("live: no activity instance client configured")
-	}
-
-	inst, err := s.instances.Instance(ctx, instanceID)
-	if err != nil {
-		return "", err
-	}
-	if !inst.Has(playerID) {
+	guild, err := activities.GuildOf(ctx, s.instances, instanceID, playerID, s.dev)
+	if errors.Is(err, activities.ErrForeignInstance) {
 		return "", ErrForeignInstance
 	}
-	return inst.GuildID, nil
+	return guild, err
 }
 
 func (s dbStore) ActiveArena(ctx context.Context, guildID string) (*arenas.ArenaState, *time.Time, error) {

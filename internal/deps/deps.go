@@ -4,6 +4,7 @@ import (
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
+	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/events"
@@ -21,6 +22,11 @@ type Deps struct {
 	Workers *river.Workers
 	Github  *repo.GithubClient
 	Config  *env.Config
+
+	// The Activity instance client asks Discord where an Activity runs: the
+	// arena hub and the settings screen both resolve their guild through
+	// it. Nil (tests) makes every real instance lookup fail.
+	Instances *activities.Client
 
 	// The compiled duel card library, built once at startup.
 	DuelLib *duel.Library

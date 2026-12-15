@@ -46,7 +46,7 @@ func (f fakeOAuth) UserID(ctx context.Context, accessToken string) (string, erro
 // newActivityServer builds the Activity handler on its own mux, over a
 // disposable Postgres given by TEST_DATABASE_URL (the tests skip without
 // it), with a fake OAuth. It returns the server and the database.
-func newActivityServer(t *testing.T, mode values.Mode, oauth OAuth) (*httptest.Server, *models.DB) {
+func newActivityServer(t *testing.T, mode values.Mode, oauth OAuth, opts ...Option) (*httptest.Server, *models.DB) {
 	t.Helper()
 
 	dsn := os.Getenv("TEST_DATABASE_URL")
@@ -78,7 +78,7 @@ func newActivityServer(t *testing.T, mode values.Mode, oauth OAuth) (*httptest.S
 	// The session middleware comes from the shared Discord auth handler.
 	auth.NewAuthHandler(d, mux)
 
-	NewHandler(d, api, mux, oauth)
+	NewHandler(d, api, mux, oauth, opts...)
 
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)

@@ -3,6 +3,7 @@ package activity
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -11,9 +12,11 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/settings"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -27,37 +30,99 @@ type Handler struct {
 	deps  *deps.Deps
 	oauth OAuth
 
+	// settings serves the settings screen; instances asks Discord where an
+	// Activity runs. Both are built from deps and swapped for fakes by the
+	// tests.
+	settings  *settings.Service
+	instances *activities.Client
+
 	// proxy guards every activity request with Discord's proxy signature
 	// check.
 	proxy func(http.Handler) http.Handler
 }
 
+// Option customizes the handler. Tests use it to swap the settings service
+// or the instance client for fakes.
+type Option func(*Handler)
+
+// WithDiscord serves the settings screen's Discord lookups from the given
+// implementation instead of the bot's REST client.
+func WithDiscord(d settings.Discord) Option {
+	return func(h *Handler) {
+		h.settings = settings.NewService(h.deps.DB, d)
+	}
+}
+
+// WithInstances asks Discord about Activity instances through the given
+// client.
+func WithInstances(c *activities.Client) Option {
+	return func(h *Handler) { h.instances = c }
+}
+
 // NewHandler registers the Activity API on the web mux: every endpoint is
 // behind the Discord proxy check, and /me behind the session auth too.
-func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth) {
-	h := &Handler{deps: d, oauth: oauth, proxy: discordproxy.RequireProxy(d.Config)}
+func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth, opts ...Option) {
+	h := &Handler{
+		deps:      d,
+		oauth:     oauth,
+		proxy:     discordproxy.RequireProxy(d.Config),
+		instances: d.Instances,
+	}
+	h.settings = settings.NewService(d.DB, defaultDiscord(d))
+	for _, opt := range opts {
+		opt(h)
+	}
+	h.register(api, mux)
+}
 
+// defaultDiscord is the settings screen's Discord lookups: the bot's REST
+// client, or refusals when the handler was built without a bot (tests that
+// never reach the settings endpoints).
+func defaultDiscord(d *deps.Deps) settings.Discord {
+	if d.Client == nil {
+		return missingDiscord{}
+	}
+	return settings.NewBotDiscord(d.Client.Rest)
+}
+
+// missingDiscord is the lookups of a handler built without a bot client.
+type missingDiscord struct{}
+
+func (missingDiscord) CanManage(context.Context, string, string) (bool, error) {
+	return false, errors.New("activity: no Discord client")
+}
+
+func (missingDiscord) TextChannels(context.Context, string) ([]settings.Channel, error) {
+	return nil, errors.New("activity: no Discord client")
+}
+
+// register adds every Activity route to the mux and the huma API.
+func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	// The Activity's own endpoints answer plain JSON, not the web API's
 	// envelope: the page needs exact shapes and codes.
 	mux.Handle("GET /apis/activity/config", h.proxy(http.HandlerFunc(h.config)))
 	mux.Handle("POST /apis/activity/token", h.proxy(http.HandlerFunc(h.token)))
-	if d.Config.Mode == values.Dev {
+	if h.deps.Config.Mode == values.Dev {
 		// A dev shortcut to open the Activity in a plain browser, logged
 		// in as any player: it never exists outside dev mode.
 		mux.Handle("POST /apis/activity/dev-login", h.proxy(http.HandlerFunc(h.devLogin)))
 	}
 
 	g := huma.NewGroup(api, "/apis/activity")
-	huma.Get(g, "/me", h.me, func(o *huma.Operation) {
+	authed := h.authed(g)
+	huma.Get(g, "/me", h.me, authed)
+	huma.Get(g, "/launch", h.launch, authed)
+	h.registerSettings(g, authed)
+}
+
+// authed is the middleware stack of the session-authed endpoints: the
+// Discord proxy check, then the session.
+func (h *Handler) authed(g huma.API) func(o *huma.Operation) {
+	return func(o *huma.Operation) {
 		o.Tags = []string{"Activity"}
 		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g)}
 		o.Security = discord.SessionSecurity
-	})
-	huma.Get(g, "/launch", h.launch, func(o *huma.Operation) {
-		o.Tags = []string{"Activity"}
-		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g)}
-		o.Security = discord.SessionSecurity
-	})
+	}
 }
 
 // proxyHuma runs the http proxy check for a huma operation: the check either

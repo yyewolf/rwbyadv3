@@ -151,18 +151,24 @@ func New(options ...Option) *App {
 		app.registerPeriodicJobs()
 	}
 
+	// The Activity instance client asks Discord where an Activity runs: the
+	// arena hub and the settings screen both resolve their guild through
+	// it. The web module needs it as much as the game module does.
+	if app.modules.Has(ModuleGame) || app.modules.Has(ModuleWeb) {
+		cfg := app.deps.Config
+		app.deps.Instances = &activities.Client{
+			AppID: cfg.Discord.AppID.String(),
+			Token: cfg.Discord.Token,
+		}
+	}
+
 	// The game module owns the arena fights.
 	if app.modules.Has(ModuleGame) {
 		// The arena flushes refresh the arena message through the same
 		// debouncer the bot module uses.
 		arenas.UseDeps(app.deps)
 
-		cfg := app.deps.Config
-		instances := &activities.Client{
-			AppID: cfg.Discord.AppID.String(),
-			Token: cfg.Discord.Token,
-		}
-		store := live.NewDBStore(app.deps.DB, instances, cfg.Mode == values.Dev, app.deps.Jobs)
+		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == values.Dev, app.deps.Jobs)
 		hubOptions := live.HubOptions{Logger: slog.Default()}
 		// The duel room needs the duel engine: reuse the bot module's, or
 		// build one when the game module runs alone.
