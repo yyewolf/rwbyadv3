@@ -41,7 +41,18 @@ jobs:
     - uses: actions/checkout@v7
       with:
         ref: ${{ inputs.version }}
-        submodules: recursive
+
+    - run: git submodule update --init cards
+
+    # The sound set is a private submodule (a source forbids redistribution).
+    # Without the token the image still builds, just silent.
+    - name: Fetch the sound set
+      env:
+        TOKEN: ${{ secrets.SUBMODULES_TOKEN }}
+      if: env.TOKEN != ''
+      run: |
+        git config --global url."https://x-access-token:${TOKEN}@github.com/yyewolf/rwbyadv3-sfx".insteadOf https://github.com/yyewolf/rwbyadv3-sfx
+        git submodule update --init media/sfx
 
     - uses: docker/setup-buildx-action@v4
 
