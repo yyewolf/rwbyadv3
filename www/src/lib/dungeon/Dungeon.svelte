@@ -15,7 +15,7 @@
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup } from './drawRoom';
 	import { drawMinimap } from './minimap';
-	import { load, play, unlock } from '../sound';
+	import { load, loop, play, stopGroup, unlock } from '../sound';
 	import { NewIds, eventSound } from '../sound/combat';
 	import MuteButton from '../sound/MuteButton.svelte';
 	import type {
@@ -144,6 +144,10 @@
 	// Sound: each Grimm snarls once per telegraph id, so attacks are announced
 	// once no matter how long the telegraph lasts.
 	const telegraphIds = new NewIds();
+	// Sound: rooms already announced, keyed by their map position, so a room
+	// speaks on its first sight or first entry only.
+	const announced = new Set<string>();
+	let lastStep = 0;
 	let curRoom: RoomSnap | null = null;
 	// The camera works in absolute coordinates: a room at floor position
 	// (rx, ry) occupies [rx*960, …) × [ry*576, …), and the player's absolute
@@ -378,6 +382,8 @@
 			// a room we were in exists: slide from the old camera position to
 			// the new room over 0.25 s, the old room's tiles still drawn
 			slide = { t: 0, fromX: camX, fromY: camY };
+			// The doors swing for the whole slide.
+			play('door');
 			prevRoom = {
 				rows: curRoom.rows,
 				locked: curRoom.locked,
@@ -389,8 +395,18 @@
 		}
 		curOff = off;
 		lastPk = new Map();
-		// Entering the boss's room announces it, as the long growl.
-		if (here?.r === 'boss') play('boss-enter');
+		// The special rooms announce themselves: the boss with the long
+		// growl on every entry, the treasure and Ambrosius rooms with
+		// their own sound on the first entry only.
+		if (here) {
+			const key = `${here.x},${here.y}`;
+			if (here.r === 'boss') play('boss-enter');
+			else if (!announced.has(key)) {
+				announced.add(key);
+				if (here.r === 'treasure') play('latch');
+				else if (here.r === 'ambrosius') play('ambrosius');
+			}
+		}
 		return true;
 	}
 
@@ -400,6 +416,15 @@
 		const roomChanged = onRoomChange(m.room, m.map);
 		curRoom = m.room;
 		hud.locked = m.room.locked;
+		// The secret room joins the minimap only once its cracked wall is
+		// open: the first sight of it is the doors creaking.
+		for (const r of m.map) {
+			if (r.r !== 'secret') continue;
+			const key = `${r.x},${r.y}`;
+			if (announced.has(key)) continue;
+			announced.add(key);
+			play('creak');
+		}
 
 		const seen = new Set<number>();
 		for (const p of m.p) {
@@ -682,8 +707,21 @@
 		now = t / 1000;
 		if (net?.open && snap && input) {
 			attackAnim -= dt;
-			pred.step(dt, myState(), input.moveDir(), SPEED, collideFn());
+			const me = myState();
+			const px = pred.x;
+			const py = pred.y;
+			pred.step(dt, me, input.moveDir(), SPEED, collideFn());
 			sendInput(now);
+			// Footsteps while the player actually walks, one at most every
+			// 320 ms: pushing a wall or lying down stays silent.
+			if (
+				!me?.dn &&
+				Math.abs(pred.x - px) + Math.abs(pred.y - py) > 0.05 &&
+				now - lastStep >= 0.32
+			) {
+				lastStep = now;
+				play('step');
+			}
 		}
 		if (ctx && low && lctx) {
 			render(dt);
@@ -959,6 +997,10 @@
 
 	onMount(() => {
 		void load('combat', 'ui');
+		void load('dungeon');
+		// The torches burn for the whole visit: the loop waits for a gesture
+		// and for its file to decode, then fades in.
+		loop('fire-loop');
 		// Browsers only let a page make sound after a gesture.
 		const wake = () => unlock();
 		window.addEventListener('pointerdown', wake);
@@ -1024,6 +1066,10 @@
 			window.removeEventListener('pointerdown', wake);
 			window.removeEventListener('keydown', wake);
 			cancelAnimationFrame(raf);
+			// Leaving mid-sound stops everything this view started, the
+			// fire loop with a longer fade.
+			stopGroup('dungeon', 400);
+			stopGroup('combat');
 			net?.stop();
 			net = null;
 			input?.destroy();
