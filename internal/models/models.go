@@ -82,6 +82,7 @@ type PlayerLimit struct {
 	DungeonsResetAt    time.Time
 	DuelsRewardedToday int
 	GrimmRewardedToday int
+	BoxDropsToday      int
 }
 
 func (PlayerLimit) Configure(b *ant.ModelBuilder[PlayerLimit]) {
@@ -141,6 +142,9 @@ type GuildSetting struct {
 	// one ran, for the spawn cooldown.
 	ArenasEnabled bool
 	LastArenaAt   *time.Time
+
+	// BoxDropsEnabled lets chat messages in the server drop loot boxes.
+	BoxDropsEnabled bool
 }
 
 func (GuildSetting) Configure(b *ant.ModelBuilder[GuildSetting]) {
@@ -148,13 +152,14 @@ func (GuildSetting) Configure(b *ant.ModelBuilder[GuildSetting]) {
 }
 
 // DefaultGuildSetting is the configuration of a server with no row yet: duels
-// and arenas on, market announcements off, no channel.
+// arenas and box drops on, market announcements off, no channel.
 func DefaultGuildSetting(guildID string) *GuildSetting {
 	return &GuildSetting{
 		GuildID:             guildID,
 		DuelsEnabled:        true,
 		MarketAnnouncements: false,
 		ArenasEnabled:       true,
+		BoxDropsEnabled:     true,
 	}
 }
 

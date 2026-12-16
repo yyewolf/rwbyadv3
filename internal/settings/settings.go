@@ -12,6 +12,7 @@ const (
 	SettingDuels              = "duels"
 	SettingMarketAnnouncement = "market_announcements"
 	SettingArenas             = "arenas"
+	SettingBoxDrops           = "box_drops"
 )
 
 // Toggle is one switch a player or server administrator can turn on or off.
@@ -76,6 +77,12 @@ var GuildToggles = []Toggle[models.GuildSetting]{
 		Label: "Arenas",
 		Get:   func(s *models.GuildSetting) bool { return s.ArenasEnabled },
 		Set:   func(s *models.GuildSetting, on bool) { s.ArenasEnabled = on },
+	},
+	{
+		Key:   SettingBoxDrops,
+		Label: "Box drops",
+		Get:   func(s *models.GuildSetting) bool { return s.BoxDropsEnabled },
+		Set:   func(s *models.GuildSetting, on bool) { s.BoxDropsEnabled = on },
 	},
 }
 

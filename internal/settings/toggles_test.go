@@ -15,6 +15,7 @@ func TestGuildToggle(t *testing.T) {
 	}{
 		{name: "duels", key: "duels", found: true, getter: func(s *models.GuildSetting) bool { return s.DuelsEnabled }},
 		{name: "market announcements", key: "market_announcements", found: true, getter: func(s *models.GuildSetting) bool { return s.MarketAnnouncements }},
+		{name: "box drops", key: "box_drops", found: true, getter: func(s *models.GuildSetting) bool { return s.BoxDropsEnabled }},
 		{name: "arenas", key: "arenas", found: true, getter: func(s *models.GuildSetting) bool { return s.ArenasEnabled }},
 		{name: "unknown", key: "boxes", found: false},
 		{name: "case sensitive", key: "Duels", found: false},
@@ -102,6 +103,9 @@ func TestDefaultGuildSetting(t *testing.T) {
 	}
 	if !s.DuelsEnabled {
 		t.Error("DuelsEnabled = false, want true")
+	}
+	if !s.BoxDropsEnabled {
+		t.Error("BoxDropsEnabled = false, want true")
 	}
 	if !s.ArenasEnabled {
 		t.Error("ArenasEnabled = false, want true")

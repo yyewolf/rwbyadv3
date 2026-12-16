@@ -65,6 +65,7 @@ func ConfigCommand(deps *deps.Deps) builder.Command {
 								{Name: "Duels", Value: settings.SettingDuels},
 								{Name: "Market announcements", Value: settings.SettingMarketAnnouncement},
 								{Name: "Arenas", Value: settings.SettingArenas},
+								{Name: "Box drops", Value: settings.SettingBoxDrops},
 							},
 						},
 						discord.ApplicationCommandOptionBool{

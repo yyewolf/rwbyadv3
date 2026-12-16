@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00022_add_auction_guild",
+  "latest": "00023_add_box_drops",
   "tables": [
     {
       "name": "activity_launches",
@@ -1028,6 +1028,10 @@
           "name": "last_arena_at",
           "type": "timestamptz",
           "nullable": true
+        },
+        {
+          "name": "box_drops_enabled",
+          "type": "boolean"
         }
       ],
       "primaryKey": {
@@ -1301,6 +1305,10 @@
         },
         {
           "name": "grimm_rewarded_today",
+          "type": "bigint"
+        },
+        {
+          "name": "box_drops_today",
           "type": "bigint"
         }
       ],
