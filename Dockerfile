@@ -1,6 +1,6 @@
 ### Build the www web assets
 ###
-FROM node:26-alpine AS web-builder-www
+FROM public.ecr.aws/docker/library/node:26-alpine AS web-builder-www
 WORKDIR /app
 # Install NodeJS dependencies for www and the design system it links to (npm workspaces)
 COPY ./package.json ./package-lock.json ./
@@ -14,7 +14,7 @@ RUN npm run build -w www
 
 ### Build the main bot
 ###
-FROM golang:1.27-alpine AS builder
+FROM public.ecr.aws/docker/library/golang:1.27-alpine AS builder
 WORKDIR /app
 # Disable CGO
 ENV CGO_ENABLED=0

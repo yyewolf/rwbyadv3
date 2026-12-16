@@ -19,7 +19,8 @@ jobs:
     # The migration and job queue tests run against a throwaway database.
     services:
       postgres:
-        image: postgres:17-alpine
+        # Mirrored: Docker Hub rate-limits anonymous pulls.
+        image: public.ecr.aws/docker/library/postgres:17-alpine
         env:
           POSTGRES_PASSWORD: test
         ports:
@@ -103,6 +104,9 @@ jobs:
     - run: git submodule update --init cards
 
     - uses: docker/setup-buildx-action@v4
+      with:
+        # The default BuildKit image comes from Docker Hub.
+        driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
 
     - name: Build bot image
       uses: docker/build-push-action@v7
