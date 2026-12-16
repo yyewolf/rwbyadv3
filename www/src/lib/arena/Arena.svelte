@@ -960,7 +960,7 @@
 	@media (max-height: 520px), (pointer: coarse) {
 		/* Discord's own bar lies over the top of the Activity on phones */
 		.hud {
-			--hud-top: max(34px, calc(env(safe-area-inset-top) + 8px));
+			--hud-top: max(100px, calc(env(safe-area-inset-top) + 8px));
 		}
 		.sound {
 			top: var(--hud-top);

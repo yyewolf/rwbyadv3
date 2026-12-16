@@ -186,7 +186,7 @@
 	let hudH = 0; // device pixels the HUD covers at the bottom
 	let topH = 0; // device pixels Discord's bar covers at the top, on phones
 	const HUD_PX = 150; // the HUD's height in CSS pixels
-	const TOP_PX = 34; // Discord's bar over the Activity on phones, in CSS pixels
+	const TOP_PX = 100; // Discord's bar over the Activity on phones, in CSS pixels
 	let ox = 0;
 	let oy = 0;
 	let camX = 0;
@@ -1453,7 +1453,7 @@
 		/* Discord's own bar lies over the top of the Activity on phones;
 		   TOP_PX keeps the room clear of it too */
 		.hud {
-			--hud-top: max(34px, calc(env(safe-area-inset-top) + 8px));
+			--hud-top: max(100px, calc(env(safe-area-inset-top) + 8px));
 		}
 		.party {
 			width: 118px;
