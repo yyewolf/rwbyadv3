@@ -51,6 +51,18 @@ func TestRulebook(t *testing.T) {
 		b.Rule(fmt.Sprint("after ", n), RewardPercent(n, MaxRewardsPerDay))
 	}
 
+	var total int64
+	for n := 0; n < MaxRewardsPerDay; n++ {
+		total += RewardPercent(n, MaxRewardsPerDay)
+	}
+	b.Section("A day of rewarded fights")
+	b.Rule("a day's rewarded fights add up to (% of one full fight)", total)
+	b.Rule("duel and grimm counters", "separate per player: DuelsRewardedToday, GrimmRewardedToday")
+	b.Rule("a bought XP boost", "lifts the winner's card and player XP rolls")
+	b.Rule("loser card XP", "the winner card's roll / 2, rolled with the loser's boost")
+	b.Linef("scale rounds down: scale(101, 50)=%d, scale(3, 50)=%d, scale(51, 25)=%d",
+		scale(101, 50), scale(3, 50), scale(51, 25))
+
 	b.Section("Reward lines")
 	for _, r := range []Rewards{
 		{WinnerCardXP: 100, LoserCardXP: 50, WinnerPlayerXP: 30, WinnerLiens: 60},
