@@ -11,13 +11,14 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
 // followup replies ephemerally to an already-acknowledged interaction.
 func followup(event *handler.ComponentEvent, content string) error {
-	_, err := event.CreateFollowupMessage(ephemeral(content))
+	_, err := event.CreateFollowupMessage(ui.Ephemeral(content))
 	return err
 }
 
@@ -106,7 +107,7 @@ func (cmd *grimmCommand) ArenaJoin(data discord.ButtonInteractionData, event *ha
 		return err
 	}
 	if a.Status != models.ArenaActive || time.Now().After(a.EndsAt) {
-		return event.CreateMessage(ephemeral("The arena is over."))
+		return event.CreateMessage(ui.Ephemeral("The arena is over."))
 	}
 	// The launch opens this arena, ahead of the player's duel or dungeon
 	// run.

@@ -19,6 +19,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -167,11 +168,6 @@ func userOption() discord.ApplicationCommandOptionUser {
 	}
 }
 
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
-}
-
 // mention is a player mention.
 func mention(userID snowflake.ID) string { return "<@" + userID.String() + ">" }
 
@@ -208,13 +204,13 @@ func (e errNotBegun) Error() string {
 func (cmd *adminCommand) GiveLiens(event *handler.CommandEvent) error {
 	adminID := event.User().ID.String()
 	if !cmd.deps.Config.IsAdmin(adminID) {
-		return event.CreateMessage(ephemeral("You are not allowed to use this command."))
+		return event.CreateMessage(ui.Ephemeral("You are not allowed to use this command."))
 	}
 
 	player, err := cmd.loadTarget(event)
 	if err != nil {
 		if errors.As(err, new(errNotBegun)) {
-			return event.CreateMessage(ephemeral(err.Error()))
+			return event.CreateMessage(ui.Ephemeral(err.Error()))
 		}
 		return err
 	}
@@ -229,20 +225,20 @@ func (cmd *adminCommand) GiveLiens(event *handler.CommandEvent) error {
 
 	logAction(adminID, player.ID, "give_liens", "amount", amount)
 
-	return event.CreateMessage(ephemeral(fmt.Sprintf("Added %d liens to %s.", amount, player.Username)))
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d liens to %s.", amount, player.Username)))
 }
 
 // GiveGoldStars handles /admin give-gold-stars.
 func (cmd *adminCommand) GiveGoldStars(event *handler.CommandEvent) error {
 	adminID := event.User().ID.String()
 	if !cmd.deps.Config.IsAdmin(adminID) {
-		return event.CreateMessage(ephemeral("You are not allowed to use this command."))
+		return event.CreateMessage(ui.Ephemeral("You are not allowed to use this command."))
 	}
 
 	player, err := cmd.loadTarget(event)
 	if err != nil {
 		if errors.As(err, new(errNotBegun)) {
-			return event.CreateMessage(ephemeral(err.Error()))
+			return event.CreateMessage(ui.Ephemeral(err.Error()))
 		}
 		return err
 	}
@@ -257,20 +253,20 @@ func (cmd *adminCommand) GiveGoldStars(event *handler.CommandEvent) error {
 
 	logAction(adminID, player.ID, "give_gold_stars", "amount", amount)
 
-	return event.CreateMessage(ephemeral(fmt.Sprintf("Added %d gold stars to %s.", amount, player.Username)))
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d gold stars to %s.", amount, player.Username)))
 }
 
 // GiveBox handles /admin give-box.
 func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 	adminID := event.User().ID.String()
 	if !cmd.deps.Config.IsAdmin(adminID) {
-		return event.CreateMessage(ephemeral("You are not allowed to use this command."))
+		return event.CreateMessage(ui.Ephemeral("You are not allowed to use this command."))
 	}
 
 	player, err := cmd.loadTarget(event)
 	if err != nil {
 		if errors.As(err, new(errNotBegun)) {
-			return event.CreateMessage(ephemeral(err.Error()))
+			return event.CreateMessage(ui.Ephemeral(err.Error()))
 		}
 		return err
 	}
@@ -284,25 +280,25 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 	setID, _ := event.SlashCommandInteractionData().OptString("set")
 
 	if !boxTypeValid(boxType) {
-		return event.CreateMessage(ephemeral("Unknown box type."))
+		return event.CreateMessage(ui.Ephemeral("Unknown box type."))
 	}
 
 	if cardTypeID != "" && setID != "" {
-		return event.CreateMessage(ephemeral("Pick a card or a set, not both."))
+		return event.CreateMessage(ui.Ephemeral("Pick a card or a set, not both."))
 	}
 
 	switch cardModeFor(boxType) {
 	case cardNone:
 		if cardTypeID != "" {
-			return event.CreateMessage(ephemeral("This box type cannot be tied to a card."))
+			return event.CreateMessage(ui.Ephemeral("This box type cannot be tied to a card."))
 		}
 		if setID != "" {
-			return event.CreateMessage(ephemeral("This box type cannot be tied to a set."))
+			return event.CreateMessage(ui.Ephemeral("This box type cannot be tied to a set."))
 		}
 	}
 	if cardTypeID != "" {
 		if _, ok := cards.Cards[cardTypeID]; !ok {
-			return event.CreateMessage(ephemeral("Unknown card."))
+			return event.CreateMessage(ui.Ephemeral("Unknown card."))
 		}
 	}
 
@@ -324,7 +320,7 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 		return tx.LootBoxes.Insert(event.Ctx, boxes...)
 	})
 	if errors.Is(err, lootbox.ErrSetTooSmall) {
-		return event.CreateMessage(ephemeral(err.Error()))
+		return event.CreateMessage(ui.Ephemeral(err.Error()))
 	}
 	if err != nil {
 		return err
@@ -332,20 +328,20 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 
 	logAction(adminID, player.ID, "give_box", "type", boxType, "amount", amount, "card", cardTypeID, "set", setID)
 
-	return event.CreateMessage(ephemeral(fmt.Sprintf("Added %d %s box(es) to %s.", amount, boxType, player.Username)))
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d %s box(es) to %s.", amount, boxType, player.Username)))
 }
 
 // GiveXP handles /admin give-xp.
 func (cmd *adminCommand) GiveXP(event *handler.CommandEvent) error {
 	adminID := event.User().ID.String()
 	if !cmd.deps.Config.IsAdmin(adminID) {
-		return event.CreateMessage(ephemeral("You are not allowed to use this command."))
+		return event.CreateMessage(ui.Ephemeral("You are not allowed to use this command."))
 	}
 
 	player, err := cmd.loadTarget(event)
 	if err != nil {
 		if errors.As(err, new(errNotBegun)) {
-			return event.CreateMessage(ephemeral(err.Error()))
+			return event.CreateMessage(ui.Ephemeral(err.Error()))
 		}
 		return err
 	}
@@ -369,7 +365,7 @@ func (cmd *adminCommand) GiveXP(event *handler.CommandEvent) error {
 
 	logAction(adminID, player.ID, "give_xp", "amount", amount)
 
-	return event.CreateMessage(ephemeral(fmt.Sprintf("Added %d XP to %s (level %d).", amount, player.Username, player.Level)))
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d XP to %s (level %d).", amount, player.Username, player.Level)))
 }
 
 // GiveBadge handles /admin give-badge: it grants a granted-kind badge to a
@@ -377,13 +373,13 @@ func (cmd *adminCommand) GiveXP(event *handler.CommandEvent) error {
 func (cmd *adminCommand) GiveBadge(event *handler.CommandEvent) error {
 	adminID := event.User().ID.String()
 	if !cmd.deps.Config.IsAdmin(adminID) {
-		return event.CreateMessage(ephemeral("You are not allowed to use this command."))
+		return event.CreateMessage(ui.Ephemeral("You are not allowed to use this command."))
 	}
 
 	player, err := cmd.loadTarget(event)
 	if err != nil {
 		if errors.As(err, new(errNotBegun)) {
-			return event.CreateMessage(ephemeral(err.Error()))
+			return event.CreateMessage(ui.Ephemeral(err.Error()))
 		}
 		return err
 	}
@@ -394,12 +390,12 @@ func (cmd *adminCommand) GiveBadge(event *handler.CommandEvent) error {
 	if err != nil {
 		var refused errRefused
 		if errors.As(err, &refused) {
-			return event.CreateMessage(ephemeral(err.Error()))
+			return event.CreateMessage(ui.Ephemeral(err.Error()))
 		}
 		return err
 	}
 
-	return event.CreateMessage(ephemeral(reply))
+	return event.CreateMessage(ui.Ephemeral(reply))
 }
 
 // errRefused is a user-facing refusal of a grant: nothing was written and

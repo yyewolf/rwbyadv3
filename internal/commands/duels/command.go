@@ -91,11 +91,6 @@ func DuelsCommand(deps *deps.Deps) builder.Command {
 // engine is the shared duel engine, nil when the app did not build one.
 func (cmd *duelsCommand) engine() *eng.Engine { return eng.Current() }
 
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
-}
-
 // friendly maps engine errors to short user-facing messages, empty when the
 // error should bubble to the generic handler.
 func friendly(err error) string { return eng.FriendlyError(err) }

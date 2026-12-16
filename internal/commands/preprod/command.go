@@ -6,6 +6,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -105,11 +106,6 @@ func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{
 		PreprodCommand(deps),
 	}
-}
-
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
 }
 
 func (cmd *preprodCommand) DoLootBox(event *handler.CommandEvent) error {
@@ -227,12 +223,12 @@ func (cmd *preprodCommand) SetBackpack(event *handler.CommandEvent) error {
 func (cmd *preprodCommand) DoArena(event *handler.CommandEvent) error {
 	guildID := event.GuildID()
 	if guildID == nil {
-		return event.CreateMessage(ephemeral("This command only works in a server."))
+		return event.CreateMessage(ui.Ephemeral("This command only works in a server."))
 	}
 
 	if _, err := arenas.SpawnForced(event.Ctx, cmd.deps, guildID.String(), event.Channel().ID().String()); err != nil {
 		return err
 	}
 
-	return event.CreateMessage(ephemeral("Arena spawned."))
+	return event.CreateMessage(ui.Ephemeral("Arena spawned."))
 }

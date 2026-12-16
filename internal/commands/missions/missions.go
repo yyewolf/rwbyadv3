@@ -18,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -104,7 +105,7 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 
 		card, err := cardref.Find(event.Ctx, cmd.deps.DB, currentPlayer.ID, event.SlashCommandInteractionData().String("card"))
 		if msg, ok := cardref.Explain(err); ok {
-			return event.CreateMessage(ephemeral(msg))
+			return event.CreateMessage(ui.Ephemeral(msg))
 		}
 		if err != nil {
 			return err
@@ -113,13 +114,13 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 		// Hunts send a Grimm, missions a character: refuse the wrong kind
 		// before anything else.
 		if !cardAllowed(kind, card.Primitive()) {
-			return event.CreateMessage(ephemeral(wrongKindMessage(kind)))
+			return event.CreateMessage(ui.Ephemeral(wrongKindMessage(kind)))
 		}
 
 		// The selected card stays duelable: refuse it instead of
 		// unselecting it.
 		if currentPlayer.IsSelected(card.ID) {
-			return event.CreateMessage(ephemeral("Your selected card cannot leave, select another one first."))
+			return event.CreateMessage(ui.Ephemeral("Your selected card cannot leave, select another one first."))
 		}
 
 		var expedition *models.Expedition
@@ -186,14 +187,14 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 		})
 		switch {
 		case errors.Is(err, errAlreadyRunning):
-			return event.CreateMessage(ephemeral(fmt.Sprintf("You already have a %s in progress.", kind)))
+			return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("You already have a %s in progress.", kind)))
 		case models.IsNotFound(err):
-			return event.CreateMessage(ephemeral("Sorry, you do not have this card available anymore..."))
+			return event.CreateMessage(ui.Ephemeral("Sorry, you do not have this card available anymore..."))
 		case err != nil:
 			return err
 		}
 
-		return event.CreateMessage(ephemeral(fmt.Sprintf("Your card left on a **%s** %s, it will be back <t:%d:R>.", flavor.Title, kind, expedition.EndsAt.Unix())))
+		return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Your card left on a **%s** %s, it will be back <t:%d:R>.", flavor.Title, kind, expedition.EndsAt.Unix())))
 	}
 }
 
@@ -236,7 +237,7 @@ func (cmd *expeditionCommands) status(event *handler.CommandEvent) error {
 	}
 
 	if len(expeditions) == 0 {
-		return event.CreateMessage(ephemeral("You have no expedition in progress."))
+		return event.CreateMessage(ui.Ephemeral("You have no expedition in progress."))
 	}
 
 	lines := make([]string, 0, len(expeditions))
@@ -254,16 +255,11 @@ func (cmd *expeditionCommands) status(event *handler.CommandEvent) error {
 		))
 	}
 
-	return event.CreateMessage(ephemeral(utils.Joinln(lines...)))
+	return event.CreateMessage(ui.Ephemeral(utils.Joinln(lines...)))
 }
 
 // kindLabel capitalizes an expedition kind for user-facing text.
 func kindLabel(kind models.ExpeditionKind) string {
 	s := string(kind)
 	return strings.ToUpper(s[:1]) + s[1:]
-}
-
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
 }

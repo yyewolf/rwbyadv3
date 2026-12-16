@@ -3,6 +3,7 @@ package duels
 import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	eng "github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -19,15 +20,15 @@ func (cmd *duelsCommand) Challenge(event *handler.CommandEvent) error {
 			return err
 		}
 		if !setting.DuelsEnabled {
-			return event.CreateMessage(ephemeral("Duels are disabled in this server."))
+			return event.CreateMessage(ui.Ephemeral("Duels are disabled in this server."))
 		}
 	}
 
 	if target.ID.String() == user {
-		return event.CreateMessage(ephemeral("You cannot challenge yourself."))
+		return event.CreateMessage(ui.Ephemeral("You cannot challenge yourself."))
 	}
 	if target.Bot {
-		return event.CreateMessage(ephemeral("You cannot challenge a bot."))
+		return event.CreateMessage(ui.Ephemeral("You cannot challenge a bot."))
 	}
 
 	challenger, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
@@ -35,30 +36,30 @@ func (cmd *duelsCommand) Challenge(event *handler.CommandEvent) error {
 		return err
 	}
 	if challenger.SelectedCard == nil {
-		return event.CreateMessage(ephemeral("Select a card with /select first."))
+		return event.CreateMessage(ui.Ephemeral("Select a card with /select first."))
 	}
 
 	opponent, err := cmd.deps.DB.LoadPlayer(event.Ctx, target.ID, models.WithSelectedCard)
 	if err != nil {
 		if err == models.ErrNoPlayer {
-			return event.CreateMessage(ephemeral(mention(target.ID.String()) + " has not started their adventure yet."))
+			return event.CreateMessage(ui.Ephemeral(mention(target.ID.String()) + " has not started their adventure yet."))
 		}
 		return err
 	}
 	if opponent.SelectedCard == nil {
-		return event.CreateMessage(ephemeral(mention(target.ID.String()) + " has no selected card."))
+		return event.CreateMessage(ui.Ephemeral(mention(target.ID.String()) + " has no selected card."))
 	}
 
 	e := cmd.engine()
 	if open, err := e.OpenDuel(event.Ctx, user); err != nil {
 		return err
 	} else if open != nil {
-		return event.CreateMessage(ephemeral("You already have a duel in progress."))
+		return event.CreateMessage(ui.Ephemeral("You already have a duel in progress."))
 	}
 	if open, err := e.OpenDuel(event.Ctx, target.ID.String()); err != nil {
 		return err
 	} else if open != nil {
-		return event.CreateMessage(ephemeral(mention(target.ID.String()) + " already has a duel in progress."))
+		return event.CreateMessage(ui.Ephemeral(mention(target.ID.String()) + " already has a duel in progress."))
 	}
 
 	d, err := e.CreateChallenge(event.Ctx, challenger, opponent)
@@ -94,17 +95,17 @@ func (cmd *duelsCommand) Forfeit(event *handler.CommandEvent) error {
 		return err
 	}
 	if open == nil || open.Status != models.DuelActive {
-		return event.CreateMessage(ephemeral("You have no active duel."))
+		return event.CreateMessage(ui.Ephemeral("You have no active duel."))
 	}
 
 	if _, _, err := e.Forfeit(event.Ctx, open.ID, event.User().ID.String()); err != nil {
 		if msg := friendly(err); msg != "" {
-			return event.CreateMessage(ephemeral(msg))
+			return event.CreateMessage(ui.Ephemeral(msg))
 		}
 		return err
 	}
 
-	return event.CreateMessage(ephemeral("You forfeited your duel."))
+	return event.CreateMessage(ui.Ephemeral("You forfeited your duel."))
 }
 
 // Status handles /duel status: it re-posts the current state of the active
@@ -116,7 +117,7 @@ func (cmd *duelsCommand) Status(event *handler.CommandEvent) error {
 		return err
 	}
 	if open == nil {
-		return event.CreateMessage(ephemeral("You have no duel in progress."))
+		return event.CreateMessage(ui.Ephemeral("You have no duel in progress."))
 	}
 
 	if open.Status == models.DuelActive {

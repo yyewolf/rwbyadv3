@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -54,7 +55,7 @@ func (cmd *badgesCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	if _, err := cmd.deps.DB.LoadPlayer(event.Ctx, target.ID); err != nil {
 		if errors.Is(err, models.ErrNoPlayer) && target.ID != event.User().ID {
-			return event.CreateMessage(ephemeral(target.Mention() + " has not started their adventure yet."))
+			return event.CreateMessage(ui.Ephemeral(target.Mention() + " has not started their adventure yet."))
 		}
 
 		// The caller without a player gets the middleware's usual reply;
@@ -72,9 +73,4 @@ func (cmd *badgesCommand) HandleCommand(event *handler.CommandEvent) error {
 		discord.NewMessageCreate().
 			WithEmbeds(cmd.generator(held, target)),
 	)
-}
-
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
 }

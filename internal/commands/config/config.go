@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/omit"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/settings"
 )
@@ -89,11 +90,6 @@ func Commands(deps *deps.Deps) []builder.Command {
 	}
 }
 
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
-}
-
 // guildID returns the server the interaction ran in, or nil in a DM.
 func guildID(event *handler.CommandEvent) *string {
 	if id := event.GuildID(); id != nil {
@@ -107,7 +103,7 @@ func guildID(event *handler.CommandEvent) *string {
 func (cmd *configCommand) Channel(event *handler.CommandEvent) error {
 	guildID := guildID(event)
 	if guildID == nil {
-		return event.CreateMessage(ephemeral("This command only works in a server."))
+		return event.CreateMessage(ui.Ephemeral("This command only works in a server."))
 	}
 
 	channel := event.SlashCommandInteractionData().Channel("channel")
@@ -124,19 +120,19 @@ func (cmd *configCommand) Channel(event *handler.CommandEvent) error {
 		return err
 	}
 
-	return event.CreateMessage(ephemeral("Announcement channel set."))
+	return event.CreateMessage(ui.Ephemeral("Announcement channel set."))
 }
 
 // Toggle handles /config toggle.
 func (cmd *configCommand) Toggle(event *handler.CommandEvent) error {
 	guildID := guildID(event)
 	if guildID == nil {
-		return event.CreateMessage(ephemeral("This command only works in a server."))
+		return event.CreateMessage(ui.Ephemeral("This command only works in a server."))
 	}
 
 	toggle, ok := settings.GuildToggle(event.SlashCommandInteractionData().String("setting"))
 	if !ok {
-		return event.CreateMessage(ephemeral("Unknown setting."))
+		return event.CreateMessage(ui.Ephemeral("Unknown setting."))
 	}
 
 	enabled := event.SlashCommandInteractionData().Bool("enabled")
@@ -160,8 +156,8 @@ func (cmd *configCommand) Toggle(event *handler.CommandEvent) error {
 	)
 
 	if enabled {
-		return event.CreateMessage(ephemeral(toggle.Label + " enabled."))
+		return event.CreateMessage(ui.Ephemeral(toggle.Label + " enabled."))
 	}
 
-	return event.CreateMessage(ephemeral(toggle.Label + " disabled."))
+	return event.CreateMessage(ui.Ephemeral(toggle.Label + " disabled."))
 }

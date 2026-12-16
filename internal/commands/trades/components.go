@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -28,15 +29,11 @@ func openCustomID(t *models.Trade) string {
 	return "/trades/" + t.ID.String() + "/open"
 }
 
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
-}
-
 // Open handles the offer DM's button: it points the Activity at that offer.
 func (cmd *tradesCommand) Open(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	id, err := uuid.Parse(event.Vars["trade_id"])
 	if err != nil {
-		return event.CreateMessage(ephemeral("This offer could not be found."))
+		return event.CreateMessage(ui.Ephemeral("This offer could not be found."))
 	}
 	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
 		models.ActivityLaunch{Kind: models.LaunchTrade, TradeID: &id})
@@ -61,7 +58,7 @@ func LegacyListener() func(*events.ComponentInteractionCreate) {
 		if !ok {
 			return
 		}
-		if err := event.CreateMessage(ephemeral(notice)); err != nil {
+		if err := event.CreateMessage(ui.Ephemeral(notice)); err != nil {
 			slog.Warn("legacy trade button: could not reply", "err", err)
 		}
 	}

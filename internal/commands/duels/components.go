@@ -4,6 +4,7 @@ import (
 	"log/slog"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 
 	"uuid"
@@ -14,7 +15,7 @@ import (
 
 // followup replies ephemerally to an already-acknowledged interaction.
 func followup(event *handler.ComponentEvent, content string) error {
-	_, err := event.CreateFollowupMessage(ephemeral(content))
+	_, err := event.CreateFollowupMessage(ui.Ephemeral(content))
 	return err
 }
 
@@ -35,7 +36,7 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 	_, err = cmd.engine().Accept(event.Ctx, id, event.User().ID.String())
 	if err != nil {
 		if msg := friendly(err); msg != "" {
-			return event.CreateMessage(ephemeral(msg))
+			return event.CreateMessage(ui.Ephemeral(msg))
 		}
 		return err
 	}
@@ -85,7 +86,7 @@ const legacyNotice = "Duels are now played in the Activity. Press **Join duel**.
 func (cmd *duelsCommand) Legacy(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	// Reply first: the refresh loads and edits, and could outlast the
 	// interaction's 3 s window.
-	if err := event.CreateMessage(ephemeral(legacyNotice)); err != nil {
+	if err := event.CreateMessage(ui.Ephemeral(legacyNotice)); err != nil {
 		return err
 	}
 	if id, err := parseDuelID(event); err == nil {

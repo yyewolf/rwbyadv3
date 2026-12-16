@@ -12,6 +12,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
@@ -83,11 +84,6 @@ func GrimmCommand(deps *deps.Deps) builder.Command {
 // engine is the shared PvE engine, nil when the app did not build one.
 func (cmd *grimmCommand) engine() *pve.Engine { return pve.Current() }
 
-// ephemeral is a short ephemeral message.
-func ephemeral(content string) discord.MessageCreate {
-	return discord.NewMessageCreate().WithContent(content).WithEphemeral(true)
-}
-
 // friendly maps engine errors to short user-facing messages, empty when the
 // error should bubble to the generic handler.
 func friendly(err error) string {
@@ -139,23 +135,23 @@ func (cmd *grimmCommand) Fight(event *handler.CommandEvent) error {
 
 	e := cmd.engine()
 	if e == nil {
-		return event.CreateMessage(ephemeral("The fights are not ready yet."))
+		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}
 
 	player, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
 	if err != nil {
 		if err == models.ErrNoPlayer {
-			return event.CreateMessage(ephemeral("You cannot use this yet."))
+			return event.CreateMessage(ui.Ephemeral("You cannot use this yet."))
 		}
 		return err
 	}
 	if player.SelectedCard == nil {
-		return event.CreateMessage(ephemeral("Select a card with /select first."))
+		return event.CreateMessage(ui.Ephemeral("Select a card with /select first."))
 	}
 
 	grimmID, ok := randomGrimm()
 	if !ok {
-		return event.CreateMessage(ephemeral("No Grimm roam the world yet."))
+		return event.CreateMessage(ui.Ephemeral("No Grimm roam the world yet."))
 	}
 
 	// The Grimm fights near the card's level.
@@ -165,7 +161,7 @@ func (cmd *grimmCommand) Fight(event *handler.CommandEvent) error {
 	f, err := e.Start(event.Ctx, user, models.PveKindSolo, nil, grimmID, level)
 	if err != nil {
 		if msg := friendly(err); msg != "" {
-			return event.CreateMessage(ephemeral(msg))
+			return event.CreateMessage(ui.Ephemeral(msg))
 		}
 		return err
 	}
@@ -199,7 +195,7 @@ func postEmbed(e *pve.Engine, f *models.PveFight) discord.Embed {
 func (cmd *grimmCommand) Flee(event *handler.CommandEvent) error {
 	e := cmd.engine()
 	if e == nil {
-		return event.CreateMessage(ephemeral("The fights are not ready yet."))
+		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}
 
 	open, err := e.OpenFight(event.Ctx, event.User().ID.String())
@@ -207,17 +203,17 @@ func (cmd *grimmCommand) Flee(event *handler.CommandEvent) error {
 		return err
 	}
 	if open == nil {
-		return event.CreateMessage(ephemeral("You have no active fight."))
+		return event.CreateMessage(ui.Ephemeral("You have no active fight."))
 	}
 
 	if err := e.Flee(event.Ctx, event.User().ID.String()); err != nil {
 		if msg := friendly(err); msg != "" {
-			return event.CreateMessage(ephemeral(msg))
+			return event.CreateMessage(ui.Ephemeral(msg))
 		}
 		return err
 	}
 
-	return event.CreateMessage(ephemeral("You fled the fight."))
+	return event.CreateMessage(ui.Ephemeral("You fled the fight."))
 }
 
 // Status handles /grimm status: it re-posts the current state of the active
@@ -225,7 +221,7 @@ func (cmd *grimmCommand) Flee(event *handler.CommandEvent) error {
 func (cmd *grimmCommand) Status(event *handler.CommandEvent) error {
 	e := cmd.engine()
 	if e == nil {
-		return event.CreateMessage(ephemeral("The fights are not ready yet."))
+		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}
 
 	open, err := e.OpenFight(event.Ctx, event.User().ID.String())
@@ -233,7 +229,7 @@ func (cmd *grimmCommand) Status(event *handler.CommandEvent) error {
 		return err
 	}
 	if open == nil {
-		return event.CreateMessage(ephemeral("You have no fight in progress."))
+		return event.CreateMessage(ui.Ephemeral("You have no fight in progress."))
 	}
 
 	return event.CreateMessage(discord.NewMessageCreate().
