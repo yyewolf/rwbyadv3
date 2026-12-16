@@ -1,20 +1,33 @@
-// Input for the arena: WASD/ZQSD or the arrows to move, the mouse to aim,
-// 1–4 and the mouse buttons for skills, Space to roll, R/E for the
-// semblance. On a phone, the left thumb drags a joystick and the buttons
-// aim at the boss; a touch on the right of the screen that misses every
-// button is the basic attack. Holding an attack keeps attacking.
+// Input for the arena and the dungeon: WASD/ZQSD or the arrows to move,
+// 1–4 or J K L I (the right hand's keys) and the mouse buttons for skills,
+// Space to roll, R/E/U for the semblance, Tab to switch target. On a phone,
+// the left thumb drags a joystick and a touch on the right of the screen
+// that misses every button is the basic attack. Holding an attack keeps
+// attacking.
+//
+// Aim follows the last thing the player used: the mouse aims once it moves
+// or clicks; the right-hand keys, Tab or a touch hand aim back to the game,
+// which picks the target. Nobody needs a mouse to play.
 
 export type JoyState = { id: number | null; ox: number; oy: number; x: number; y: number };
 
 export type InputActions = {
 	/** The socket is open: actions do something. */
 	connected(): boolean;
-	/** Where the player aims: the mouse, or the boss on a touch screen. */
+	/** Where the player aims: the mouse, or the target when aim is automatic. */
 	aimDir(): [number, number];
 	roll(): void;
 	semblance(): void;
 	useSkill(i: number, aim: [number, number]): void;
+	/** Tab: the next target, where there are several. */
+	cycleTarget?(): void;
 };
+
+/** The right hand's skill keys, by skill index: J K L I. */
+export const SKILL_KEYS = ['j', 'k', 'l', 'i'];
+
+/** How far the mouse moves, in CSS px, before it takes the aim back. */
+const MOUSE_WAKE = 24;
 
 type Handler = [EventTarget, string, EventListener, AddEventListenerOptions?];
 
@@ -22,10 +35,13 @@ export class InputController {
 	readonly keys = new Set<string>();
 	readonly mouse = { x: 0, y: 0, inside: false };
 	touchMode = false;
+	/** The mouse aims; otherwise the game picks the target. */
+	private mouseAim = false;
+	private mouseTravel = 0;
 	readonly joy: JoyState = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 
 	private handlers: Handler[] = [];
-	/** The touch holding the basic attack down, or -1 for the mouse. */
+	/** The touch holding an attack down, -1 for the mouse, -2 - key for a key. */
 	private fireId: number | null = null;
 	private fireTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -34,18 +50,35 @@ export class InputController {
 		private actions: InputActions
 	) {
 		this.listen(window, 'keydown', (e) => this.keyDown(e as KeyboardEvent));
-		this.listen(window, 'keyup', (e) => this.keys.delete((e as KeyboardEvent).key.toLowerCase()));
-		this.listen(window, 'blur', () => this.keys.clear());
+		this.listen(window, 'keyup', (e) => this.keyUp(e as KeyboardEvent));
+		this.listen(window, 'blur', () => {
+			this.keys.clear();
+			if (this.fireId !== null && this.fireId <= -2) this.stopFire();
+		});
 		this.listen(view, 'mousemove', (e) => {
+			const me = e as MouseEvent;
+			if (this.mouse.inside) {
+				this.mouseTravel += Math.hypot(me.clientX - this.mouse.x, me.clientY - this.mouse.y);
+			}
+			this.mouse.x = me.clientX;
+			this.mouse.y = me.clientY;
+			this.mouse.inside = true;
+			this.touchMode = false;
+			// a nudge of the desk does not steal the aim from the keyboard
+			if (this.mouseTravel > MOUSE_WAKE) this.mouseAim = true;
+		});
+		this.listen(view, 'mouseleave', () => {
+			this.mouse.inside = false;
+		});
+		this.listen(view, 'mousedown', (e) => {
 			const me = e as MouseEvent;
 			this.mouse.x = me.clientX;
 			this.mouse.y = me.clientY;
 			this.mouse.inside = true;
 			this.touchMode = false;
-		});
-		this.listen(view, 'mousedown', (e) => {
+			this.mouseAim = true;
 			if (!this.actions.connected()) return;
-			this.startFire(-1, (e as MouseEvent).button === 2 ? 1 : 0);
+			this.startFire(-1, me.button === 2 ? 1 : 0);
 		});
 		this.listen(window, 'mouseup', () => {
 			if (this.fireId === -1) this.stopFire();
@@ -55,6 +88,11 @@ export class InputController {
 		this.listen(view, 'touchmove', (e) => this.touchMove(e as TouchEvent), { passive: false });
 		this.listen(view, 'touchend', (e) => this.touchEnd(e as TouchEvent));
 		this.listen(view, 'touchcancel', (e) => this.touchEnd(e as TouchEvent));
+	}
+
+	/** The game picks the target: no mouse is aiming. */
+	get autoAim(): boolean {
+		return this.touchMode || !this.mouseAim || !this.mouse.inside;
 	}
 
 	destroy(): void {
@@ -94,17 +132,42 @@ export class InputController {
 		this.handlers.push([t, type, fn, opts]);
 	}
 
+	/** The keyboard takes the aim back: the game picks the target again. */
+	private keyboardAim(): void {
+		this.mouseAim = false;
+		this.mouseTravel = 0;
+	}
+
 	private keyDown(e: KeyboardEvent): void {
 		const k = e.key.toLowerCase();
 		this.keys.add(k);
 		if (e.target instanceof HTMLElement && e.target.tagName === 'INPUT') return;
-		if (!this.actions.connected()) return;
-		if (k === ' ') {
-			this.actions.roll();
+		if (k === 'tab') {
+			// Tab would walk the focus through the HUD's buttons
 			e.preventDefault();
+			this.keyboardAim();
+			if (this.actions.connected()) this.actions.cycleTarget?.();
+			return;
 		}
-		if (k === 'r' || k === 'e') this.actions.semblance();
-		if ('1234'.includes(k) && k.length === 1) this.actions.useSkill(+k - 1, this.actions.aimDir());
+		if (k === ' ') e.preventDefault();
+		if (e.repeat || !this.actions.connected()) return;
+		if (k === ' ') this.actions.roll();
+		if (k === 'r' || k === 'e' || k === 'u') this.actions.semblance();
+		const right = SKILL_KEYS.indexOf(k);
+		if (right >= 0) {
+			this.keyboardAim();
+			this.startFire(-2 - right, right);
+		} else if ('1234'.includes(k) && k.length === 1) {
+			this.startFire(-2 - (+k - 1), +k - 1);
+		}
+	}
+
+	private keyUp(e: KeyboardEvent): void {
+		const k = e.key.toLowerCase();
+		this.keys.delete(k);
+		let i = SKILL_KEYS.indexOf(k);
+		if (i < 0 && '1234'.includes(k) && k.length === 1) i = +k - 1;
+		if (i >= 0 && this.fireId === -2 - i) this.stopFire();
 	}
 
 	/** Use the skill now and again every frame or so while it is held: the

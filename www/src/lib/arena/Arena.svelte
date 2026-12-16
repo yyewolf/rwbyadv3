@@ -25,6 +25,10 @@
 		type DisplayEntity
 	} from './predict';
 	import { InputController } from './input';
+	import { dodgeDir } from './dodge';
+	import { Coach } from './coach.svelte';
+	import CoachCard from './CoachCard.svelte';
+	import CoachButton from './CoachButton.svelte';
 	import { Renderer, type BossDisplay, type FloatText, type Fx, type RenderState } from './draw';
 
 	let {
@@ -80,6 +84,7 @@
 	let ended = $state(false);
 	let arenaOver = $state(false);
 	let debug = $state('');
+	const coach = new Coach('arena');
 
 	function hpFrac(hp: number, mhp: number): number {
 		return mhp > 0 ? hp / mhp : 0;
@@ -163,7 +168,7 @@
 
 	function aimDir(): [number, number] {
 		if (!input) return [0, -1];
-		if (input.touchMode || !input.mouse.inside) return norm(boss.x - pred.x, boss.y - pred.y);
+		if (input.autoAim) return norm(boss.x - pred.x, boss.y - pred.y);
 		if (!renderer) return [0, -1];
 		const [wx, wy] = renderer.screenToWorld(input.mouse.x, input.mouse.y);
 		return norm(wx - pred.x, wy - pred.y);
@@ -177,6 +182,11 @@
 		const me = myState();
 		const s = skills[i];
 		if (!me || !s || me.dn || phase !== 'fight' || (me.cd[i] || 0) > 0.05 || pred.motion) return;
+		// A dash goes where the player steers, not at the target: it is as
+		// much a way out as a way in.
+		const [mx, my] = input ? input.moveDir() : [0, 0];
+		if (s.kind === 'dash' && (mx || my)) [ax, ay] = norm(mx, my);
+		coach.did('attack');
 		send({ t: 'sk', i, fx: ax, fy: ay });
 		facing = [ax, ay];
 		attackAnim = 0.2;
@@ -193,9 +203,19 @@
 	function roll(): void {
 		const me = myState();
 		if (!me || me.dn || phase !== 'fight' || me.rcd > 0.05 || pred.motion) return;
-		send({ t: 'roll' });
 		let [dx, dy] = input ? input.moveDir() : [0, 0];
-		if (!dx && !dy) [dx, dy] = facing;
+		if (!dx && !dy) {
+			// No direction held: the mouse aims the roll, or else the game
+			// rolls out of danger. The server rolls along the facing, so the
+			// new facing goes out first.
+			if (input?.autoAim) {
+				facing = dodgeDir(pred, PR, snap?.tg ?? [], [boss], facing);
+				sendInput(now, true);
+			}
+			[dx, dy] = facing;
+		}
+		send({ t: 'roll' });
+		coach.did('roll');
 		[dx, dy] = norm(dx, dy);
 		pred.startMotion([dx, dy], ROLL);
 		fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
@@ -206,18 +226,20 @@
 		const me = myState();
 		if (!me || me.dn || me.ch < SEM_FULL || phase !== 'fight') return;
 		send({ t: 'sem' });
+		coach.did('semblance');
 	}
 
-	function sendInput(t: number): void {
+	function sendInput(t: number, force = false): void {
 		if (!input || !net) return;
 		const [mx, my] = input.moveDir();
 		let f = facing;
-		if (!input.touchMode && input.mouse.inside) f = aimDir();
+		if (!input.autoAim) f = aimDir();
 		else if (mx || my) f = norm(mx, my);
 		facing = f;
+		if (mx || my) coach.did('move');
 		const key = `${mx.toFixed(2)},${my.toFixed(2)},${f[0].toFixed(1)},${f[1].toFixed(1)}`;
-		if (key === lastSent && t - lastSend < 0.1) return;
-		if (t - lastSend < 0.045) return;
+		if (!force && key === lastSent && t - lastSend < 0.1) return;
+		if (!force && t - lastSend < 0.045) return;
 		seq++;
 		send({ t: 'mv', x: mx, y: my, fx: f[0], fy: f[1], sq: seq });
 		pred.history.push({ sq: seq, x: pred.x, y: pred.y });
@@ -583,8 +605,13 @@
 		</div>
 
 		<div class="sound">
+			<CoachButton {coach} />
 			<MuteButton />
 		</div>
+
+		{#if !hud.endTitle}
+			<CoachCard {coach} />
+		{/if}
 
 		<div class="party">
 			{#each hud.party as m (m.id)}
@@ -746,6 +773,8 @@
 		position: absolute;
 		top: 10px;
 		right: 10px;
+		display: flex;
+		gap: 6px;
 		pointer-events: auto;
 	}
 	.bar {
@@ -929,10 +958,18 @@
 	/* Phones and short screens: thumbs on the bottom corners. The joystick
 	   takes the left, so the skills sit bottom-right in a grid. */
 	@media (max-height: 520px), (pointer: coarse) {
+		/* Discord's own bar lies over the top of the Activity on phones */
+		.hud {
+			--hud-top: max(34px, calc(env(safe-area-inset-top) + 8px));
+		}
+		.sound {
+			top: var(--hud-top);
+			right: max(8px, env(safe-area-inset-right));
+		}
 		.party {
 			width: 118px;
 			gap: 3px;
-			top: calc(max(6px, env(safe-area-inset-top)) + 42px);
+			top: calc(var(--hud-top) + 42px);
 			left: max(6px, env(safe-area-inset-left));
 		}
 		.party .m {
@@ -946,7 +983,7 @@
 		}
 		.bossbar {
 			width: 44vw;
-			top: 6px;
+			top: var(--hud-top);
 		}
 		.bossbar .name {
 			font-size: 13px;
@@ -965,7 +1002,7 @@
 		}
 		.me .bars {
 			position: fixed;
-			top: max(6px, env(safe-area-inset-top));
+			top: var(--hud-top);
 			left: max(6px, env(safe-area-inset-left));
 			width: min(150px, 26vw);
 			gap: 1px;

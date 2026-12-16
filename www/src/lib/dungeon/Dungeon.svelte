@@ -11,6 +11,10 @@
 	} from '../arena/net';
 	import { DASH, Prediction, ROLL, type Collide, type DisplayEntity } from '../arena/predict';
 	import { InputController } from '../arena/input';
+	import { dodgeDir } from '../arena/dodge';
+	import { Coach } from '../arena/coach.svelte';
+	import CoachCard from '../arena/CoachCard.svelte';
+	import CoachButton from '../arena/CoachButton.svelte';
 	import { LOW, drawFx, drawTele, type Fx, type FloatText } from '../arena/draw';
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup } from './drawRoom';
@@ -83,6 +87,7 @@
 	// loot, and 4011 (the run is over) adds the Close button.
 	let ended = $state(false);
 	let runOver = $state(false);
+	const coach = new Coach('dungeon');
 
 	const boxLabel = (kind: string) => kind.replaceAll('_', ' ');
 
@@ -174,9 +179,14 @@
 	let now = performance.now() / 1000;
 	let last = performance.now();
 
+	// The Grimm Tab picked; none means the nearest one.
+	let targetId: number | null = null;
+
 	let scale = 1;
 	let hudH = 0; // device pixels the HUD covers at the bottom
+	let topH = 0; // device pixels Discord's bar covers at the top, on phones
 	const HUD_PX = 150; // the HUD's height in CSS pixels
+	const TOP_PX = 34; // Discord's bar over the Activity on phones, in CSS pixels
 	let ox = 0;
 	let oy = 0;
 	let camX = 0;
@@ -197,20 +207,39 @@
 		return roomCollide(curRoom?.rows ?? [], !!curRoom?.locked);
 	}
 
+	/** The standing Grimm, nearest first. */
+	function byDistance(): [number, { x: number; y: number }][] {
+		return [...enemies.entries()]
+			.filter(([, e]) => e.hp > 0)
+			.sort(
+				([, a], [, b]) =>
+					(a.x - pred.x) ** 2 + (a.y - pred.y) ** 2 - ((b.x - pred.x) ** 2 + (b.y - pred.y) ** 2)
+			);
+	}
+
+	/** The Grimm the game aims at: the one Tab picked while it stands, else the nearest. */
+	function target(): [number, { x: number; y: number }] | null {
+		const picked = targetId !== null ? enemies.get(targetId) : undefined;
+		if (picked && picked.hp > 0) return [targetId!, picked];
+		targetId = null;
+		return byDistance()[0] ?? null;
+	}
+
+	function cycleTarget(): void {
+		const list = byDistance();
+		if (list.length === 0) return;
+		const cur = target();
+		const i = cur ? list.findIndex(([id]) => id === cur[0]) : -1;
+		targetId = list[(i + 1) % list.length][0];
+		coach.did('target');
+		play('click');
+	}
+
 	function aimDir(): [number, number] {
 		if (!input) return [0, -1];
-		if (input.touchMode || !input.mouse.inside) {
-			// no cursor to aim with: the nearest standing Grimm
-			let best: { x: number; y: number } | null = null;
-			let bd = Infinity;
-			for (const e of enemies.values()) {
-				const d = (e.x - pred.x) ** 2 + (e.y - pred.y) ** 2;
-				if (d < bd) {
-					bd = d;
-					best = e;
-				}
-			}
-			if (best) return norm(best.x - pred.x, best.y - pred.y);
+		if (input.autoAim) {
+			const t = target();
+			if (t) return norm(t[1].x - pred.x, t[1].y - pred.y);
 			return facing;
 		}
 		return aimAtMouse();
@@ -232,6 +261,11 @@
 		const me = myState();
 		const s = skills[i];
 		if (!me || !s || me.dn || phase !== 'fight' || (me.cd[i] || 0) > 0.05 || pred.motion) return;
+		// A dash goes where the player steers, not at the target: it is as
+		// much a way out as a way in.
+		const [mx, my] = input ? input.moveDir() : [0, 0];
+		if (s.kind === 'dash' && (mx || my)) [ax, ay] = norm(mx, my);
+		coach.did('attack');
 		send({ t: 'sk', i, fx: ax, fy: ay });
 		facing = [ax, ay];
 		attackAnim = 0.2;
@@ -248,9 +282,20 @@
 	function roll(): void {
 		const me = myState();
 		if (!me || me.dn || phase !== 'fight' || me.rcd > 0.05 || pred.motion) return;
-		send({ t: 'roll' });
 		let [dx, dy] = input ? input.moveDir() : [0, 0];
-		if (!dx && !dy) [dx, dy] = facing;
+		if (!dx && !dy) {
+			// No direction held: the mouse aims the roll, or else the game
+			// rolls out of danger. The server rolls along the facing, so the
+			// new facing goes out first.
+			if (input?.autoAim) {
+				const standing = [...enemies.values()].filter((e) => e.hp > 0);
+				facing = dodgeDir(pred, PR, snap?.tg ?? [], standing, facing);
+				sendInput(now, true);
+			}
+			[dx, dy] = facing;
+		}
+		send({ t: 'roll' });
+		coach.did('roll');
 		[dx, dy] = norm(dx, dy);
 		pred.startMotion([dx, dy], ROLL);
 		fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
@@ -261,18 +306,20 @@
 		const me = myState();
 		if (!me || me.dn || me.ch < SEM_FULL || phase !== 'fight') return;
 		send({ t: 'sem' });
+		coach.did('semblance');
 	}
 
-	function sendInput(t: number): void {
+	function sendInput(t: number, force = false): void {
 		if (!input || !net) return;
 		const [mx, my] = input.moveDir();
 		let f = facing;
-		if (!input.touchMode && input.mouse.inside) f = aimAtMouse();
+		if (!input.autoAim) f = aimAtMouse();
 		else if (mx || my) f = norm(mx, my);
 		facing = f;
+		if (mx || my) coach.did('move');
 		const key = `${mx.toFixed(2)},${my.toFixed(2)},${f[0].toFixed(1)},${f[1].toFixed(1)}`;
-		if (key === lastSent && t - lastSend < 0.1) return;
-		if (t - lastSend < 0.045) return;
+		if (!force && key === lastSent && t - lastSend < 0.1) return;
+		if (!force && t - lastSend < 0.045) return;
 		seq++;
 		send({ t: 'mv', x: mx, y: my, fx: f[0], fy: f[1], sq: seq });
 		pred.history.push({ sq: seq, x: pred.x, y: pred.y });
@@ -630,7 +677,8 @@
 		// The whole room is always on screen, above the HUD: a room is one
 		// fight, and every Grimm and telegraph in it matters.
 		hudH = HUD_PX * dpr;
-		scale = Math.min(view.width / W, (view.height - hudH) / H);
+		topH = matchMedia('(max-height: 520px), (pointer: coarse)').matches ? TOP_PX * dpr : 0;
+		scale = Math.min(view.width / W, (view.height - hudH - topH) / H);
 		// A phone held upright would shrink the room to a strip: show
 		// about 60% of its width instead, and follow the player.
 		if (view.width < view.height) scale = Math.max(scale, view.width / (W * 0.6));
@@ -643,15 +691,16 @@
 		// HUD; an axis it overflows follows the player, within the room.
 		const px = curOff.x + (pred.ready ? pred.x : W / 2);
 		const py = curOff.y + (pred.ready ? pred.y : H / 2);
-		const availH = visH - hudH / scale;
+		const availH = visH - (hudH + topH) / scale;
+		const top = topH / scale;
 		const tx =
 			visW >= W
 				? curOff.x - (visW - W) / 2
 				: Math.max(curOff.x, Math.min(curOff.x + W - visW, px - visW / 2));
 		const ty =
-			availH >= H
+			(availH >= H
 				? curOff.y - (availH - H) / 2
-				: Math.max(curOff.y, Math.min(curOff.y + H - availH, py - availH / 2));
+				: Math.max(curOff.y, Math.min(curOff.y + H - availH, py - availH / 2))) - top;
 		if (slide) {
 			// the room change pans the camera across both rooms in 0.25 s
 			slide.t += dt;
@@ -928,7 +977,27 @@
 			ctx2.fillText(String(t2.n), X, Y);
 			ctx2.globalAlpha = 1;
 		}
-		if (snap) drawMinimap(ctx2, snap.map, ctx2.canvas.width - 12, 12);
+		// the target arrow: which Grimm the keys and thumbs aim at
+		if (input?.autoAim && phase === 'fight') {
+			const t = target();
+			if (t) {
+				const e = enemies.get(t[0])!;
+				const X = ox + (curOff.x + e.x) * scale;
+				const Y = oy + (curOff.y + e.y - e.r - 20) * scale + Math.sin(now * 6) * 3 * dpr;
+				const s = 7 * dpr;
+				ctx2.beginPath();
+				ctx2.moveTo(X - s, Y - s * 1.3);
+				ctx2.lineTo(X + s, Y - s * 1.3);
+				ctx2.lineTo(X, Y);
+				ctx2.closePath();
+				ctx2.lineWidth = 2 * dpr;
+				ctx2.strokeStyle = palette.teamBlack;
+				ctx2.stroke();
+				ctx2.fillStyle = targetId !== null ? palette.teamYellow : palette.torchBright;
+				ctx2.fill();
+			}
+		}
+		if (snap) drawMinimap(ctx2, snap.map, ctx2.canvas.width - 12, 12 + topH);
 		// joystick
 		const joy = input?.joy;
 		if (joy && joy.id !== null) {
@@ -993,7 +1062,8 @@
 			aimDir,
 			roll,
 			semblance,
-			useSkill
+			useSkill,
+			cycleTarget
 		});
 		net = new ArenaNet<DungeonMessage>({
 			session: session.session,
@@ -1067,7 +1137,7 @@
 			{#each boxEntries as [kind, n] (kind)}
 				<span class="box">×{n} {boxLabel(kind)}</span>
 			{/each}
-			<span class="sound"><MuteButton /></span>
+			<span class="sound"><CoachButton {coach} /><MuteButton /></span>
 		</div>
 
 		{#if hud.locked && !hud.endTitle}
@@ -1083,6 +1153,10 @@
 				</div>
 			{/each}
 		</div>
+
+		{#if !hud.endTitle}
+			<CoachCard {coach} />
+		{/if}
 
 		{#if hud.me && hud.me.dn}
 			<div class="downmsg">Knocked out…</div>
@@ -1222,6 +1296,8 @@
 	}
 	.loot .sound {
 		align-self: center;
+		display: flex;
+		gap: 6px;
 		pointer-events: auto;
 	}
 	.lockedmsg {
@@ -1374,10 +1450,15 @@
 	/* Phones and short screens: thumbs on the bottom corners. The joystick
 	   takes the left, so the skills sit bottom-right in a grid. */
 	@media (max-height: 520px), (pointer: coarse) {
+		/* Discord's own bar lies over the top of the Activity on phones;
+		   TOP_PX keeps the room clear of it too */
+		.hud {
+			--hud-top: max(34px, calc(env(safe-area-inset-top) + 8px));
+		}
 		.party {
 			width: 118px;
 			gap: 3px;
-			top: calc(max(6px, env(safe-area-inset-top)) + 42px);
+			top: calc(var(--hud-top) + 42px);
 			left: max(6px, env(safe-area-inset-left));
 		}
 		.party .m {
@@ -1391,13 +1472,13 @@
 		}
 		.loot {
 			font-size: 14px;
-			top: 6px;
+			top: var(--hud-top);
 		}
 		.loot .box {
 			font-size: 11px;
 		}
 		.lockedmsg {
-			top: 30px;
+			top: calc(var(--hud-top) + 26px);
 			font-size: 11px;
 		}
 		/* The skills own the bottom-right corner; aura and health move up
@@ -1411,7 +1492,7 @@
 		}
 		.me .bars {
 			position: fixed;
-			top: max(6px, env(safe-area-inset-top));
+			top: var(--hud-top);
 			left: max(6px, env(safe-area-inset-left));
 			width: min(150px, 26vw);
 			gap: 1px;

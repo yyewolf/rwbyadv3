@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import type { Skill } from './net';
 	import { arc } from './touchArc';
+	import { SKILL_KEYS } from './input';
 
 	let {
 		skills,
@@ -85,7 +86,7 @@
 			onlostpointercapture={release}
 			oncontextmenu={(e) => e.preventDefault()}
 		>
-			<span class="key">{i === 0 ? '1 LMB' : i + 1}</span>
+			<span class="key">{i + 1} {(SKILL_KEYS[i] ?? '').toUpperCase()}</span>
 			<span class="kind">{kindIcon[s.kind] ?? s.kind}</span>
 			<span class="t">{secs(cds[i] ?? 0)}</span>
 			<span class="name">{s.name}</span>
