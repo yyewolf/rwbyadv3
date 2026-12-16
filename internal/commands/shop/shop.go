@@ -11,9 +11,11 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -26,13 +28,40 @@ const (
 
 const maxAmount = 100
 
-var itemChoices = []discord.ApplicationCommandOptionChoiceString{
-	{Name: "XP boost (1 hour)", Value: string(ItemXPBoost)},
-	{Name: "Classic boxes (x2)", Value: string(ItemBoxes)},
-	{Name: "Rare boxes (x3)", Value: string(ItemRareBoxes)},
-	{Name: "Box exchange (10 classic for 1 rare)", Value: string(ItemBoxExchange)},
-	{Name: "Backpack extension", Value: string(ItemBackpack)},
-	{Name: "Special box", Value: string(ItemSpecialBox)},
+// itemChoices are the /shop buy item choices, in the shop's order.
+func itemChoices() []discord.ApplicationCommandOptionChoiceString {
+	choices := make([]discord.ApplicationCommandOptionChoiceString, 0, len(Items))
+	for _, item := range Items {
+		choices = append(choices, discord.ApplicationCommandOptionChoiceString{Name: Name(item), Value: string(item)})
+	}
+	return choices
+}
+
+// buyButtonID is a /shop view Buy button: who the view is for and the item.
+const (
+	buyButtonID     = "shop/buy/{player_id}/{item}"
+	buyButtonFormat = "/shop/buy/%s/%s"
+)
+
+// refusals are what the player is told when a purchase is refused.
+var refusals = []struct {
+	err error
+	msg string
+}{
+	{errNotEnoughLiens, "You don't have enough liens..."},
+	{errNotEnoughStars, "You don't have enough gold stars..."},
+	{errBackpackFull, "You already have too many loot boxes: open some, or buy a backpack extension."},
+	{errNotEnoughBoxes, "You don't have enough classic boxes..."},
+}
+
+// refusal is what to tell the player when err refused the purchase.
+func refusal(err error) (string, bool) {
+	for _, r := range refusals {
+		if errors.Is(err, r.err) {
+			return r.msg, true
+		}
+	}
+	return "", false
 }
 
 var (
@@ -40,7 +69,6 @@ var (
 	errNotEnoughStars = errors.New("not enough gold stars")
 	errBackpackFull   = errors.New("not enough box slots")
 	errNotEnoughBoxes = errors.New("not enough classic boxes")
-	errUnknownCard    = errors.New("unknown card")
 )
 
 type shopCommand struct {
@@ -70,7 +98,7 @@ func ShopCommand(deps *deps.Deps) builder.Command {
 							Name:        "item",
 							Description: "What do you want to buy ?",
 							Required:    true,
-							Choices:     itemChoices,
+							Choices:     itemChoices(),
 						},
 						discord.ApplicationCommandOptionInt{
 							Name:        "amount",
@@ -80,7 +108,7 @@ func ShopCommand(deps *deps.Deps) builder.Command {
 						},
 						discord.ApplicationCommandOptionString{
 							Name:         "card",
-							Description:  "For special_box: the card the box should be for",
+							Description:  "Special box only: the card the box is for",
 							Autocomplete: true,
 						},
 					},
@@ -91,31 +119,30 @@ func ShopCommand(deps *deps.Deps) builder.Command {
 			r.Command("/shop/view", cmd.View)
 			r.Command("/shop/buy", cmd.Buy)
 			r.Autocomplete("/shop/buy", cmd.AutocompleteCard)
+			r.ButtonComponent("/"+buyButtonID, cmd.BuyButton)
 		},
 	}
 }
 
 func (cmd *shopCommand) View(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithLootBoxes)
+	embed, buttons, err := cmd.view(event.Ctx, event.User().ID.String())
 	if err != nil {
 		return err
 	}
-
-	embed := cmd.generator(currentPlayer)
-
-	return event.Respond(
-		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().AddEmbeds(embed),
-	)
+	return ui.Reply(event, embed, buttons...)
 }
 
-func (cmd *shopCommand) generator(currentPlayer *models.Player) discord.Embed {
-	embed := discord.NewEmbed().
-		WithTitle("Shop :").
-		WithDescriptionf("To buy an item, use %s.", cmd.deps.CommandMention("shop buy")).
-		WithColor(cmd.deps.Config.App.BotColor)
+// view is the shop's price list and the player's wallet, with a Buy button
+// per item a single click can buy: the special box needs a card, so it is
+// bought with /shop buy.
+func (cmd *shopCommand) view(ctx context.Context, playerID string) (discord.Embed, []discord.LayoutComponent, error) {
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(ctx, snowflake.MustParse(playerID), models.WithLootBoxes)
+	if err != nil {
+		return discord.Embed{}, nil, err
+	}
 
-	counts := currentPlayer.LootBoxesCount()
+	embed := ui.Embed(cmd.deps, "Shop :").
+		WithDescriptionf("Buy with the buttons, or several at once with %s.", cmd.deps.CommandMention("shop buy"))
 
 	var boostLine string
 	if currentPlayer.XPBoostActive(time.Now()) {
@@ -124,43 +151,83 @@ func (cmd *shopCommand) generator(currentPlayer *models.Player) discord.Embed {
 		boostLine = "XP boost : none"
 	}
 
+	counts := currentPlayer.LootBoxesCount()
+
 	embed = embed.AddField(
 		"Your wallet :",
 		utils.Joinln(
 			fmt.Sprintf("Liens : **%d**Ⱡ", currentPlayer.Liens),
 			fmt.Sprintf("Gold stars : **%d**", currentPlayer.GoldStars),
-			fmt.Sprintf("Boxes : **%d**/**%d**", len(currentPlayer.Lootboxes), currentPlayer.BackpackLevel),
 			boostLine,
+			fmt.Sprintf("Boxes : **%d**/**%d** (%d classic, %d rare, %d special)",
+				len(currentPlayer.Lootboxes), currentPlayer.BackpackLevel,
+				counts[models.LootBoxClassic], counts[models.LootBoxRare], counts[models.LootBoxSpecial]),
 		),
-		true,
+		false,
 	)
 
-	backpackPrice, _ := Price(ItemBackpack, 1, currentPlayer.BackpackLevel)
+	var lines []string
+	var buttons []discord.InteractiveComponent
+	for _, item := range Items {
+		lines = append(lines, Name(item)+" : "+PriceTag(item, currentPlayer.BackpackLevel))
+		if item != ItemSpecialBox {
+			buttons = append(buttons, discord.NewSecondaryButton(buttonLabel(item), fmt.Sprintf(buyButtonFormat, currentPlayer.ID, item)))
+		}
+	}
 
-	embed = embed.AddField(
-		"Items :",
-		utils.Joinln(
-			fmt.Sprintf("XP boost (1 hour) : **%d**Ⱡ", XPBoostPricePerHour),
-			fmt.Sprintf("Classic boxes (x2) : **%d**Ⱡ", BoxesPackPrice),
-			fmt.Sprintf("Rare boxes (x3) : **%d**Ⱡ", RareBoxesPackPrice),
-			fmt.Sprintf("Box exchange : 10 classic boxes for 1 rare box"),
-			fmt.Sprintf("Backpack extension (+1 box slot) : **%d**Ⱡ", backpackPrice),
-			fmt.Sprintf("Special box : **%d** gold stars", SpecialBoxPrice),
-		),
-		true,
-	)
+	embed = embed.AddField("Items :", utils.Joinln(lines...), false)
 
-	embed = embed.AddField(
-		"Your boxes :",
-		utils.Joinln(
-			fmt.Sprintf("Classic boxes : **%d**", counts[models.LootBoxClassic]),
-			fmt.Sprintf("Rare boxes : **%d**", counts[models.LootBoxRare]),
-			fmt.Sprintf("Special boxes : **%d**", counts[models.LootBoxSpecial]),
-		),
-		true,
-	)
+	return embed, []discord.LayoutComponent{discord.NewActionRow(buttons...)}, nil
+}
 
-	return embed.WithEmbedFooter(cmd.deps.Footer())
+// buttonLabel is an item's Buy button label: Discord caps them at 80
+// characters, and the price list already says what each item is.
+func buttonLabel(item Item) string {
+	switch item {
+	case ItemXPBoost:
+		return "XP boost"
+	case ItemBoxes:
+		return "Classic boxes"
+	case ItemRareBoxes:
+		return "Rare boxes"
+	case ItemBoxExchange:
+		return "Exchange"
+	case ItemBackpack:
+		return "Backpack"
+	}
+	return string(item)
+}
+
+// BuyButton buys one of an item from /shop view, then refreshes the view.
+func (cmd *shopCommand) BuyButton(_ discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	playerID := event.Vars["player_id"]
+	if ok, err := ui.OwnsMenu(event, playerID); !ok {
+		return err
+	}
+
+	item := Item(event.Vars["item"])
+	if !isItem(item) || item == ItemSpecialBox {
+		return event.CreateMessage(ui.Ephemeral("This item is not in the shop..."))
+	}
+
+	text, err := cmd.purchase(event.Ctx, playerID, item, 1, "")
+	if msg, ok := refusal(err); ok {
+		return event.CreateMessage(ui.Ephemeral(msg))
+	}
+	if err != nil {
+		return err
+	}
+
+	embed, buttons, err := cmd.view(event.Ctx, playerID)
+	if err != nil {
+		return err
+	}
+	if err := event.UpdateMessage(discord.NewMessageUpdate().WithEmbeds(embed).WithComponents(buttons...)); err != nil {
+		return err
+	}
+
+	_, err = event.CreateFollowupMessage(ui.Ephemeral(text))
+	return err
 }
 
 func (cmd *shopCommand) AutocompleteCard(event *handler.AutocompleteEvent) error {
@@ -207,10 +274,7 @@ func (cmd *shopCommand) Buy(event *handler.CommandEvent) error {
 
 	item := Item(data.String("item"))
 	if !isItem(item) {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("This item is not in the shop...").
-			WithEphemeral(true),
-		)
+		return event.CreateMessage(ui.Ephemeral("This item is not in the shop..."))
 	}
 
 	amount := int64(data.Int("amount"))
@@ -219,57 +283,24 @@ func (cmd *shopCommand) Buy(event *handler.CommandEvent) error {
 			amount = 1
 		}
 		if amount < 1 || amount > maxAmount {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContentf("The amount must be between 1 and %d...", maxAmount).
-				WithEphemeral(true),
-			)
+			return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("The amount must be between 1 and %d...", maxAmount)))
 		}
 	}
 
 	cardTypeID := data.String("card")
 	if item == ItemSpecialBox && cardTypeID != "" && cards.Cards[cardTypeID] == nil {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("I don't know this card...").
-			WithEphemeral(true),
-		)
+		return event.CreateMessage(ui.Ephemeral("I don't know this card..."))
 	}
 
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
+	text, err := cmd.purchase(event.Ctx, event.User().ID.String(), item, amount, cardTypeID)
+	if msg, ok := refusal(err); ok {
+		return event.CreateMessage(ui.Ephemeral(msg))
+	}
 	if err != nil {
 		return err
 	}
 
-	text, err := cmd.purchase(event, currentPlayer, item, amount, cardTypeID)
-	if err != nil {
-		switch {
-		case errors.Is(err, errNotEnoughLiens):
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("You don't have enough liens...").
-				WithEphemeral(true),
-			)
-		case errors.Is(err, errNotEnoughStars):
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("You don't have enough gold stars...").
-				WithEphemeral(true),
-			)
-		case errors.Is(err, errBackpackFull):
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("You already have too many loot boxes...").
-				WithEphemeral(true),
-			)
-		case errors.Is(err, errNotEnoughBoxes):
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("You don't have enough classic boxes...").
-				WithEphemeral(true),
-			)
-		}
-		return err
-	}
-
-	return event.CreateMessage(discord.NewMessageCreate().
-		WithContent(text).
-		WithEphemeral(true),
-	)
+	return event.CreateMessage(ui.Ephemeral(text))
 }
 
 func isItem(item Item) bool {
@@ -284,19 +315,18 @@ func isItem(item Item) bool {
 // purchase runs the whole purchase in one transaction: the player's row is
 // locked, the price is recomputed from it, and the balance only moves with a
 // conditional update, so balances can't go negative under concurrency.
-func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Player, item Item, amount int64, cardTypeID string) (string, error) {
-	playerID := player.ID
+func (cmd *shopCommand) purchase(ctx context.Context, playerID string, item Item, amount int64, cardTypeID string) (string, error) {
 	now := time.Now()
 
 	var text string
 
-	err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+	err := cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Hold the player's row so concurrent purchases cannot race on the
 		// balances, the slots and the boost end.
 		p, err := tx.Players.
 			Where(ant.Eq(&models.Players.ID, playerID)).
 			ForUpdate().
-			Single(event.Ctx)
+			Single(ctx)
 		if err != nil {
 			return err
 		}
@@ -309,7 +339,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 		// Pay with a conditional update: 0 rows affected means the balance
 		// was too low.
 		if price > 0 {
-			if err := pay(tx, event.Ctx, p.ID, item, price); err != nil {
+			if err := pay(tx, ctx, p.ID, item, price); err != nil {
 				return err
 			}
 		}
@@ -319,7 +349,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 			end := BoostEnd(derefTime(p.XPBoostUntil), p.XPBoostActive(now), now, amount)
 			if _, err := tx.Players.
 				Where(ant.Eq(&models.Players.ID, p.ID)).
-				Update(event.Ctx, ant.Set(&models.Players.XPBoostUntil, &end)); err != nil {
+				Update(ctx, ant.Set(&models.Players.XPBoostUntil, &end)); err != nil {
 				return err
 			}
 			text = fmt.Sprintf("Your XP boost lasts until <t:%d:t> !", end.Unix())
@@ -327,7 +357,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 		case ItemBoxes, ItemRareBoxes, ItemSpecialBox:
 			boxCount, err := tx.LootBoxes.
 				Where(ant.Eq(&models.LootBoxes.PlayerID, p.ID)).
-				Count(event.Ctx)
+				Count(ctx)
 			if err != nil {
 				return err
 			}
@@ -352,7 +382,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 				boxes = append(boxes, box)
 			}
 
-			if err := tx.LootBoxes.Insert(event.Ctx, boxes...); err != nil {
+			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
 
@@ -370,7 +400,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 					ant.Eq(&models.LootBoxes.Type, models.LootBoxClassic),
 				).
 				OrderBy(&models.LootBoxes.CreatedAt).
-				All(event.Ctx)
+				All(ctx)
 			if err != nil {
 				return err
 			}
@@ -385,7 +415,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 
 			deleted, err := tx.LootBoxes.
 				Where(ant.In(&models.LootBoxes.ID, ids...)).
-				Delete(event.Ctx)
+				Delete(ctx)
 			if err != nil {
 				return err
 			}
@@ -398,7 +428,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 			for range amount {
 				boxes = append(boxes, &models.LootBox{PlayerID: p.ID, Type: models.LootBoxRare})
 			}
-			if err := tx.LootBoxes.Insert(event.Ctx, boxes...); err != nil {
+			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
 
@@ -407,7 +437,7 @@ func (cmd *shopCommand) purchase(event *handler.CommandEvent, player *models.Pla
 		case ItemBackpack:
 			if _, err := tx.Players.
 				Where(ant.Eq(&models.Players.ID, p.ID)).
-				Update(event.Ctx, ant.Inc(&models.Players.BackpackLevel, 1)); err != nil {
+				Update(ctx, ant.Inc(&models.Players.BackpackLevel, 1)); err != nil {
 				return err
 			}
 			text = "You bought a backpack extension !"

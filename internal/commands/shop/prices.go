@@ -2,6 +2,7 @@ package shop
 
 import (
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -144,3 +145,41 @@ func BoostEnd(currentEnd time.Time, active bool, now time.Time, hours int64) tim
 	}
 	return start.Add(time.Duration(hours) * time.Hour)
 }
+
+// Name is how the shop names an item, in its choices and its price list.
+func Name(item Item) string {
+	switch item {
+	case ItemXPBoost:
+		return "XP boost (1 hour)"
+	case ItemBoxes:
+		return "Classic boxes (x" + itoa(BoxesPackSize) + ")"
+	case ItemRareBoxes:
+		return "Rare boxes (x" + itoa(RareBoxesPackSize) + ")"
+	case ItemBoxExchange:
+		return "Box exchange (" + itoa(ExchangeCost) + " classic for 1 rare)"
+	case ItemBackpack:
+		return "Backpack extension (+1 box slot)"
+	case ItemSpecialBox:
+		return "Special box"
+	}
+	return string(item)
+}
+
+// PriceTag is an item's price for one unit, as the price list shows it.
+// backpackLevel is the player's current number of box slots.
+func PriceTag(item Item, backpackLevel int64) string {
+	price, err := Price(item, 1, backpackLevel)
+	if err != nil {
+		return "?"
+	}
+	switch CurrencyOf(item) {
+	case CurrencyLiens:
+		return "**" + itoa(price) + "**Ⱡ"
+	case CurrencyGoldStars:
+		return "**" + itoa(price) + "** gold stars"
+	default:
+		return "free"
+	}
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
