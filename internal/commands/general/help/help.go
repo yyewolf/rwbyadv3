@@ -62,7 +62,7 @@ func (cmd *helpCommand) GetSelect(selectedMenu string) []discord.LayoutComponent
 	}
 
 	return []discord.LayoutComponent{
-		discord.NewActionRow(discord.NewStringSelectMenu(componentId, "", options...)),
+		discord.NewActionRow(discord.NewStringSelectMenu("/"+componentId, "", options...)),
 	}
 }
 
