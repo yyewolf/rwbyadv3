@@ -1,8 +1,6 @@
 package inventory
 
 import (
-	"strconv"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
@@ -20,10 +18,7 @@ const (
 
 	// componentId carries the filters between pages, as one custom id
 	// segment: the none marker, an encoded filter set, or a store key.
-	componentId            = "inventory/{player_id}/{page}/{filters}/{action}"
-	componentActionPrev    = "prev"
-	componentActionRefresh = "refresh"
-	componentActionNext    = "next"
+	componentId = "inventory/{player_id}/{page}/{filters}/{action}"
 
 	// legacyComponentId is what inventory messages sent before the filters
 	// carry: no filter segment at all.
@@ -102,67 +97,12 @@ func InventoryCommand(deps *deps.Deps) builder.Command {
 		Register: func(r handler.Router) {
 			// Patterns match a prefix, so the legacy pattern would swallow
 			// custom ids that carry filters: register it first.
-			r.ButtonComponent("/"+componentId, cmd.HandleInteraction)
-			r.ButtonComponent("/"+legacyComponentId, cmd.HandleInteraction)
+			r.ButtonComponent("/"+componentId, cmd.paginator.turn(deps, inventoryView, nil))
+			r.ButtonComponent("/"+legacyComponentId, cmd.paginator.turn(deps, inventoryView, nil))
 		},
 	}
 }
 
 func (cmd *inventoryCommand) HandleCommand(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
-	if err != nil {
-		return err
-	}
-
-	filters := filtersFromOptions(event.SlashCommandInteractionData())
-
-	embed, components, err := generateCards(cmd.deps, inventoryUsername(event.User()), currentPlayer, 0, filters, inventoryView, &cmd.paginator)
-	if err != nil {
-		return err
-	}
-
-	return event.Respond(
-		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
-			AddEmbeds(embed).
-			AddComponents(components),
-	)
-}
-
-func (cmd *inventoryCommand) HandleInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	// Get route parameters
-	playerID := event.Vars["player_id"]
-	action := event.Vars["action"]
-	page, _ := strconv.Atoi(event.Vars["page"])
-	filters, _ := DecodeFilters(event.Vars["filters"], cmd.paginator.store)
-
-	event.DeferUpdateMessage()
-	if playerID != event.User().ID.String() {
-		return nil
-	}
-
-	switch action {
-	case componentActionNext:
-		page++
-	case componentActionPrev:
-		page--
-	default:
-	}
-
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
-	if err != nil {
-		return err
-	}
-
-	embed, components, err := generateCards(cmd.deps, inventoryUsername(event.User()), currentPlayer, page, filters, inventoryView, &cmd.paginator)
-	if err != nil {
-		return err
-	}
-
-	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdate().
-			AddEmbeds(embed).
-			AddComponents(components),
-	)
-	return err
+	return cmd.paginator.show(cmd.deps, inventoryView, event, filtersFromOptions(event.SlashCommandInteractionData()))
 }

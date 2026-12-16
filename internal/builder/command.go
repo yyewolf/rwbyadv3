@@ -28,8 +28,10 @@ func getSubCommandsRecursive(prefix string, opt discord.ApplicationCommandOption
 	switch o := opt.(type) {
 	case *discord.ApplicationCommandOptionSubCommandGroup:
 		for _, nopt := range o.Options {
-			getSubCommandsRecursive(fmt.Sprintf("%s %s", prefix, o.Name), nopt, out)
+			getSubCommandsRecursive(fmt.Sprintf("%s %s", prefix, o.Name), &nopt, out)
 		}
+	case discord.ApplicationCommandOptionSubCommand:
+		getSubCommandsRecursive(prefix, &o, out)
 	case *discord.ApplicationCommandOptionSubCommand:
 		*out = append(*out, SubCommandOptionWithPrefix{
 			Prefix:                             prefix,

@@ -11,52 +11,47 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/announce"
+	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
-func (cmd *auctionsCommand) AddAuction(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
+// Add asks the seller to confirm: an auction cannot be called off.
+func (a *Auctions) Add(event *handler.CommandEvent) error {
+	currentPlayer, err := a.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
 
-	want := event.SlashCommandInteractionData().Int("card")
-	if want < 1 {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("Please select a card number greater than 0...").
-			WithEphemeral(true),
-		)
-	}
+	data := event.SlashCommandInteractionData()
 
-	card, err := cmd.deps.DB.AvailableCard(event.Ctx, currentPlayer.ID, want)
+	card, err := cardref.Find(event.Ctx, a.deps.DB, currentPlayer.ID, data.String("card"))
+	if msg, ok := cardref.Explain(err); ok {
+		return event.CreateMessage(ui.Ephemeral(msg))
+	}
 	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a card with this number...").
-				WithEphemeral(true),
-			)
-		}
 		return err
 	}
 
-	duration := int64(event.SlashCommandInteractionData().Int("duration"))
+	duration := data.Int("duration")
 
 	// The confirmation carries the card itself: the n-th card in the
 	// inventory may have changed by the time the player confirms.
-	return cmd.addConfirmation.AskForConfirmation(
+	return a.addConfirmation.AskForConfirmation(
 		event,
 		utils.Joinln(
 			fmt.Sprintf("Card: `%s`", card.FullString()),
+			fmt.Sprintf("Duration: %s", durationName(duration)),
 			"Are you sure that you want to put this card into auction ? This is **irreversible**.",
 		),
 		fmt.Sprintf(addConfirmationFormat, card.ID, duration),
 	)
 }
 
-func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithCards)
+func (a *Auctions) confirmed(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	currentPlayer, err := a.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
@@ -69,7 +64,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		)
 	}
 
-	card, err := cmd.deps.DB.Cards.
+	card, err := a.deps.DB.Cards.
 		Where(
 			ant.Eq(&models.Cards.ID, cardID),
 			ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
@@ -86,17 +81,17 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		return err
 	}
 
-	duration, _ := strconv.ParseInt(event.Vars["duration"], 10, 64)
+	duration, err := strconv.Atoi(event.Vars["duration"])
+	if err != nil || !a.durationOffered(duration) {
+		return event.CreateMessage(ui.Ephemeral("Sorry, this confirmation is no longer valid..."))
+	}
 
 	var auction *models.Auction
 
 	guild := guildID(event)
 
-	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		endsAt := time.Now().Add(time.Duration(duration) * time.Hour)
-		if duration == 0 {
-			endsAt = time.Now().Add(time.Minute)
-		}
+	err = a.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		endsAt := time.Now().Add(durationOf(duration))
 
 		auction = &models.Auction{PlayerID: currentPlayer.ID, CardID: card.ID, EndsAt: endsAt, GuildID: guild}
 
@@ -125,7 +120,7 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		}
 
 		// Schedule end
-		err = cmd.scheduleAuctionEnd(event.Ctx, auction.ID, auction.EndsAt)
+		err = a.scheduleAuctionEnd(event.Ctx, auction.ID, auction.EndsAt)
 		if err != nil {
 			return err
 		}
@@ -142,28 +137,18 @@ func (cmd *auctionsCommand) AddAuctionAfterValidation(data discord.ButtonInterac
 		return err
 	}
 
-	cmd.deps.Events.Send(events.NewAuction, auction.ID)
+	a.deps.Events.Send(events.NewAuction, auction.ID)
 
 	// The auction is live: announce it in the server it started from. A
 	// DM start or a server without market announcements gets nothing, and
 	// a failed announcement must not fail the auction.
-	announce.Market(event.Ctx, cmd.deps, auction.GuildID,
+	announce.Market(event.Ctx, a.deps, auction.GuildID,
 		discord.NewMessageCreate().WithContent(
 			fmt.Sprintf("%s put %s up for auction, ends <t:%d:R>",
 				mention(auction.PlayerID), cardName(card), auction.EndsAt.Unix()),
 		),
 	)
 
-	return event.Respond(
-		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
-			WithEmbeds(
-				discord.NewEmbed().
-					WithTitle("Auctions").
-					WithDescription("Your auction has been sent !").
-					WithColor(cmd.deps.Config.App.BotColor).
-					WithEmbedFooter(cmd.deps.Footer()),
-			).
-			WithEphemeral(true),
-	)
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf(
+		"**%s** is up for auction, it ends <t:%d:R>.", card.FullString(), auction.EndsAt.Unix())))
 }

@@ -34,7 +34,7 @@ var errAuctionExtended = errors.New("auction end moved back")
 
 type auctionEndWorker struct {
 	river.WorkerDefaults[AuctionEndArgs]
-	cmd *auctionsCommand
+	cmd *Auctions
 }
 
 func (w *auctionEndWorker) Work(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
@@ -42,7 +42,7 @@ func (w *auctionEndWorker) Work(ctx context.Context, job *river.Job[AuctionEndAr
 }
 
 // scheduleAuctionEnd queues the end of an auction; inserting it twice is a no-op.
-func (cmd *auctionsCommand) scheduleAuctionEnd(ctx context.Context, id uuid.UUID, endsAt time.Time) error {
+func (cmd *Auctions) scheduleAuctionEnd(ctx context.Context, id uuid.UUID, endsAt time.Time) error {
 	opts := jobs.Unique()
 	opts.ScheduledAt = endsAt
 
@@ -51,7 +51,7 @@ func (cmd *auctionsCommand) scheduleAuctionEnd(ctx context.Context, id uuid.UUID
 	return err
 }
 
-func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
+func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
 	// Advisory read, only to wait for the right time without opening a
 	// transaction. The transaction below re-reads everything it settles.
 	auction, err := cmd.deps.DB.Auctions.
@@ -170,7 +170,7 @@ func (cmd *auctionsCommand) endAuction(ctx context.Context, job *river.Job[Aucti
 	return nil
 }
 
-func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card) error {
+func (cmd *Auctions) auctionEndNoBid(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card) error {
 	// Card back to the seller
 	card.Metadata.Location = "inventory"
 
@@ -193,7 +193,7 @@ func (cmd *auctionsCommand) auctionEndNoBid(ctx context.Context, tx *models.DB, 
 // auctionEndBidder settles the sale: money to the seller, card to the
 // winner. It returns the market announcement for the sale, to post once the
 // transaction has committed.
-func (cmd *auctionsCommand) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) (string, error) {
+func (cmd *Auctions) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) (string, error) {
 	// Money transfer
 	err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
 		ant.Dec(&models.Players.LiensInAuction, latestBid.Price),

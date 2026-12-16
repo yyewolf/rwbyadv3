@@ -6,6 +6,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -47,22 +48,11 @@ func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	ref, err := cardref.Parse(event.SlashCommandInteractionData().String("card"))
-	if err != nil || ref.Number < 1 {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("Please select a card with a number greater than 0...").
-			WithEphemeral(true),
-		)
+	card, err := cardref.Find(event.Ctx, cmd.deps.DB, currentPlayer.ID, event.SlashCommandInteractionData().String("card"))
+	if msg, ok := cardref.Explain(err); ok {
+		return event.CreateMessage(ui.Ephemeral(msg))
 	}
-
-	card, err := cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, ref)
 	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a card with this number...").
-				WithEphemeral(true),
-			)
-		}
 		return err
 	}
 

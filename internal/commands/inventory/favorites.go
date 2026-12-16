@@ -1,13 +1,12 @@
 package inventory
 
 import (
-	"strconv"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -72,7 +71,7 @@ func FavoriteCommand(deps *deps.Deps) builder.Command {
 			r.Command("/favorite/add", cmd.add)
 			r.Command("/favorite/remove", cmd.unfavorite)
 			r.Command("/favorite/list", cmd.list)
-			r.ButtonComponent("/"+favoriteComponentId, cmd.HandleInteraction)
+			r.ButtonComponent("/"+favoriteComponentId, cmd.paginator.turn(deps, favoritesView, onlyFavorites))
 		},
 	}
 }
@@ -83,9 +82,9 @@ func (cmd *favoriteCommand) add(event *handler.CommandEvent) error {
 		return err
 	}
 
-	card, err := cmd.resolveCard(event, currentPlayer, "Please give the number of the card you wish to add to your favorites...")
-	if err != nil {
-		return err
+	card, err := cmd.resolveCard(event, currentPlayer)
+	if card == nil || err != nil {
+		return err // nil card: the player was told what was wrong
 	}
 
 	favorited, err := cmd.deps.DB.IsCardFavorite(event.Ctx, currentPlayer.ID, card.ID)
@@ -119,9 +118,9 @@ func (cmd *favoriteCommand) unfavorite(event *handler.CommandEvent) error {
 		return err
 	}
 
-	card, err := cmd.resolveCard(event, currentPlayer, "Please give the number of the card you wish to remove from your favorites...")
-	if err != nil {
-		return err
+	card, err := cmd.resolveCard(event, currentPlayer)
+	if card == nil || err != nil {
+		return err // nil card: the player was told what was wrong
 	}
 
 	favorited, err := cmd.deps.DB.IsCardFavorite(event.Ctx, currentPlayer.ID, card.ID)
@@ -152,104 +151,26 @@ func (cmd *favoriteCommand) unfavorite(event *handler.CommandEvent) error {
 }
 
 func (cmd *favoriteCommand) list(event *handler.CommandEvent) error {
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
-	if err != nil {
-		return err
-	}
-
-	embed, components, err := generateCards(
-		cmd.deps,
-		inventoryUsername(event.User()),
-		currentPlayer,
-		0,
-		&Filters{Favorites: true},
-		favoritesView,
-		&cmd.paginator,
-	)
-	if err != nil {
-		return err
-	}
-
-	return event.Respond(
-		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
-			AddEmbeds(embed).
-			AddComponents(components),
-	)
+	return cmd.paginator.show(cmd.deps, favoritesView, event, &Filters{Favorites: true})
 }
 
-func (cmd *favoriteCommand) HandleInteraction(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	playerID := event.Vars["player_id"]
-	action := event.Vars["action"]
-	page, _ := strconv.Atoi(event.Vars["page"])
-	filters, _ := DecodeFilters(event.Vars["filters"], cmd.paginator.store)
-
-	event.DeferUpdateMessage()
-	if playerID != event.User().ID.String() {
-		return nil
-	}
-
-	switch action {
-	case componentActionNext:
-		page++
-	case componentActionPrev:
-		page--
-	default:
-	}
-
-	// This view only ever shows favorites, whatever the token says.
+// onlyFavorites pins the favorites view to favorites, whatever the custom id
+// says.
+func onlyFavorites(filters *Filters) *Filters {
 	if filters == nil {
 		filters = &Filters{}
 	}
 	filters.Favorites = true
-
-	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
-	if err != nil {
-		return err
-	}
-
-	embed, components, err := generateCards(
-		cmd.deps,
-		inventoryUsername(event.User()),
-		currentPlayer,
-		page,
-		filters,
-		favoritesView,
-		&cmd.paginator,
-	)
-	if err != nil {
-		return err
-	}
-
-	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdate().
-			AddEmbeds(embed).
-			AddComponents(components),
-	)
-	return err
+	return filters
 }
 
 // resolveCard reads the card option of a favorite subcommand and resolves it
-// in the player's inventory.
-func (cmd *favoriteCommand) resolveCard(event *handler.CommandEvent, currentPlayer *models.Player, missingMessage string) (*models.Card, error) {
-	ref, err := cardref.Parse(event.SlashCommandInteractionData().String("card"))
-	if err != nil || ref.Empty() || ref.Number < 1 {
-		return nil, event.CreateMessage(discord.NewMessageCreate().
-			WithContent(missingMessage).
-			WithEphemeral(true),
-		)
+// in the player's inventory. A nil card with a nil error means the player
+// got the reference wrong and was told so.
+func (cmd *favoriteCommand) resolveCard(event *handler.CommandEvent, currentPlayer *models.Player) (*models.Card, error) {
+	card, err := cardref.Find(event.Ctx, cmd.deps.DB, currentPlayer.ID, event.SlashCommandInteractionData().String("card"))
+	if msg, ok := cardref.Explain(err); ok {
+		return nil, event.CreateMessage(ui.Ephemeral(msg))
 	}
-
-	card, err := cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, ref)
-	if err != nil {
-		if models.IsNotFound(err) {
-			return nil, event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a card with this number...").
-				WithEphemeral(true),
-			)
-		}
-		return nil, err
-	}
-
-	return card, nil
+	return card, err
 }

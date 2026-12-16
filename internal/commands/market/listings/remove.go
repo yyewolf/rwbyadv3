@@ -1,66 +1,69 @@
 package listings
 
 import (
-	"github.com/disgoorg/disgo/discord"
+	"errors"
+
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-func (cmd *listingsCommand) RemoveListing(event *handler.CommandEvent) error {
-	p, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
+// errListingGone says the listing was bought, or removed, between the time
+// it was picked and the time it was claimed.
+var errListingGone = errors.New("listing gone")
+
+func (l *Listings) Remove(event *handler.CommandEvent) error {
+	p, err := l.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
 	if err != nil {
 		return err
 	}
 
-	want := event.SlashCommandInteractionData().Int("card")
-	if want < 1 {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("Please select a listing number greater than 0...").
-			WithEphemeral(true),
-		)
-	}
+	want := event.SlashCommandInteractionData().Int("listing")
 
-	listing, err := cmd.deps.DB.Listings.
+	listing, err := l.deps.DB.Listings.
 		Where(ant.Eq(&models.Listings.PlayerID, p.ID)).
 		OrderBy(&models.Listings.CreatedAt).
 		Offset(want - 1).
 		IncludeOne(&models.Listings.Card).
 		First(event.Ctx)
+	if models.IsNotFound(err) {
+		return event.CreateMessage(ui.Ephemeral("Sorry, you do not have a listing with this number..."))
+	}
 	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a listing with this number...").
-				WithEphemeral(true),
-			)
-		}
 		return err
 	}
 
-	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		listing.Card.Metadata.Location = "inventory"
-
-		err := tx.UpdateCard(event.Ctx, listing.CardID,
-			ant.Set(&models.Cards.Available, true),
-			ant.Set(&models.Cards.Metadata, listing.Card.Metadata),
-		)
+	err = l.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		// Deleting the listing first claims it, as a purchase does: if a
+		// buyer got there first, the card is theirs and stays theirs.
+		n, err := tx.Listings.
+			Where(ant.Eq(&models.Listings.ID, listing.ID), ant.Eq(&models.Listings.PlayerID, p.ID)).
+			Delete(event.Ctx)
 		if err != nil {
 			return err
 		}
+		if n == 0 {
+			return errListingGone
+		}
 
-		return tx.Listings.DeleteByID(event.Ctx, listing.ID)
+		listing.Card.Metadata.Location = "inventory"
+
+		return tx.UpdateCard(event.Ctx, listing.CardID,
+			ant.Set(&models.Cards.Available, true),
+			ant.Set(&models.Cards.Metadata, listing.Card.Metadata),
+		)
 	})
+	if errors.Is(err, errListingGone) {
+		return event.CreateMessage(ui.Ephemeral("Too late: this listing was just bought or removed."))
+	}
 	if err != nil {
 		return err
 	}
 
-	cmd.deps.Events.Send(events.RemoveListing, listing.ID)
+	l.deps.Events.Send(events.RemoveListing, listing.ID)
 
-	return event.Respond(
-		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
-			WithContentf("You have successfully removed the listing for **%s**.", listing.Card.FullString()).
-			WithEphemeral(true),
-	)
+	return event.CreateMessage(ui.Ephemeral(
+		"You took **" + listing.Card.FullString() + "** off the market, it is back in your inventory."))
 }

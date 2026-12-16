@@ -74,3 +74,38 @@ func Resolve(ctx context.Context, db *models.DB, playerID string, ref Ref) (*mod
 
 	return query.Offset(ref.Number - 1).First(ctx)
 }
+
+// ErrNoSuchCard is returned by Find when the player has no available card
+// at the referenced position.
+var ErrNoSuchCard = errors.New("no such card")
+
+// Find parses what a player typed and loads the card it names. A typo or an
+// empty or non-positive number is ErrNotACardRef, a position past the end
+// ErrNoSuchCard: Explain turns either into what to tell the player.
+func Find(ctx context.Context, db *models.DB, playerID, text string) (*models.Card, error) {
+	ref, err := Parse(text)
+	if err != nil {
+		return nil, err
+	}
+	if ref.Empty() || ref.Number < 1 {
+		return nil, fmt.Errorf("%w: %q", ErrNotACardRef, text)
+	}
+
+	card, err := Resolve(ctx, db, playerID, ref)
+	if models.IsNotFound(err) {
+		return nil, ErrNoSuchCard
+	}
+	return card, err
+}
+
+// Explain tells the player what was wrong with their card reference, when
+// err is one of Find's mistakes rather than a real failure.
+func Explain(err error) (string, bool) {
+	switch {
+	case errors.Is(err, ErrNotACardRef):
+		return "Please give a card number, as /inventory shows it, or latest.", true
+	case errors.Is(err, ErrNoSuchCard):
+		return "Sorry, you do not have a card with this number...", true
+	}
+	return "", false
+}

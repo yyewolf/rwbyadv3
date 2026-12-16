@@ -1,78 +1,70 @@
+// Package listings is /market listings: fixed-price sales.
 package listings
 
 import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
-const (
-	commandName        = "listings"
-	commandDescription = "Listings"
+// pageID is the custom id of the listings view's pagination buttons. It
+// predates /market: messages already sent still carry it.
+const pageID = "listings/{player_id}/{page}/{action}"
 
-	componentId            = "listings/{player_id}/{page}/{action}"
-	componentActionPrev    = "prev"
-	componentActionRefresh = "refresh"
-	componentActionNext    = "next"
-)
-
-type listingsCommand struct {
+type Listings struct {
 	deps *deps.Deps
 }
 
-func ListingsCommand(deps *deps.Deps) builder.Command {
-	var cmd listingsCommand
+func New(deps *deps.Deps) *Listings {
+	return &Listings{deps: deps}
+}
 
-	cmd.deps = deps
-
-	return builder.Command{
-		Menu: "Market",
-		Create: discord.SlashCommandCreate{
-			Name:        commandName,
-			Description: commandDescription,
-			Options: []discord.ApplicationCommandOption{
-				&discord.ApplicationCommandOptionSubCommand{
-					Name:        "add",
-					Description: "Add a listing to the market",
-					Options: []discord.ApplicationCommandOption{
-						discord.ApplicationCommandOptionInt{
-							Name:        "card",
-							Description: "Which card do you want to sell ?",
-							MinValue:    new(0),
-							Required:    true,
-						},
-						discord.ApplicationCommandOptionInt{
-							Name:        "price",
-							Description: "At what price do you wish to sell it ?",
-							MinValue:    new(1),
-							Required:    true,
-						},
+// Group is the /market listings subcommand group.
+func (l *Listings) Group() *discord.ApplicationCommandOptionSubCommandGroup {
+	return &discord.ApplicationCommandOptionSubCommandGroup{
+		Name:        "listings",
+		Description: "Sell cards at a fixed price",
+		Options: []discord.ApplicationCommandOptionSubCommand{
+			{
+				Name:        "add",
+				Description: "Put a card up for sale at a fixed price",
+				Options: []discord.ApplicationCommandOption{
+					discord.ApplicationCommandOptionString{
+						Name:        "card",
+						Description: "Which card do you want to sell ? A number, or latest.",
+						Required:    true,
 					},
-				},
-				&discord.ApplicationCommandOptionSubCommand{
-					Name:        "list",
-					Description: "List all the listings in the market",
-				},
-				&discord.ApplicationCommandOptionSubCommand{
-					Name:        "remove",
-					Description: "Remove a listing from the market",
-					Options: []discord.ApplicationCommandOption{
-						discord.ApplicationCommandOptionInt{
-							Name:        "card",
-							Description: "Which card do you want to remove from the market ?",
-							MinValue:    new(0),
-							Required:    true,
-						},
+					discord.ApplicationCommandOptionInt{
+						Name:        "price",
+						Description: "At what price do you wish to sell it ?",
+						MinValue:    new(1),
+						Required:    true,
 					},
 				},
 			},
-		},
-		Register: func(r handler.Router) {
-			r.Command("/listings/add", cmd.AddListing)
-			r.Command("/listings/remove", cmd.RemoveListing)
-			r.Command("/listings/list", cmd.GetListings)
-			r.ButtonComponent("/"+componentId, cmd.HandleGetListingsInteraction)
+			{
+				Name:        "remove",
+				Description: "Take one of your listings off the market",
+				Options: []discord.ApplicationCommandOption{
+					discord.ApplicationCommandOptionInt{
+						Name:        "listing",
+						Description: "Which listing, by its number in /market listings view ?",
+						MinValue:    new(1),
+						Required:    true,
+					},
+				},
+			},
+			{
+				Name:        "view",
+				Description: "See the cards you are selling",
+			},
 		},
 	}
+}
+
+func (l *Listings) Register(r handler.Router) {
+	r.Command("/market/listings/add", l.Add)
+	r.Command("/market/listings/remove", l.Remove)
+	r.Command("/market/listings/view", l.View)
+	r.ButtonComponent("/"+pageID, l.Turn)
 }

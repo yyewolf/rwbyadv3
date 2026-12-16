@@ -7,6 +7,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -56,41 +57,21 @@ func (cmd *compareCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	data := event.SlashCommandInteractionData()
 
-	firstRef, err := cardref.Parse(data.String("card1"))
-	if err != nil || firstRef.Empty() || firstRef.Number < 1 {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("Please give the number of the first card to compare...").
-			WithEphemeral(true),
-		)
+	firstRef, _ := cardref.Parse(data.String("card1"))
+	first, err := cardref.Find(event.Ctx, cmd.deps.DB, currentPlayer.ID, data.String("card1"))
+	if msg, ok := cardref.Explain(err); ok {
+		return event.CreateMessage(ui.Ephemeral("First card: " + msg))
 	}
-
-	secondRef, err := cardref.Parse(data.String("card2"))
-	if err != nil || secondRef.Empty() || secondRef.Number < 1 {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("Please give the number of the second card to compare...").
-			WithEphemeral(true),
-		)
-	}
-
-	first, err := cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, firstRef)
 	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a card with this number...").
-				WithEphemeral(true),
-			)
-		}
 		return err
 	}
 
-	second, err := cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, secondRef)
+	secondRef, _ := cardref.Parse(data.String("card2"))
+	second, err := cardref.Find(event.Ctx, cmd.deps.DB, currentPlayer.ID, data.String("card2"))
+	if msg, ok := cardref.Explain(err); ok {
+		return event.CreateMessage(ui.Ephemeral("Second card: " + msg))
+	}
 	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(discord.NewMessageCreate().
-				WithContent("Sorry, you do not have a card with this number...").
-				WithEphemeral(true),
-			)
-		}
 		return err
 	}
 

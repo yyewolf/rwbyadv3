@@ -92,3 +92,15 @@ func TestRefString(t *testing.T) {
 		}
 	}
 }
+
+func TestExplain(t *testing.T) {
+	if msg, ok := Explain(ErrNoSuchCard); !ok || msg == "" {
+		t.Errorf("no such card is a player mistake")
+	}
+	if msg, ok := Explain(errors.Join(ErrNotACardRef)); !ok || msg == "" {
+		t.Errorf("a bad reference is a player mistake")
+	}
+	if _, ok := Explain(errors.New("db down")); ok {
+		t.Errorf("a real failure is not a player mistake")
+	}
+}

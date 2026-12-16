@@ -102,16 +102,11 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 			return err
 		}
 
-		ref, err := cardref.Parse(event.SlashCommandInteractionData().String("card"))
-		if err != nil || ref.Empty() || ref.Number < 1 {
-			return event.CreateMessage(ephemeral("Please give the number of the card you wish to send..."))
+		card, err := cardref.Find(event.Ctx, cmd.deps.DB, currentPlayer.ID, event.SlashCommandInteractionData().String("card"))
+		if msg, ok := cardref.Explain(err); ok {
+			return event.CreateMessage(ephemeral(msg))
 		}
-
-		card, err := cardref.Resolve(event.Ctx, cmd.deps.DB, currentPlayer.ID, ref)
 		if err != nil {
-			if models.IsNotFound(err) {
-				return event.CreateMessage(ephemeral("Sorry, you do not have a card with this number..."))
-			}
 			return err
 		}
 
