@@ -17,7 +17,7 @@
 	import CoachButton from '../arena/CoachButton.svelte';
 	import { LOW, drawFx, drawTele, type Fx, type FloatText } from '../arena/draw';
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
-	import { roomCollide, TILE, drawRoomLayer, drawPickup } from './drawRoom';
+	import { roomCollide, TILE, drawRoomLayer, drawPickup, ambrosiusAt } from './drawRoom';
 	import { drawMinimap } from './minimap';
 	import { load, loop, play, stopGroup, unlock } from '../sound';
 	import { NewIds, eventSound } from '../sound/combat';
@@ -761,6 +761,39 @@
 		return { x: curOff.x - W, y: curOff.y - H };
 	}
 
+	/** An Ambrosius offer's pickup id: r<room>-o<n>, as the server's isOffer. */
+	function isOfferId(id: string): boolean {
+		const i = id.indexOf('-');
+		return i > 0 && id[i + 1] === 'o';
+	}
+
+	function offerLabel(pk: PickupSnap): string {
+		if (pk.k === 'liens') return `${pk.n} Liens`;
+		const box = pk.k.startsWith('box:') ? pk.k.slice(4) : pk.k;
+		const name = box.charAt(0).toUpperCase() + box.slice(1);
+		return pk.n > 1 ? `${pk.n}× ${name} boxes` : `${name} box`;
+	}
+
+	/** A shop sign: gold text on a dark plate with a gold rim, centred on (X, Y). */
+	function shopTag(
+		g: CanvasRenderingContext2D,
+		text: string,
+		X: number,
+		Y: number,
+		dpr: number,
+		bright = false
+	): void {
+		const w = g.measureText(text).width + 12 * dpr;
+		const h = (bright ? 19 : 16) * dpr;
+		g.fillStyle = alpha(palette.canvas0, 0.85);
+		g.fillRect(X - w / 2, Y - h * 0.72, w, h);
+		g.strokeStyle = bright ? palette.torchBright : palette.torchDim;
+		g.lineWidth = dpr;
+		g.strokeRect(X - w / 2 + 0.5, Y - h * 0.72 + 0.5, w - 1, h - 1);
+		g.fillStyle = bright ? palette.torchBright : palette.teamYellow;
+		g.fillText(text, X, Y);
+	}
+
 	function render(dt: number): void {
 		if (!ctx || !low || !lctx) return;
 		updateCamera(dt);
@@ -777,6 +810,7 @@
 			drawRoomLayer(c, curRoom.rows, {
 				locked: curRoom.locked,
 				spk: curRoom.spk,
+				t: now,
 				ox: (curOff.x - origin.x) / LOW,
 				oy: (curOff.y - origin.y) / LOW
 			});
@@ -785,6 +819,7 @@
 			drawRoomLayer(c, prevRoom.rows, {
 				locked: prevRoom.locked,
 				spk: prevRoom.spk,
+				t: now,
 				ox: (prevRoom.off.x - origin.x) / LOW,
 				oy: (prevRoom.off.y - origin.y) / LOW
 			});
@@ -976,6 +1011,28 @@
 			ctx2.fillStyle = t2.col;
 			ctx2.fillText(String(t2.n), X, Y);
 			ctx2.globalAlpha = 1;
+		}
+		// Ambrosius's shop: what each offer holds, and that only one is taken
+		const offers = [...lastPk.values()].filter((pk) => isOfferId(pk.id));
+		if (offers.length > 0 && curRoom) {
+			ctx2.font = `700 ${Math.round(11 * dpr)}px ${fonts.display}`;
+			for (const pk of offers) {
+				const X = ox + (curOff.x + pk.x) * scale;
+				const Y = oy + (curOff.y + pk.y - 40) * scale;
+				shopTag(ctx2, offerLabel(pk), X, Y, dpr);
+			}
+			const at = ambrosiusAt(curRoom.rows);
+			if (at) {
+				const X = ox + (curOff.x + at.x) * scale;
+				const Y = oy + (curOff.y + at.y - 128) * scale;
+				ctx2.font = `700 ${Math.round(13 * dpr)}px ${fonts.display}`;
+				shopTag(ctx2, `Choose 1 of ${offers.length}`, X, Y, dpr, true);
+				ctx2.font = `600 ${Math.round(10 * dpr)}px ${fonts.display}`;
+				ctx2.fillStyle = alpha(palette.teamBlack, 0.8);
+				ctx2.fillText('the others vanish', X + 1, Y + 16 * dpr + 1);
+				ctx2.fillStyle = palette.ink;
+				ctx2.fillText('the others vanish', X, Y + 16 * dpr);
+			}
 		}
 		// the target arrow: which Grimm the keys and thumbs aim at
 		if (input?.autoAim && phase === 'fight') {

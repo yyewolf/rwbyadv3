@@ -18,6 +18,8 @@ export type RoomLayerOpts = {
 	/** The layer's top-left corner, in low-resolution pixels. */
 	ox: number;
 	oy: number;
+	/** The clock in seconds, for Ambrosius's float; 0 holds him still. */
+	t?: number;
 };
 
 const T = TILE / LOW;
@@ -216,21 +218,211 @@ function drawTile(
 		}
 		case 'A': {
 			drawFloor(c, x, y, v);
-			// Ambrosius: a small robed figure with a hood
-			c.fillStyle = palette.ink;
-			c.fillRect(x + T / 2 - 6, y + T / 2 - 10, 12, 16);
-			c.fillStyle = palette.inkHi;
-			c.beginPath();
-			c.arc(x + T / 2, y + T / 2 - 12, 6, 0, Math.PI * 2);
-			c.fill();
-			c.fillStyle = palette.canvas4;
-			c.fillRect(x + T / 2 - 3, y + T / 2 - 13, 2, 2);
-			c.fillRect(x + T / 2 + 1, y + T / 2 - 13, 2, 2);
+			// Ambrosius himself is drawn over every tile: he stands taller than his own
 			break;
 		}
 		default:
 			drawFloor(c, x, y, v);
 	}
+}
+
+// Ambrosius's own colours: the palette has no blue, and he is all light-blue
+// glow with gold chains.
+const GENIE = '#4FC3E8';
+const GENIE_HI = '#A8ECFF';
+const GENIE_LO = '#2A8DB8';
+const GENIE_HAIR = '#D6F7FF';
+const CHAIN = palette.teamYellow;
+const CHAIN_LO = palette.torchDim;
+
+/** A limb: a thick round-capped stroke through the given points. */
+function limb(c: CanvasRenderingContext2D, w: number, col: string, pts: [number, number][]) {
+	c.strokeStyle = col;
+	c.lineWidth = w;
+	c.lineCap = 'round';
+	c.lineJoin = 'round';
+	c.beginPath();
+	c.moveTo(pts[0][0], pts[0][1]);
+	for (const [x, y] of pts.slice(1)) c.lineTo(x, y);
+	c.stroke();
+}
+
+/** A gold chain hanging from (x, y): links swaying with the clock. */
+function chain(
+	c: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	n: number,
+	t: number,
+	side: number
+) {
+	for (let k = 0; k < n; k++) {
+		const sway = Math.sin(t * 2.5 + k * 0.6) * k * 0.25 * side;
+		c.fillStyle = k % 2 ? CHAIN_LO : CHAIN;
+		c.fillRect(Math.round(x + sway + side * k * 0.3), y + k * 2, 2, 2);
+	}
+}
+
+/**
+ * Ambrosius, the genie of the Relic of Creation: a young, muscular figure
+ * of light-blue glow, hair swept back into a long trailing tail, gold
+ * bracers trailing chains and a gold chain harness across his chest, one
+ * fist raised and the other hand on his hip, his legs fading into the light
+ * of the relic at his feet. (cx, by) is the relic's base, in low-resolution
+ * pixels.
+ */
+function drawAmbrosius(c: CanvasRenderingContext2D, cx: number, by: number, t: number) {
+	const bob = Math.round(Math.sin(t * 2) * 1.5);
+	const top = by + bob;
+
+	// the relic's light on the floor
+	c.fillStyle = alpha(GENIE, 0.12);
+	c.beginPath();
+	c.ellipse(cx, by, 22, 10, 0, 0, Math.PI * 2);
+	c.fill();
+	c.strokeStyle = alpha(GENIE_HI, 0.35);
+	c.lineWidth = 1;
+	c.beginPath();
+	c.ellipse(cx, by, 18, 8, 0, 0, Math.PI * 2);
+	c.stroke();
+
+	// the aura he glows with
+	for (const [r, a] of [
+		[26, 0.05],
+		[18, 0.08],
+		[11, 0.12]
+	] as const) {
+		c.fillStyle = alpha(GENIE_HI, a);
+		c.beginPath();
+		c.arc(cx, top - 28, r, 0, Math.PI * 2);
+		c.fill();
+	}
+
+	// the hair's long tail: wisps streaming out behind him, fading
+	for (let k = 0; k < 3; k++) {
+		const tw = Math.sin(t * 3 + k) * 1.5;
+		c.strokeStyle = alpha(GENIE_HAIR, 0.75 - k * 0.2);
+		c.lineWidth = 1;
+		c.beginPath();
+		c.moveTo(cx + 4, top - 45 + k);
+		c.quadraticCurveTo(cx + 13, top - 45 + k * 2 + tw, cx + 21 - k * 2, top - 38 + k * 3 + tw);
+		c.stroke();
+	}
+
+	// the legs, fading into the relic's light
+	const legs = c.createLinearGradient(0, top - 20, 0, by - 3);
+	legs.addColorStop(0, GENIE);
+	legs.addColorStop(1, alpha(GENIE_HI, 0.15));
+	limb(c, 4, legs as unknown as string, [
+		[cx - 3, top - 19],
+		[cx - 4, top - 11],
+		[cx - 3, by - 4]
+	]);
+	limb(c, 4, legs as unknown as string, [
+		[cx + 3, top - 19],
+		[cx + 5, top - 11],
+		[cx + 4, by - 4]
+	]);
+	// the gold swirls on his legs
+	c.fillStyle = CHAIN;
+	c.fillRect(cx - 5, top - 15, 1, 3);
+	c.fillRect(cx - 4, top - 12, 2, 1);
+	c.fillRect(cx + 5, top - 9, 1, 3);
+	c.fillRect(cx + 4, top - 6, 2, 1);
+
+	// the torso: broad shoulders down to a narrow waist
+	c.fillStyle = GENIE;
+	c.beginPath();
+	c.moveTo(cx - 9, top - 37);
+	c.lineTo(cx + 9, top - 37);
+	c.lineTo(cx + 5, top - 19);
+	c.lineTo(cx - 5, top - 19);
+	c.closePath();
+	c.fill();
+	// the chest and abs, lit from within
+	c.fillStyle = GENIE_HI;
+	c.fillRect(cx - 6, top - 35, 5, 3);
+	c.fillRect(cx + 1, top - 35, 5, 3);
+	c.fillStyle = GENIE_LO;
+	c.fillRect(cx, top - 31, 1, 10);
+	for (let k = 0; k < 3; k++) c.fillRect(cx - 3, top - 29 + k * 3, 7, 1);
+
+	// the arms: his right fist raised, his left hand on his hip
+	limb(c, 4, GENIE, [
+		[cx - 9, top - 35],
+		[cx - 15, top - 29],
+		[cx - 14, top - 41]
+	]);
+	limb(c, 4, GENIE, [
+		[cx + 9, top - 35],
+		[cx + 14, top - 27],
+		[cx + 6, top - 21]
+	]);
+	c.fillStyle = GENIE_HI;
+	c.fillRect(cx - 16, top - 44, 4, 4); // the fist
+	// the gold bracers, chains hanging from them
+	c.fillStyle = CHAIN;
+	c.fillRect(cx - 17, top - 37, 5, 3);
+	c.fillRect(cx + 9, top - 26, 4, 3);
+	chain(c, cx - 17, top - 34, 7, t, -1);
+	chain(c, cx + 12, top - 23, 6, t, 1);
+
+	// the chain harness: an X across the chest from the shoulders
+	c.strokeStyle = CHAIN;
+	c.lineWidth = 1;
+	c.beginPath();
+	c.moveTo(cx - 8, top - 37);
+	c.lineTo(cx + 5, top - 22);
+	c.moveTo(cx + 8, top - 37);
+	c.lineTo(cx - 5, top - 22);
+	c.stroke();
+	c.fillStyle = CHAIN;
+	c.fillRect(cx - 1, top - 31, 3, 3);
+
+	// the neck and head, clean-shaven
+	c.fillStyle = GENIE;
+	c.fillRect(cx - 2, top - 39, 4, 3);
+	c.fillStyle = GENIE_HI;
+	c.beginPath();
+	c.arc(cx, top - 42, 4, 0, Math.PI * 2);
+	c.fill();
+	// the pointed ear
+	c.fillStyle = GENIE;
+	c.beginPath();
+	c.moveTo(cx + 3, top - 43);
+	c.lineTo(cx + 7, top - 46);
+	c.lineTo(cx + 4, top - 41);
+	c.closePath();
+	c.fill();
+	// the eyes, glowing white
+	c.fillStyle = palette.teamWhite;
+	c.fillRect(cx - 3, top - 43, 2, 1);
+	c.fillRect(cx + 1, top - 43, 2, 1);
+	// the hair, swept up and back
+	c.fillStyle = GENIE_HAIR;
+	c.beginPath();
+	c.moveTo(cx - 4, top - 43);
+	c.lineTo(cx - 5, top - 47);
+	c.lineTo(cx - 1, top - 47);
+	c.lineTo(cx + 1, top - 51);
+	c.lineTo(cx + 4, top - 47);
+	c.lineTo(cx + 9, top - 47);
+	c.lineTo(cx + 5, top - 44);
+	c.lineTo(cx + 2, top - 45);
+	c.closePath();
+	c.fill();
+
+	// the Relic of Creation at his feet
+	c.fillStyle = alpha(palette.teamBlack, 0.4);
+	c.beginPath();
+	c.ellipse(cx, by + 2, 8, 2.5, 0, 0, Math.PI * 2);
+	c.fill();
+	c.fillStyle = CHAIN_LO;
+	c.fillRect(cx - 6, by - 3, 12, 4);
+	c.fillStyle = CHAIN;
+	c.fillRect(cx - 5, by - 5, 10, 2);
+	c.fillStyle = GENIE;
+	c.fillRect(cx - 1, by - 2, 2, 2);
 }
 
 /**
@@ -249,10 +441,18 @@ export function drawPickup(
 	y = Math.round(y);
 	const tag = id.slice(id.indexOf('-') + 1, id.indexOf('-') + 2);
 	if (tag === 'o') {
+		// one of Ambrosius's wares: a gold-trimmed plinth on a lit ring
+		c.fillStyle = alpha(GENIE, 0.14);
+		c.beginPath();
+		c.ellipse(x, y + 8, 11, 4, 0, 0, Math.PI * 2);
+		c.fill();
 		c.fillStyle = palette.canvas5;
 		c.fillRect(x - 5, y - 2, 10, 10);
 		c.fillStyle = palette.canvas6;
 		c.fillRect(x - 7, y - 4, 14, 4);
+		c.fillStyle = CHAIN_LO;
+		c.fillRect(x - 7, y - 1, 14, 1);
+		c.fillRect(x - 6, y + 7, 12, 1);
 		y -= 9;
 	}
 	if (kind === 'liens') {
@@ -291,4 +491,20 @@ export function drawRoomLayer(c: CanvasRenderingContext2D, rows: string[], o: Ro
 			drawTile(c, rows[ty][tx], tx, ty, o);
 		}
 	}
+	// Ambrosius goes over the tiles, so the walls behind him never cut him off
+	for (let ty = 0; ty < rows.length; ty++) {
+		for (let tx = 0; tx < rows[ty].length; tx++) {
+			if (rows[ty][tx] !== 'A') continue;
+			drawAmbrosius(c, o.ox + tx * T + T / 2, o.oy + ty * T + T / 2 + 8, o.t ?? 0);
+		}
+	}
+}
+
+/** Where a room's Ambrosius stands, in room world pixels, or null. */
+export function ambrosiusAt(rows: string[]): { x: number; y: number } | null {
+	for (let ty = 0; ty < rows.length; ty++) {
+		const tx = rows[ty].indexOf('A');
+		if (tx >= 0) return { x: (tx + 0.5) * TILE, y: (ty + 0.5) * TILE };
+	}
+	return null;
 }
