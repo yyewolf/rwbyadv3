@@ -10,6 +10,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/drops"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"golang.org/x/time/rate"
@@ -29,46 +30,60 @@ const (
 	messagePlayerXP         = 1
 )
 
+// dropRollInterval is how often a player's chatting rolls for a box drop.
+const dropRollInterval = 30 * time.Second
+
 type rateCacheEntry struct {
 	v   *rate.Sometimes
 	exp time.Time
 }
 
+// throttle lets each player through at most once per interval.
+type throttle struct {
+	interval time.Duration
+
+	cache sync.Map // string -> rateCacheEntry
+	mu    sync.Mutex
+	sweep time.Time
+}
+
 var (
-	rateCache      sync.Map // string -> rateCacheEntry
-	rateCacheMu    sync.Mutex
-	rateCacheSweep time.Time
+	xpRates   = &throttle{interval: messageXPInterval}
+	dropRates = &throttle{interval: dropRollInterval}
 )
 
-func getRate(userId string) *rate.Sometimes {
+func getRate(userId string) *rate.Sometimes     { return xpRates.get(userId) }
+func getDropRate(userId string) *rate.Sometimes { return dropRates.get(userId) }
+
+func (t *throttle) get(userId string) *rate.Sometimes {
 	now := time.Now()
-	if v, ok := rateCache.Load(userId); ok {
+	if v, ok := t.cache.Load(userId); ok {
 		entry := v.(rateCacheEntry)
 		if now.Before(entry.exp) {
 			return entry.v
 		}
-		rateCache.Delete(userId) // expired
+		t.cache.Delete(userId) // expired
 	}
 	r := &rate.Sometimes{
-		Interval: messageXPInterval,
+		Interval: t.interval,
 	}
-	rateCache.Store(userId, rateCacheEntry{v: r, exp: now.Add(rateCacheTTL)})
-	sweepRateCache(now)
+	t.cache.Store(userId, rateCacheEntry{v: r, exp: now.Add(rateCacheTTL)})
+	t.sweepExpired(now)
 	return r
 }
 
-// sweepRateCache lazily drops expired entries at most once per
+// sweepExpired lazily drops expired entries at most once per
 // rateCacheSweepEvery, mirroring go-cache's former janitor cadence.
-func sweepRateCache(now time.Time) {
-	rateCacheMu.Lock()
-	defer rateCacheMu.Unlock()
-	if now.Sub(rateCacheSweep) < rateCacheSweepEvery {
+func (t *throttle) sweepExpired(now time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if now.Sub(t.sweep) < rateCacheSweepEvery {
 		return
 	}
-	rateCacheSweep = now
-	rateCache.Range(func(key, value any) bool {
+	t.sweep = now
+	t.cache.Range(func(key, value any) bool {
 		if now.After(value.(rateCacheEntry).exp) {
-			rateCache.Delete(key)
+			t.cache.Delete(key)
 		}
 		return true
 	})
@@ -88,6 +103,14 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			currentPlayer, err := deps.DB.LoadPlayer(ctx, event.Message.Author.ID, models.WithSelectedCard)
 			if err != nil {
 				return
+			}
+
+			// Box drops need no selected card, and roll on their own, slower
+			// throttle. DMs never drop.
+			if guildID := event.Message.GuildID; guildID != nil {
+				getDropRate(currentPlayer.ID).Do(func() {
+					go drops.MaybeDrop(ctx, deps, currentPlayer.ID, guildID.String(), event.Message.ChannelID.String())
+				})
 			}
 
 			if currentPlayer.SelectedCard == nil {

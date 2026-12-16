@@ -4,3 +4,4 @@ events.go rateCacheSweepEvery = 10 * time.Minute
 events.go messageXPInterval = time.Second
 events.go messageCardXPMultiplier = 3
 events.go messagePlayerXP = 1
+events.go dropRollInterval = 30 * time.Second

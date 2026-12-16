@@ -10,7 +10,7 @@ slots at backpack 5, size 25, 3 cards, 1 reserved: max 125 free 121
 
 ## Defaults
 player settings: {ID:0 CreatedAt:0001-01-01 00:00:00 +0000 UTC UpdatedAt:0001-01-01 00:00:00 +0000 UTC PlayerID:p NotifyLevelUp:true NotifyCardLevelUp:true NotifyMarket:true NotifyTrades:true NotifyMissions:true}
-guild settings: {ID:0 CreatedAt:0001-01-01 00:00:00 +0000 UTC UpdatedAt:0001-01-01 00:00:00 +0000 UTC GuildID:g NotificationChannelID:<nil> DuelsEnabled:true MarketAnnouncements:false ArenasEnabled:true LastArenaAt:<nil>}
+guild settings: {ID:0 CreatedAt:0001-01-01 00:00:00 +0000 UTC UpdatedAt:0001-01-01 00:00:00 +0000 UTC GuildID:g NotificationChannelID:<nil> DuelsEnabled:true MarketAnnouncements:false ArenasEnabled:true LastArenaAt:<nil> BoxDropsEnabled:true}
 
 ## Rarities
 rarity 0 buffs 0: □ Common color=0x808080

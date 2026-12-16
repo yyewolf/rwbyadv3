@@ -1,7 +1,7 @@
 # Chat Box Drops Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:executing-plans.
-> Steps use checkbox (`- [ ]`) syntax for tracking.
+> Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Guild chat drops announced loot boxes, at most 3 per player per day.
 
@@ -40,9 +40,9 @@ tests in `internal/settings/toggles_test.go`, `internal/drops/drops_db_test.go`.
 **Produces:** `GuildSetting.BoxDropsEnabled bool`, `PlayerLimit.BoxDropsToday int`,
 `settings.SettingBoxDrops = "box_drops"`.
 
-- [ ] Failing tests: the `box_drops` toggle resolves, gets and sets the field, and is true on `DefaultGuildSetting`.
-- [ ] Add the fields, toggle, `/config` choice; migration with `DEFAULT true` / `DEFAULT 0`; reset `BoxDropsToday` in `cleanupWorker`.
-- [ ] `go test ./internal/settings/`, `go run ./cmd/migrate check`; commit.
+- [x] Failing tests: the `box_drops` toggle resolves, gets and sets the field, and is true on `DefaultGuildSetting`.
+- [x] Add the fields, toggle, `/config` choice; migration with `DEFAULT true` / `DEFAULT 0`; reset `BoxDropsToday` in `cleanupWorker`.
+- [x] `go test ./internal/settings/`, `go run ./cmd/migrate check`; commit.
 
 ### Task 2: `internal/drops`
 
@@ -54,8 +54,8 @@ tests in `internal/settings/toggles_test.go`, `internal/drops/drops_db_test.go`.
 - `Announcement(playerID string, t models.LootBoxType, openMention string) discord.MessageCreate`.
 - `MaybeDrop(ctx, d *deps.Deps, playerID, guildID, channelID string)`: toggle, roll, grant, post.
 
-- [ ] Failing tests: `Roll(14,4)` rare, `Roll(14,5)` classic, `Roll(15,0)` none; three grants succeed and the fourth is refused with 3 boxes stored; concurrent grants never exceed 3; no limit row still grants; disabled guild gets nothing; announcement allows no mentions.
-- [ ] Implement; write the golden with `-update`; run with `TEST_DATABASE_URL`; commit.
+- [x] Failing tests: `Roll(14,4)` rare, `Roll(14,5)` classic, `Roll(15,0)` none; three grants succeed and the fourth is refused with 3 boxes stored; concurrent grants never exceed 3; no limit row still grants; disabled guild gets nothing; announcement allows no mentions.
+- [x] Implement; write the golden with `-update`; run with `TEST_DATABASE_URL`; commit.
 
 ### Task 3: Hook into chat
 
@@ -63,6 +63,6 @@ tests in `internal/settings/toggles_test.go`, `internal/drops/drops_db_test.go`.
 
 **Consumes:** `drops.MaybeDrop`.
 
-- [ ] Failing test: the drop throttle lets one of two back-to-back calls through for a user, independently of the XP throttle.
-- [ ] Add `dropRollInterval = 30 * time.Second`; after `LoadPlayer`, before the selected-card check, call `go drops.MaybeDrop(...)` for guild messages when the throttle passes.
-- [ ] `go test ./...`, update golden; commit.
+- [x] Failing test: the drop throttle lets one of two back-to-back calls through for a user, independently of the XP throttle.
+- [x] Add `dropRollInterval = 30 * time.Second`; after `LoadPlayer`, before the selected-card check, call `go drops.MaybeDrop(...)` for guild messages when the throttle passes.
+- [x] `go test ./...`, update golden; commit.
