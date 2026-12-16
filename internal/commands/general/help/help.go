@@ -2,6 +2,7 @@ package help
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
@@ -23,7 +24,8 @@ type helpCommand struct {
 	commands func() []builder.Command
 	menus    func() []builder.Menu
 
-	embeds map[string]*discord.Embed
+	mu     sync.Mutex
+	embeds map[string]discord.Embed
 }
 
 func HelpCommand(deps *deps.Deps, commands func() []builder.Command, menus func() []builder.Menu) builder.Command {
@@ -65,8 +67,8 @@ func (cmd *helpCommand) GetSelect(selectedMenu string) []discord.LayoutComponent
 }
 
 func (cmd *helpCommand) HandleCommand(event *handler.CommandEvent) error {
-	if cmd.embeds == nil {
-		cmd.generateEmbed()
+	if err := cmd.ensureEmbeds(); err != nil {
+		return err
 	}
 
 	var defaultMenu = "General"
@@ -80,8 +82,8 @@ func (cmd *helpCommand) HandleCommand(event *handler.CommandEvent) error {
 }
 
 func (cmd *helpCommand) HandleInteraction(data discord.SelectMenuInteractionData, event *handler.ComponentEvent) error {
-	if cmd.embeds == nil {
-		cmd.generateEmbed()
+	if err := cmd.ensureEmbeds(); err != nil {
+		return err
 	}
 
 	menuName := data.(discord.StringSelectMenuInteractionData).Values[0]

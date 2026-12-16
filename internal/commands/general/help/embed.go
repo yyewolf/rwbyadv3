@@ -2,52 +2,99 @@ package help
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 )
 
-func (cmd *helpCommand) generateEmbed() {
-	commands, _ := cmd.deps.Client.Rest.GetGlobalCommands(cmd.config.Discord.AppID, false)
+// Discord rejects an embed description longer than this.
+const maxDescription = 4096
 
-	cmd.embeds = make(map[string]*discord.Embed)
-	menus := cmd.menus()
+// ensureEmbeds builds the menu embeds once. The map is only published when the
+// build succeeded, so a failed fetch is retried on the next /help instead of
+// leaving an empty cache behind for the pod's lifetime.
+func (cmd *helpCommand) ensureEmbeds() error {
+	cmd.mu.Lock()
+	defer cmd.mu.Unlock()
 
-	for _, menu := range menus {
-		embed := &discord.Embed{
-			Title:  fmt.Sprintf("%s %s commands :", menu.Emoji.Name, menu.Name),
-			Color:  cmd.deps.Config.App.BotColor,
-			Footer: cmd.deps.Footer(),
-		}
+	if cmd.embeds != nil {
+		return nil
+	}
+
+	commands, err := cmd.deps.Client.Rest.GetGlobalCommands(cmd.config.Discord.AppID, false)
+	if err != nil {
+		return fmt.Errorf("fetch global commands: %w", err)
+	}
+
+	cmd.embeds = cmd.buildEmbeds(commands)
+	return nil
+}
+
+func (cmd *helpCommand) buildEmbeds(registered []discord.ApplicationCommand) map[string]discord.Embed {
+	embeds := make(map[string]discord.Embed)
+
+	for _, menu := range cmd.menus() {
+		var lines []string
 
 		for _, command := range cmd.commands() {
 			if command.Menu != menu.Name {
 				continue
 			}
 
-			discordCmd := FindCommandByName(commands, command.Create.Name)
-
+			discordCmd := FindCommandByName(registered, command.Create.Name)
 			subcommands := command.GetSubCommands()
 
-			// This is not clickable if there are subcommands below
+			// A parent with subcommands is not clickable itself.
 			if len(subcommands) == 0 {
-				embed.Description += fmt.Sprintf("</%s:%s> - `%s`\n", discordCmd.Name(), discordCmd.ID(), command.Create.Description)
+				lines = append(lines, fmt.Sprintf("%s - `%s`", mention(discordCmd, command.Create.Name), command.Create.Description))
 			}
 
-			for _, subcommand := range subcommands {
-				embed.Description += fmt.Sprintf("</%s %s:%s> - `%s`\n", subcommand.Prefix, subcommand.Name, discordCmd.ID(), subcommand.Description)
+			for _, sub := range subcommands {
+				full := sub.Prefix + " " + sub.Name
+				lines = append(lines, fmt.Sprintf("%s - `%s`", mention(discordCmd, full), sub.Description))
 			}
 		}
 
-		cmd.embeds[menu.Name] = embed
+		description := strings.Join(lines, "\n")
+		if description == "" {
+			description = "No commands here yet."
+		}
+		if len(description) > maxDescription {
+			description = description[:strings.LastIndex(description[:maxDescription], "\n")]
+		}
+
+		embeds[menu.Name] = discord.Embed{
+			Title:       fmt.Sprintf("%s %s commands :", menu.Emoji.Name, menu.Name),
+			Description: description,
+			Color:       cmd.deps.Config.App.BotColor,
+			Footer:      cmd.deps.Footer(),
+		}
 	}
+
+	return embeds
+}
+
+// mention renders a clickable command mention, or plain text when Discord
+// does not know the command (registration failed or is still propagating).
+func mention(registered discord.ApplicationCommand, fullName string) string {
+	if registered == nil {
+		return "`/" + fullName + "`"
+	}
+	return fmt.Sprintf("</%s:%s>", fullName, registered.ID())
 }
 
 func (cmd *helpCommand) getEmbed(menu string) discord.Embed {
-	e, ok := cmd.embeds[menu]
-	if !ok {
-		return discord.Embed{}
+	cmd.mu.Lock()
+	defer cmd.mu.Unlock()
+
+	if e, ok := cmd.embeds[menu]; ok {
+		return e
 	}
-	return *e
+	return discord.Embed{
+		Title:       "Help",
+		Description: "This menu does not exist anymore, pick another one below.",
+		Color:       cmd.deps.Config.App.BotColor,
+	}
 }
 
 // HELPER FUNCTIONS
