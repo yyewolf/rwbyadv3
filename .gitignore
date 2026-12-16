@@ -53,3 +53,5 @@ __pycache__/
 # sound pipeline
 tools/sfx/**/__pycache__/
 tools/sfx/.out/
+
+.claude/
