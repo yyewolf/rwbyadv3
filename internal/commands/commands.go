@@ -1,8 +1,6 @@
 package commands
 
 import (
-	"log/slog"
-
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 
@@ -96,7 +94,10 @@ func Commands(deps *deps.Deps) []builder.Command {
 	return cmds
 }
 
-func RegisterCommands(deps *deps.Deps, r *handler.Mux) []builder.Command {
+// RegisterRoutes builds every command and mounts its handlers on r. Call it
+// once, before the gateway opens: building a command registers its job
+// workers, which River refuses to take twice. Sync then tells Discord.
+func RegisterRoutes(deps *deps.Deps, r *handler.Mux) []builder.Command {
 	cmds := Commands(deps)
 
 	for _, cmd := range cmds {
@@ -106,18 +107,6 @@ func RegisterCommands(deps *deps.Deps, r *handler.Mux) []builder.Command {
 		if cmd.Register != nil {
 			cmd.Register(r)
 		}
-	}
-
-	creates := make([]discord.ApplicationCommandCreate, 0, len(cmds))
-	for _, cmd := range cmds {
-		creates = append(creates, cmd.Create)
-	}
-
-	if _, err := deps.Client.Rest.SetGlobalCommands(
-		deps.Client.ApplicationID,
-		creates,
-	); err != nil {
-		slog.Error("couldn't register commands", "err", err)
 	}
 
 	return cmds

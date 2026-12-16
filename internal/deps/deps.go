@@ -1,6 +1,8 @@
 package deps
 
 import (
+	"sync/atomic"
+
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
@@ -34,19 +36,24 @@ type Deps struct {
 	// The trade service, shared by the bot commands and the web handlers.
 	Trades *trades.Service
 
-	// command mentions
-	commandMentions map[string]string
+	// command mentions, replaced whole by each command sync while
+	// interactions read them
+	commandMentions atomic.Pointer[map[string]string]
 
 	// cache
 	usr *discord.OAuth2User
 }
 
 func (d *Deps) CommandMention(c string) string {
-	return d.commandMentions[c]
+	m := d.commandMentions.Load()
+	if m == nil {
+		return ""
+	}
+	return (*m)[c]
 }
 
 func (d *Deps) SetCommandMentions(m map[string]string) {
-	d.commandMentions = m
+	d.commandMentions.Store(&m)
 }
 
 func (d *Deps) Footer() *discord.EmbedFooter {

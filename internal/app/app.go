@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"sync"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -40,6 +41,11 @@ type App struct {
 
 	// discord stuff
 	handler *handler.Mux
+	// commands is built once in New; OnReady only tells Discord about it.
+	commands []builder.Command
+	// ready runs the first-Ready setup once: Discord sends Ready again on
+	// every new session after a reconnect.
+	ready sync.Once
 
 	// graceful shutdown
 	shutdown     chan struct{}
@@ -199,19 +205,32 @@ func New(options ...Option) *App {
 		app.gameServer = live.NewStandaloneServer(":"+app.deps.Config.Web.Port, app.hub, app.deps.Config)
 	}
 
+	// The command routes go up before the gateway opens, so no interaction
+	// arrives at an empty router, and only once: building the commands
+	// registers their job workers. Every dependency they read is set above.
+	if app.modules.Has(ModuleBot) {
+		app.commands = commands.RegisterRoutes(app.deps, app.handler)
+	}
+
 	return app
 }
 
 func (app *App) OnReady(_ *events.Ready) {
-	slog.Info("Bot is ready, registering commands...")
+	app.ready.Do(func() {
+		slog.Info("Bot is ready, registering commands...")
 
-	commands.RegisterCommands(app.deps, app.handler)
+		// Sync retries for minutes when Discord is unreachable: it must
+		// not hold up the gateway's event loop meanwhile.
+		go func() {
+			if err := commands.Sync(context.Background(), app.deps, app.commands); err != nil {
+				slog.Error("slash commands are not registered with Discord", "err", err)
+			}
+		}()
 
-	app.loadCommandMentions()
+		notifications.NewNotificationsRepository(app.deps)
 
-	notifications.NewNotificationsRepository(app.deps)
-
-	app.StartLater()
+		app.StartLater()
+	})
 
 	// Set status depending on mode :
 	switch app.deps.Config.Mode {

@@ -75,7 +75,8 @@ func (a *App) Start() {
 }
 
 func (a *App) StartLater() {
-	// Every worker is registered by now (commands register theirs on ready)
+	// Every worker is registered by now: New built the commands, which
+	// register theirs.
 	if err := a.deps.Jobs.Start(context.Background()); err != nil {
 		select {
 		case a.errorChannel <- err:

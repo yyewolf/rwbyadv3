@@ -56,8 +56,11 @@ func AuctionsCommand(deps *deps.Deps) builder.Command {
 
 	// A database kept from before the bot ran its own job queue still has
 	// open auctions, and none of them has an end job: queue them again;
-	// unique inserts skip the ones that already have one.
-	cmd.scheduleOpenEnds(context.Background())
+	// unique inserts skip the ones that already have one. Without a
+	// database (the command validation test) there is nothing to queue.
+	if deps.DB != nil {
+		cmd.scheduleOpenEnds(context.Background())
+	}
 
 	cmd.addConfirmation = confirmation.NewHandler(deps, addConfirmationId, cmd.AddAuctionAfterValidation)
 

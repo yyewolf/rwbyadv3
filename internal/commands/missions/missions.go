@@ -50,8 +50,11 @@ func Commands(deps *deps.Deps) []builder.Command {
 	river.AddWorker(deps.Workers, &expeditionEndWorker{cmd: &cmd})
 
 	// A restart may have lost in-flight end jobs: queue them again; unique
-	// inserts skip the expeditions that already have one.
-	cmd.scheduleActiveEnds(context.Background())
+	// inserts skip the expeditions that already have one. Without a
+	// database (the command validation test) there is nothing to queue.
+	if deps.DB != nil {
+		cmd.scheduleActiveEnds(context.Background())
+	}
 
 	return []builder.Command{
 		cmd.command(commandNameMission, missionDescription, models.ExpeditionMission, missionDuration),
