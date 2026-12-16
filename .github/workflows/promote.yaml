@@ -87,7 +87,14 @@ jobs:
         git checkout "$SHA"
         helm package charts/rwbyadv3 --version "$STABLE" --app-version "$STABLE" --destination dist
         echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login "$REGISTRY" --username "${{ github.actor }}" --password-stdin
-        helm push "dist/rwbyadv3-$STABLE.tgz" "$CHART_REPO"
+        # GHCR sometimes answers "Tag ... not found" right after the manifest
+        # upload (eventual consistency); the push is idempotent, so retry.
+        for attempt in 1 2 3 4 5; do
+          helm push "dist/rwbyadv3-$STABLE.tgz" "$CHART_REPO" && exit 0
+          echo "::warning::helm push failed (attempt $attempt), retrying"
+          sleep $((attempt * 10))
+        done
+        exit 1
 
     - name: Create release
       env:
