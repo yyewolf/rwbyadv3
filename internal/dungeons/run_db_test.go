@@ -91,7 +91,7 @@ func startPlayer(t *testing.T, db *models.DB) (*models.Player, *models.Card) {
 	return p, card
 }
 
-// insertRun writes an active run row the way /dungeons enter creates it.
+// insertRun writes an active run row the way /dungeons creates it.
 func insertRun(t *testing.T, db *models.DB, playerID string, cardID uuid.UUID) *models.Dungeon {
 	t.Helper()
 

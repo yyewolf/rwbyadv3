@@ -372,7 +372,7 @@
 						Settings
 					</button>
 				</div>
-				<p class="dungeons">Dungeons: {dungeonsLeft} left. Use /dungeons enter.</p>
+				<p class="dungeons">Dungeons: {dungeonsLeft} left. Use /dungeons.</p>
 			</div>
 		{/if}
 	{:else}

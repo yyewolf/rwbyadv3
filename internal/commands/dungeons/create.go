@@ -20,7 +20,7 @@ import (
 
 const (
 	commandName        = "dungeons"
-	commandDescription = "All commands for dungeons!"
+	commandDescription = "Enter a dungeon with your selected card (resumes your run if one is going)"
 )
 
 var (
@@ -47,16 +47,8 @@ func Command(deps *deps.Deps) builder.Command {
 		Create: discord.SlashCommandCreate{
 			Name:        commandName,
 			Description: commandDescription,
-			Options: []discord.ApplicationCommandOption{
-				&discord.ApplicationCommandOptionSubCommand{
-					Name:        "enter",
-					Description: "Enter the dungeon!",
-				},
-			},
 		},
-		Register: func(r handler.Router) {
-			r.Command("/dungeons/enter", cmd.HandleCommand)
-		},
+		Handler: cmd.HandleCommand,
 	}
 }
 

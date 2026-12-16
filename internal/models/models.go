@@ -320,7 +320,7 @@ func (Dungeon) Configure(b *ant.ModelBuilder[Dungeon]) {
 	ant.GenerateKey(b, &Dungeons.ID, uuid.New)
 	// A new run starts active when the code leaves Status empty.
 	b.Column(&Dungeons.Status).Default("'active'")
-	// One active run per player: /dungeons enter checks it, the index
+	// One active run per player: /dungeons checks it, the index
 	// enforces it. Finished runs may pile up.
 	b.Index(&Dungeons.PlayerID).Unique().Name("dungeons_one_active_idx").Where("status = 'active'")
 }

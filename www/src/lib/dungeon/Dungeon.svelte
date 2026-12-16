@@ -1090,7 +1090,7 @@
 				} else if (reason.kind === 'noRun') {
 					overlay = {
 						title: 'You have no dungeon run.',
-						body: 'Use /dungeons enter in Discord to start one.',
+						body: 'Use /dungeons in Discord to start one.',
 						back: true
 					};
 				} else if (reason.kind === 'runOver') {
