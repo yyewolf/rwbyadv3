@@ -1146,7 +1146,7 @@
 
 		<div class="party">
 			{#each hud.party as m (m.id)}
-				<div class="m" class:me={m.me} class:down={m.down}>
+				<div class="m" class:self={m.me} class:down={m.down}>
 					<img src="/cdn/cards/{m.card}/icon.webp" alt="" />
 					<div><span class="dl">{m.dl}</span>{m.name}</div>
 					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
@@ -1343,7 +1343,7 @@
 	.party .m.down {
 		opacity: 0.5;
 	}
-	.party .m.me {
+	.party .m.self {
 		border-color: var(--ra-torch);
 	}
 	.party .m .dl {
