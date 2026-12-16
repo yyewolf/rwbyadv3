@@ -1,12 +1,14 @@
 package daily
 
 import (
+	"errors"
 	"math/rand"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -51,18 +53,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 	}
 
 	if !daily.HasVoted {
-		return event.Respond(
-			discord.InteractionResponseTypeCreateMessage,
-			discord.NewMessageCreate().
-				WithEmbeds(
-					discord.NewEmbed().
-						WithTitle("Daily Reward :").
-						WithColor(cmd.deps.Config.App.BotColor).
-						WithDescriptionf("You did not vote yet, you can click [here](%s) to vote !", cmd.deps.Config.VoteURL()).
-						WithEmbedFooter(cmd.deps.Footer()),
-				).
-				WithEphemeral(true),
-		)
+		return cmd.notVoted(event)
 	}
 
 	list := dailyLoot(rand.New(rand.NewSource(rand.Int63())), daily.Streak)
@@ -70,7 +61,18 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 	texts := make([]string, 0)
 
 	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		// Give loots and create text
+		// Claim the vote first, with a conditional update: of two /daily
+		// racing on one vote, only the one that flips it pays out.
+		n, err := tx.Dailies.
+			Where(ant.Eq(&models.Dailies.ID, daily.ID), ant.Eq(&models.Dailies.HasVoted, true)).
+			Update(event.Ctx, ant.Set(&models.Dailies.HasVoted, false))
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return errAlreadyClaimed
+		}
+
 		for _, loot := range list {
 			if loot, ok := loot.(loots.Loot); ok {
 				if err := loot.PickedUp(event.Ctx, tx, player); err != nil {
@@ -79,11 +81,11 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 				texts = append(texts, loot.RewardText(list))
 			}
 		}
-
-		_, err := tx.Dailies.Where(ant.Eq(&models.Dailies.ID, daily.ID)).Update(event.Ctx, ant.Set(&models.Dailies.HasVoted, false))
-
-		return err
+		return nil
 	})
+	if errors.Is(err, errAlreadyClaimed) {
+		return cmd.notVoted(event)
+	}
 	if err != nil {
 		return err
 	}
@@ -107,6 +109,18 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 			).
 			WithEphemeral(true),
 	)
+}
+
+// errAlreadyClaimed says another /daily claimed this vote first.
+var errAlreadyClaimed = errors.New("daily already claimed")
+
+// notVoted tells the player to vote, with a button to the vote page.
+func (cmd *dailyCommand) notVoted(event *handler.CommandEvent) error {
+	return event.CreateMessage(discord.NewMessageCreate().
+		AddEmbeds(ui.Embed(cmd.deps, "Daily Reward :").
+			WithDescription("You have no vote to claim: vote, then run this again to get your reward !")).
+		AddActionRow(discord.NewLinkButton("Vote", cmd.deps.Config.VoteURL())).
+		WithEphemeral(true))
 }
 
 // dailyLoot draws one daily reward: five draws from the loot table, Liens

@@ -70,7 +70,7 @@ damage, and the top damage dealer gets a Grimm box. If time runs out, nobody get
 | Command | What it does |
 |---|---|
 | `/begin` | Create your profile |
-| `/profile` | Your level, XP, Liens, gold stars and boxes |
+| `/profile [user]` | A profile banner: level, XP, wallet, cards, boxes, selected card and badges |
 | `/settings` | Choose which direct messages the bot sends you |
 | `/help` | The help menu |
 | `/stats` | Bot-wide statistics |
@@ -86,14 +86,13 @@ damage, and the top damage dealer gets a Grimm box. If time runs out, nobody get
 | `/compare card1 card2` | Two cards side by side |
 | `/favorite add\|remove\|list` | Mark cards as favorites; favorites can't be released |
 | `/remove card` | Release a card for Liens |
-| `/balance` | Your Liens, Liens locked in auctions and gold stars |
 
 ### Boxes, shop and rewards
 
 | Command | What it does |
 |---|---|
 | `/open` | Open a box |
-| `/shop view` / `/shop buy` | XP boosts, boxes, Grimm boxes, box exchanges, backpack slots, special boxes |
+| `/shop view` (with Buy buttons) / `/shop buy` | XP boosts, boxes, Grimm boxes, box exchanges, backpack slots, special boxes |
 | `/daily` | Daily reward after voting on top.gg |
 | `/star` | One-time reward for starring the GitHub repository |
 
@@ -101,8 +100,9 @@ damage, and the top damage dealer gets a Grimm box. If time runs out, nobody get
 
 | Command | What it does |
 |---|---|
-| `/listings add\|list\|remove` | Sell a card at a fixed price |
-| `/auctions add\|list` | Sell a card to the highest bidder |
+| `/market link` | The market website, where cards are bought and auctions bid on |
+| `/market listings add\|remove\|view` | Sell a card at a fixed price |
+| `/market auctions add\|view` | Sell a card to the highest bidder |
 | `/trades start [with]` | Open the trade Activity: build an offer for a player, or see your offers |
 
 The market has a web page, linked from its commands. Trades happen in the Activity.
@@ -114,7 +114,7 @@ The market has a web page, linked from its commands. Trades happen in the Activi
 | `/mission start card` | Send a character on a one-hour mission |
 | `/hunt start card` | Send a Grimm on a four-hour hunt: bigger rewards, but it can fail |
 | `/mission status`, `/hunt status` | Time left on your mission or hunt |
-| `/dungeons enter` | Explore a dungeon in the browser (three runs, refilled daily) |
+| `/dungeons` | Explore a dungeon in the browser (three runs, refilled daily) |
 | `/duel challenge\|forfeit\|status` | Duel another player |
 | `/grimm fight\|flee\|status` | Fight a Grimm on your own |
 

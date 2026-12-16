@@ -33,12 +33,12 @@ func TestRarityBreakdown(t *testing.T) {
 		{
 			name:   "no cards",
 			counts: nil,
-			want:   "0:0, 1:0, 2:0, 3:0, 4:0, 5:0",
+			want:   "Common 0, Uncommon 0, Rare 0, Very rare 0, Legendary 0, Collector 0",
 		},
 		{
 			name:   "counts land on their rarity",
 			counts: []rarityCount{{Rarity: 2, Count: 12}, {Rarity: 0, Count: 3}, {Rarity: 5, Count: 1}},
-			want:   "0:3, 1:0, 2:12, 3:0, 4:0, 5:1",
+			want:   "Common 3, Uncommon 0, Rare 12, Very rare 0, Legendary 0, Collector 1",
 		},
 	}
 

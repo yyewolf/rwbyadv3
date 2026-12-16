@@ -1,6 +1,7 @@
 package stars
 
 import (
+	"fmt"
 	"net/url"
 	"time"
 
@@ -68,15 +69,13 @@ func (cmd *starCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	return event.Respond(
-		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
-			WithContentf("Please star the [repository](https://github.com/%s/%s).\nYou can then click this link to verify your star: %s?s=%s",
-				cfg.Github.Username,
-				cfg.Github.Repository,
-				url,
-				state.ID,
-			).
-			WithEphemeral(true),
-	)
+	repo := fmt.Sprintf("https://github.com/%s/%s", cfg.Github.Username, cfg.Github.Repository)
+
+	return event.CreateMessage(discord.NewMessageCreate().
+		WithContent("Star the repository, then come back and verify your star to get your reward !").
+		AddActionRow(
+			discord.NewLinkButton("Star the repository", repo),
+			discord.NewLinkButton("Verify my star", url+"?s="+state.ID.String()),
+		).
+		WithEphemeral(true))
 }
