@@ -1,0 +1,312 @@
+// Package profilecard draws the /profile banner: the selected card's art,
+// the player's name, level and XP, and their numbers, in the design
+// system's colors and faces (design/core).
+package profilecard
+
+import (
+	"embed"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"io"
+	"strings"
+	"sync"
+
+	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/font/sfnt"
+	"golang.org/x/image/math/fixed"
+)
+
+// Size of the banner. Discord shows an embed image up to 400px high at
+// most; 1000x400 stays sharp at that size.
+const (
+	Width  = 1000
+	Height = 400
+)
+
+// Tile is one number of the banner: a label above a value.
+type Tile struct {
+	Label string
+	Value string
+}
+
+// Card is the selected card, as the banner shows it.
+type Card struct {
+	Art    image.Image // the card's battle art; nil draws a placeholder
+	Title  string      // e.g. "Lv 12 Ruby Rose"
+	Rarity int         // 0 common … 5 collector
+}
+
+// Profile is everything the banner shows.
+type Profile struct {
+	Name     string
+	Avatar   image.Image // nil draws the name's initial
+	Level    int64
+	XP       int64
+	XPToNext int64
+	Card     *Card // nil when no card is selected
+	Tiles    []Tile
+}
+
+//go:embed fonts/*.ttf
+var fontFiles embed.FS
+
+type faces struct {
+	name, level, value, label, mono, caption font.Face
+	nameFont                                 *opentype.Font
+}
+
+var (
+	loadOnce sync.Once
+	loaded   faces
+	loadErr  error
+)
+
+func load() (faces, error) {
+	loadOnce.Do(func() {
+		parse := func(name string) *opentype.Font {
+			if loadErr != nil {
+				return nil
+			}
+			b, err := fontFiles.ReadFile("fonts/" + name)
+			if err != nil {
+				loadErr = err
+				return nil
+			}
+			f, err := opentype.Parse(b)
+			if err != nil {
+				loadErr = err
+			}
+			return f
+		}
+		face := func(f *opentype.Font, size float64) font.Face {
+			if loadErr != nil {
+				return nil
+			}
+			ff, err := opentype.NewFace(f, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull})
+			if err != nil {
+				loadErr = err
+			}
+			return ff
+		}
+
+		display := parse("chakra-petch-700-latin.ttf")
+		displaySemi := parse("chakra-petch-600-latin.ttf")
+		body := parse("sora-400-latin.ttf")
+		mono := parse("jetbrains-mono-500-latin.ttf")
+
+		loaded = faces{
+			nameFont: display,
+			name:     face(display, 46),
+			level:    face(displaySemi, 24),
+			value:    face(displaySemi, 30),
+			label:    face(body, 14),
+			mono:     face(mono, 16),
+			caption:  face(displaySemi, 20),
+		}
+	})
+	return loaded, loadErr
+}
+
+// Render draws the banner as a PNG.
+func Render(w io.Writer, p Profile) error {
+	img, err := Draw(p)
+	if err != nil {
+		return err
+	}
+	return png.Encode(w, img)
+}
+
+// Draw draws the banner.
+func Draw(p Profile) (*image.RGBA, error) {
+	f, err := load()
+	if err != nil {
+		return nil, err
+	}
+
+	img := image.NewRGBA(image.Rect(0, 0, Width, Height))
+
+	// Backdrop: the canvas tones, darker toward the bottom, in a rounded
+	// frame.
+	verticalGradient(img, img.Bounds(), canvas2, canvas0)
+	strokeRoundRect(img, image.Rect(0, 0, Width, Height), 24, 2, canvas4)
+	clipCorners(img, 24)
+
+	accent := torch
+	if p.Card != nil {
+		accent = rarityColor(p.Card.Rarity)
+	}
+
+	drawCard(img, f, p.Card)
+
+	// Header: avatar, name, level.
+	const left = 380
+	avatarBox := image.Rect(left, 36, left+84, 36+84)
+	drawAvatar(img, f, avatarBox, p.Avatar, p.Name, accent)
+
+	name := fit(f.nameFont, f.name, printable(f.nameFont, p.Name), Width-40-(left+104))
+	text(img, f.name, name, left+104, 82, inkHi)
+	text(img, f.level, "LEVEL "+itoa(p.Level), left+104, 112, torch)
+
+	// XP bar.
+	bar := image.Rect(left, 142, Width-40, 156)
+	fillRoundRect(img, bar, 7, canvas3)
+	if p.XPToNext > 0 {
+		filled := bar
+		filled.Max.X = bar.Min.X + int(float64(bar.Dx())*clamp01(float64(p.XP)/float64(p.XPToNext)))
+		if filled.Dx() >= 14 {
+			fillRoundRect(img, filled, 7, torch)
+		}
+	}
+	xp := itoa(p.XP) + " / " + itoa(p.XPToNext) + " XP"
+	text(img, f.mono, xp, Width-40-measure(f.mono, xp), 182, inkLo)
+
+	// Tiles: up to two rows of three.
+	const cols = 3
+	tileW, tileH, gap := (Width-40-left-2*12)/cols, 80, 12
+	for i, t := range p.Tiles {
+		if i >= 2*cols {
+			break
+		}
+		x := left + (i%cols)*(tileW+gap)
+		y := 200 + (i/cols)*(tileH+gap)
+		r := image.Rect(x, y, x+tileW, y+tileH)
+		fillRoundRect(img, r, 12, canvas1)
+		strokeRoundRect(img, r, 12, 1, canvas3)
+		text(img, f.label, strings.ToUpper(t.Label), x+16, y+28, inkLo)
+		text(img, f.value, fit(nil, f.value, printable(f.nameFont, t.Value), tileW-32), x+16, y+64, inkHi)
+	}
+
+	return img, nil
+}
+
+// drawCard draws the selected card's art in a frame of its rarity, its
+// title below, or a placeholder when no card is selected.
+func drawCard(img *image.RGBA, f faces, c *Card) {
+	frame := image.Rect(32, 32, 340, 316)
+
+	if c == nil {
+		fillRoundRect(img, frame, 16, canvas1)
+		strokeRoundRect(img, frame, 16, 2, canvas4)
+		msg := "No card selected"
+		text(img, f.caption, msg, frame.Min.X+(frame.Dx()-measure(f.caption, msg))/2, frame.Min.Y+frame.Dy()/2+8, inkFaint)
+		return
+	}
+
+	col := rarityColor(c.Rarity)
+
+	fillRoundRect(img, frame, 16, canvas1)
+	if c.Art != nil {
+		inner := frame.Inset(6)
+		verticalGradient(img, inner, mix(canvas3, col, 0.18), canvas1)
+		scaled := image.NewRGBA(inner)
+		xdraw.CatmullRom.Scale(scaled, containRect(c.Art.Bounds(), inner), c.Art, c.Art.Bounds(), draw.Src, nil)
+		draw.DrawMask(img, inner, scaled, inner.Min, roundMask(inner, 12), inner.Min, draw.Over)
+	}
+	strokeRoundRect(img, frame, 16, 4, col)
+
+	title := fit(f.nameFont, f.caption, printable(f.nameFont, c.Title), frame.Dx())
+	text(img, f.caption, title, frame.Min.X+(frame.Dx()-measure(f.caption, title))/2, frame.Max.Y+36, col)
+}
+
+// drawAvatar draws the player's avatar in a circle ringed with accent, or
+// their initial when there is no avatar.
+func drawAvatar(img *image.RGBA, f faces, box image.Rectangle, avatar image.Image, name string, accent color.RGBA) {
+	fillCircle(img, box.Inset(-3), accent)
+	if avatar == nil {
+		fillCircle(img, box, canvas3)
+		initial := strings.ToUpper(firstRune(printable(f.nameFont, name)))
+		text(img, f.name, initial, box.Min.X+(box.Dx()-measure(f.name, initial))/2, box.Min.Y+box.Dy()/2+16, inkHi)
+		return
+	}
+
+	scaled := image.NewRGBA(box)
+	xdraw.CatmullRom.Scale(scaled, box, avatar, avatar.Bounds(), draw.Src, nil)
+	draw.DrawMask(img, box, scaled, box.Min, circleMask(box), box.Min, draw.Over)
+}
+
+// text draws s with its baseline at (x, y).
+func text(img draw.Image, face font.Face, s string, x, y int, c color.Color) {
+	d := font.Drawer{Dst: img, Src: image.NewUniform(c), Face: face, Dot: fixed.P(x, y)}
+	d.DrawString(s)
+}
+
+func measure(face font.Face, s string) int {
+	return font.MeasureString(face, s).Ceil()
+}
+
+// fit shortens s with an ellipsis until it is at most width wide.
+func fit(_ *opentype.Font, face font.Face, s string, width int) string {
+	if measure(face, s) <= width {
+		return s
+	}
+	r := []rune(s)
+	for len(r) > 0 && measure(face, string(r)+"…") > width {
+		r = r[:len(r)-1]
+	}
+	return string(r) + "…"
+}
+
+// printable keeps the runes the face can draw: the embedded faces cover
+// Latin only, and a missing glyph would draw as a box.
+func printable(f *opentype.Font, s string) string {
+	var buf sfnt.Buffer
+	var b strings.Builder
+	for _, r := range s {
+		if i, err := f.GlyphIndex(&buf, r); err == nil && i != 0 {
+			b.WriteRune(r)
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
+func firstRune(s string) string {
+	for _, r := range s {
+		return string(r)
+	}
+	return "?"
+}
+
+func clamp01(v float64) float64 {
+	return max(0, min(1, v))
+}
+
+// containRect is the largest rectangle of src's aspect ratio inside dst,
+// centered across and resting on dst's bottom: the art stands on the frame.
+func containRect(src, dst image.Rectangle) image.Rectangle {
+	scale := min(float64(dst.Dx())/float64(src.Dx()), float64(dst.Dy())/float64(src.Dy()))
+	w, h := int(float64(src.Dx())*scale), int(float64(src.Dy())*scale)
+	x := dst.Min.X + (dst.Dx()-w)/2
+	return image.Rect(x, dst.Max.Y-h, x+w, dst.Max.Y)
+}
+
+// Number writes n with thin groups of three digits: 12 500.
+func Number(n int64) string { return itoa(n) }
+
+func itoa(n int64) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	var digits []byte
+	for i := 0; ; i++ {
+		if i > 0 && i%3 == 0 {
+			digits = append(digits, ' ')
+		}
+		digits = append(digits, byte('0'+n%10))
+		n /= 10
+		if n == 0 {
+			break
+		}
+	}
+	if neg {
+		digits = append(digits, '-')
+	}
+	for i, j := 0, len(digits)-1; i < j; i, j = i+1, j-1 {
+		digits[i], digits[j] = digits[j], digits[i]
+	}
+	return string(digits)
+}

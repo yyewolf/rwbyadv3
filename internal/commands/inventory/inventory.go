@@ -4,7 +4,6 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/balance"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/compare"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/info"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/remove"
@@ -39,7 +38,6 @@ func Commands(deps *deps.Deps) []builder.Command {
 		InventoryCommand(deps),
 		selectc.SelectCommand(deps),
 		info.InfoCommand(deps),
-		balance.BalanceCommand(deps),
 		compare.CompareCommand(deps),
 		remove.RemoveCommand(deps),
 		FavoriteCommand(deps),
