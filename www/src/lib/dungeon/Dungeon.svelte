@@ -186,7 +186,7 @@
 	let hudH = 0; // device pixels the HUD covers at the bottom
 	let topH = 0; // device pixels Discord's bar covers at the top, on phones
 	const HUD_PX = 150; // the HUD's height in CSS pixels
-	const TOP_PX = 34; // Discord's bar over the Activity on phones, in CSS pixels
+	const TOP_PX = 100; // Discord's bar over the Activity on phones, in CSS pixels
 	let ox = 0;
 	let oy = 0;
 	let camX = 0;
@@ -1146,7 +1146,7 @@
 
 		<div class="party">
 			{#each hud.party as m (m.id)}
-				<div class="m" class:me={m.me} class:down={m.down}>
+				<div class="m" class:self={m.me} class:down={m.down}>
 					<img src="/cdn/cards/{m.card}/icon.webp" alt="" />
 					<div><span class="dl">{m.dl}</span>{m.name}</div>
 					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
@@ -1343,7 +1343,7 @@
 	.party .m.down {
 		opacity: 0.5;
 	}
-	.party .m.me {
+	.party .m.self {
 		border-color: var(--ra-torch);
 	}
 	.party .m .dl {
@@ -1453,7 +1453,7 @@
 		/* Discord's own bar lies over the top of the Activity on phones;
 		   TOP_PX keeps the room clear of it too */
 		.hud {
-			--hud-top: max(34px, calc(env(safe-area-inset-top) + 8px));
+			--hud-top: max(100px, calc(env(safe-area-inset-top) + 8px));
 		}
 		.party {
 			width: 118px;

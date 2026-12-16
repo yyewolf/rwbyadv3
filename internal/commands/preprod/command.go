@@ -95,7 +95,7 @@ func PreprodCommand(deps *deps.Deps) builder.Command {
 			r.Command("/preprod/player_xp", cmd.GivePlayerXP)
 			r.Command("/preprod/player_level", cmd.SetPlayerLevel)
 			r.Command("/preprod/liens", cmd.SetLiens)
-			r.Command("/preprod/backpacks", cmd.SetLiens)
+			r.Command("/preprod/backpacks", cmd.SetBackpack)
 			r.Command("/preprod/arena", cmd.DoArena)
 		},
 	}

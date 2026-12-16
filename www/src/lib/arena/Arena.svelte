@@ -615,7 +615,7 @@
 
 		<div class="party">
 			{#each hud.party as m (m.id)}
-				<div class="m" class:me={m.me} class:down={m.down}>
+				<div class="m" class:self={m.me} class:down={m.down}>
 					<img src="/cdn/cards/{m.card}/icon.webp" alt="" />
 					<div><span class="dl">{m.dl}</span>{m.name}</div>
 					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
@@ -851,7 +851,7 @@
 	.party .m.down {
 		opacity: 0.5;
 	}
-	.party .m.me {
+	.party .m.self {
 		border-color: var(--ra-torch);
 	}
 	.party .m .dl {
@@ -960,7 +960,7 @@
 	@media (max-height: 520px), (pointer: coarse) {
 		/* Discord's own bar lies over the top of the Activity on phones */
 		.hud {
-			--hud-top: max(34px, calc(env(safe-area-inset-top) + 8px));
+			--hud-top: max(100px, calc(env(safe-area-inset-top) + 8px));
 		}
 		.sound {
 			top: var(--hud-top);
