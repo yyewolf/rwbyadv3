@@ -13,12 +13,13 @@ type rangeInput struct {
 	Range string `query:"range" doc:"How far back: 7d, 30d, 90d or all. 30d by default"`
 }
 
-// economyPoint is one day's supply, the pair of currency sums the rollup
+// supplyPoint is one day's supply, the pair of currency sums the rollup
 // chained from the day before.
 type supplyPoint = currencyPoint
 
-// flowPoint is one day's liens in and out for one source, as the rollup
-// stored them: in is what faucets paid (≥ 0), out what sinks took (≤ 0).
+// flowPoint is one day's in and out for one currency and source, as the
+// rollup stored them: in is what faucets paid (≥ 0), out what sinks took
+// (≤ 0).
 type flowPoint struct {
 	Day    string  `json:"day"`
 	Source string  `json:"source"`
@@ -35,16 +36,17 @@ type percentilePoint struct {
 }
 
 // economyOutput is the economy page's data over the asked range, today
-// included live.
+// included live. Flows is the liens' faucets and sinks per source, dustFlows
+// the dust's — the two currencies the ledger records.
 type economyOutput struct {
 	Supply      []supplyPoint     `json:"supply"`
 	Flows       []flowPoint       `json:"flows"`
+	DustFlows   []flowPoint       `json:"dustFlows"`
 	Percentiles []percentilePoint `json:"percentiles"`
 }
 
 // economy reads the supply, the per-source flows and the balance
-// percentiles for the asked range. Flows cover the liens, the currency the
-// faucets and sinks move; the dust supply sits in the supply points.
+// percentiles for the asked range.
 func (h *Handler) economy(ctx context.Context, in *rangeInput) (*api.Output[economyOutput], error) {
 	start, all, err := parseRange(in.Range)
 	if err != nil {
@@ -63,6 +65,7 @@ func (h *Handler) economy(ctx context.Context, in *rangeInput) (*api.Output[econ
 		Supply:      make([]supplyPoint, 0, len(ordered)),
 		Percentiles: make([]percentilePoint, 0, len(ordered)),
 		Flows:       make([]flowPoint, 0),
+		DustFlows:   make([]flowPoint, 0),
 	}
 
 	for _, day := range ordered {
@@ -80,16 +83,18 @@ func (h *Handler) economy(ctx context.Context, in *rangeInput) (*api.Output[econ
 			P99: stats[statKey{"balance.p99", ""}],
 		})
 
-		// The flow sources of the day: what liens.in and liens.out rows
-		// name. A source with only one direction gets a zero on the other.
-		sources := map[string]struct{}{}
+		// The flow sources of the day: what the in and out rows name. A
+		// source with only one direction gets a zero on the other.
+		liensSources, dustSources := map[string]struct{}{}, map[string]struct{}{}
 		for k := range stats {
 			switch k.metric {
 			case "liens.in", "liens.out":
-				sources[k.dimension] = struct{}{}
+				liensSources[k.dimension] = struct{}{}
+			case "dust.in", "dust.out":
+				dustSources[k.dimension] = struct{}{}
 			}
 		}
-		for source := range sources {
+		for source := range liensSources {
 			out.Flows = append(out.Flows, flowPoint{
 				Day:    day.Format(time.DateOnly),
 				Source: source,
@@ -97,9 +102,18 @@ func (h *Handler) economy(ctx context.Context, in *rangeInput) (*api.Output[econ
 				Out:    stats[statKey{"liens.out", source}],
 			})
 		}
+		for source := range dustSources {
+			out.DustFlows = append(out.DustFlows, flowPoint{
+				Day:    day.Format(time.DateOnly),
+				Source: source,
+				In:     stats[statKey{"dust.in", source}],
+				Out:    stats[statKey{"dust.out", source}],
+			})
+		}
 	}
 
 	sortFlows(out.Flows)
+	sortFlows(out.DustFlows)
 	return api.OK(*out), nil
 }
 

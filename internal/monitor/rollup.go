@@ -21,9 +21,10 @@ import (
 // one pass: money in and out by source (only liens.change and dust.change
 // rows count — escrow carries a zero delta and the opening source is not a
 // flow), players who joined, cards created per rarity and released, boxes
-// opened per type, market sales and volume (one event row per side, so the
-// listing's ref counts and prices once), trades accepted (likewise one row
-// per side) and the upgrade spend. $1 is the day's start and $2 its end.
+// opened per type, market sales and volume (a sale is a listing.sold, one
+// row per side so the ref counts and prices once, or an auction.won, one
+// row per auction), trades accepted (likewise one row per side) and the
+// upgrade spend. $1 is the day's start and $2 its end.
 const eventMetricsSQL = `
 SELECT 'liens.in' AS metric, source AS dimension, SUM(liens_delta)::double precision AS value
 FROM events
@@ -63,16 +64,24 @@ FROM events
 WHERE kind = 'box.opened' AND at >= $1 AND at < $2
 GROUP BY data->>'box'
 UNION ALL
-SELECT 'market.sales', '', COUNT(DISTINCT ref_id)::double precision
+SELECT 'market.sales', '', (COUNT(DISTINCT CASE WHEN kind = 'listing.sold' THEN ref_id END)
+       + COUNT(CASE WHEN kind = 'auction.won' THEN 1 END))::double precision
 FROM events
-WHERE kind = 'listing.sold' AND ref_id IS NOT NULL AND at >= $1 AND at < $2
+WHERE kind IN ('listing.sold', 'auction.won') AND ref_id IS NOT NULL AND at >= $1 AND at < $2
 UNION ALL
 SELECT 'market.volume', '', COALESCE(SUM(s.price), 0)::double precision
 FROM (
-    SELECT DISTINCT ON (ref_id) (data->>'price')::bigint AS price
+    (
+        SELECT DISTINCT ON (ref_id) (data->>'price')::bigint AS price
+        FROM events
+        WHERE kind = 'listing.sold' AND ref_id IS NOT NULL AND at >= $1 AND at < $2
+        ORDER BY ref_id
+    )
+    UNION ALL
+    SELECT (data->>'price')::bigint AS price
     FROM events
-    WHERE kind = 'listing.sold' AND ref_id IS NOT NULL AND at >= $1 AND at < $2
-    ORDER BY ref_id
+    WHERE kind = 'auction.won' AND ref_id IS NOT NULL
+      AND data->>'price' IS NOT NULL AND at >= $1 AND at < $2
 ) s
 UNION ALL
 SELECT 'trades.accepted', '', COUNT(DISTINCT ref_id)::double precision

@@ -91,7 +91,7 @@ SELECT id, kind, state::text AS state, attempt, created_at,
        COALESCE(to_jsonb(errors), '[]'::jsonb) AS errors
 FROM river_job
 WHERE state IN ('discarded', 'retryable')
-ORDER BY id DESC
+ORDER BY COALESCE(finalized_at, attempted_at, created_at) DESC
 LIMIT 20`
 
 // failedJobRow scans one failed job; the errors column is the jsonb list
@@ -227,7 +227,7 @@ func (h *Handler) errorLogs(ctx context.Context, in *errorLogsInput) (*errorLogs
 		conds = append(conds, ant.SQLCond("level = ?", strings.ToUpper(in.Level)))
 	}
 	if in.Query != "" {
-		conds = append(conds, ant.SQLCond("message ILIKE ?", "%"+in.Query+"%"))
+		conds = append(conds, ant.SQLCond("message ILIKE ?", "%"+likePattern(in.Query)+"%"))
 	}
 	if in.Cursor != "" {
 		at, id, err := decodeCursor(in.Cursor)

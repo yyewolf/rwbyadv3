@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 	"uuid"
@@ -32,12 +34,44 @@ import (
 // The prefix every operation sits under.
 const prefix = "/apis/admin/monitoring"
 
+// capture collects what the handler logs, so tests can tell a failure the
+// code surfaced from one it swallowed.
+type capture struct {
+	mu   sync.Mutex
+	logs []string
+}
+
+func (c *capture) Enabled(context.Context, slog.Level) bool { return true }
+
+func (c *capture) Handle(_ context.Context, r slog.Record) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.logs = append(c.logs, r.Message)
+	return nil
+}
+
+func (c *capture) WithAttrs([]slog.Attr) slog.Handler { return c }
+func (c *capture) WithGroup(string) slog.Handler      { return c }
+
+// logged reports whether one of the handler's ERROR records said msg.
+func (e *testEnv) logged(msg string) bool {
+	e.capture.mu.Lock()
+	defer e.capture.mu.Unlock()
+	for _, m := range e.capture.logs {
+		if strings.Contains(m, msg) {
+			return true
+		}
+	}
+	return false
+}
+
 // env is one test's API over a disposable Postgres, with its config.
 type testEnv struct {
-	pool *pgxpool.Pool
-	db   *models.DB
-	cfg  *appenv.Config
-	api  humatest.TestAPI
+	pool    *pgxpool.Pool
+	db      *models.DB
+	cfg     *appenv.Config
+	api     humatest.TestAPI
+	capture *capture
 }
 
 // newAPI registers the monitoring handler on a fresh test API. The session
@@ -104,7 +138,13 @@ func newEnv(t *testing.T, adminIDs ...string) *testEnv {
 	if err := models.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	db, err := models.Open(pool, slog.New(slog.DiscardHandler))
+	capture := &capture{}
+	// The handler's slog calls go through the default logger: point it at
+	// the capture, and restore it when the test ends.
+	old := slog.Default()
+	slog.SetDefault(slog.New(capture))
+	t.Cleanup(func() { slog.SetDefault(old) })
+	db, err := models.Open(pool, slog.New(capture))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,10 +153,11 @@ func newEnv(t *testing.T, adminIDs ...string) *testEnv {
 	cfg.AdminIDs = adminIDs
 
 	return &testEnv{
-		pool: pool,
-		db:   db,
-		cfg:  cfg,
-		api:  newAPI(t, &deps.Deps{Config: cfg, DB: db}),
+		pool:    pool,
+		db:      db,
+		cfg:     cfg,
+		api:     newAPI(t, &deps.Deps{Config: cfg, DB: db}),
+		capture: capture,
 	}
 }
 
@@ -335,25 +376,30 @@ func TestEventsFilterAndCursor(t *testing.T) {
 	}
 
 	// The next pages walk on: 50 then the last 20, and the cursor stops.
-	for want, last := range map[int]bool{2: false, 3: true} {
+	// A slice, not a map: Go's map order is random, and the pages must be
+	// walked in order.
+	for _, page := range []struct {
+		want int
+		last bool
+	}{{want: 2}, {want: 3, last: true}} {
 		code, body := e.get(t, sid, prefix+"/events?kind=daily.claimed&limit=50&cursor="+out.NextCursor)
 		if code != http.StatusOK {
-			t.Fatalf("events page %d: %d %s", want, code, body)
+			t.Fatalf("events page %d: %d %s", page.want, code, body)
 		}
 		dataOf(t, "events", body, &out)
-		if want == 3 && len(out.Items) != 20 {
+		if page.want == 3 && len(out.Items) != 20 {
 			t.Fatalf("page 3: %d items, want 20: %+v", len(out.Items), out.Items)
 		}
 		for _, it := range out.Items {
 			if seen[it.ID] {
-				t.Fatalf("page %d repeats %s", want, it.ID)
+				t.Fatalf("page %d repeats %s", page.want, it.ID)
 			}
 			seen[it.ID] = true
 		}
-		if last && out.NextCursor != "" {
+		if page.last && out.NextCursor != "" {
 			t.Fatalf("page 3 leaves a cursor %q, want none", out.NextCursor)
 		}
-		if !last && out.NextCursor == "" {
+		if !page.last && out.NextCursor == "" {
 			t.Fatalf("page 2 has no cursor")
 		}
 	}
@@ -469,6 +515,30 @@ func TestPlayerRecon(t *testing.T) {
 	code, body = e.get(t, sid, prefix+"/players/nosuchplayer")
 	if code != http.StatusNotFound {
 		t.Fatalf("GET players/nosuchplayer: %d, want 404", code)
+	}
+}
+
+// TestPlayerReconReadFails: a database failure behind the reconciliation is
+// an internal error, never a fake drift that reads as a bypassed ledger.
+func TestPlayerReconReadFails(t *testing.T) {
+	e := newEnv(t, "999")
+	e.makePlayer(t, "999", "the-admin", 0, 0)
+	p := e.makePlayer(t, "recon300", "broken", 0, 0)
+
+	// The recon read cannot succeed without its table.
+	if _, err := ant.Raw[any](e.db, `DROP TABLE events`).Exec(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	sid := e.login(t, "999")
+	code, body := e.get(t, sid, prefix+"/players/"+p.ID)
+	if code != http.StatusInternalServerError {
+		t.Fatalf("GET players/%s with a broken events table = %d %s, want 500", p.ID, code, body)
+	}
+	// The reconciliation's own read failure must be logged, not swallowed:
+	// nothing else in this request says why the page went down.
+	if !e.logged("reconciliation") {
+		t.Errorf("the recon failure was never logged: %+v", e.capture.logs)
 	}
 }
 
@@ -627,6 +697,8 @@ func TestOverviewAndEconomyBuildSeries(t *testing.T) {
 		{Day: yesterday, Metric: "supply.dust", Dimension: "", Value: 50},
 		{Day: yesterday, Metric: "liens.in", Dimension: "daily", Value: 300},
 		{Day: yesterday, Metric: "liens.out", Dimension: "shop", Value: -100},
+		{Day: yesterday, Metric: "dust.in", Dimension: "lootbox", Value: 40},
+		{Day: yesterday, Metric: "dust.out", Dimension: "shop", Value: -10},
 		{Day: yesterday, Metric: "balance.p50", Dimension: "", Value: 500},
 		{Day: yesterday, Metric: "balance.p90", Dimension: "", Value: 900},
 		{Day: yesterday, Metric: "balance.p99", Dimension: "", Value: 990},
@@ -689,6 +761,12 @@ func TestOverviewAndEconomyBuildSeries(t *testing.T) {
 			In     float64 `json:"in"`
 			Out    float64 `json:"out"`
 		} `json:"flows"`
+		DustFlows []struct {
+			Day    string  `json:"day"`
+			Source string  `json:"source"`
+			In     float64 `json:"in"`
+			Out    float64 `json:"out"`
+		} `json:"dustFlows"`
 		Percentiles []struct {
 			Day string  `json:"day"`
 			P50 float64 `json:"p50"`
@@ -716,6 +794,19 @@ func TestOverviewAndEconomyBuildSeries(t *testing.T) {
 	}
 	if !dailyIn || !shopOut {
 		t.Errorf("flows = %+v, want daily in 300 and shop out -100", economy.Flows)
+	}
+	// The dust faucets and sinks carry their own series, same shape.
+	var lootboxIn, shopDustOut bool
+	for _, f := range economy.DustFlows {
+		switch {
+		case f.Source == "lootbox" && f.In == 40:
+			lootboxIn = true
+		case f.Source == "shop" && f.Out == -10:
+			shopDustOut = true
+		}
+	}
+	if !lootboxIn || !shopDustOut {
+		t.Errorf("dustFlows = %+v, want lootbox in 40 and shop out -10", economy.DustFlows)
 	}
 	if len(economy.Percentiles) != 2 || economy.Percentiles[0].P50 != 500 || economy.Percentiles[0].P90 != 900 || economy.Percentiles[0].P99 != 990 {
 		t.Errorf("percentiles = %+v", economy.Percentiles)
@@ -895,6 +986,76 @@ func TestPlayerListsCardsBadgesAndTrades(t *testing.T) {
 	}
 }
 
+// TestPlayerSearchEscapesLike: an underscore in the query matches itself,
+// never any character, the way Discord usernames are written.
+func TestPlayerSearchEscapesLike(t *testing.T) {
+	e := newEnv(t, "999")
+	e.makePlayer(t, "999", "the-admin", 0, 0)
+	e.makePlayer(t, "like0100", "foo_bar", 0, 0)
+	e.makePlayer(t, "like0200", "fooXbar", 0, 0)
+
+	sid := e.login(t, "999")
+	code, body := e.get(t, sid, prefix+"/players?q=foo_bar")
+	if code != http.StatusOK {
+		t.Fatalf("GET players?q=foo_bar: %d %s", code, body)
+	}
+	type playerRow struct {
+		ID       string `json:"id"`
+		Username string `json:"username"`
+	}
+	var list struct {
+		Items []playerRow `json:"items"`
+	}
+	dataOf(t, "players", body, &list)
+	if len(list.Items) != 1 || list.Items[0].ID != "like0100" {
+		t.Errorf("players?q=foo_bar = %+v, want only foo_bar", list.Items)
+	}
+}
+
+// TestHealthFailedJobsByFailureTime: the failed jobs are the most recently
+// failed ones, not the most recently created.
+func TestHealthFailedJobsByFailureTime(t *testing.T) {
+	e := newEnv(t, "999")
+	e.makePlayer(t, "999", "the-admin", 0, 0)
+
+	if err := jobs.Migrate(t.Context(), e.pool); err != nil {
+		t.Fatal(err)
+	}
+	// An old job that only just failed fails later than a new one that
+	// failed an hour ago.
+	if _, err := ant.Raw[any](e.db,
+		`INSERT INTO river_job (kind, state, args, errors, finalized_at, created_at)
+		 VALUES ('old_job', 'discarded', '{}'::jsonb, ARRAY[?::jsonb], now(), now() - interval '48 hours')`, `"late"`,
+	).Exec(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ant.Raw[any](e.db,
+		`INSERT INTO river_job (kind, state, args, errors, finalized_at, created_at)
+		 VALUES ('new_job', 'discarded', '{}'::jsonb, ARRAY[?::jsonb], now() - interval '1 hour', now())`, `"early"`,
+	).Exec(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	sid := e.login(t, "999")
+	code, body := e.get(t, sid, prefix+"/health")
+	if code != http.StatusOK {
+		t.Fatalf("GET health: %d %s", code, body)
+	}
+	var out struct {
+		FailedJobs []struct {
+			Kind   string          `json:"kind"`
+			Errors json.RawMessage `json:"errors"`
+		} `json:"failedJobs"`
+	}
+	dataOf(t, "health", body, &out)
+	if len(out.FailedJobs) != 2 {
+		t.Fatalf("%d failed jobs, want 2: %+v", len(out.FailedJobs), out.FailedJobs)
+	}
+	if out.FailedJobs[0].Kind != "old_job" {
+		t.Errorf("first failed job = %s, want the one that failed last (old_job)", out.FailedJobs[0].Kind)
+	}
+}
+
 // TestActivityAndCardsAndMarket: the range window and the game tables feed
 // their sections, and an unknown range is refused.
 func TestActivityAndCardsAndMarket(t *testing.T) {
@@ -974,6 +1135,11 @@ func TestActivityAndCardsAndMarket(t *testing.T) {
 		t.Fatalf("GET market: %d %s", code, body)
 	}
 	var marketOut struct {
+		Sales []struct {
+			Day    string  `json:"day"`
+			Count  float64 `json:"count"`
+			Volume float64 `json:"volume"`
+		} `json:"sales"`
 		Open struct {
 			Listings int64 `json:"listings"`
 			Auctions int64 `json:"auctions"`
@@ -982,6 +1148,37 @@ func TestActivityAndCardsAndMarket(t *testing.T) {
 	dataOf(t, "market", body, &marketOut)
 	if marketOut.Open.Listings != 0 || marketOut.Open.Auctions != 0 {
 		t.Errorf("open market = %+v, want zeros", marketOut.Open)
+	}
+
+	// Today's sales series reads the rollup metric live: one listing sale
+	// (two event rows under one ref, counted once) and one auction win.
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	listingRef := "test-listing-1"
+	e.seedEvent(t, &models.Event{
+		At: today.Add(time.Hour), Kind: "listing.sold", Source: "market",
+		PlayerID: "999", RefID: &listingRef, Data: map[string]any{"price": 100, "card_type": "ruby"},
+	})
+	e.seedEvent(t, &models.Event{
+		At: today.Add(time.Hour), Kind: "listing.sold", Source: "market",
+		PlayerID: "4030100", RefID: &listingRef, Data: map[string]any{"price": 100, "card_type": "ruby"},
+	})
+	auctionRef := "test-auction-1"
+	e.seedEvent(t, &models.Event{
+		At: today.Add(2 * time.Hour), Kind: "auction.won", Source: "auction",
+		PlayerID: "999", RefID: &auctionRef, Data: map[string]any{"price": 250},
+	})
+
+	code, body = e.get(t, sid, prefix+"/market?range=7d")
+	if code != http.StatusOK {
+		t.Fatalf("GET market with sales: %d %s", code, body)
+	}
+	dataOf(t, "market", body, &marketOut)
+	if len(marketOut.Sales) == 0 {
+		t.Fatal("no sales points, want today's")
+	}
+	last := marketOut.Sales[len(marketOut.Sales)-1]
+	if last.Day != today.Format("2006-01-02") || last.Count != 2 || last.Volume != 350 {
+		t.Errorf("today's sales = %+v, want 2 sales, volume 350", last)
 	}
 
 	for _, path := range []string{prefix + "/activity?range=1d", prefix + "/cards?range=x", prefix + "/market?range=forever"} {

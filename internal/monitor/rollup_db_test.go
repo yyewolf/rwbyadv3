@@ -286,6 +286,10 @@ func TestRollupSums(t *testing.T) {
 	sold := map[string]any{"price": 250, "fee": 25, "card_type": "ruby", "rarity": 4}
 	seedEvent(t, ctx, db, at, string(ledger.KindListingSold), string(ledger.SourceMarket), "rollup-alice", 0, 0, "rollup-listing-1", sold)
 	seedEvent(t, ctx, db, at, string(ledger.KindListingSold), string(ledger.SourceMarket), "rollup-bob", 0, 0, "rollup-listing-1", sold)
+	// An auction sale is a market sale too: one win row per auction, its
+	// price the winning bid.
+	seedEvent(t, ctx, db, at, string(ledger.KindAuctionWon), string(ledger.SourceAuction), "rollup-bob", 0, 0, "rollup-auction-1",
+		map[string]any{"price": 400})
 	trade := map[string]any{"sent": []string{"ruby"}, "got": []string{"jaune"}, "liens": 0}
 	seedEvent(t, ctx, db, at, string(ledger.KindTradeAccepted), string(ledger.SourceTrade), "rollup-alice", 0, 0, "rollup-trade-1", trade)
 	seedEvent(t, ctx, db, at, string(ledger.KindTradeAccepted), string(ledger.SourceTrade), "rollup-bob", 0, 0, "rollup-trade-1", trade)
@@ -351,9 +355,10 @@ func TestRollupSums(t *testing.T) {
 		wantStat(t, ctx, db, day, "cards.created", "0", 1)
 		wantStat(t, ctx, db, day, "cards.released", "", 1)
 		wantStat(t, ctx, db, day, "boxes.opened", "bronze", 1)
-		// One sale of 250, counted once across its two rows.
-		wantStat(t, ctx, db, day, "market.sales", "", 1)
-		wantStat(t, ctx, db, day, "market.volume", "", 250)
+		// Two sales: one listing of 250 (one row per side, counted once
+		// across its two rows) and one auction win of 400.
+		wantStat(t, ctx, db, day, "market.sales", "", 2)
+		wantStat(t, ctx, db, day, "market.volume", "", 650)
 		wantStat(t, ctx, db, day, "trades.accepted", "", 1)
 		// The cards table snapshot at run time.
 		wantStat(t, ctx, db, day, "cards.alive", "4", 1)

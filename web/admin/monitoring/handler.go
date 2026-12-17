@@ -115,9 +115,18 @@ func clampLimit(limit int) int {
 const cursorSep = "|"
 
 // encodeCursor joins a row's position into the "at|id" cursor the lists
-// hand back for the next page: an RFC3339Nano moment and the row id.
+// hand back for the next page: an RFC3339Nano moment and the row id, in
+// UTC so the cursor never carries an offset the query string would mangle.
 func encodeCursor(at time.Time, id string) string {
-	return at.Format(time.RFC3339Nano) + cursorSep + id
+	return at.UTC().Format(time.RFC3339Nano) + cursorSep + id
+}
+
+// likePattern wraps s into a LIKE/ILIKE pattern with the wildcard
+// characters — %, _ — and the escape character itself escaped, so a search
+// for foo_bar matches foo_bar and never fooXbar. Postgres' LIKE escapes
+// with the backslash by default.
+func likePattern(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
 // decodeCursor splits and parses an at|id cursor. Garbage is an error, so

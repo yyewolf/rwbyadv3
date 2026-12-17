@@ -80,10 +80,11 @@ func (h *Handler) players(ctx context.Context, in *playersInput) (*api.Output[pl
 		cursorID = id
 	}
 
-	// The search matches a substring of the name or the id.
+	// The search matches a substring of the name or the id, with the LIKE
+	// wildcards in the query escaped first.
 	pattern := ""
 	if in.Query != "" {
-		pattern = "%" + in.Query + "%"
+		pattern = "%" + likePattern(in.Query) + "%"
 	}
 	rows, err := ant.Raw[playersListRow](h.deps.DB, playersListSQL,
 		pattern, cursorAt, cursorID, limit+1,
@@ -235,7 +236,10 @@ func (h *Handler) player(ctx context.Context, in *playerInput) (*api.Output[play
 		Escrow: p.LiensInAuction,
 		Dust:   p.GoldStars,
 	}
-	out.Recon = h.recon(ctx, p)
+	out.Recon, err = h.recon(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 
 	events, err := h.deps.DB.Events.
 		Where(ant.Eq(&models.Events.PlayerID, p.ID)).
@@ -332,17 +336,17 @@ type reconRow struct {
 }
 
 // recon compares the player's event sums to their balances: ok when they
-// agree, and the drift — balance minus sum — when they do not.
-func (h *Handler) recon(ctx context.Context, p *models.Player) playerRecon {
+// agree, and the drift — balance minus sum — when they do not. A read
+// failure is an error, never a fake drift: a sentinel could read as a real
+// bypassed ledger.
+func (h *Handler) recon(ctx context.Context, p *models.Player) (playerRecon, error) {
 	row, err := ant.Raw[reconRow](h.deps.DB,
 		`SELECT COALESCE(SUM(liens_delta), 0)::bigint AS liens_sum,
 		        COALESCE(SUM(dust_delta), 0)::bigint AS dust_sum
 		 FROM events WHERE player_id = $1`, p.ID,
 	).First(ctx)
 	if err != nil {
-		// A read failure must not read as a clean ledger: ok=false sends
-		// the admin to the health page, where the error logs say why.
-		return playerRecon{Ok: false, LiensDrift: -1, DustDrift: -1}
+		return playerRecon{}, handleErr("could not read the player's reconciliation", err)
 	}
 
 	recon := playerRecon{
@@ -352,7 +356,7 @@ func (h *Handler) recon(ctx context.Context, p *models.Player) playerRecon {
 	recon.LiensDrift = (p.Liens + p.LiensInAuction) - row.LiensSum
 	recon.DustDrift = p.GoldStars - row.DustSum
 	recon.Ok = recon.LiensDrift == 0 && recon.DustDrift == 0
-	return recon
+	return recon, nil
 }
 
 // cardsByRarityRow scans one rarity's count for one player.
