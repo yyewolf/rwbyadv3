@@ -23,9 +23,11 @@
 		onLeave: () => void;
 		/** Called after the selected card changed, so Home can follow. */
 		onSelected?: () => void;
+		/** Opens the Forge on a card; absent hides the panel's Upgrade button. */
+		onUpgrade?: (cardId: string) => void;
 		pick?: Pick;
 	};
-	let { onLeave, onSelected, pick }: Props = $props();
+	let { onLeave, onSelected, onUpgrade, pick }: Props = $props();
 
 	let cards = $state<OwnedCard[] | null>(null);
 	let selectedId = $state('');
@@ -153,10 +155,13 @@
 						<Button disabled={busy || c.id === selectedId} onclick={() => choose(c)}>
 							{c.id === selectedId ? 'Selected' : 'Select'}
 						</Button>
+						{#if onUpgrade}
+							<Button variant="ghost" onclick={() => onUpgrade(c.id)}>Upgrade</Button>
+						{/if}
+						<Button variant="ghost" onclick={() => toggleFavorite(c)}>
+							{c.favorite ? '★ Favourite' : '☆ Favourite'}
+						</Button>
 					{/if}
-					<Button variant="ghost" onclick={() => toggleFavorite(c)}>
-						{c.favorite ? '★ Favourite' : '☆ Favourite'}
-					</Button>
 				</div>
 				{#if refusal}<p class="error">{refusal}</p>{/if}
 				{#if actionError}<p class="error">{actionError}</p>{/if}

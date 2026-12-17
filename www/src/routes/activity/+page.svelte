@@ -15,6 +15,7 @@
 	import Collection from '../../lib/collection/Collection.svelte';
 	import Shop from '../../lib/shop/Shop.svelte';
 	import Missions from '../../lib/missions/Missions.svelte';
+	import Forge from '../../lib/forge/Forge.svelte';
 	import { enterDungeon, getMissions } from '../../lib/activity/api';
 	import Home, {
 		type HomeArena,
@@ -57,6 +58,7 @@
 		| 'collection'
 		| 'shop'
 		| 'missions'
+		| 'upgrade'
 		| 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
@@ -75,6 +77,9 @@
 	let tradeId = $state<string | undefined>(undefined);
 	let tradeTargetId = $state<string | undefined>(undefined);
 	let tradeTargetName = $state<string | undefined>(undefined);
+	// The card the Forge is open on; empty until an upgrade launch or a
+	// Collection button opens it.
+	let upgradeCardId = $state('');
 	// dungeon plays the player's real run; dungeon-practice the lobby's.
 	let dungeonMode = $state<'dungeon' | 'dungeon-practice'>('dungeon-practice');
 
@@ -177,6 +182,11 @@
 			case 'arena':
 				view = me?.selectedCard ? 'arena' : 'home';
 				return;
+			case 'upgrade':
+				upgradeCardId = launch?.kind === 'upgrade' ? launch.id : '';
+				if (upgradeCardId) view = 'upgrade';
+				else view = 'home';
+				return;
 			case 'home':
 				view = 'home';
 		}
@@ -225,6 +235,13 @@
 		tradeTargetId = targetId;
 		tradeTargetName = targetName;
 		view = 'trades';
+	}
+
+	/** Opens the Forge on a card, from a Collection button or from the Forge
+	 * itself when the open session turns out to be on another card. */
+	function openForge(cardId: string): void {
+		upgradeCardId = cardId;
+		view = 'upgrade';
 	}
 
 	function go(target: HomeTarget): void {
@@ -294,11 +311,13 @@
 	{:else if view === 'settings'}
 		<Settings instance={session.instanceId} onLeave={goHome} />
 	{:else if view === 'collection'}
-		<Collection onLeave={goHome} onSelected={loadMe} />
+		<Collection onLeave={goHome} onSelected={loadMe} onUpgrade={openForge} />
 	{:else if view === 'shop'}
 		<Shop onLeave={goHome} onOpenBoxes={() => (view = 'boxes')} />
 	{:else if view === 'missions'}
 		<Missions onLeave={goHome} />
+	{:else if view === 'upgrade' && upgradeCardId}
+		<Forge cardId={upgradeCardId} onLeave={goHome} onOpenCard={(id) => (upgradeCardId = id)} />
 	{:else if view === 'dungeon'}
 		<Dungeon {session} mode={dungeonMode} onLeave={goHome} />
 	{:else if view === 'duel'}

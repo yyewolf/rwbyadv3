@@ -1,0 +1,658 @@
+<script lang="ts">
+	// The Forge: the server rolls, the screen animates. The hammer swings as
+	// soon as Push is pressed and lands when the answer arrives — sparks and a
+	// floating gain on a hit, a red shake and falling embers on a miss, the
+	// pile sinking into the card on a bank. Reduced motion keeps short fades.
+	import { onMount } from 'svelte';
+	import { Button, formatEv, formatLien, tierToken } from '@rwby/design-core';
+	import Screen from '../activity/Screen.svelte';
+	import { load, play, unlock, type SoundId } from '../sound';
+	import {
+		bankForge,
+		getForgeState,
+		pushForge,
+		startForge,
+		type ForgeSession,
+		type ForgeState
+	} from './api';
+	import { countdown, oddsPct, soundFor, startLabel, statLine } from './forge';
+
+	type Props = { cardId: string; onLeave: () => void; onOpenCard: (id: string) => void };
+	let { cardId, onLeave, onOpenCard }: Props = $props();
+
+	/** The swing's keyframes reach the anvil here; the answer lands no earlier. */
+	const LAND_MS = 400;
+	// Read once at open: the animations degrade per visit, not mid-strike.
+	const reduced =
+		typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	let forge = $state<ForgeState | null>(null);
+	let loadError = $state<string | null>(null);
+	// The sentence under the buttons: the last answer, or why a call was refused.
+	let notice = $state<{ text: string; bad: boolean } | null>(null);
+	let busy = $state(false);
+	let now = $state(Date.now());
+
+	// The embers pile: one per hit of the open session, until it falls or sinks.
+	type Ember = { id: number; kind: 'idle' | 'drop' | 'fall' | 'sink'; delay: number };
+	let embers = $state<Ember[]>([]);
+	type Float = { id: number; text: string; kind: 'gain' | 'miss' };
+	let floats = $state<Float[]>([]);
+	type Spark = { id: number; dx: number; dy: number; ms: number };
+	let sparks = $state<Spark[]>([]);
+
+	// Remounting the hammer replays the strike; the card's glow and shake are
+	// classes held only while their sequence runs.
+	let swingId = $state(0);
+	let fxGlow = $state(false);
+	let fxRed = $state(false);
+	let fxShake = $state(false);
+
+	let loadSeq = 0;
+	let fxSeq = 0;
+	// Spark batches clear as wholes; their own counter, apart from the element ids.
+	let batchSeq = 0;
+
+	$effect(() => {
+		void reload(cardId);
+	});
+
+	$effect(() => {
+		const t = setInterval(() => (now = Date.now()), 1000);
+		return () => clearInterval(t);
+	});
+
+	onMount(() => {
+		void load('combat', 'boxes');
+		// Browsers only let a page make sound after a gesture.
+		const wake = () => unlock();
+		window.addEventListener('pointerdown', wake);
+		window.addEventListener('keydown', wake);
+		return () => {
+			window.removeEventListener('pointerdown', wake);
+			window.removeEventListener('keydown', wake);
+		};
+	});
+
+	// The session the Forge is on, or the one open on another card.
+	const session = $derived(
+		forge?.session && forge.session.cardId === cardId ? forge.session : null
+	);
+	const elsewhere = $derived(
+		forge?.session && forge.session.cardId !== cardId ? forge.session : null
+	);
+
+	const statText = $derived.by(() => {
+		if (!forge) return '';
+		const changed = forge.statsBanked ? statLine(forge.statsNow, forge.statsBanked) : [];
+		if (changed.length) return `If banked: ${changed.join(' · ')}`;
+		return `Stats: ${statLine(forge.statsNow).join(' · ')}`;
+	});
+
+	async function reload(id: string): Promise<void> {
+		const n = ++loadSeq;
+		const res = await getForgeState(id);
+		if (n !== loadSeq) return;
+		if (!res.ok) {
+			loadError = res.error;
+			return;
+		}
+		loadError = null;
+		applyState(res.data);
+	}
+
+	function applyState(s: ForgeState, newestEmber = false): void {
+		forge = s;
+		setEmbers(s.session?.cardId === cardId ? s.session.pushes : 0, newestEmber);
+	}
+
+	function setEmbers(n: number, newest = false): void {
+		embers = Array.from({ length: n }, (_, i) => ({
+			id: i,
+			kind: newest && i === n - 1 ? ('drop' as const) : ('idle' as const),
+			delay: 0
+		}));
+	}
+
+	function fallEmbers(): void {
+		embers = embers.map((e, i) => ({ ...e, kind: 'fall' as const, delay: i * 60 }));
+	}
+
+	function sinkEmbers(): void {
+		embers = embers.map((e) => ({ ...e, kind: 'sink' as const, delay: 0 }));
+	}
+
+	function burstSparks(): void {
+		if (reduced) return;
+		const batch: Spark[] = [];
+		for (let i = 0; i < 18; i++) {
+			const a = Math.random() * Math.PI - Math.PI;
+			const d = 40 + Math.random() * 90;
+			batch.push({
+				id: fxSeq++,
+				dx: Math.cos(a) * d,
+				dy: Math.sin(a) * d,
+				ms: 600 + Math.random() * 300
+			});
+		}
+		sparks = [...sparks, ...batch];
+		const mine = ++batchSeq;
+		setTimeout(() => {
+			if (batchSeq === mine) sparks = [];
+		}, 950);
+	}
+
+	function floatText(text: string, kind: Float['kind']): void {
+		const id = fxSeq++;
+		floats = [...floats, { id, text, kind }];
+		setTimeout(() => (floats = floats.filter((f) => f.id !== id)), 1200);
+	}
+
+	function flashCard(): void {
+		fxGlow = true;
+		setTimeout(() => (fxGlow = false), 500);
+	}
+
+	function clearCardFx(): void {
+		fxRed = false;
+		fxShake = false;
+	}
+
+	function playSounds(ids: SoundId[]): void {
+		ids.forEach((id, i) => play(id, { delay: i * 0.12 }));
+	}
+
+	const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+	async function doStart(): Promise<void> {
+		const s = forge;
+		if (busy || !s) return;
+		busy = true;
+		notice = null;
+		clearCardFx();
+		const res = await startForge(s.card.id, s.evCenti);
+		if (!res.ok) {
+			notice = { text: res.error, bad: true };
+			await reload(s.card.id);
+			busy = false;
+			return;
+		}
+		play('coins');
+		applyState(res.data);
+		busy = false;
+	}
+
+	async function doPush(): Promise<void> {
+		const s = session;
+		if (busy || !s) return;
+		busy = true;
+		notice = null;
+		clearCardFx();
+		swingId++;
+		const t0 = performance.now();
+		const res = await pushForge(s.id);
+		// The swing lands 400 ms in; an early answer still waits for it.
+		const left = LAND_MS - (performance.now() - t0);
+		if (left > 0) await wait(left);
+		if (!res.ok) {
+			play('clash');
+			notice = { text: res.error, bad: true };
+			await reload(s.cardId);
+			busy = false;
+			return;
+		}
+		const r = res.data;
+		playSounds(soundFor(r));
+		switch (r.step) {
+			case 'hit':
+				burstSparks();
+				floatText(`+${formatEv(r.gained)}`, 'gain');
+				flashCard();
+				applyState(r.state, true);
+				break;
+			case 'miss':
+				fxRed = true;
+				if (!reduced) fxShake = true;
+				fallEmbers();
+				floatText('MISS', 'miss');
+				await wait(720 + embers.length * 60);
+				clearCardFx();
+				applyState(r.state);
+				notice = {
+					text:
+						r.lost > 0
+							? `Missed — the +${formatEv(r.lost)} pile and the fee are gone.`
+							: 'Missed — the fee is gone.',
+					bad: true
+				};
+				break;
+			case 'capped':
+				sinkEmbers();
+				await wait(520);
+				flashCard();
+				applyState(r.state);
+				notice = {
+					text: `Auto-banked +${formatEv(r.banked)} EV — the card is maxed.`,
+					bad: false
+				};
+				break;
+			case 'expired':
+				applyState(r.state);
+				notice = {
+					text: `The pile sat out its ten minutes and banked +${formatEv(r.banked)} EV.`,
+					bad: false
+				};
+				break;
+		}
+		busy = false;
+	}
+
+	async function doBank(): Promise<void> {
+		const s = session;
+		if (busy || !s || s.unbanked <= 0) return;
+		busy = true;
+		notice = null;
+		clearCardFx();
+		const res = await bankForge(s.id);
+		if (!res.ok) {
+			notice = { text: res.error, bad: true };
+			await reload(s.cardId);
+			busy = false;
+			return;
+		}
+		playSounds(soundFor({ step: 'bank' }));
+		sinkEmbers();
+		await wait(520);
+		flashCard();
+		applyState(res.data.state);
+		notice = { text: `Banked +${formatEv(res.data.banked)} EV.`, bad: false };
+		busy = false;
+	}
+</script>
+
+<Screen title="Forge" onBack={onLeave}>
+	{#if loadError}
+		<p class="act-notice bad">{loadError}</p>
+		<div class="btns">
+			<Button onclick={() => onLeave()}>Back</Button>
+		</div>
+	{:else if !forge}
+		<p class="act-empty">Loading…</p>
+	{:else}
+		<p class="headline">
+			{forge.card.name} · Value {formatEv(forge.card.iv + forge.card.ev)}% · EV
+			{formatEv(forge.card.ev)} / {forge.cap}
+		</p>
+
+		<div class="stage" aria-hidden="true">
+			<div class="pips">
+				{#each embers as e (e.id)}
+					<span class="pip {e.kind}" style:animation-delay={`${e.delay}ms`}></span>
+				{/each}
+			</div>
+			{#key swingId}
+				<span class="hammer" class:strike={swingId > 0}></span>
+			{/key}
+			<div class="anvil"></div>
+			<div
+				class="fcard"
+				class:glow={fxGlow}
+				class:redglow={fxRed}
+				class:shake={fxShake}
+				style="--tier: var({tierToken(forge.card.rarity, forge.card.grimm)})"
+			>
+				<img class="art" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
+				<span class="fname">{forge.card.name}</span>
+				<span class="fev">EV +{formatEv(forge.card.ev)}</span>
+			</div>
+			{#each sparks as s (s.id)}
+				<span class="spark" style="--dx:{s.dx}px; --dy:{s.dy}px; --ms:{s.ms}ms"></span>
+			{/each}
+			{#each floats as f (f.id)}
+				<span class="float {f.kind}">{f.text}</span>
+			{/each}
+		</div>
+
+		<p class="readout">
+			{#if session}
+				<span>Unbanked <b class="un">+{formatEv(session.unbanked)}</b></span>
+				<span> · Next push: <b>{oddsPct(session.nextOdds)}</b></span>
+				<span> · auto <b>{countdown(session.expiresAt, new Date(now))}</b></span>
+			{:else}
+				<span>First push: <b>{oddsPct(forge.firstOdds)}</b></span>
+				<span> · entry {formatLien(forge.fee)}</span>
+			{/if}
+		</p>
+
+		<p class="act-note">{statText}</p>
+
+		{#if elsewhere}
+			<p class="act-notice">
+				You have an upgrade going on {elsewhere.cardName}.
+				<button type="button" class="act-link" onclick={() => onOpenCard(elsewhere.cardId)}>
+					Go to it
+				</button>
+			</p>
+		{/if}
+		{#if !session && forge.refusal}
+			<p class="act-notice bad">{forge.refusal}</p>
+		{/if}
+
+		<div class="btns">
+			{#if session}
+				<Button disabled={busy} onclick={() => doPush()}>Push</Button>
+				<Button
+					variant="ghost"
+					disabled={busy || session.unbanked <= 0}
+					onclick={() => doBank()}
+				>
+					Bank +{formatEv(session.unbanked)}
+				</Button>
+			{:else}
+				<Button
+					disabled={busy || !!forge.refusal || !!elsewhere}
+					onclick={() => doStart()}
+				>
+					{startLabel(forge.fee)}
+				</Button>
+			{/if}
+		</div>
+
+		{#if notice}
+			<p class="act-notice" class:bad={notice.bad}>{notice.text}</p>
+		{/if}
+	{/if}
+</Screen>
+
+<style>
+	.headline {
+		margin: 0;
+		font-size: 15px;
+		color: var(--ra-ink-hi);
+	}
+
+	/* The forge floor: embers pile above, the card on the anvil, the hammer
+	   waiting at the upper right. */
+	.stage {
+		position: relative;
+		width: min(340px, 100%);
+		height: 250px;
+		margin: 0 auto;
+		border-radius: var(--ra-radius-md);
+		background: radial-gradient(ellipse at 50% 70%, var(--ra-canvas-3), var(--ra-canvas-1) 70%);
+		overflow: hidden;
+	}
+
+	.pips {
+		position: absolute;
+		left: 50%;
+		top: 14px;
+		transform: translateX(-50%);
+		display: flex;
+		gap: 6px;
+		min-height: 14px;
+	}
+	.pip {
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		background: var(--ra-torch-bright);
+		box-shadow: 0 0 10px var(--ra-torch);
+	}
+	.pip.drop {
+		animation: pip-drop 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
+	}
+	@keyframes pip-drop {
+		from {
+			transform: translateY(-40px);
+			opacity: 0;
+		}
+	}
+	.pip.fall {
+		animation: pip-fall 0.7s ease-in forwards;
+	}
+	@keyframes pip-fall {
+		to {
+			transform: translateY(240px) rotate(90deg);
+			opacity: 0;
+			background: var(--ra-team-red);
+		}
+	}
+	.pip.sink {
+		animation: pip-sink 0.5s ease-in forwards;
+	}
+	@keyframes pip-sink {
+		to {
+			transform: translateY(110px) scale(0.3);
+			opacity: 0;
+		}
+	}
+
+	.hammer {
+		position: absolute;
+		left: calc(50% + 44px);
+		top: 28px;
+		width: 90px;
+		height: 22px;
+		transform: rotate(-35deg);
+		transform-origin: 90% 50%;
+	}
+	.hammer::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: -14px;
+		width: 38px;
+		height: 50px;
+		background: var(--ra-ink-lo);
+		border-radius: 4px;
+	}
+	.hammer::after {
+		content: '';
+		position: absolute;
+		left: 36px;
+		top: 6px;
+		width: 58px;
+		height: 10px;
+		background: var(--ra-torch-dim);
+		border-radius: 4px;
+	}
+	.hammer.strike {
+		animation: strike 0.5s cubic-bezier(0.6, 0, 0.9, 0.4);
+	}
+	@keyframes strike {
+		0% {
+			transform: rotate(-35deg);
+		}
+		55% {
+			transform: rotate(-70deg);
+		}
+		80% {
+			transform: rotate(22deg);
+		}
+		100% {
+			transform: rotate(-35deg);
+		}
+	}
+
+	.anvil {
+		position: absolute;
+		left: 50%;
+		bottom: 36px;
+		width: 170px;
+		height: 40px;
+		transform: translateX(-50%);
+		background: linear-gradient(var(--ra-canvas-5), var(--ra-canvas-2));
+		clip-path: polygon(0 0, 100% 0, 85% 45%, 70% 45%, 75% 100%, 25% 100%, 30% 45%, 15% 45%);
+	}
+
+	.fcard {
+		position: absolute;
+		left: 50%;
+		bottom: 72px;
+		transform: translateX(-50%);
+		width: 110px;
+		height: 150px;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 2px;
+		padding: 6px;
+		border: 2px solid var(--tier, var(--ra-canvas-4));
+		border-radius: var(--ra-radius-sm);
+		background: var(--ra-canvas-1);
+		transition: box-shadow var(--ra-duration-base);
+	}
+	.fcard .art {
+		position: absolute;
+		inset: 6px 6px 38px;
+		object-fit: cover;
+		border-radius: 4px;
+	}
+	.fcard .fname {
+		position: relative;
+		max-width: 100%;
+		overflow: hidden;
+		font-size: 12px;
+		line-height: 14px;
+		color: var(--ra-ink-hi);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.fcard .fev {
+		position: relative;
+		font-family: var(--ra-font-mono);
+		font-size: 11px;
+		line-height: 13px;
+		color: var(--ra-torch-bright);
+	}
+	.fcard.glow {
+		box-shadow: 0 0 30px var(--ra-torch-bright);
+	}
+	.fcard.redglow {
+		box-shadow: 0 0 30px var(--ra-team-red);
+		border-color: var(--ra-team-red);
+	}
+	.fcard.shake {
+		animation: card-shake 0.45s;
+	}
+	@keyframes card-shake {
+		0%,
+		100% {
+			transform: translateX(-50%);
+		}
+		20% {
+			transform: translateX(calc(-50% - 8px)) rotate(-3deg);
+		}
+		40% {
+			transform: translateX(calc(-50% + 8px)) rotate(3deg);
+		}
+		60% {
+			transform: translateX(calc(-50% - 5px));
+		}
+		80% {
+			transform: translateX(calc(-50% + 5px));
+		}
+	}
+
+	.spark {
+		position: absolute;
+		left: calc(50% + 6px);
+		top: 64px;
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: var(--ra-torch-bright);
+		box-shadow: 0 0 6px var(--ra-torch);
+		animation: spark-fly 0.7s ease-out forwards;
+		animation-duration: var(--ms, 0.7s);
+	}
+	@keyframes spark-fly {
+		from {
+			transform: translate(0, 0);
+			opacity: 1;
+		}
+		to {
+			transform: translate(var(--dx), var(--dy));
+			opacity: 0;
+		}
+	}
+
+	.float {
+		position: absolute;
+		left: 50%;
+		top: 86px;
+		font-family: var(--ra-font-display);
+		font-weight: 700;
+		font-size: 22px;
+		pointer-events: none;
+		animation: float-up 1.1s ease-out forwards;
+	}
+	.float.gain {
+		color: var(--ra-torch-bright);
+	}
+	.float.miss {
+		color: var(--ra-team-red);
+	}
+	@keyframes float-up {
+		0% {
+			opacity: 0;
+			transform: translate(-50%, 0) scale(0.6);
+		}
+		20% {
+			opacity: 1;
+			transform: translate(-50%, -10px) scale(1.15);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(-50%, -70px) scale(1);
+		}
+	}
+
+	/* Reduced motion: nothing shakes or flies, things fade in place. */
+	@media (prefers-reduced-motion: reduce) {
+		.fcard.shake {
+			animation: none;
+		}
+		.pip.drop,
+		.hammer.strike {
+			animation: none;
+		}
+		.pip.fall,
+		.pip.sink,
+		.spark {
+			animation: pip-fade 0.4s ease-out forwards;
+		}
+		.float {
+			animation: pip-fade 0.6s ease-out forwards;
+		}
+	}
+	@keyframes pip-fade {
+		to {
+			opacity: 0;
+		}
+	}
+
+	.readout {
+		margin: 0;
+		font-family: var(--ra-font-mono);
+		font-size: 13px;
+		color: var(--ra-ink-lo);
+	}
+	.readout b {
+		color: var(--ra-ink-hi);
+	}
+	.readout .un {
+		color: var(--ra-torch-bright);
+	}
+
+	.btns {
+		display: flex;
+		gap: 8px;
+	}
+	.btns :global(.ra-btn) {
+		flex: 1;
+	}
+</style>
