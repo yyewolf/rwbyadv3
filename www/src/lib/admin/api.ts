@@ -86,10 +86,11 @@ export const KNOWN_SOURCES: readonly string[] = [
 
 /**
  * The chart palette, one color expression per slot: the design-core hues
- * and a darker and a lighter step of each (mixed toward the dungeon canvas
- * and toward white, the way tokens.css builds its own variants), ordered so
- * neighbouring slots never share a hue. It holds at least as many entries
- * as KNOWN_SOURCES, so every known source wears a distinct color.
+ * and a darker and a lighter step of each (65% hue toward the dungeon
+ * canvas, 60% hue toward white — far enough from the base to read as its
+ * own step), ordered so neighbouring slots never share a hue. It holds at
+ * least as many entries as KNOWN_SOURCES, so every known source wears a
+ * distinct color.
  */
 export const CHART_PALETTE: readonly string[] = [
 	'var(--ra-torch)',
@@ -99,20 +100,20 @@ export const CHART_PALETTE: readonly string[] = [
 	'var(--ra-rarity-collector-bright)',
 	'var(--ra-rarity-legendary)',
 	'var(--ra-parchment)',
-	'color-mix(in srgb, var(--ra-torch) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-rarity-uncommon) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-rarity-rare) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-rarity-very-rare) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-rarity-collector-bright) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-rarity-legendary) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-parchment) 50%, var(--ra-canvas-0))',
-	'color-mix(in srgb, var(--ra-torch) 55%, var(--ra-team-white))',
-	'color-mix(in srgb, var(--ra-rarity-uncommon) 55%, var(--ra-team-white))',
-	'color-mix(in srgb, var(--ra-rarity-rare) 55%, var(--ra-team-white))',
-	'color-mix(in srgb, var(--ra-rarity-very-rare) 55%, var(--ra-team-white))',
-	'color-mix(in srgb, var(--ra-rarity-collector-bright) 55%, var(--ra-team-white))',
-	'color-mix(in srgb, var(--ra-rarity-legendary) 55%, var(--ra-team-white))',
-	'color-mix(in srgb, var(--ra-parchment) 55%, var(--ra-team-white))'
+	'color-mix(in srgb, var(--ra-torch) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-uncommon) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-rare) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-very-rare) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-collector-bright) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-legendary) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-parchment) 65%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-torch) 60%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-uncommon) 60%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-rare) 60%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-very-rare) 60%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-collector-bright) 60%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-legendary) 60%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-parchment) 60%, var(--ra-team-white))'
 ];
 
 /**
@@ -135,8 +136,76 @@ export function colorSlot(key: string, count: number): number {
 	return ((hash ^ (hash >>> 16)) >>> 0) % count;
 }
 
-const BASE = '/apis/admin/monitoring';
+/** One color as concrete 0-255 channels plus a 0-1 alpha. */
+export type RGB = { r: number; g: number; b: number; a: number };
 
+/**
+ * Reads a CSS color string into concrete 0-255 channels: rgb()/rgba() in
+ * comma or space syntax (with an optional / alpha), hex in 3, 4, 6 and 8
+ * digits, and color(srgb r g b [/ a]), the form Chrome and Firefox
+ * serialize a resolved color-mix() computed style into, whose 0-1 channels
+ * quantise up to their 8-bit step. Anything else — another color space, a
+ * future syntax, garbage — answers null, and the caller falls back.
+ */
+export function parseColor(s: string): RGB | null {
+	const v = s.trim().toLowerCase();
+
+	const fn = v.match(
+		/^rgba?\(\s*([\d.]+)(?:\s*,\s*|\s+)([\d.]+)(?:\s*,\s*|\s+)([\d.]+)\s*(?:[,/]\s*([\d.]+)\s*)?\)$/
+	);
+	if (fn) {
+		const ch = (raw: string) => Math.min(255, Math.max(0, Math.round(Number(raw))));
+		return {
+			r: ch(fn[1]),
+			g: ch(fn[2]),
+			b: ch(fn[3]),
+			a: Math.min(1, Math.max(0, Number(fn[4] ?? 1)))
+		};
+	}
+
+	const srgb = v.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/);
+	if (srgb) {
+		// A used fraction of an 8-bit step rounds up, so 0.55 lands on 141.
+		const ch = (raw: string) => Math.min(255, Math.max(0, Math.ceil(Number(raw) * 255)));
+		return {
+			r: ch(srgb[1]),
+			g: ch(srgb[2]),
+			b: ch(srgb[3]),
+			a: Math.min(1, Math.max(0, Number(srgb[4] ?? 1)))
+		};
+	}
+
+	const hex = v.match(/^#([0-9a-f]{3,8})$/);
+	if (hex) {
+		const d = hex[1];
+		if (d.length <= 4) {
+			const [r, g, b, a] = [...d].map((c) => parseInt(c + c, 16));
+			return { r, g, b, a: d.length === 4 ? a / 255 : 1 };
+		}
+		return {
+			r: parseInt(d.slice(0, 2), 16),
+			g: parseInt(d.slice(2, 4), 16),
+			b: parseInt(d.slice(4, 6), 16),
+			a: d.length === 8 ? parseInt(d.slice(6, 8), 16) / 255 : 1
+		};
+	}
+
+	return null;
+}
+
+/**
+ * A color string at the given opacity, as a plain rgba() a canvas always
+ * accepts — the input is quantised through parseColor first, so a
+ * color(srgb) computed value never has its 0-1 channels misread as 0-255.
+ * An unparsable string comes back untouched.
+ */
+export function withAlpha(color: string, a: number): string {
+	const c = parseColor(color);
+	if (!c) return color;
+	return `rgba(${c.r}, ${c.g}, ${c.b}, ${a})`;
+}
+
+const BASE = '/apis/admin/monitoring';
 /** Compact number formatting the charts and tiles share: 1.2M, 34k, 7. */
 export const fmtCompact = new Intl.NumberFormat('en-US', {
 	notation: 'compact',

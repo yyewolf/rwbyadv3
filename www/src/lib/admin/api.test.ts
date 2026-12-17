@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CHART_PALETTE, KNOWN_SOURCES, colorSlot, economySeries, type FlowPoint } from './api';
+import {
+	CHART_PALETTE,
+	KNOWN_SOURCES,
+	colorSlot,
+	economySeries,
+	parseColor,
+	withAlpha,
+	type FlowPoint
+} from './api';
 
 /** The palette size the charts use. */
 const COUNT = CHART_PALETTE.length;
@@ -102,5 +110,61 @@ describe('colorSlot', () => {
 		expect(colorSlot('mystery-source', COUNT)).toBe(slot);
 		expect(slot).toBeGreaterThanOrEqual(0);
 		expect(slot).toBeLessThan(COUNT);
+	});
+});
+
+describe('parseColor', () => {
+	it('reads rgb()/rgba() in comma syntax', () => {
+		expect(parseColor('rgb(242, 169, 59)')).toEqual({ r: 242, g: 169, b: 59, a: 1 });
+		expect(parseColor('rgba(242, 169, 59, 0.5)')).toEqual({
+			r: 242,
+			g: 169,
+			b: 59,
+			a: 0.5
+		});
+	});
+
+	it('reads rgb()/rgba() in space syntax, with a slashed alpha', () => {
+		expect(parseColor('rgb(242 169 59)')).toEqual({ r: 242, g: 169, b: 59, a: 1 });
+		expect(parseColor('rgb(242 169 59 / 0.5)')).toEqual({ r: 242, g: 169, b: 59, a: 0.5 });
+	});
+
+	it('reads 3, 4, 6 and 8 digit hex', () => {
+		expect(parseColor('#f2a93b')).toEqual({ r: 242, g: 169, b: 59, a: 1 });
+		expect(parseColor('#f2a')).toEqual({ r: 255, g: 34, b: 170, a: 1 });
+		expect(parseColor('#f2a9')).toEqual({ r: 255, g: 34, b: 170, a: 153 / 255 });
+		expect(parseColor('#f2a93b80')).toEqual({ r: 242, g: 169, b: 59, a: 128 / 255 });
+	});
+
+	it('reads color(srgb r g b) with 0-1 channels, scaled to 0-255', () => {
+		// How Chrome and Firefox serialize a resolved color-mix() computed
+		// style; each 0-1 channel quantises up to its 8-bit step.
+		expect(parseColor('color(srgb 0.55 0.4 0.2)')).toEqual({ r: 141, g: 102, b: 51, a: 1 });
+		expect(parseColor('color(srgb 0.55 0.4 0.2 / 0.5)')).toEqual({
+			r: 141,
+			g: 102,
+			b: 51,
+			a: 0.5
+		});
+	});
+
+	it('answers null for anything it cannot read', () => {
+		expect(parseColor('not-a-color')).toBeNull();
+		expect(parseColor('')).toBeNull();
+		expect(parseColor('color(xyz 0.1 0.2 0.3)')).toBeNull();
+	});
+});
+
+describe('withAlpha', () => {
+	it('builds a plain rgba() a canvas always accepts', () => {
+		expect(withAlpha('rgb(242, 169, 59)', 0.5)).toBe('rgba(242, 169, 59, 0.5)');
+	});
+
+	it('quantises a color(srgb) computed value first, never passing 0-1 channels as 0-255', () => {
+		expect(withAlpha('color(srgb 0.55 0.4 0.2)', 0.55)).toBe('rgba(141, 102, 51, 0.55)');
+	});
+
+	it('hands an unparsable string back untouched', () => {
+		expect(withAlpha('mystery', 0.5)).toBe('mystery');
 	});
 });

@@ -14,7 +14,15 @@
 		Tooltip,
 		type ChartConfiguration
 	} from 'chart.js';
-	import { CHART_PALETTE, colorSlot, fmtCompact, type ChartSeries } from '#lib/admin/api.js';
+	import {
+		CHART_PALETTE,
+		colorSlot,
+		fmtCompact,
+		parseColor,
+		withAlpha,
+		type ChartSeries,
+		type RGB
+	} from '#lib/admin/api.js';
 
 	interface Props {
 		type: 'line' | 'bar';
@@ -55,6 +63,35 @@
 	const OUT_ALPHA = 0.55;
 	const FILL_ALPHA = 0.12;
 
+	// A computed value the parser cannot read — an exotic color space or a
+	// future syntax — still resolves through a 1×1 canvas: paint it, read
+	// the pixel back as 0-255 channels. A fill style the engine refuses
+	// leaves the sentinel untouched, which is the refusal signal.
+	function pixelOf(value: string): RGB | null {
+		const canvas = document.createElement('canvas');
+		canvas.width = 1;
+		canvas.height = 1;
+		const ctx = canvas.getContext('2d', { willReadFrequently: true });
+		if (!ctx) return null;
+		ctx.fillStyle = '#010203';
+		const refused = ctx.fillStyle;
+		ctx.fillStyle = value;
+		if (ctx.fillStyle === refused) return null;
+		ctx.fillRect(0, 0, 1, 1);
+		const d = ctx.getImageData(0, 0, 1, 1).data;
+		return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+	}
+
+	// The one normalization gate: nothing downstream of resolveColor ever
+	// sees color()/oklch() or any other form — only concrete rgb()/rgba().
+	function toConcreteRgb(value: string): string {
+		const parsed = parseColor(value) ?? pixelOf(value);
+		if (!parsed) return value;
+		return parsed.a >= 1
+			? `rgb(${parsed.r}, ${parsed.g}, ${parsed.b})`
+			: `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${parsed.a})`;
+	}
+
 	function resolveColor(expr: string, fallback: string): string {
 		if (typeof document === 'undefined') return fallback;
 		const probe = document.createElement('span');
@@ -63,12 +100,7 @@
 		document.documentElement.appendChild(probe);
 		const value = getComputedStyle(probe).color;
 		probe.remove();
-		return value || fallback;
-	}
-
-	function withAlpha(color: string, a: number): string {
-		const rgb = color.match(/[\d.]+/g);
-		return rgb && rgb.length >= 3 ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})` : color;
+		return value ? toConcreteRgb(value) : fallback;
 	}
 
 	function readTheme(): Theme {
