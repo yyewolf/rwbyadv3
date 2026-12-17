@@ -17,6 +17,9 @@
 - A miss never lowers a card's EV; only the fee and unbanked EV are lost.
 - The fee depends on the card's current EV only. The fee is destroyed (never credited anywhere).
 - Release payout (`remove.Payout`) ignores EV.
+- **Anti-cheese:** rolls come from an unpredictable server-side source (a `math/rand` source seeded from `crypto/rand` per roll, or `crypto/rand` directly). Never derive them from the session id, the time, a stored seed or anything the client sends. Tests may inject a fixed source; production code never does.
+- **Anti-cheese:** a fee is never refunded, whatever happens to the card or the session.
+- **Anti-cheese:** a button from a finished session, or a Start button pressed again, can never reopen, replay or continue an old session. Start always charges a new fee and opens a new session; Push/Bank on a non-open session is `ErrSessionClosed`.
 - Liens check is `Players.Liens >= fee` with an atomic `ant.Dec`, as the shop does (`internal/commands/shop/shop.go:520-531`).
 - Players see IV as **Value**. EV copy: `Value 71.23% · EV +6`; EV is shown only when it is above 0.
 - Every rule-bearing value appears in a `testdata/rules.golden`; run `task rules`, then `task rules-update` for intended diffs, and mention the golden diff in the commit.
@@ -149,7 +152,10 @@ Behaviour (one transaction each, rows locked `ForUpdate()`):
   - `TestBankAfterCardMoved`: set the card's `PlayerID` to someone else mid-session, then Bank → `Card == nil`, the other player's card EV unchanged, status banked.
   - `TestPushAfterIdle`: advance `e.now` past `ExpiresAt`, then Push → `Expired`, unbanked applied, no roll.
   - `TestExpireNoopWhenActive`: `Expire` before `ExpiresAt` changes nothing.
-- [ ] **Step 2: Run** `GOTMPDIR=~/.cache/go-tmp go test ./internal/upgrade -run 'Start|Push|Miss|Cap|WrongPlayer|DoubleBank|CardMoved|Idle|Expire'`. Expected: FAIL (undefined).
+  - `TestNoRefund`: start (fee 5,000), release the card (delete its row), then Bank → liens still reduced by 5,000, status banked.
+  - `TestStaleButtons`: after a miss, Push and Bank on the same session id give `ErrSessionClosed` and change nothing. A second Start on the same card charges a new fee and returns a different session id.
+  - `TestDefaultRNGIsUnseeded`: two `NewEngine` instances' default `rng()` sources produce different first `Float64()` values (guards against a fixed or time-truncated seed).
+- [ ] **Step 2: Run** `GOTMPDIR=~/.cache/go-tmp go test ./internal/upgrade -run 'Start|Push|Miss|Cap|WrongPlayer|DoubleBank|CardMoved|Idle|Expire|NoRefund|StaleButtons|RNG'`. Expected: FAIL (undefined).
 - [ ] **Step 3: Implement** `engine.go` and `worker.go`. Add the closed-session purge to `cleanup.go`.
 - [ ] **Step 4: Run** the same command with `TEST_DATABASE_URL` set. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(upgrade): upgrade sessions with auto-bank`.

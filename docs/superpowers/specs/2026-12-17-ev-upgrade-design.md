@@ -146,6 +146,21 @@ deterministic.
   other timed jobs) or a lazy check on the next interaction both work.
 - Buttons follow the existing `internal/commands/ui` helpers.
 
+### Anti-cheese
+
+- Rolls come from an unpredictable server-side source, never from the session
+  id, the time, a stored seed or client input, so no one can predict or replay
+  a result.
+- The fee is never refunded, whatever happens to the card (sold, traded,
+  released) or the session.
+- Old buttons can't reopen, replay or continue a finished session; every Start
+  pays a new fee.
+- Already covered above: row locks against double-clicks, owner-only buttons,
+  one open session per player, the card ownership check at bank, release
+  payout ignoring EV, auction bids already outside the wallet.
+- Out of scope, tracked separately: alt accounts feeding liens to a main
+  through untaxed trades.
+
 ### Rulebook goldens
 
 The package's `testdata/rules.golden` pins: the constants, the fee table for EV
