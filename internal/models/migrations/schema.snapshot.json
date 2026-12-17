@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00025_ev_hundredths",
+  "latest": "00026_add_monitoring",
   "tables": [
     {
       "name": "activity_launches",
@@ -681,6 +681,35 @@
       ]
     },
     {
+      "name": "daily_stats",
+      "columns": [
+        {
+          "name": "day",
+          "type": "date"
+        },
+        {
+          "name": "metric",
+          "type": "text"
+        },
+        {
+          "name": "dimension",
+          "type": "text"
+        },
+        {
+          "name": "value",
+          "type": "double precision"
+        }
+      ],
+      "primaryKey": {
+        "name": "daily_stats_pkey",
+        "columns": [
+          "day",
+          "metric",
+          "dimension"
+        ]
+      }
+    },
+    {
       "name": "duels",
       "columns": [
         {
@@ -920,6 +949,160 @@
           "refTable": "players",
           "refColumns": [
             "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "error_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "level",
+          "type": "text"
+        },
+        {
+          "name": "message",
+          "type": "text"
+        },
+        {
+          "name": "attrs",
+          "type": "jsonb",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "error_logs_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "error_logs_at_idx",
+          "parts": [
+            {
+              "column": "at"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "source",
+          "type": "text"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "other_player_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "card_id",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "liens_delta",
+          "type": "bigint"
+        },
+        {
+          "name": "dust_delta",
+          "type": "bigint"
+        },
+        {
+          "name": "ref_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "data",
+          "type": "jsonb",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "events_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "events_at_idx",
+          "parts": [
+            {
+              "column": "at"
+            }
+          ]
+        },
+        {
+          "name": "events_card_id_idx",
+          "parts": [
+            {
+              "column": "card_id"
+            }
+          ],
+          "where": "card_id IS NOT NULL"
+        },
+        {
+          "name": "events_kind_at_idx",
+          "parts": [
+            {
+              "column": "kind"
+            },
+            {
+              "column": "at"
+            }
+          ]
+        },
+        {
+          "name": "events_other_player_id_at_idx",
+          "parts": [
+            {
+              "column": "other_player_id"
+            },
+            {
+              "column": "at"
+            }
+          ],
+          "where": "other_player_id IS NOT NULL"
+        },
+        {
+          "name": "events_player_id_at_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            },
+            {
+              "column": "at"
+            }
           ]
         }
       ]
@@ -1273,6 +1456,62 @@
       ]
     },
     {
+      "name": "pair_flags",
+      "columns": [
+        {
+          "name": "giver_id",
+          "type": "text"
+        },
+        {
+          "name": "receiver_id",
+          "type": "text"
+        },
+        {
+          "name": "score",
+          "type": "double precision"
+        },
+        {
+          "name": "given_value",
+          "type": "bigint"
+        },
+        {
+          "name": "received_value",
+          "type": "bigint"
+        },
+        {
+          "name": "one_way",
+          "type": "double precision"
+        },
+        {
+          "name": "income_share",
+          "type": "double precision"
+        },
+        {
+          "name": "giver_age_days",
+          "type": "bigint"
+        },
+        {
+          "name": "giver_level",
+          "type": "bigint"
+        },
+        {
+          "name": "giver_days_active",
+          "type": "bigint"
+        },
+        {
+          "name": "computed_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "pair_flags_pkey",
+        "columns": [
+          "giver_id",
+          "receiver_id"
+        ]
+      }
+    },
+    {
       "name": "player_badges",
       "columns": [
         {
@@ -1351,6 +1590,26 @@
           "onDelete": "CASCADE"
         }
       ]
+    },
+    {
+      "name": "player_days",
+      "columns": [
+        {
+          "name": "day",
+          "type": "date"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        }
+      ],
+      "primaryKey": {
+        "name": "player_days_pkey",
+        "columns": [
+          "day",
+          "player_id"
+        ]
+      }
     },
     {
       "name": "player_limits",
@@ -1782,6 +2041,35 @@
           ]
         }
       ]
+    },
+    {
+      "name": "usage_counts",
+      "columns": [
+        {
+          "name": "day",
+          "type": "date"
+        },
+        {
+          "name": "kind",
+          "type": "text"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "count",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": {
+        "name": "usage_counts_pkey",
+        "columns": [
+          "day",
+          "kind",
+          "name"
+        ]
+      }
     },
     {
       "name": "veterans",
