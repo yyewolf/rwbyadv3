@@ -14,7 +14,7 @@
 		Tooltip,
 		type ChartConfiguration
 	} from 'chart.js';
-	import { colorSlot, fmtCompact, type ChartSeries } from '#lib/admin/api.js';
+	import { CHART_PALETTE, colorSlot, fmtCompact, type ChartSeries } from '#lib/admin/api.js';
 
 	interface Props {
 		type: 'line' | 'bar';
@@ -37,7 +37,7 @@
 	let theme: Theme | null = null;
 
 	// The chart's theme: the resolved design tokens it paints with, read once
-	// at mount. A hidden probe resolves each --ra-* property the way a canvas
+	// at mount. A hidden probe resolves each palette entry the way a canvas
 	// paints it, so var() chains and color-mix() land as real colors.
 	type Theme = {
 		colors: string[];
@@ -45,32 +45,21 @@
 		inkHi: string;
 		faint: string;
 		line: string;
+		surface: string;
 		tooltipBg: string;
 		font: string;
 	};
-
-	// Series colors, in cycling order, from the design tokens.
-	const SERIES_TOKENS = [
-		'--ra-torch',
-		'--ra-rarity-rare',
-		'--ra-rarity-legendary',
-		'--ra-rarity-uncommon',
-		'--ra-rarity-very-rare',
-		'--ra-rarity-collector-bright',
-		'--ra-team-white',
-		'--ra-torch-dim'
-	];
 
 	// The out stack of a source wears its color dimmed; a line washes its
 	// area lightly under the stroke.
 	const OUT_ALPHA = 0.55;
 	const FILL_ALPHA = 0.12;
 
-	function resolveColor(name: string, fallback: string): string {
+	function resolveColor(expr: string, fallback: string): string {
 		if (typeof document === 'undefined') return fallback;
 		const probe = document.createElement('span');
 		probe.style.display = 'none';
-		probe.style.color = `var(${name})`;
+		probe.style.color = expr;
 		document.documentElement.appendChild(probe);
 		const value = getComputedStyle(probe).color;
 		probe.remove();
@@ -90,12 +79,13 @@
 				font;
 		}
 		return {
-			colors: SERIES_TOKENS.map((t) => resolveColor(t, '#808080')),
-			ink: resolveColor('--ra-ink', '#CFC3E0'),
-			inkHi: resolveColor('--ra-ink-hi', '#F2ECFA'),
-			faint: resolveColor('--ra-ink-faint', '#6E6288'),
-			line: resolveColor('--ra-line', '#392258'),
-			tooltipBg: resolveColor('--ra-canvas-2', '#241539'),
+			colors: CHART_PALETTE.map((expr) => resolveColor(expr, '#808080')),
+			ink: resolveColor('var(--ra-ink)', '#CFC3E0'),
+			inkHi: resolveColor('var(--ra-ink-hi)', '#F2ECFA'),
+			faint: resolveColor('var(--ra-ink-faint)', '#6E6288'),
+			line: resolveColor('var(--ra-line)', '#392258'),
+			surface: resolveColor('var(--ra-surface)', '#1B1029'),
+			tooltipBg: resolveColor('var(--ra-canvas-2)', '#241539'),
 			font
 		};
 	}
@@ -120,8 +110,11 @@
 					: chartType === 'line'
 						? withAlpha(color, FILL_ALPHA)
 						: color,
-				borderColor: color,
-				borderWidth: chartType === 'line' ? 2 : 0,
+				borderColor: chartType === 'line' ? color : theme.surface,
+				// Bar segments wear a hairline in the surface color, so two
+				// segments of the same color (two hashed unknowns can collide)
+				// still read as separate bars.
+				borderWidth: chartType === 'line' ? 2 : 1,
 				fill: chartType === 'line',
 				pointRadius: 0,
 				pointHoverRadius: 3,

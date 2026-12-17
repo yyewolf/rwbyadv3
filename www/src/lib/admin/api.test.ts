@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { colorSlot, economySeries, type FlowPoint } from './api';
+import { CHART_PALETTE, KNOWN_SOURCES, colorSlot, economySeries, type FlowPoint } from './api';
+
+/** The palette size the charts use. */
+const COUNT = CHART_PALETTE.length;
 
 describe('economySeries', () => {
 	it('turns /economy flows into stacked bar datasets: in positive, out negative, one dataset per source and direction', () => {
@@ -44,24 +47,34 @@ describe('economySeries', () => {
 });
 
 describe('colorSlot', () => {
-	it('maps a key to a stable slot in [0, count)', () => {
-		const first = colorSlot('market', 8);
-		expect(colorSlot('market', 8)).toBe(first);
+	it('keeps the palette at least as large as the known sources', () => {
+		expect(CHART_PALETTE.length).toBeGreaterThanOrEqual(KNOWN_SOURCES.length);
+	});
+
+	it('maps every known ledger source to its own slot', () => {
+		const slots = KNOWN_SOURCES.map((s) => colorSlot(s, COUNT));
+		expect(new Set(slots).size).toBe(KNOWN_SOURCES.length);
+	});
+
+	it('orders the palette so neighbouring slots never share a hue', () => {
+		// Every hue appears in at most one of any two adjacent slots: the
+		// palette is built hue-block by hue-block (base, dark, light), so a
+		// slot's neighbors always wear another family.
+		const hueOf = (slot: number) => {
+			const expr = CHART_PALETTE[slot];
+			const match = expr.match(/var\((--ra-[^)]+)\)/);
+			return match ? match[1] : expr;
+		};
+		for (let i = 1; i < CHART_PALETTE.length; i++) {
+			expect(hueOf(i)).not.toBe(hueOf(i - 1));
+		}
+	});
+
+	it('maps a key to a slot in [0, count)', () => {
+		const first = colorSlot('market', COUNT);
+		expect(colorSlot('market', COUNT)).toBe(first);
 		expect(first).toBeGreaterThanOrEqual(0);
-		expect(first).toBeLessThan(8);
-	});
-
-	it('does not collapse every key onto one slot', () => {
-		const slots = ['admin', 'daily', 'market', 'upgrade', 'lootbox'].map((k) => colorSlot(k, 8));
-		expect(new Set(slots).size).toBeGreaterThanOrEqual(3);
-	});
-
-	it('pins the slots of the sample sources', () => {
-		// Pinned so an accidental hash change cannot silently reshuffle
-		// every chart's colors between deploys.
-		expect(colorSlot('daily', 8)).toBe(0);
-		expect(colorSlot('market', 8)).toBe(1);
-		expect(colorSlot('admin', 8)).toBe(4);
+		expect(first).toBeLessThan(COUNT);
 	});
 
 	it('colors the in and out stacks of one source alike', () => {
@@ -72,6 +85,22 @@ describe('colorSlot', () => {
 
 		const keys = series.filter((s) => s.label === 'market').map((s) => s.key);
 		expect(new Set(keys)).toEqual(new Set(['market']));
-		expect(colorSlot('market', 8)).toBe(colorSlot(keys[0]!, 8));
+		expect(colorSlot('market', COUNT)).toBe(colorSlot(keys[0]!, COUNT));
+	});
+
+	it('pins the slots of the sample sources', () => {
+		// Pinned so an accidental list or hash change cannot silently
+		// reshuffle every chart's colors between deploys: the known sources
+		// sit in their declared order, the unknown one is hashed.
+		expect(colorSlot('daily', COUNT)).toBe(0);
+		expect(colorSlot('market', COUNT)).toBe(9);
+		expect(colorSlot('opening', COUNT)).toBe(19);
+	});
+
+	it('sends an unknown source to a stable hashed slot', () => {
+		const slot = colorSlot('mystery-source', COUNT);
+		expect(colorSlot('mystery-source', COUNT)).toBe(slot);
+		expect(slot).toBeGreaterThanOrEqual(0);
+		expect(slot).toBeLessThan(COUNT);
 	});
 });

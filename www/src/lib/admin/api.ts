@@ -57,13 +57,76 @@ export type Economy = {
 export type ChartSeries = { label: string; data: number[]; stack?: string; key?: string };
 
 /**
- * The stable palette slot of a key: an FNV-1a hash of the key, folded and
- * taken modulo the palette's size. Same key, same slot — whatever the order
- * or the company it keeps — so a source keeps its color between ranges and
- * its in and out stacks match. Keys are data (source names), never user
- * input, and the hash only picks a slot; it is not a security primitive.
+ * The ledger sources a flow chart can name, in the order
+ * internal/ledger/kinds.go declares them: each one owns its own palette
+ * slot, so the common faucets and sinks never collide.
+ */
+export const KNOWN_SOURCES: readonly string[] = [
+	'daily',
+	'mission',
+	'dungeon',
+	'arena',
+	'pve',
+	'duel',
+	'levelup',
+	'shop',
+	'trade',
+	'market',
+	'auction',
+	'upgrade',
+	'veteran',
+	'admin',
+	'preprod',
+	'lootbox',
+	'release',
+	'drop',
+	'begin',
+	'opening'
+];
+
+/**
+ * The chart palette, one color expression per slot: the design-core hues
+ * and a darker and a lighter step of each (mixed toward the dungeon canvas
+ * and toward white, the way tokens.css builds its own variants), ordered so
+ * neighbouring slots never share a hue. It holds at least as many entries
+ * as KNOWN_SOURCES, so every known source wears a distinct color.
+ */
+export const CHART_PALETTE: readonly string[] = [
+	'var(--ra-torch)',
+	'var(--ra-rarity-uncommon)',
+	'var(--ra-rarity-rare)',
+	'var(--ra-rarity-very-rare)',
+	'var(--ra-rarity-collector-bright)',
+	'var(--ra-rarity-legendary)',
+	'var(--ra-parchment)',
+	'color-mix(in srgb, var(--ra-torch) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-uncommon) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-rare) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-very-rare) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-collector-bright) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-rarity-legendary) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-parchment) 50%, var(--ra-canvas-0))',
+	'color-mix(in srgb, var(--ra-torch) 55%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-uncommon) 55%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-rare) 55%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-very-rare) 55%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-collector-bright) 55%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-rarity-legendary) 55%, var(--ra-team-white))',
+	'color-mix(in srgb, var(--ra-parchment) 55%, var(--ra-team-white))'
+];
+
+/**
+ * The stable palette slot of a key. Every known ledger source owns its own
+ * slot — its position in KNOWN_SOURCES — so the chart's faucets and sinks
+ * never share a color and a source keeps it between ranges. A source the
+ * list does not know yet falls back to a stable FNV-1a hash of its name,
+ * folded and taken modulo the palette's size. Keys are data (source names),
+ * never user input, and the hash only picks a slot; it is not a security
+ * primitive.
  */
 export function colorSlot(key: string, count: number): number {
+	const known = KNOWN_SOURCES.indexOf(key);
+	if (known !== -1) return known % count;
 	let hash = 0x811c9dc5;
 	for (let i = 0; i < key.length; i++) {
 		hash ^= key.charCodeAt(i);
