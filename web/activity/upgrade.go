@@ -242,7 +242,7 @@ func upgradeRefusal(err error) error {
 	case errors.Is(err, upgrade.ErrSessionOpen):
 		return refused("Finish your current upgrade first.")
 	case errors.Is(err, upgrade.ErrPriceChanged):
-		return refused("This card's EV changed since this screen was shown, so its price did too. Use `/upgrade` again.")
+		return refused("This card's EV changed since this screen was shown, so its price did too. Check the new price and start again.")
 	case errors.Is(err, upgrade.ErrSessionClosed):
 		return refused("This upgrade is over.")
 	case errors.Is(err, upgrade.ErrCardMaxed):
@@ -388,7 +388,7 @@ func (h *Handler) startRefusal(ctx context.Context, player *models.Player, card 
 	inTrade, err := trades.CardInOpenTrade(ctx, h.deps.DB, player.ID, card.ID, h.upgrade.Now())
 	if err != nil {
 		slog.Error("activity upgrade: could not check the card's trades", "err", err)
-	} else if inTrade {
+	} else if inTrade || !card.Available {
 		return refusedCopy("This card is listed, on a mission or in an open trade.")
 	}
 	if card.EffortValue >= upgrade.EVCap {
