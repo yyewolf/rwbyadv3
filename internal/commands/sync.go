@@ -29,7 +29,13 @@ type setCommands func([]discord.ApplicationCommandCreate) ([]discord.Application
 // refuses outright is not, since sending it again changes nothing.
 func Sync(ctx context.Context, d *deps.Deps, cmds []builder.Command) error {
 	set := func(creates []discord.ApplicationCommandCreate) ([]discord.ApplicationCommand, error) {
-		return d.Client.Rest.SetGlobalCommands(d.Client.ApplicationID, creates)
+		// The bulk overwrite must carry the Activity's Entry Point command:
+		// Discord refuses the whole request (50240) when it would delete it.
+		existing, err := d.Client.Rest.GetGlobalCommands(d.Client.ApplicationID, true)
+		if err != nil {
+			return nil, err
+		}
+		return d.Client.Rest.SetGlobalCommands(d.Client.ApplicationID, keepEntryPoints(creates, existing))
 	}
 	registered, err := syncWith(ctx, cmds, set, syncBackoff)
 	if err != nil {
@@ -75,6 +81,34 @@ func syncWith(ctx context.Context, cmds []builder.Command, set setCommands, back
 			return nil, ctx.Err()
 		}
 	}
+}
+
+// keepEntryPoints appends to creates the Entry Point commands already
+// registered on Discord that creates does not define itself, so a bulk
+// overwrite leaves the Activity's launch command in place.
+func keepEntryPoints(creates []discord.ApplicationCommandCreate, existing []discord.ApplicationCommand) []discord.ApplicationCommandCreate {
+	for _, c := range creates {
+		if c.Type() == discord.ApplicationCommandTypePrimaryEntryPoint {
+			return creates
+		}
+	}
+	out := creates
+	for _, c := range existing {
+		ep, ok := c.(discord.EntryPointCommand)
+		if !ok {
+			continue
+		}
+		nsfw := ep.NSFW()
+		out = append(out, discord.EntryPointCommandCreate{
+			Name:              ep.Name(),
+			NameLocalizations: ep.NameLocalizations(),
+			IntegrationTypes:  ep.IntegrationTypes(),
+			Contexts:          ep.Contexts(),
+			NSFW:              &nsfw,
+			Handler:           ep.Handler,
+		})
+	}
+	return out
 }
 
 // retryable reports whether Discord's answer may change on a second try:

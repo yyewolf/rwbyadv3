@@ -127,3 +127,29 @@ func TestMentionsCoverGroupsAndSubcommands(t *testing.T) {
 		}
 	}
 }
+
+func TestKeepEntryPointsPreservesTheActivityLauncher(t *testing.T) {
+	var existing discord.EntryPointCommand
+	raw := `{"id":"1","application_id":"2","type":4,"name":"launch","handler":2,"integration_types":[0,1],"contexts":[0,1,2]}`
+	if err := json.Unmarshal([]byte(raw), &existing); err != nil {
+		t.Fatal(err)
+	}
+	creates := []discord.ApplicationCommandCreate{discord.SlashCommandCreate{Name: "a", Description: "d"}}
+
+	got := keepEntryPoints(creates, []discord.ApplicationCommand{existing, discord.SlashCommand{}})
+	if len(got) != 2 {
+		t.Fatalf("want the slash command plus the entry point, got %d", len(got))
+	}
+	ep, ok := got[1].(discord.EntryPointCommandCreate)
+	if !ok || ep.Name != "launch" || ep.Handler != discord.EntryPointCommandHandlerTypeDiscordLaunchActivity || len(ep.Contexts) != 3 {
+		t.Fatalf("entry point not carried over: %#v", got[1])
+	}
+}
+
+func TestKeepEntryPointsDefersToADefinedEntryPoint(t *testing.T) {
+	creates := []discord.ApplicationCommandCreate{discord.EntryPointCommandCreate{Name: "mine"}}
+	existing := []discord.ApplicationCommand{discord.EntryPointCommand{}}
+	if got := keepEntryPoints(creates, existing); len(got) != 1 {
+		t.Fatalf("want only the defined entry point, got %d", len(got))
+	}
+}
