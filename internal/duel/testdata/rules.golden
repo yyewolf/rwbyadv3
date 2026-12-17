@@ -328,30 +328,6 @@ james-ironwood double_shot -> ranged
 james-ironwood shadow_bullet -> ranged
 james-ironwood iron_arm_hit -> melee
 james-ironwood light_bullet -> ranged
-janina-wolf scythe_trip -> melee
-janina-wolf rip_and_tear -> melee
-janina-wolf run_n_gun -> ranged
-janina-wolf die_hard -> melee
-janina-wolf/cny scythe_trip -> melee
-janina-wolf/cny rip_and_tear -> melee
-janina-wolf/cny run_n_gun -> ranged
-janina-wolf/cny die_hard -> melee
-janina-wolf/easter scythe_trip -> melee
-janina-wolf/easter rip_and_tear -> melee
-janina-wolf/easter run_n_gun -> ranged
-janina-wolf/easter die_hard -> melee
-janina-wolf/halloween scythe_trip -> melee
-janina-wolf/halloween rip_and_tear -> melee
-janina-wolf/halloween run_n_gun -> ranged
-janina-wolf/halloween die_hard -> melee
-janina-wolf/summer scythe_trip -> melee
-janina-wolf/summer rip_and_tear -> melee
-janina-wolf/summer run_n_gun -> ranged
-janina-wolf/summer die_hard -> melee
-janina-wolf/xmas scythe_trip -> melee
-janina-wolf/xmas rip_and_tear -> melee
-janina-wolf/xmas run_n_gun -> ranged
-janina-wolf/xmas die_hard -> melee
 jaune-arc patch_up -> none
 jaune-arc crippling_slash -> melee
 jaune-arc rive -> melee
@@ -1230,42 +1206,6 @@ james-ironwood A 3 -> 0 1 13 | 63/7, 0/0 | {action=23 aura=23 clash=10 damage=20
 james-ironwood B 1 -> 1 1 12 | 49/14, 0/0 | {action=20 aura=21 clash=9 damage=20 end=1 knockout=1 stunned=3 turn=12}
 james-ironwood B 2 -> 0 1 11 | 0/0, 8/0 | {action=21 aura=20 clash=8 damage=21 end=1 knockout=1 stunned=1 turn=11}
 james-ironwood B 3 -> 1 1 13 | 63/7, 0/0 | {action=23 aura=23 clash=10 damage=20 dodge=3 end=1 knockout=1 stunned=2 turn=13}
-janina-wolf A 1 -> 0 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf A 2 -> 1 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf A 3 -> 1 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf B 1 -> 1 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf B 2 -> 0 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf B 3 -> 0 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/cny A 1 -> 0 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/cny A 2 -> 1 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/cny A 3 -> 1 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/cny B 1 -> 1 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/cny B 2 -> 0 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/cny B 3 -> 0 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/easter A 1 -> 0 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/easter A 2 -> 1 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/easter A 3 -> 1 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/easter B 1 -> 1 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/easter B 2 -> 0 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/easter B 3 -> 0 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/halloween A 1 -> 0 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/halloween A 2 -> 1 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/halloween A 3 -> 1 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/halloween B 1 -> 1 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/halloween B 2 -> 0 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/halloween B 3 -> 0 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/summer A 1 -> 0 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/summer A 2 -> 1 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/summer A 3 -> 1 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/summer B 1 -> 1 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/summer B 2 -> 0 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/summer B 3 -> 0 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/xmas A 1 -> 0 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/xmas A 2 -> 1 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/xmas A 3 -> 1 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
-janina-wolf/xmas B 1 -> 1 1 12 | 11/12, 0/0 | {action=20 aura=21 clash=4 damage=20 end=1 knockout=1 stunned=3 turn=12}
-janina-wolf/xmas B 2 -> 0 1 10 | 0/0, 67/0 | {action=19 aura=18 clash=3 damage=19 end=1 knockout=1 stunned=1 turn=10}
-janina-wolf/xmas B 3 -> 0 1 12 | 0/0, 32/0 | {action=23 aura=21 clash=4 damage=20 dodge=3 end=1 knockout=1 stunned=1 turn=12}
 jaune-arc A 1 -> 1 1 19 | 0/0, 208/6 | {action=35 aura=35 damage=28 dodge=1 end=1 heal=5 knockout=1 stunned=2 turn=19}
 jaune-arc A 2 -> 1 1 14 | 0/0, 250/6 | {action=27 aura=25 damage=23 end=1 heal=3 knockout=1 turn=14}
 jaune-arc A 3 -> 1 1 16 | 0/0, 270/32 | {action=31 aura=28 damage=23 dodge=3 end=1 heal=4 knockout=1 turn=16}

@@ -353,7 +353,7 @@ grimm cenitaur: giant
 grimm beowolf: beast
 
 ## Library
-cards: 195
+cards: 189
 adam "Adam Taurus" type=character team=White Fang cats=[White Fang] body=light
   stats {Health:170 Aura:90 Armor:20 Damage:50 Healing:0 Speed:7}
   attack slash "Wilt" kind=melee power=80 speed=10 stun=0 heal=0 aura=-0/+0 cd=0 script= effects=[]
@@ -776,48 +776,6 @@ james-ironwood "James Ironwood" type=character team= cats=[Headmasters] body=ran
   attack iron_arm_hit "Iron Arm Hit" kind=melee power=82 speed=21 stun=18 heal=0 aura=-0/+0 cd=3 script= effects=[]
   attack light_bullet "Light Bullet" kind=ranged power=64 speed=24 stun=28 heal=0 aura=-0/+0 cd=0 script= effects=[]
   semblance "James's Semblance" aura=60 speed=10 power=93 heal=0 stun=0 effects=[]
-janina-wolf "Janina Wolf" type=character team= cats=[OC Contest (Team WWZA)] body=light
-  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
-  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
-  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
-janina-wolf/cny "Janina Wolf Chinese New Year Edition" type=character team= cats=[OC Contest (Team WWZA) Chinese New Year] body=light variant-of=janina-wolf
-  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
-  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
-  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
-janina-wolf/easter "Janina Wolf Easter Edition" type=character team= cats=[OC Contest (Team WWZA) Easter] body=light variant-of=janina-wolf
-  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
-  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
-  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
-janina-wolf/halloween "Janina Wolf Halloween Edition" type=character team= cats=[OC Contest (Team WWZA) Halloween] body=light variant-of=janina-wolf
-  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
-  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
-  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
-janina-wolf/summer "Janina Wolf Summer Edition" type=character team= cats=[OC Contest (Team WWZA) Summer] body=light variant-of=janina-wolf
-  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
-  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
-  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
-janina-wolf/xmas "Janina Wolf Christmas Edition" type=character team= cats=[OC Contest (Team WWZA) Christmas] body=light variant-of=janina-wolf
-  stats {Health:170 Aura:85 Armor:15 Damage:50 Healing:0 Speed:5}
-  attack scythe_trip "Scythe Trip" kind=melee power=66 speed=26 stun=21 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack rip_and_tear "Rip and Tear" kind=melee power=59 speed=14 stun=32 heal=0 aura=-0/+0 cd=0 script= effects=[]
-  attack run_n_gun "Run n' Gun" kind=ranged power=72 speed=28 stun=18 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  attack die_hard "Die hard" kind=melee power=64 speed=21 stun=28 heal=0 aura=-0/+0 cd=2 script= effects=[]
-  semblance "Janina's Semblance" aura=60 speed=50 power=0 heal=0 stun=0 effects=[buff:self:25/4t:damage]
 jaune-arc "Jaune Arc" type=character team=JNPR cats=[Team JNPR] body=heavy
   stats {Health:200 Aura:100 Armor:50 Damage:20 Healing:20 Speed:5}
   attack patch_up "Patch up" kind=melee power=0 speed=80 stun=0 heal=42 aura=-0/+0 cd=0 script= effects=[]
