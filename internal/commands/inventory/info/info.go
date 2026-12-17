@@ -95,11 +95,11 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 		message = message.WithComponents(component)
 	}
 
-	// The Upgrade button opens the card's EV minigame; only the card's
-	// owner gets it.
+	// The Upgrade button launches the Activity's Forge on the card; only
+	// the card's owner gets it.
 	if infoCard.PlayerID == currentPlayer.ID {
 		message = message.AddActionRow(
-			discord.NewPrimaryButton("Upgrade", upgradecmd.StartButtonID(infoCard.ID)),
+			discord.NewPrimaryButton("Upgrade", upgradecmd.LaunchButtonID(infoCard.ID)),
 		)
 	}
 

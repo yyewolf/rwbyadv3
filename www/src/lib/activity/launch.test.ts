@@ -24,6 +24,11 @@ describe('launchView', () => {
 		expect(launchView({ kind: 'arena', id: 'a2' }, state)).toBeNull();
 		expect(launchView({ kind: 'arena', id: 'a1' }, { ...state, arena: null })).toBeNull();
 	});
+
+	it('opens the Forge on the launched card, whatever else is running', () => {
+		expect(launchView({ kind: 'upgrade', id: 'c1' }, state)).toBe('upgrade');
+		expect(launchView({ kind: 'upgrade', id: 'c1' }, { arena: null, dungeon: null })).toBe('upgrade');
+	});
 });
 
 describe('landingView', () => {
@@ -34,6 +39,9 @@ describe('landingView', () => {
 			'arena'
 		);
 		expect(landingView({ kind: 'duel', id: 'd1' }, none)).toBe('duel');
+		expect(landingView({ kind: 'upgrade', id: 'c1' }, { ...state, duel: { id: 'd9' } })).toBe(
+			'upgrade'
+		);
 	});
 
 	it("opens the player's own duel without a launch", () => {

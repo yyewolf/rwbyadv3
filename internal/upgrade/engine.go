@@ -75,6 +75,17 @@ func NewEngine(d *deps.Deps) *Engine {
 	}
 }
 
+// SetRNG replaces where pushes roll from: the web API's handler injects a
+// deterministic one in tests.
+func (e *Engine) SetRNG(rng func() *rand.Rand) { e.rng = rng }
+
+// SetNow replaces the engine's clock: tests pin it so deadlines are exact.
+func (e *Engine) SetNow(now func() time.Time) { e.now = now }
+
+// Now is the engine's clock: the Forge's refusals read the same time the
+// engine's checks will.
+func (e *Engine) Now() time.Time { return e.now() }
+
 // cryptoRNG returns a fresh generator seeded from the operating system's
 // randomness: nobody can predict or replay a roll. crypto/rand.Read never
 // returns an error (the program aborts instead), so there is no weaker

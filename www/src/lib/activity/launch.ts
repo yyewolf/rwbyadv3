@@ -1,6 +1,7 @@
-// The game a /dungeons, duel or arena launch of this Activity instance
-// opens. The Activity's own API answers plain JSON, behind the session.
-export type GameLaunch = { kind: 'dungeon' | 'duel' | 'arena'; id: string };
+// The game a /dungeons, duel, arena or /upgrade launch of this Activity
+// instance opens. The Activity's own API answers plain JSON, behind the
+// session.
+export type GameLaunch = { kind: 'dungeon' | 'duel' | 'arena' | 'upgrade'; id: string };
 
 /** The game the launch of this instance opens, once; null when none is pending. */
 export async function takeGameLaunch(
@@ -22,11 +23,12 @@ export async function takeGameLaunch(
 
 /** The view a game launch opens, given the arena state: null when the
  * launched game is no longer there, so the usual order decides. A duel
- * opens by id, as a fighter or a spectator, and shows its own end. */
+ * opens by id, as a fighter or a spectator, and shows its own end; an
+ * upgrade launch opens the Forge on its card. */
 export function launchView(
 	launch: GameLaunch | null,
 	state: { arena: { id: string } | null; dungeon: { id: string } | null }
-): 'dungeon' | 'duel' | 'arena' | null {
+): 'dungeon' | 'duel' | 'arena' | 'upgrade' | null {
 	if (!launch) return null;
 	switch (launch.kind) {
 		case 'duel':
@@ -35,6 +37,8 @@ export function launchView(
 			return state.dungeon?.id === launch.id ? 'dungeon' : null;
 		case 'arena':
 			return state.arena?.id === launch.id ? 'arena' : null;
+		case 'upgrade':
+			return 'upgrade';
 	}
 	return null;
 }
@@ -50,7 +54,7 @@ export function landingView(
 		dungeon: { id: string } | null;
 		duel: { id: string } | null;
 	}
-): 'dungeon' | 'duel' | 'arena' | 'home' {
+): 'dungeon' | 'duel' | 'arena' | 'upgrade' | 'home' {
 	const launched = launchView(launch, state);
 	if (launched) return launched;
 	if (state.duel) return 'duel';

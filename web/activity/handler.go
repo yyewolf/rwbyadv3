@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math/rand"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
@@ -17,6 +19,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/settings"
+	"github.com/yyewolf/rwbyadv3/internal/upgrade"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -39,6 +42,16 @@ type Handler struct {
 	// proxy guards every activity request with Discord's proxy signature
 	// check.
 	proxy func(http.Handler) http.Handler
+
+	// upgrade runs the card EV minigame for the Forge endpoints: built once
+	// here, with its auto-bank worker registered by the chat command, since
+	// the bot process is the one that runs job workers.
+	upgrade *upgrade.Engine
+
+	// upgradeRNG and upgradeNow replace the engine's rolls and clock in
+	// tests, through options set from the test file.
+	upgradeRNG func() *rand.Rand
+	upgradeNow func() time.Time
 }
 
 // Option customizes the handler. Tests use it to swap the settings service
@@ -71,6 +84,13 @@ func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth, opt
 	h.settings = settings.NewService(d.DB, defaultDiscord(d))
 	for _, opt := range opts {
 		opt(h)
+	}
+	h.upgrade = upgrade.NewEngine(d)
+	if h.upgradeRNG != nil {
+		h.upgrade.SetRNG(h.upgradeRNG)
+	}
+	if h.upgradeNow != nil {
+		h.upgrade.SetNow(h.upgradeNow)
 	}
 	h.register(api, mux)
 }
@@ -117,6 +137,7 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	h.registerShop(g, authed)
 	h.registerMissions(g, authed)
 	h.registerDungeon(g, authed)
+	h.registerUpgrade(g, authed)
 }
 
 // authed is the middleware stack of the session-authed endpoints: the

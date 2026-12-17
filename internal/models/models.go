@@ -538,16 +538,19 @@ const (
 	LaunchBoxes = "boxes"
 	// LaunchHome is /play: the Activity opens on Home.
 	LaunchHome = "home"
-	// The game launches: GameID names the dungeon run, the duel or the
-	// guild arena the Activity should open, ahead of the order it uses
-	// without a launch.
+	// The game launches: GameID names the dungeon run, the duel, the guild
+	// arena or the card to upgrade that the Activity should open, ahead of
+	// the order it uses without a launch.
 	LaunchDungeon = "dungeon"
 	LaunchDuel    = "duel"
 	LaunchArena   = "arena"
+	// LaunchUpgrade is /upgrade: the Activity opens its Forge on the card
+	// GameID names.
+	LaunchUpgrade = "upgrade"
 )
 
 // GameLaunches are the kinds of launch that land on a game.
-var GameLaunches = []string{LaunchDungeon, LaunchDuel, LaunchArena}
+var GameLaunches = []string{LaunchDungeon, LaunchDuel, LaunchArena, LaunchUpgrade}
 
 func (ActivityLaunch) Configure(b *ant.ModelBuilder[ActivityLaunch]) {
 	b.Table("activity_launches")

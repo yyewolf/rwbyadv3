@@ -20,6 +20,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -63,14 +64,23 @@ func newActivityServer(t *testing.T, mode values.Mode, oauth OAuth, opts ...Opti
 	if err := models.Migrate(t.Context(), pool); err != nil {
 		t.Fatal(err)
 	}
+	// The upgrade endpoints' engine schedules auto-bank jobs: the queue
+	// client exists but never runs, so its rows pile up harmlessly.
+	if err := jobs.Migrate(t.Context(), pool); err != nil {
+		t.Fatal(err)
+	}
 	db, err := models.Open(pool, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	jc, workers, err := jobs.New(pool)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	config := &env.Config{Mode: mode}
 	config.Discord.App.ClientID = "app123"
-	d := &deps.Deps{Config: config, DB: db}
+	d := &deps.Deps{Config: config, DB: db, Jobs: jc, Workers: workers}
 
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("activity test", "1.0.0"))
