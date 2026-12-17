@@ -142,6 +142,79 @@ func seedCardTrade(t *testing.T, ctx context.Context, db *models.DB, ref, from, 
 	}
 }
 
+// seedMarketSale writes one market sale the way web/market's PurchaseListing
+// transaction does: the buyer pays the seller through the ledger, the card
+// moves to the buyer, and one listing.sold row per side under the listing's
+// ref carries the price, the market's fee and the card.
+func seedMarketSale(t *testing.T, ctx context.Context, db *models.DB, ref, buyer, seller string, price int64) {
+	t.Helper()
+
+	cardID := uuid.New()
+	fee := price * 135 / 1000
+	err := db.Tx(ctx, func(tx *models.DB) error {
+		if err := ledger.Transfer(ctx, tx, buyer, seller, price, ledger.SourceMarket, ledger.WithRef(ref)); err != nil {
+			return err
+		}
+		return ledger.Record(ctx, tx,
+			ledger.Event{
+				Kind:          ledger.KindCardMoved,
+				Source:        ledger.SourceMarket,
+				PlayerID:      buyer,
+				OtherPlayerID: seller,
+				CardID:        &cardID,
+				RefID:         ref,
+				Data: map[string]any{
+					"how":    "market",
+					"from":   seller,
+					"type":   "ruby",
+					"rarity": 4,
+				},
+			},
+			ledger.Event{
+				Kind:          ledger.KindListingSold,
+				Source:        ledger.SourceMarket,
+				PlayerID:      seller,
+				OtherPlayerID: buyer,
+				RefID:         ref,
+				Data: map[string]any{
+					"price":     price,
+					"fee":       fee,
+					"card_type": "ruby",
+					"rarity":    4,
+				},
+			},
+			ledger.Event{
+				Kind:          ledger.KindListingSold,
+				Source:        ledger.SourceMarket,
+				PlayerID:      buyer,
+				OtherPlayerID: seller,
+				RefID:         ref,
+				Data: map[string]any{
+					"price":     price,
+					"fee":       fee,
+					"card_type": "ruby",
+					"rarity":    4,
+				},
+			},
+		)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// seedPlayerDay marks a player active on one UTC day.
+func seedPlayerDay(t *testing.T, ctx context.Context, db *models.DB, playerID string, day time.Time) {
+	t.Helper()
+
+	if err := db.PlayerDays.Insert(ctx, &models.PlayerDay{
+		Day:      day.UTC().Truncate(24 * time.Hour),
+		PlayerID: playerID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // pairFlags reads every pair_flags row, ordered by giver then receiver for a
 // stable comparison.
 func pairFlags(t *testing.T, ctx context.Context, db *models.DB) []*models.PairFlag {
@@ -193,6 +266,14 @@ func TestComputeAltsFlagsFunnel(t *testing.T) {
 	seedTrade(t, ctx, db, "alts-bal-ab", "alts-bal-a", "alts-bal-b", 6000)
 	seedTrade(t, ctx, db, "alts-bal-ba", "alts-bal-b", "alts-bal-a", 6000)
 
+	// The alt was active yesterday and on the window's first day, but not
+	// today: days active counts the window's 30 completed UTC days, from its
+	// first day through yesterday, exactly 30 of them.
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	seedPlayerDay(t, ctx, db, "alts-alt", today)
+	seedPlayerDay(t, ctx, db, "alts-alt", today.AddDate(0, 0, -1))
+	seedPlayerDay(t, ctx, db, "alts-alt", today.AddDate(0, 0, -30))
+
 	if err := ComputeAlts(ctx, db, time.Now().UTC()); err != nil {
 		t.Fatalf("ComputeAlts: %v", err)
 	}
@@ -214,15 +295,16 @@ func TestComputeAltsFlagsFunnel(t *testing.T) {
 	if funnel.Score <= 1 {
 		t.Errorf("Score = %v, want > 1", funnel.Score)
 	}
-	// The giver's signals: the alt is brand new, level 1, never active.
+	// The giver's signals: the alt is brand new, level 1, active on two of
+	// the window's 30 completed days.
 	if funnel.GiverLevel != 1 {
 		t.Errorf("GiverLevel = %d, want 1", funnel.GiverLevel)
 	}
 	if funnel.GiverAgeDays != 0 {
 		t.Errorf("GiverAgeDays = %d, want 0", funnel.GiverAgeDays)
 	}
-	if funnel.GiverDaysActive != 0 {
-		t.Errorf("GiverDaysActive = %d, want 0", funnel.GiverDaysActive)
+	if funnel.GiverDaysActive != 2 {
+		t.Errorf("GiverDaysActive = %d, want 2 (yesterday and the window's first day, not today)", funnel.GiverDaysActive)
 	}
 
 	// The reverse direction and both balanced directions are not stored.
@@ -312,6 +394,75 @@ func TestComputeAltsTradeCards(t *testing.T) {
 	}
 	if flag.GivenValue != rarityDefault[4] {
 		t.Errorf("GivenValue = %d, want the rarity default %d", flag.GivenValue, rarityDefault[4])
+	}
+	if flag.Score <= 1 {
+		t.Errorf("Score = %v, want > 1", flag.Score)
+	}
+}
+
+// TestComputeAltsSingleInflatedAuction: one auction of a type with no other
+// sales in the window is scored against the rarity default, not against its
+// own price — an inflated win cannot hide by being the only sale.
+func TestComputeAltsSingleInflatedAuction(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+
+	seedPlayer(t, ctx, db, "alts-lone-winner", 0, 60000, 0, time.Now().UTC())
+	seedPlayer(t, ctx, db, "alts-lone-seller", 0, 0, 0, time.Now().UTC())
+
+	seedAuctionWin(t, ctx, db, "alts-auction-lone", "alts-lone-winner", "alts-lone-seller", 60000)
+
+	if err := ComputeAlts(ctx, db, time.Now().UTC()); err != nil {
+		t.Fatalf("ComputeAlts: %v", err)
+	}
+
+	wantGiven := int64(60000) - rarityDefault[4]
+	flag := findFlag(t, ctx, db, "alts-lone-winner", "alts-lone-seller")
+	if flag == nil {
+		t.Fatalf("the inflated auction is not flagged (its overpay would be %d)", wantGiven)
+	}
+	if flag.GivenValue != wantGiven {
+		t.Errorf("GivenValue = %d, want the %d overpay against the rarity default", flag.GivenValue, wantGiven)
+	}
+	if flag.Score <= 1 {
+		t.Errorf("Score = %v, want > 1", flag.Score)
+	}
+}
+
+// TestComputeAltsMarketOverpay: a market buy far above the card's value
+// counts the overpay once, buyer → seller. With no other sales of the type
+// in the window, the card's value is its rarity default — the sale's own
+// price must not set the bar it is measured against.
+func TestComputeAltsMarketOverpay(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+
+	seedPlayer(t, ctx, db, "alts-market-buyer", 26000, 0, 0, time.Now().UTC())
+	seedPlayer(t, ctx, db, "alts-market-seller", 0, 0, 0, time.Now().UTC())
+
+	seedMarketSale(t, ctx, db, "alts-listing-1", "alts-market-buyer", "alts-market-seller", 26000)
+
+	if err := ComputeAlts(ctx, db, time.Now().UTC()); err != nil {
+		t.Fatalf("ComputeAlts: %v", err)
+	}
+
+	wantGiven := int64(26000) - rarityDefault[4]
+	if wantGiven < MinFlow {
+		t.Fatalf("test setup: overpay %d fell below MinFlow %d", wantGiven, MinFlow)
+	}
+
+	flags := pairFlags(t, ctx, db)
+	if len(flags) != 1 {
+		t.Fatalf("%d pair_flags rows, want only the buying pair: %+v", len(flags), flags)
+	}
+	flag := flags[0]
+	if flag.GiverID != "alts-market-buyer" || flag.ReceiverID != "alts-market-seller" {
+		t.Fatalf("the stored pair is %s → %s, want alts-market-buyer → alts-market-seller", flag.GiverID, flag.ReceiverID)
+	}
+	// Counted once: the two listing.sold rows under the listing's ref are
+	// one sale.
+	if flag.GivenValue != wantGiven {
+		t.Errorf("GivenValue = %d, want the %d overpay counted once", flag.GivenValue, wantGiven)
 	}
 	if flag.Score <= 1 {
 		t.Errorf("Score = %v, want > 1", flag.Score)

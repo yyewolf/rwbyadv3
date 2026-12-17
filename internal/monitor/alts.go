@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"sort"
 	"time"
 
 	"github.com/skudra-go/ant"
@@ -19,9 +20,11 @@ import (
 // Given value per pair is what the giver handed the receiver beyond a fair
 // exchange: liens sent across in trades, cards handed over in trades at
 // their recent sale value, and whatever a market or auction buyer paid above
-// the card's value. What came back the other way is received, and the score
-// favours pairs where the flow is one way and the giver is a weak, new
-// account sending most of its own income.
+// the card's reference price — the median of the window's OTHER sales of the
+// type, so an inflated sale cannot raise the bar it is measured against.
+// What came back the other way is received, and the score favours pairs
+// where the flow is one way and the giver is a weak, new account sending
+// most of its own income.
 
 // altsWindow is the rolling window the score reads: the 30 days before now,
 // in UTC.
@@ -114,36 +117,35 @@ func CardValue(ctx context.Context, db *models.DB, cardType string, rarity int, 
 	return rarityDefault[rarity]
 }
 
-// pricesSQL reads the window's median sale price per card type, from
-// listing.sold rows (one per side, so the sale's ref is taken once) and from
-// auction.won rows joined to the card.moved row written under the same
-// auction ref, which carries the type and rarity the win's data lacks.
-// $1 is the window start and $2 its end.
-const pricesSQL = `
+// salesSQL reads the window's card sales, one row per sale ref: a
+// listing.sold ref taken once (both sides' rows carry the same price and
+// type), and an auction.won ref with the type joined from the card.moved row
+// written under the same auction ref, which the win's data lacks. The
+// medians over these prices value cards moved in trades; the leave-one-out
+// medians value the sales being scored. $1 is the window start and $2 its
+// end.
+const salesSQL = `
 WITH sold AS (
-    SELECT data->>'card_type' AS type, (data->>'price')::double precision AS price
-    FROM (
-        SELECT DISTINCT ON (ref_id) ref_id, data
-        FROM events
-        WHERE kind = 'listing.sold' AND ref_id IS NOT NULL AND at >= $1 AND at <= $2
-        ORDER BY ref_id
-    ) s
+    SELECT DISTINCT ON (ref_id) ref_id AS ref, data->>'card_type' AS type,
+           (data->>'price')::bigint AS price
+    FROM events
+    WHERE kind = 'listing.sold' AND ref_id IS NOT NULL
+      AND data->>'card_type' IS NOT NULL AND data->>'price' IS NOT NULL
+      AND at >= $1 AND at <= $2
+    ORDER BY ref_id
 ),
 won AS (
-    SELECT m.data->>'type' AS type, (w.data->>'price')::double precision AS price
+    SELECT w.ref_id AS ref, m.data->>'type' AS type, (w.data->>'price')::bigint AS price
     FROM events w
     JOIN events m ON m.kind = 'card.moved' AND m.data->>'how' = 'auction'
                  AND m.ref_id = w.ref_id AND m.at >= $1 AND m.at <= $2
-    WHERE w.kind = 'auction.won' AND w.at >= $1 AND w.at <= $2
+                 AND m.data->>'type' IS NOT NULL
+    WHERE w.kind = 'auction.won' AND w.data->>'price' IS NOT NULL
+      AND w.at >= $1 AND w.at <= $2
 )
-SELECT type, percentile_cont(0.5) WITHIN GROUP (ORDER BY price) AS median
-FROM (
-    SELECT type, price FROM sold
-    UNION ALL
-    SELECT type, price FROM won
-) p
-WHERE type IS NOT NULL
-GROUP BY type`
+SELECT ref, type, price FROM sold
+UNION ALL
+SELECT ref, type, price FROM won`
 
 // tradeLiensSQL sums the liens each side of a trade gave straight across:
 // one trade.accepted row per side, its data carrying that side's liens.
@@ -168,18 +170,21 @@ WHERE kind = 'card.moved' AND data->>'how' = 'trade' AND other_player_id IS NOT 
   AND at >= $1 AND at <= $2
 GROUP BY 1, 2, 3, 4`
 
-// marketOverpaySQL reads one row per market sale: the buyer is the card.moved
-// row's new owner, the seller its counterparty, and the price comes from the
-// listing.sold rows under the same listing ref, taken once per sale. Whether
-// the price was fair is decided in Go against the price map.
+// marketOverpaySQL reads one row per market sale: the card.moved row's
+// player is the buyer — the new owner, who paid — and its other_player_id the
+// seller who received; the price comes from the listing.sold rows under the
+// same listing ref, taken once per sale. Whether the price was fair is
+// decided in Go against the other sales of the type.
 const marketOverpaySQL = `
 WITH sold AS (
     SELECT DISTINCT ON (ref_id) ref_id, (data->>'price')::bigint AS price
     FROM events
-    WHERE kind = 'listing.sold' AND ref_id IS NOT NULL AND at >= $1 AND at <= $2
+    WHERE kind = 'listing.sold' AND ref_id IS NOT NULL
+      AND data->>'card_type' IS NOT NULL AND data->>'price' IS NOT NULL
+      AND at >= $1 AND at <= $2
     ORDER BY ref_id
 )
-SELECT m.other_player_id AS giver, m.player_id AS receiver,
+SELECT m.ref_id AS ref, m.player_id AS giver, m.other_player_id AS receiver,
        m.data->>'type' AS type, (m.data->>'rarity')::int AS rarity, s.price
 FROM sold s
 JOIN events m ON m.kind = 'card.moved' AND m.data->>'how' = 'market'
@@ -190,7 +195,7 @@ JOIN events m ON m.kind = 'card.moved' AND m.data->>'how' = 'market'
 // the bid, and the type and rarity come from the card.moved row under the
 // same auction ref.
 const auctionOverpaySQL = `
-SELECT w.player_id AS giver, w.other_player_id AS receiver,
+SELECT w.ref_id AS ref, w.player_id AS giver, w.other_player_id AS receiver,
        m.data->>'type' AS type, (m.data->>'rarity')::int AS rarity,
        (w.data->>'price')::bigint AS price
 FROM events w
@@ -198,6 +203,7 @@ JOIN events m ON m.kind = 'card.moved' AND m.data->>'how' = 'auction'
              AND m.ref_id = w.ref_id AND m.at >= $1 AND m.at <= $2
              AND m.data->>'type' IS NOT NULL AND m.data->>'rarity' IS NOT NULL
 WHERE w.kind = 'auction.won' AND w.other_player_id IS NOT NULL
+  AND w.data->>'price' IS NOT NULL
   AND w.at >= $1 AND w.at <= $2`
 
 // giverIncomeSQL sums each player's positive liens over the window with the
@@ -212,8 +218,9 @@ GROUP BY 1`
 
 // giverSignalsSQL reads each giver's weakness signals: age from the players
 // row's creation, or from their first event when no row exists, their level,
-// and their active days inside the window. $1 is the givers' ids, $2 the
-// window's first day and $3 its last, as dates.
+// and their active days over the window's 30 completed UTC days — from its
+// first day through yesterday. $1 is the givers' ids, $2 the window's first
+// day and $3 the day after its last, as dates.
 const giverSignalsSQL = `
 SELECT g.giver,
        COALESCE(p.created_at, f.first_at) AS created,
@@ -226,13 +233,30 @@ LEFT JOIN LATERAL (
 ) f ON p.id IS NULL
 LEFT JOIN LATERAL (
     SELECT COUNT(*)::bigint AS days FROM player_days pd
-    WHERE pd.player_id = g.giver AND pd.day >= $2::date AND pd.day <= $3::date
+    WHERE pd.player_id = g.giver AND pd.day >= $2::date AND pd.day < $3::date
 ) d ON TRUE`
 
-// priceRow scans one card type's median price.
-type priceRow struct {
-	Type   string
-	Median float64
+// salePriceRow scans one sale's ref, type and price.
+type salePriceRow struct {
+	Ref   string
+	Type  string
+	Price int64
+}
+
+// salePrice is one sale of a card type: its ref, for leaving a scored sale
+// out of its own reference price, and its price.
+type salePrice struct {
+	ref   string
+	price int64
+}
+
+// salePrices is what one run knows about the window's card sales: each
+// type's individual sale prices, for the leave-one-out reference of a sale
+// being scored, and each type's median over all of them, for valuing cards
+// moved in trades, which are not sales.
+type salePrices struct {
+	perType map[string][]salePrice
+	medians map[string]int64
 }
 
 // flowRow scans one pair's aggregated value.
@@ -251,8 +275,11 @@ type cardRow struct {
 	Cards    int64
 }
 
-// saleRow scans one sale's price and the card it was for.
+// saleRow scans one sale being scored: who paid whom, the card it was for,
+// the price paid and the sale's own ref, which its reference price leaves
+// out.
 type saleRow struct {
+	Ref      string
 	Giver    string
 	Receiver string
 	Type     string
@@ -302,11 +329,11 @@ func ComputeAlts(ctx context.Context, db *models.DB, now time.Time) error {
 	from := now.Add(-altsWindow)
 
 	return db.Tx(ctx, func(tx *models.DB) error {
-		prices, err := loadPrices(ctx, tx, from, now)
+		sp, err := loadSales(ctx, tx, from, now)
 		if err != nil {
 			return err
 		}
-		given, income, err := loadFlows(ctx, tx, from, now, prices)
+		given, income, err := loadFlows(ctx, tx, from, now, sp)
 		if err != nil {
 			return err
 		}
@@ -314,24 +341,76 @@ func ComputeAlts(ctx context.Context, db *models.DB, now time.Time) error {
 	})
 }
 
-// loadPrices builds the card type → median price map the whole run shares:
-// one pass over the window's sales, listing.sold and auction.won alike.
-func loadPrices(ctx context.Context, tx *models.DB, from, now time.Time) (map[string]int64, error) {
-	rows, err := ant.Raw[priceRow](tx, pricesSQL, from, now).All(ctx)
+// loadSales reads the window's card sales once and derives what the run
+// shares: each type's sale prices, and the median over all of them.
+func loadSales(ctx context.Context, tx *models.DB, from, now time.Time) (*salePrices, error) {
+	rows, err := ant.Raw[salePriceRow](tx, salesSQL, from, now).All(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("monitor: alt prices: %w", err)
+		return nil, fmt.Errorf("monitor: alt sale prices: %w", err)
 	}
-	prices := make(map[string]int64, len(rows))
+	sp := &salePrices{
+		perType: make(map[string][]salePrice, len(rows)),
+		medians: make(map[string]int64, len(rows)),
+	}
 	for _, r := range rows {
-		prices[r.Type] = int64(math.Round(r.Median))
+		sp.perType[r.Type] = append(sp.perType[r.Type], salePrice{ref: r.Ref, price: r.Price})
 	}
-	return prices, nil
+	for t, ps := range sp.perType {
+		sp.medians[t] = medianPrices(ps)
+	}
+	return sp, nil
+}
+
+// medianPrices is the interpolated middle price of a list of sales, as
+// percentile_cont(0.5) would read it: the middle value, or the mean of the
+// two middles for an even count.
+func medianPrices(ps []salePrice) int64 {
+	prices := make([]int64, 0, len(ps))
+	for _, p := range ps {
+		prices = append(prices, p.price)
+	}
+	return medianInt64(prices)
+}
+
+// medianInt64 is the interpolated middle of a list, sorted in place: the
+// middle value, or the mean of the two middles for an even count.
+func medianInt64(ps []int64) int64 {
+	if len(ps) == 0 {
+		return 0
+	}
+	sort.Slice(ps, func(i, j int) bool { return ps[i] < ps[j] })
+	m := len(ps) / 2
+	if len(ps)%2 == 1 {
+		return ps[m]
+	}
+	return int64(math.Round((float64(ps[m-1]) + float64(ps[m])) / 2))
+}
+
+// referenceValue is what the card in a sale being scored was worth: the
+// median of the OTHER sales of the same type in the window — the sale's own
+// ref is left out, so an inflated price cannot raise the yardstick it is
+// measured against. With no other sales of the type, the rarity default
+// stands in. A ref missing from the list leaves the full list, which is the
+// set of sales the median was shaped by anyway.
+func referenceValue(sales []salePrice, ref string, rarity int) int64 {
+	others := make([]int64, 0, len(sales))
+	for _, s := range sales {
+		if s.ref != ref {
+			others = append(others, s.price)
+		}
+	}
+	if len(others) == 0 {
+		return rarityDefault[rarity]
+	}
+	return medianInt64(others)
 }
 
 // loadFlows sums the value each ordered pair handed over and each giver's
 // income over the window. Every component is aggregated in SQL; only the
-// per-row results carry card values, applied in Go through CardValue.
-func loadFlows(ctx context.Context, tx *models.DB, from, now time.Time, prices map[string]int64) (map[pairKey]int64, map[string]int64, error) {
+// per-row results carry card values, applied in Go: cards moved in trades go
+// through CardValue against the full median, while the sales being scored
+// are valued against their leave-one-out reference.
+func loadFlows(ctx context.Context, tx *models.DB, from, now time.Time, sp *salePrices) (map[pairKey]int64, map[string]int64, error) {
 	given := make(map[pairKey]int64)
 	add := func(giver, receiver string, v int64) {
 		if v <= 0 {
@@ -355,25 +434,27 @@ func loadFlows(ctx context.Context, tx *models.DB, from, now time.Time, prices m
 		return nil, nil, fmt.Errorf("monitor: trade cards: %w", err)
 	}
 	for _, r := range cards {
-		add(r.Giver, r.Receiver, r.Cards*CardValue(ctx, tx, r.Type, r.Rarity, prices))
+		add(r.Giver, r.Receiver, r.Cards*CardValue(ctx, tx, r.Type, r.Rarity, sp.medians))
 	}
 
-	// Market overpay: the buyer paid the seller more than the card's value.
+	// Market overpay: the buyer paid the seller more than the card's value
+	// according to the type's other sales.
 	sales, err := ant.Raw[saleRow](tx, marketOverpaySQL, from, now).All(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("monitor: market overpay: %w", err)
 	}
 	for _, r := range sales {
-		add(r.Giver, r.Receiver, r.Price-CardValue(ctx, tx, r.Type, r.Rarity, prices))
+		add(r.Giver, r.Receiver, r.Price-referenceValue(sp.perType[r.Type], r.Ref, r.Rarity))
 	}
 
-	// Auction overpay: the winner paid the seller more than the card's value.
+	// Auction overpay: the winner paid the seller more than the card's value
+	// according to the type's other sales.
 	wins, err := ant.Raw[saleRow](tx, auctionOverpaySQL, from, now).All(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("monitor: auction overpay: %w", err)
 	}
 	for _, r := range wins {
-		add(r.Giver, r.Receiver, r.Price-CardValue(ctx, tx, r.Type, r.Rarity, prices))
+		add(r.Giver, r.Receiver, r.Price-referenceValue(sp.perType[r.Type], r.Ref, r.Rarity))
 	}
 
 	// The givers' own income over the same window.
