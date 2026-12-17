@@ -5,6 +5,7 @@ package upgrade
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
@@ -26,12 +27,12 @@ const (
 	// that segment shape belongs to the /inventory pagination ids, and
 	// patterns match a prefix.
 	upgradeCardStartId   = "/upgrade-card/{card_id}/start"
-	upgradeCardConfirmId = "/upgrade-card/{card_id}/confirm"
+	upgradeCardConfirmId = "/upgrade-card/{card_id}/confirm/{ev}"
 	upgradeSessionPushId = "/upgrade-session/{session_id}/push"
 	upgradeSessionBankId = "/upgrade-session/{session_id}/bank"
 
 	upgradeCardStartFormat   = "/upgrade-card/%s/start"
-	upgradeCardConfirmFormat = "/upgrade-card/%s/confirm"
+	upgradeCardConfirmFormat = "/upgrade-card/%s/confirm/%d"
 	upgradeSessionPushFormat = "/upgrade-session/%s/push"
 	upgradeSessionBankFormat = "/upgrade-session/%s/bank"
 )
@@ -120,7 +121,13 @@ func (cmd *upgradeCommand) HandleStartButton(_ discord.ButtonInteractionData, ev
 		return event.CreateMessage(ui.Ephemeral("Sorry, this upgrade is no longer valid..."))
 	}
 
-	session, err := cmd.engine.Start(event.Ctx, event.User().ID.String(), cardID)
+	// The button carries the EV its price was computed at.
+	ev, err := strconv.Atoi(event.Vars["ev"])
+	if err != nil {
+		return event.CreateMessage(ui.Ephemeral("Sorry, this upgrade is no longer valid..."))
+	}
+
+	session, err := cmd.engine.StartAt(event.Ctx, event.User().ID.String(), cardID, ev)
 	if err != nil {
 		return refuseUpgrade(event, err)
 	}
@@ -214,6 +221,8 @@ func refusalFor(err error) string {
 	switch {
 	case errors.Is(err, upgrade.ErrNotEnoughLiens):
 		return "You don't have enough liens..."
+	case errors.Is(err, upgrade.ErrPriceChanged):
+		return "This card's EV changed since this screen was shown, so its price did too. Use `/upgrade` again."
 	case errors.Is(err, upgrade.ErrCardMaxed):
 		return "This card's EV is maxed."
 	case errors.Is(err, upgrade.ErrCardUnavailable):

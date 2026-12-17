@@ -72,7 +72,7 @@ func TestStartViewShowsFeeAndOdds(t *testing.T) {
 	if want := fmt.Sprintf("First push: %d%%", pct); !strings.Contains(content, want) {
 		t.Errorf("start view = %q, want it to contain %q", content, want)
 	}
-	if _, ok := buttonsIn(view.Components)[fmt.Sprintf("/upgrade-card/%s/confirm", card.ID)]; !ok {
+	if _, ok := buttonsIn(view.Components)[fmt.Sprintf("/upgrade-card/%s/confirm/%d", card.ID, card.EffortValue)]; !ok {
 		t.Errorf("start view buttons = %v, want the Start button", buttonsIn(view.Components))
 	}
 	startLabel := fmt.Sprintf("Start (%d Ⱡ)", upgrade.Fee(6))

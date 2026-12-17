@@ -758,3 +758,23 @@ func TestStartBanksStaleSession(t *testing.T) {
 		t.Errorf("liens = %d, want both fees taken", got)
 	}
 }
+
+// TestStartAtRefusesAChangedPrice: an entry screen priced at an older EV
+// charges nothing once the card's EV moved.
+func TestStartAtRefusesAChangedPrice(t *testing.T) {
+	e, db := testEngine(t)
+	p, card := newUpgrader(t, db, 100000, 3)
+
+	if _, err := e.StartAt(t.Context(), p.ID, card.ID, 0); !errors.Is(err, ErrPriceChanged) {
+		t.Fatalf("start at a stale EV = %v, want ErrPriceChanged", err)
+	}
+	if got := liensOf(t, db, p.ID); got != 100000 {
+		t.Errorf("liens = %d, want 100000 (nothing charged)", got)
+	}
+	if _, err := e.StartAt(t.Context(), p.ID, card.ID, 3); err != nil {
+		t.Fatalf("start at the current EV = %v", err)
+	}
+	if got := liensOf(t, db, p.ID); got != 100000-Fee(3) {
+		t.Errorf("liens = %d, want %d", got, 100000-Fee(3))
+	}
+}

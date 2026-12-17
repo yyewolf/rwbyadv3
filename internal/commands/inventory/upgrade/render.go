@@ -35,7 +35,7 @@ func StartView(c *models.Card) discord.MessageCreate {
 			header,
 			fmt.Sprintf("Entry fee: **%d**Ⱡ · First push: %d%%", fee, pushPercent(upgrade.HitChance(c.EffortValue, 0))),
 		)).
-		AddActionRow(discord.NewPrimaryButton(fmt.Sprintf("Start (%d Ⱡ)", fee), fmt.Sprintf(upgradeCardConfirmFormat, c.ID)))
+		AddActionRow(discord.NewPrimaryButton(fmt.Sprintf("Start (%d Ⱡ)", fee), fmt.Sprintf(upgradeCardConfirmFormat, c.ID, c.EffortValue)))
 }
 
 // SessionView renders an open session: the unbanked pile riding on the card,
@@ -76,6 +76,9 @@ func EndView(c *models.Card, o *upgrade.Outcome) discord.MessageUpdate {
 	switch {
 	case o.Expired:
 		content = fmt.Sprintf("This session went idle and banked +%d EV.", o.Banked)
+	case o.Step == upgrade.StepMiss && o.Lost == 0:
+		content = fmt.Sprintf("Missed! The entry fee is gone. %s stays at EV %d.",
+			c.Primitive().Name, o.Session.StartEV)
 	case o.Step == upgrade.StepMiss:
 		content = fmt.Sprintf("Missed! You lost %d unbanked EV. %s stays at EV %d.",
 			o.Lost, c.Primitive().Name, o.Session.StartEV)

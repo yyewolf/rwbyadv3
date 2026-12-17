@@ -30,6 +30,9 @@ var (
 	ErrCardUnavailable = errors.New("upgrade: that card is unavailable")
 	// ErrCardMaxed is returned when the card already carries EVCap EV.
 	ErrCardMaxed = errors.New("upgrade: that card's EV is maxed")
+	// ErrPriceChanged is returned when the card's EV, and so its fee, moved
+	// since the entry screen showed a price.
+	ErrPriceChanged = errors.New("upgrade: the price changed")
 	// ErrNotEnoughLiens is returned when the player cannot pay the entry fee.
 	ErrNotEnoughLiens = errors.New("upgrade: not enough liens")
 )
@@ -92,6 +95,14 @@ func (e *Engine) scheduleAutoBank(ctx context.Context, sessionID uuid.UUID, push
 // run one session at a time; the card must be theirs, available and out of
 // any open trade.
 func (e *Engine) Start(ctx context.Context, playerID string, cardID uuid.UUID) (*models.CardUpgradeSession, error) {
+	return e.StartAt(ctx, playerID, cardID, -1)
+}
+
+// StartAt is Start for an entry screen that showed the fee of a card at EV
+// expectedEV: if the card's EV moved since, nothing is charged and
+// ErrPriceChanged says so, so a player never pays more than they were shown.
+// A negative expectedEV accepts any EV.
+func (e *Engine) StartAt(ctx context.Context, playerID string, cardID uuid.UUID, expectedEV int) (*models.CardUpgradeSession, error) {
 	now := e.now()
 
 	var session *models.CardUpgradeSession
@@ -148,6 +159,9 @@ func (e *Engine) Start(ctx context.Context, playerID string, cardID uuid.UUID) (
 
 		if card.EffortValue >= EVCap {
 			return ErrCardMaxed
+		}
+		if expectedEV >= 0 && card.EffortValue != expectedEV {
+			return ErrPriceChanged
 		}
 
 		fee := Fee(card.EffortValue)
