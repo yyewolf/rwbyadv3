@@ -530,6 +530,8 @@ type ActivityLaunch struct {
 const (
 	LaunchTrade = "trade"
 	LaunchBoxes = "boxes"
+	// LaunchHome is /play: the Activity opens on Home.
+	LaunchHome = "home"
 	// The game launches: GameID names the dungeon run, the duel or the
 	// guild arena the Activity should open, ahead of the order it uses
 	// without a launch.

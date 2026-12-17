@@ -6,6 +6,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/begin"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/help"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/invite"
+	"github.com/yyewolf/rwbyadv3/internal/commands/general/play"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/profile"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/settings"
 	"github.com/yyewolf/rwbyadv3/internal/commands/general/stats"
@@ -18,6 +19,7 @@ import (
 func Commands(deps *deps.Deps, commands func() []builder.Command, menus func() []builder.Menu) []builder.Command {
 	return []builder.Command{
 		help.HelpCommand(deps, commands, menus),
+		play.PlayCommand(deps),
 		profile.ProfileCommand(deps),
 		begin.BeginCommand(deps),
 		badges.BadgesCommand(deps),

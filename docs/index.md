@@ -70,6 +70,7 @@ damage, and the top damage dealer gets a Grimm box. If time runs out, nobody get
 | Command | What it does |
 |---|---|
 | `/begin` | Create your profile |
+| `/play` | Open the game's Activity on its Home screen |
 | `/profile [user]` | A profile banner: level, XP, wallet, cards, boxes, selected card and badges |
 | `/settings` | Choose which direct messages the bot sends you |
 | `/help` | The help menu |
