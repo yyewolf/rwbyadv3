@@ -20,6 +20,9 @@ rarity 3 buffs 0: ♤ Very Rare color=0xba55d3
 rarity 4 buffs 1: ♧ Legendary+ color=0xffd700
 rarity 5 buffs 2: ☆ Collector++ color=0xff0000
 
+## Effective value
+effective value of IV 98 EV 15: 113.00%
+
 ## Box types
 classic: classic
 rare: rare

@@ -44,6 +44,8 @@ type DB struct {
 	PveFights        ant.Table[PveFight]
 	PlayerBadges     ant.Table[PlayerBadge]
 	Veterans         ant.Table[Veteran]
+
+	CardUpgradeSessions ant.Table[CardUpgradeSession]
 }
 
 // Probes name columns in queries: ant.Eq(&models.Players.ID, id).
@@ -72,6 +74,8 @@ var (
 	PveFights        = ant.Fields[PveFight]()
 	PlayerBadges     = ant.Fields[PlayerBadge]()
 	Veterans         = ant.Fields[Veteran]()
+
+	CardUpgradeSessions = ant.Fields[CardUpgradeSession]()
 )
 
 // IsNotFound reports whether a query found no row.

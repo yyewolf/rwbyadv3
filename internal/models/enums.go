@@ -92,3 +92,13 @@ const (
 	TradeCountered TradeStatus = "countered"
 	TradeFailed    TradeStatus = "failed"
 )
+
+// UpgradeStatus is where a card upgrade session is in its life: open while
+// the player can still push, then banked (EV applied) or missed (EV lost).
+type UpgradeStatus string
+
+const (
+	UpgradeOpen   UpgradeStatus = "open"
+	UpgradeBanked UpgradeStatus = "banked"
+	UpgradeMissed UpgradeStatus = "missed"
+)

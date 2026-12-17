@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00023_add_box_drops",
+  "latest": "00024_add_card_upgrades",
   "tables": [
     {
       "name": "activity_launches",
@@ -375,6 +375,83 @@
       }
     },
     {
+      "name": "card_upgrade_sessions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid"
+        },
+        {
+          "name": "start_ev",
+          "type": "bigint"
+        },
+        {
+          "name": "unbanked",
+          "type": "bigint"
+        },
+        {
+          "name": "pushes",
+          "type": "bigint"
+        },
+        {
+          "name": "fee",
+          "type": "bigint"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "card_upgrade_sessions_pkey",
+        "columns": [
+          "id"
+        ]
+      },
+      "indexes": [
+        {
+          "name": "card_upgrade_sessions_player_id_idx",
+          "parts": [
+            {
+              "column": "player_id"
+            }
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "card_upgrade_sessions_player_id_fkey",
+          "columns": [
+            "player_id"
+          ],
+          "refTable": "players",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
       "name": "cards",
       "columns": [
         {
@@ -428,6 +505,10 @@
         {
           "name": "individual_value",
           "type": "double precision"
+        },
+        {
+          "name": "effort_value",
+          "type": "bigint"
         },
         {
           "name": "metadata",

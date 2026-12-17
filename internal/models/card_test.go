@@ -1,6 +1,7 @@
 package models
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
@@ -34,5 +35,65 @@ func TestCardIsGrimm(t *testing.T) {
 				t.Errorf("(%s).IsGrimm() = %v, want %v", tt.card.CardType, got, tt.want)
 			}
 		})
+	}
+}
+
+func withTestCard(t *testing.T) {
+	t.Helper()
+	cards.Cards = map[string]*cards.Card{
+		"ruby": {
+			ID:        "ruby",
+			Name:      "Ruby Rose",
+			Type:      cards.CardTypeCharacter,
+			BaseStats: cards.BaseStats{Health: 200, Aura: 100, Armor: 10, Damage: 30, Healing: 20, Speed: 12},
+		},
+	}
+	t.Cleanup(func() { cards.Cards = nil })
+}
+
+// TestEffectiveIVAddsEV pins effective Value as IV + EV, allowed past 100.
+func TestEffectiveIVAddsEV(t *testing.T) {
+	if got := (&Card{IndividualValue: 98, EffortValue: 15}).EffectiveIV(); got != 113 {
+		t.Errorf("EffectiveIV() = %v, want 113", got)
+	}
+	if got := (&Card{IndividualValue: 98}).EffectiveIV(); got != 98 {
+		t.Errorf("EffectiveIV() with no EV = %v, want 98", got)
+	}
+}
+
+// TestComputedStatsUseEV pins that stats are computed from effective Value:
+// a card at IV 50 with 10 EV fights like a 60% card.
+func TestComputedStatsUseEV(t *testing.T) {
+	withTestCard(t)
+
+	c := &Card{CardType: "ruby", Level: 10, IndividualValue: 50, EffortValue: 10, Rarity: 2, Buffs: 1}
+	want := cards.ComputeStats(c.Primitive(), 10, 60, 2, 1)
+	if got := c.ComputedStats(); got != want {
+		t.Errorf("ComputedStats() with IV 50 EV 10 = %+v, want %+v", got, want)
+	}
+	if c.ComputedStats() == cards.ComputeStats(c.Primitive(), 10, 50, 2, 1) {
+		t.Errorf("ComputedStats() ignored EV: stats match a plain 50%% card")
+	}
+}
+
+// TestStringsShowEV pins the Value line: EV shown only above 0, as
+// "(71.23% · EV +6)".
+func TestStringsShowEV(t *testing.T) {
+	withTestCard(t)
+
+	up := &Card{CardType: "ruby", Level: 5, IndividualValue: 71.23, EffortValue: 6}
+	if s := up.PartialString(); !strings.Contains(s, "(71.23% · EV +6)") {
+		t.Errorf("PartialString() = %q, want it to contain %q", s, "(71.23% · EV +6)")
+	}
+	if s := up.FullString(); !strings.Contains(s, "(71.23% · EV +6)") {
+		t.Errorf("FullString() = %q, want it to contain %q", s, "(71.23% · EV +6)")
+	}
+
+	fresh := &Card{CardType: "ruby", Level: 5, IndividualValue: 71.23}
+	if s := fresh.PartialString(); !strings.Contains(s, "(71.23%)") || strings.Contains(s, "EV") {
+		t.Errorf("PartialString() = %q, want %q without any EV mention", s, "(71.23%)")
+	}
+	if s := fresh.FullString(); strings.Contains(s, "EV") {
+		t.Errorf("FullString() = %q, want no EV mention", s)
 	}
 }

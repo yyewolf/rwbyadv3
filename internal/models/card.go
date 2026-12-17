@@ -10,14 +10,28 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
+// EffectiveIV is the card's fighting Value: the box roll plus the EV
+// trained onto it. It may go above 100.
+func (c *Card) EffectiveIV() float64 {
+	return c.IndividualValue + float64(c.EffortValue)
+}
+
+// evSuffix is the " · EV +n" fragment shown after Value, empty at EV 0.
+func (c *Card) evSuffix() string {
+	if c.EffortValue > 0 {
+		return fmt.Sprintf(" · EV +%d", c.EffortValue)
+	}
+	return ""
+}
+
 func (c *Card) FullString() string {
 	def := c.Primitive()
-	return fmt.Sprintf("%s level %d (%d/%dXP) %s (%.2f%%)", c.RarityString(), c.Level, c.ExperiencePoints, c.ExperiencePointsThreshold, def.Name, c.IndividualValue)
+	return fmt.Sprintf("%s level %d (%d/%dXP) %s (%.2f%%%s)", c.RarityString(), c.Level, c.ExperiencePoints, c.ExperiencePointsThreshold, def.Name, c.IndividualValue, c.evSuffix())
 }
 
 func (c *Card) PartialString() string {
 	def := c.Primitive()
-	return fmt.Sprintf("%s lvl %d %s (%.2f%%)", c.RarityString(), c.Level, def.Name, c.IndividualValue)
+	return fmt.Sprintf("%s lvl %d %s (%.2f%%%s)", c.RarityString(), c.Level, def.Name, c.IndividualValue, c.evSuffix())
 }
 
 func (c *Card) RarityString() (x string) {
@@ -92,7 +106,7 @@ func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent)
 				Inline: &inline,
 				Value: fmt.Sprintf("Category : **%v**\n", strings.Join(def.Categories, ", ")) +
 					fmt.Sprintf("Rarity : %s\n", c.RarityString()) +
-					fmt.Sprintf("Value : %.2f%%\n", c.IndividualValue),
+					fmt.Sprintf("Value : %.2f%%%s\n", c.IndividualValue, c.evSuffix()),
 			},
 			discord.EmbedField{
 				Name:   "**Stats :**",
@@ -112,10 +126,11 @@ func (c *Card) Primitive() *cards.Card {
 	return cards.Cards[c.CardType]
 }
 
-// ComputedStats derives the card's stats from its type, level, IV, rarity
-// and buffs. Nothing is stored: a level-up changes them by itself.
+// ComputedStats derives the card's stats from its type, level, effective
+// Value (IV + EV), rarity and buffs. Nothing is stored: a level-up changes
+// them by itself.
 func (c *Card) ComputedStats() cards.Stats {
-	return cards.ComputeStats(c.Primitive(), c.Level, c.IndividualValue, c.Rarity, c.Buffs)
+	return cards.ComputeStats(c.Primitive(), c.Level, c.EffectiveIV(), c.Rarity, c.Buffs)
 }
 
 func (c *Card) GetNextLevelXP() int64 {

@@ -203,6 +203,10 @@ type Card struct {
 
 	IndividualValue float64
 
+	// EffortValue is the EV trained onto the card with /upgrade: 0..EVCap,
+	// added to IndividualValue by EffectiveIV. Existing cards have 0.
+	EffortValue int
+
 	Metadata CardMetadata
 	OwnedAt  time.Time
 
@@ -637,6 +641,39 @@ func (Expedition) Configure(b *ant.ModelBuilder[Expedition]) {
 	ant.GenerateKey(b, &Expeditions.ID, uuid.New)
 	b.BelongsTo(&Expeditions.Player).ForeignKey(&Expeditions.PlayerID)
 	b.BelongsTo(&Expeditions.Card).ForeignKey(&Expeditions.CardID).OnDelete(ant.Cascade)
+}
+
+// CardUpgradeSession is one push-your-luck /upgrade minigame on one card.
+// It carries what the card's EV was at start, the unbanked pile won so far
+// (lost on a miss) and how long the session may stay idle. The entry fee
+// was already taken when the session opened; banking applies the unbanked
+// pile to the card. One open session per card.
+type CardUpgradeSession struct {
+	ID        uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+
+	PlayerID string
+	CardID   uuid.UUID
+
+	// StartEV is the card's EV when the session opened: a miss leaves the
+	// card here.
+	StartEV int
+	// Unbanked is the EV won since the session opened, lost on a miss.
+	Unbanked int
+	Pushes   int
+	Fee      int64
+	Status   UpgradeStatus
+	// ExpiresAt is when an idle session auto-banks.
+	ExpiresAt time.Time
+
+	Player *Player
+}
+
+func (CardUpgradeSession) Configure(b *ant.ModelBuilder[CardUpgradeSession]) {
+	b.Table("card_upgrade_sessions")
+	ant.GenerateKey(b, &CardUpgradeSessions.ID, uuid.New)
+	b.BelongsTo(&CardUpgradeSessions.Player).ForeignKey(&CardUpgradeSessions.PlayerID)
 }
 
 // Arena is a server raid against one shared Grimm boss. The fights of its

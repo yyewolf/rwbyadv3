@@ -35,6 +35,9 @@ func TestRulebook(t *testing.T) {
 		b.Rule(fmt.Sprintf("rarity %d buffs %d", r, c.Buffs), fmt.Sprintf("%s color=%#06x", c.RarityString(), c.RarityToColor()))
 	}
 
+	b.Section("Effective value")
+	b.Rule("effective value of IV 98 EV 15", fmt.Sprintf("%.2f%%", (&Card{IndividualValue: 98, EffortValue: 15}).EffectiveIV()))
+
 	b.Section("Box types")
 	for _, bt := range LootBoxTypes() {
 		b.Rule(string(bt), bt.Label())
