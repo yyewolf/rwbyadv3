@@ -627,6 +627,12 @@
 		box-sizing: border-box;
 		font-family: var(--ra-font-body);
 	}
+	/* Discord's own bar lies over the top of the Activity on phones. */
+	@media (max-height: 520px), (pointer: coarse) {
+		.duel {
+			padding-top: max(100px, calc(env(safe-area-inset-top) + 8px));
+		}
+	}
 	.wrap {
 		max-width: 920px;
 		margin: 0 auto;

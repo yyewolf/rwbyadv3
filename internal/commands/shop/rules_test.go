@@ -27,7 +27,7 @@ func TestRulebook(t *testing.T) {
 	}
 	_, err := Price(ItemBoxes, 0, 1)
 	b.Rule("amount 0 is refused", err == ErrBadAmount)
-	b.Rule("max amount per purchase", maxAmount)
+	b.Rule("max amount per purchase", MaxAmount)
 
 	b.Section("Backpack extension price by current box slots")
 	for _, lvl := range []int64{1, 2, 3, 5, 10, 20} {

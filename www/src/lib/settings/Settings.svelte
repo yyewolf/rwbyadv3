@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Button } from '@rwby/design-core';
+	import Screen from '../activity/Screen.svelte';
 	import { getSettings, setGuildChannel, setGuildToggle, setPlayerToggle } from './api';
 	import { saveChannel, saveToggle } from './state';
 	import type { Settings, Toggle } from './api';
@@ -51,15 +51,11 @@
 	}
 </script>
 
-<div class="settings">
-	<header>
-		<h2>Settings</h2>
-		<Button variant="ghost" size="sm" onclick={onLeave}>Back</Button>
-	</header>
+<Screen title="Settings" onBack={onLeave}>
 	{#if error}
-		<p class="empty">{error}</p>
+		<p class="act-empty">{error}</p>
 	{:else if !settings}
-		<p class="empty">Loading…</p>
+		<p class="act-empty">Loading…</p>
 	{:else}
 		<section>
 			<h3>You</h3>
@@ -82,7 +78,7 @@
 				{#if settings.guild.canManage}
 					<label class="row channel">
 						<span>Announcements channel</span>
-						<select value={settings.guild.channelId} onchange={changeChannel}>
+						<select class="act-field" value={settings.guild.channelId} onchange={changeChannel}>
 							<option value="" disabled={settings.guild.channelId !== ''}>No channel</option>
 							{#each settings.guild.channels as c (c.id)}
 								<option value={c.id}>{c.name}</option>
@@ -110,42 +106,15 @@
 			<p class="saveerror" role="alert">{saveError}</p>
 		{/if}
 	{/if}
-</div>
+</Screen>
 
 <style>
-	.settings {
-		width: min(420px, 100%);
-		align-self: stretch;
-		justify-self: center;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-		justify-content: safe center;
-		min-height: 0;
-		overflow-y: auto;
-		text-align: left;
-	}
-	header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	h2 {
-		margin: 0;
-		font-size: 22px;
-		color: var(--ra-ink-hi);
-	}
-	.empty {
-		margin: 24px 0;
-		text-align: center;
-		color: var(--ra-ink-lo);
-	}
 	section {
 		display: flex;
 		flex-direction: column;
-		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
+		background: var(--ra-canvas-2);
 		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-md);
+		border-radius: var(--ra-radius-sm);
 		padding: 6px 14px 10px;
 	}
 	h3 {
@@ -219,13 +188,6 @@
 		background: var(--ra-canvas-0);
 	}
 	select {
-		font: inherit;
-		font-size: 15px;
-		color: var(--ra-ink-hi);
-		background: var(--ra-canvas-2);
-		border: 1px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-sm);
-		padding: 6px 8px;
 		max-width: 180px;
 		cursor: pointer;
 	}

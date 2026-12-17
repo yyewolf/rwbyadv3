@@ -12,10 +12,15 @@
 	import Trades from '../../lib/trade/Trades.svelte';
 	import Boxes from '../../lib/boxes/Boxes.svelte';
 	import Settings from '../../lib/settings/Settings.svelte';
+	import Collection from '../../lib/collection/Collection.svelte';
+	import Shop from '../../lib/shop/Shop.svelte';
+	import Missions from '../../lib/missions/Missions.svelte';
+	import { enterDungeon, getMissions } from '../../lib/activity/api';
 	import Home, {
 		type HomeArena,
 		type HomeCard,
 		type HomeDuel,
+		type HomeExpedition,
 		type HomeTarget
 	} from '../../lib/activity/Home.svelte';
 	import { takeIntent } from '../../lib/trade/api';
@@ -49,6 +54,9 @@
 		| 'trades'
 		| 'boxes'
 		| 'settings'
+		| 'collection'
+		| 'shop'
+		| 'missions'
 		| 'foreign';
 
 	let session = $state<ActivitySession | null>(null);
@@ -58,6 +66,9 @@
 	// The last arena state, for Home; null until it first answers.
 	let live = $state<ArenaStateResponse | null>(null);
 	let boxes = $state<number | null>(null);
+	let expeditions = $state<HomeExpedition[]>([]);
+	// Why the last Dungeon run tap did not start one.
+	let runError = $state<string | null>(null);
 	// duelId is the duel to spectate; without it the view is the player's own.
 	let duelId = $state<string | undefined>(undefined);
 	// The offer or player the trades view opens on; none opens the inbox.
@@ -149,7 +160,7 @@
 			return;
 		}
 		const launch = await takeGameLaunch(session.session, session.instanceId);
-		const [data] = await Promise.all([loadLive(), loadBoxes()]);
+		const [data] = await Promise.all([loadLive(), loadBoxes(), loadExpeditions()]);
 		if (!data) {
 			if (view !== 'foreign') error = 'failed';
 			return;
@@ -171,16 +182,39 @@
 		}
 	}
 
+	/** The cards out on missions and hunts, for Home; a failure shows none. */
+	async function loadExpeditions(): Promise<void> {
+		const res = await getMissions();
+		expeditions = res.ok
+			? res.data.expeditions.map((e) => ({ title: e.title, name: e.card.name, endsAt: e.endsAt }))
+			: [];
+	}
+
 	/** Refreshes what Home shows, without moving the player. */
 	function refreshHome(): void {
 		loadLive();
 		loadBoxes();
+		loadExpeditions();
+	}
+
+	/** Starts the player's real run here, then plays it. */
+	async function startRun(): Promise<void> {
+		if (!session) return;
+		runError = null;
+		const res = await enterDungeon(session.instanceId, session.channelId);
+		if (!res.ok) {
+			runError = res.error;
+			return;
+		}
+		dungeonMode = 'dungeon';
+		view = 'dungeon';
 	}
 
 	/** Every screen's Back: Home, refreshed from the server. The player is
 	 * read again too: a first box open selects a card. */
 	async function goHome(): Promise<void> {
 		view = 'home';
+		runError = null;
 		duelId = undefined;
 		refreshHome();
 		await loadMe();
@@ -203,6 +237,9 @@
 			case 'duel':
 				duelId = target.id;
 				view = 'duel';
+				return;
+			case 'dungeon-run':
+				startRun();
 				return;
 			case 'trades':
 				openTrades();
@@ -256,6 +293,12 @@
 		<Boxes instance={session.instanceId} onLeave={goHome} />
 	{:else if view === 'settings'}
 		<Settings instance={session.instanceId} onLeave={goHome} />
+	{:else if view === 'collection'}
+		<Collection onLeave={goHome} onSelected={loadMe} />
+	{:else if view === 'shop'}
+		<Shop onLeave={goHome} onOpenBoxes={() => (view = 'boxes')} />
+	{:else if view === 'missions'}
+		<Missions onLeave={goHome} />
 	{:else if view === 'dungeon'}
 		<Dungeon {session} mode={dungeonMode} onLeave={goHome} />
 	{:else if view === 'duel'}
@@ -273,6 +316,9 @@
 			duel={live?.duel ?? null}
 			channelDuels={live?.channelDuels ?? []}
 			{boxes}
+			dungeonsLeft={live?.dungeonsLeft ?? 0}
+			{expeditions}
+			{runError}
 			onGo={go}
 		/>
 	{/if}
@@ -289,6 +335,14 @@
 		color: var(--ra-ink-hi);
 		font-family: var(--ra-font-body);
 		overflow: hidden;
+	}
+
+	/* Discord's own bar lies over the top of the Activity on phones: the menu
+	   screens start under it, like the arena and dungeon HUDs. */
+	@media (max-height: 520px), (pointer: coarse) {
+		main {
+			padding-top: max(100px, calc(env(safe-area-inset-top) + 8px));
+		}
 	}
 
 	.box {

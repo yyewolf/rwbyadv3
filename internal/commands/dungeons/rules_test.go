@@ -12,7 +12,7 @@ func TestRulebook(t *testing.T) {
 	b := rulebook.New()
 	b.Section("Dungeon refill window by mode")
 	for _, m := range []values.Mode{values.Prod, values.Preprod, values.Dev} {
-		b.Rule(string(m), resetWindow(m))
+		b.Rule(string(m), ResetWindow(m))
 	}
 	rulebook.Check(t, "rules", b)
 }

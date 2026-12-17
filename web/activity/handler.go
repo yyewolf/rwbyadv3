@@ -113,6 +113,10 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	huma.Get(g, "/me", h.me, authed)
 	huma.Get(g, "/launch", h.launch, authed)
 	h.registerSettings(g, authed)
+	h.registerCards(g, authed)
+	h.registerShop(g, authed)
+	h.registerMissions(g, authed)
+	h.registerDungeon(g, authed)
 }
 
 // authed is the middleware stack of the session-authed endpoints: the

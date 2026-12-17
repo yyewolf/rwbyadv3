@@ -100,7 +100,7 @@
 	});
 </script>
 
-<div class="boxes">
+<div class="boxes" class:shelf={screen.kind === 'shelf'}>
 	<Toaster />
 	{#if screen.kind === 'shelf'}
 		<header>
@@ -146,11 +146,15 @@
 		justify-self: center;
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: 14px;
 		justify-content: safe center;
 		min-height: 0;
 		overflow-y: auto;
 		text-align: left;
+	}
+	/* The shelf is a menu screen: it starts at the top like the others. */
+	.boxes.shelf {
+		justify-content: flex-start;
 	}
 	header {
 		display: flex;
@@ -164,7 +168,10 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: 22px;
+		font-family: var(--ra-font-display);
+		font-size: 24px;
+		line-height: 32px;
+		letter-spacing: 0.5px;
 		color: var(--ra-ink-hi);
 	}
 	.empty {

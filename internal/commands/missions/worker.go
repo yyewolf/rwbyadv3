@@ -12,6 +12,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -38,10 +39,15 @@ func (w *expeditionEndWorker) Work(ctx context.Context, job *river.Job[Expeditio
 
 // scheduleEnd queues the end of an expedition; inserting it twice is a no-op.
 func (cmd *expeditionCommands) scheduleEnd(ctx context.Context, id uuid.UUID, endsAt time.Time) error {
+	return scheduleEnd(ctx, cmd.deps, id, endsAt)
+}
+
+// scheduleEnd queues the end of an expedition with d's job client.
+func scheduleEnd(ctx context.Context, d *deps.Deps, id uuid.UUID, endsAt time.Time) error {
 	opts := jobs.Unique()
 	opts.ScheduledAt = endsAt
 
-	_, err := cmd.deps.Jobs.Insert(ctx, ExpeditionEndArgs{ExpeditionID: id}, opts)
+	_, err := d.Jobs.Insert(ctx, ExpeditionEndArgs{ExpeditionID: id}, opts)
 
 	return err
 }

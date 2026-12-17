@@ -26,7 +26,7 @@ const (
 	commandDescription = "Spend your liens and gold stars"
 )
 
-const maxAmount = 100
+const MaxAmount = 100
 
 // itemChoices are the /shop buy item choices, in the shop's order.
 func itemChoices() []discord.ApplicationCommandOptionChoiceString {
@@ -54,8 +54,8 @@ var refusals = []struct {
 	{errNotEnoughBoxes, "You don't have enough classic boxes..."},
 }
 
-// refusal is what to tell the player when err refused the purchase.
-func refusal(err error) (string, bool) {
+// Refusal is what to tell the player when err refused the purchase.
+func Refusal(err error) (string, bool) {
 	for _, r := range refusals {
 		if errors.Is(err, r.err) {
 			return r.msg, true
@@ -104,7 +104,7 @@ func ShopCommand(deps *deps.Deps) builder.Command {
 							Name:        "amount",
 							Description: "How many (boost hours, packs or boxes) ?",
 							MinValue:    new(1),
-							MaxValue:    new(maxAmount),
+							MaxValue:    new(MaxAmount),
 						},
 						discord.ApplicationCommandOptionString{
 							Name:         "card",
@@ -210,8 +210,8 @@ func (cmd *shopCommand) BuyButton(_ discord.ButtonInteractionData, event *handle
 		return event.CreateMessage(ui.Ephemeral("This item is not in the shop..."))
 	}
 
-	text, err := cmd.purchase(event.Ctx, playerID, item, 1, "")
-	if msg, ok := refusal(err); ok {
+	receipt, err := Purchase(event.Ctx, cmd.deps.DB, playerID, item, 1, "")
+	if msg, ok := Refusal(err); ok {
 		return event.CreateMessage(ui.Ephemeral(msg))
 	}
 	if err != nil {
@@ -226,7 +226,7 @@ func (cmd *shopCommand) BuyButton(_ discord.ButtonInteractionData, event *handle
 		return err
 	}
 
-	_, err = event.CreateFollowupMessage(ui.Ephemeral(text))
+	_, err = event.CreateFollowupMessage(ui.Ephemeral(receipt.Text()))
 	return err
 }
 
@@ -273,34 +273,21 @@ func (cmd *shopCommand) Buy(event *handler.CommandEvent) error {
 	data := event.SlashCommandInteractionData()
 
 	item := Item(data.String("item"))
-	if !isItem(item) {
-		return event.CreateMessage(ui.Ephemeral("This item is not in the shop..."))
-	}
-
-	amount := int64(data.Int("amount"))
-	if item != ItemBackpack {
-		if amount == 0 {
-			amount = 1
-		}
-		if amount < 1 || amount > maxAmount {
-			return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("The amount must be between 1 and %d...", maxAmount)))
-		}
-	}
-
 	cardTypeID := data.String("card")
-	if item == ItemSpecialBox && cardTypeID != "" && cards.Cards[cardTypeID] == nil {
-		return event.CreateMessage(ui.Ephemeral("I don't know this card..."))
+	amount, msg := CheckOrder(item, int64(data.Int("amount")), cardTypeID)
+	if msg != "" {
+		return event.CreateMessage(ui.Ephemeral(msg))
 	}
 
-	text, err := cmd.purchase(event.Ctx, event.User().ID.String(), item, amount, cardTypeID)
-	if msg, ok := refusal(err); ok {
+	receipt, err := Purchase(event.Ctx, cmd.deps.DB, event.User().ID.String(), item, amount, cardTypeID)
+	if msg, ok := Refusal(err); ok {
 		return event.CreateMessage(ui.Ephemeral(msg))
 	}
 	if err != nil {
 		return err
 	}
 
-	return event.CreateMessage(ui.Ephemeral(text))
+	return event.CreateMessage(ui.Ephemeral(receipt.Text()))
 }
 
 func isItem(item Item) bool {
@@ -312,15 +299,97 @@ func isItem(item Item) bool {
 	return false
 }
 
-// purchase runs the whole purchase in one transaction: the player's row is
+// Receipt is what a purchase did, for the bot and the Activity to word.
+type Receipt struct {
+	Item Item
+	// Amount is the amount bought: hours, packs, boxes or exchanges.
+	Amount int64
+	// BoostEnd is when the XP boost now ends, for an XP boost.
+	BoostEnd time.Time
+	// Gained is how many boxes the purchase added, of BoxType.
+	Gained  int64
+	BoxType models.LootBoxType
+	// CardTypeID is the card a special box is for, "" for any card.
+	CardTypeID string
+	// Exchanged is how many classic boxes an exchange took.
+	Exchanged int64
+}
+
+// Text is the receipt as the bot says it, with Discord markdown.
+func (r Receipt) Text() string {
+	switch r.Item {
+	case ItemXPBoost:
+		return fmt.Sprintf("Your XP boost lasts until <t:%d:t> !", r.BoostEnd.Unix())
+	case ItemBoxes, ItemRareBoxes, ItemSpecialBox:
+		if r.BoxType == models.LootBoxSpecial && r.CardTypeID != "" {
+			return fmt.Sprintf("You bought %d special %s for **%s** !", r.Amount, boxesWord(r.Amount), cards.Cards[r.CardTypeID].Name)
+		}
+		return fmt.Sprintf("You bought %d %s %s !", r.Gained, r.BoxType.Label(), boxesWord(r.Gained))
+	case ItemBoxExchange:
+		return fmt.Sprintf("You exchanged %d classic %s for %d rare %s !", r.Exchanged, boxesWord(r.Exchanged), r.Amount, boxesWord(r.Amount))
+	case ItemBackpack:
+		return "You bought a backpack extension !"
+	}
+	return ""
+}
+
+// Plain is the receipt without markdown, for the Activity. The XP boost's
+// end is left out: the Activity shows it in its wallet, in local time.
+func (r Receipt) Plain() string {
+	switch r.Item {
+	case ItemXPBoost:
+		return fmt.Sprintf("XP boost extended by %d %s.", r.Amount, plural(r.Amount, "hour", "hours"))
+	case ItemBoxes, ItemRareBoxes, ItemSpecialBox:
+		if r.BoxType == models.LootBoxSpecial && r.CardTypeID != "" {
+			return fmt.Sprintf("You bought %d special %s for %s.", r.Amount, boxesWord(r.Amount), cards.Cards[r.CardTypeID].Name)
+		}
+		return fmt.Sprintf("You bought %d %s %s.", r.Gained, r.BoxType.Label(), boxesWord(r.Gained))
+	case ItemBoxExchange:
+		return fmt.Sprintf("You exchanged %d classic %s for %d rare %s.", r.Exchanged, boxesWord(r.Exchanged), r.Amount, boxesWord(r.Amount))
+	case ItemBackpack:
+		return "You bought a backpack extension."
+	}
+	return ""
+}
+
+func plural(n int64, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// CheckOrder validates a purchase before Purchase runs it: the item, the
+// amount (0 means 1; the backpack ignores it) and the special box's card.
+// It returns the amount to buy, or the sentence that refuses the order.
+func CheckOrder(item Item, amount int64, cardTypeID string) (int64, string) {
+	if !isItem(item) {
+		return 0, "This item is not in the shop..."
+	}
+	if item != ItemBackpack {
+		if amount == 0 {
+			amount = 1
+		}
+		if amount < 1 || amount > MaxAmount {
+			return 0, fmt.Sprintf("The amount must be between 1 and %d...", MaxAmount)
+		}
+	}
+	if cardTypeID != "" && (item != ItemSpecialBox || cards.Cards[cardTypeID] == nil) {
+		return 0, "I don't know this card..."
+	}
+	return amount, ""
+}
+
+// Purchase runs the whole purchase in one transaction: the player's row is
 // locked, the price is recomputed from it, and the balance only moves with a
 // conditional update, so balances can't go negative under concurrency.
-func (cmd *shopCommand) purchase(ctx context.Context, playerID string, item Item, amount int64, cardTypeID string) (string, error) {
+// Run CheckOrder first; Refusal words the errors a player can cause.
+func Purchase(ctx context.Context, db *models.DB, playerID string, item Item, amount int64, cardTypeID string) (Receipt, error) {
 	now := time.Now()
 
-	var text string
+	r := Receipt{Item: item, Amount: amount, CardTypeID: cardTypeID}
 
-	err := cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
+	err := db.Tx(ctx, func(tx *models.DB) error {
 		// Hold the player's row so concurrent purchases cannot race on the
 		// balances, the slots and the boost end.
 		p, err := tx.Players.
@@ -352,7 +421,7 @@ func (cmd *shopCommand) purchase(ctx context.Context, playerID string, item Item
 				Update(ctx, ant.Set(&models.Players.XPBoostUntil, &end)); err != nil {
 				return err
 			}
-			text = fmt.Sprintf("Your XP boost lasts until <t:%d:t> !", end.Unix())
+			r.BoostEnd = end
 
 		case ItemBoxes, ItemRareBoxes, ItemSpecialBox:
 			boxCount, err := tx.LootBoxes.
@@ -386,11 +455,7 @@ func (cmd *shopCommand) purchase(ctx context.Context, playerID string, item Item
 				return err
 			}
 
-			if boxType == models.LootBoxSpecial && cardTypeID != "" {
-				text = fmt.Sprintf("You bought %d special %s for **%s** !", amount, boxesWord(amount), cards.Cards[cardTypeID].Name)
-			} else {
-				text = fmt.Sprintf("You bought %d %s %s !", gained, boxType.Label(), boxesWord(gained))
-			}
+			r.Gained, r.BoxType = gained, boxType
 
 		case ItemBoxExchange:
 			need := ExchangeNeed(amount)
@@ -432,7 +497,7 @@ func (cmd *shopCommand) purchase(ctx context.Context, playerID string, item Item
 				return err
 			}
 
-			text = fmt.Sprintf("You exchanged %d classic %s for %d rare %s !", need, boxesWord(need), amount, boxesWord(amount))
+			r.Exchanged = need
 
 		case ItemBackpack:
 			if _, err := tx.Players.
@@ -440,13 +505,12 @@ func (cmd *shopCommand) purchase(ctx context.Context, playerID string, item Item
 				Update(ctx, ant.Inc(&models.Players.BackpackLevel, 1)); err != nil {
 				return err
 			}
-			text = "You bought a backpack extension !"
 		}
 
 		return nil
 	})
 
-	return text, err
+	return r, err
 }
 
 // pay moves the price out of the player's balance with a conditional update:

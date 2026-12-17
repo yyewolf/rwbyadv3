@@ -2,13 +2,17 @@
 	export type HomeCard = { id: string; cardType: string; name: string; level: number };
 	export type HomeArena = { id: string; boss: string; bossName: string; endsAt: number };
 	export type HomeDuel = { id: string; names: [string, string]; turn: number };
+	export type HomeExpedition = { title: string; name: string; endsAt: number };
 	export type HomeTarget =
-		| { kind: 'arena' | 'practice' | 'dungeon' | 'dungeon-practice' }
+		| { kind: 'arena' | 'practice' | 'dungeon' | 'dungeon-practice' | 'dungeon-run' }
 		| { kind: 'duel'; id?: string }
-		| { kind: 'trades' | 'boxes' | 'settings' };
+		| { kind: 'collection' | 'shop' | 'missions' | 'trades' | 'boxes' | 'settings' };
 </script>
 
 <script lang="ts">
+	import { Button } from '@rwby/design-core';
+	import Screen from './Screen.svelte';
+
 	// The Activity's Home: every Back lands here. It shows what is live for the
 	// player (their duel, their dungeon run, the guild's arena, the duels in
 	// this channel) and opens every other screen.
@@ -27,10 +31,29 @@
 		channelDuels: HomeDuel[];
 		/** Unopened boxes, or null while unknown. */
 		boxes: number | null;
+		/** Real dungeon runs left. */
+		dungeonsLeft: number;
+		/** The player's cards out on missions and hunts. */
+		expeditions: HomeExpedition[];
+		/** Why a run could not start, shown under Play. */
+		runError?: string | null;
 		onGo: (target: HomeTarget) => void;
 	};
-	let { name, card, loaded, arena, nextAt, dungeon, duel, channelDuels, boxes, onGo }: Props =
-		$props();
+	let {
+		name,
+		card,
+		loaded,
+		arena,
+		nextAt,
+		dungeon,
+		duel,
+		channelDuels,
+		boxes,
+		dungeonsLeft,
+		expeditions,
+		runError = null,
+		onGo
+	}: Props = $props();
 
 	// The relative times tick while Home stays open.
 	let now = $state(Date.now());
@@ -49,278 +72,164 @@
 		return rem ? `${h} h ${rem} min` : `${h} h`;
 	}
 
-	const live = $derived(!!duel || !!dungeon || !!arena || channelDuels.length > 0);
+	const live = $derived(
+		!!duel || !!dungeon || !!arena || channelDuels.length > 0 || expeditions.length > 0
+	);
 	// Channel duels the player is not fighting in themselves.
 	const watchable = $derived(channelDuels.filter((d) => d.id !== duel?.id));
 </script>
 
-<div class="home">
-	<header>
-		<h1>Hello {name}</h1>
+<Screen title="Hello {name}">
+	{#snippet subtitle()}
 		{#if card}
-			<p class="card">
-				Fighting with <strong>{card.name}</strong> <span class="lvl">Lv {card.level}</span>
-			</p>
+			Fighting with <strong>{card.name}</strong> <span class="act-lvl">Lv {card.level}</span>
 		{:else}
-			<p class="card warn">No card selected. Pick one with /select to fight.</p>
+			<span class="warn">
+				No card selected.
+				<button type="button" class="act-link" onclick={() => onGo({ kind: 'collection' })}>
+					Pick one
+				</button>
+				to fight.
+			</span>
 		{/if}
-	</header>
+	{/snippet}
 
 	{#if loaded && live}
-		<section aria-label="Happening now">
-			<h2>Happening now</h2>
-			<ul class="live">
+		<section class="act-section" aria-label="Happening now">
+			<h3 class="act-label">Happening now</h3>
+			<ul class="act-list">
 				{#if arena}
-					<li class="hot">
-						<span>
-							{arena.bossName} is attacking <small>ends in {relTime(arena.endsAt)}</small>
+					<li class="act-row hot">
+						<span class="act-text">
+							<span class="act-title">{arena.bossName} is attacking</span>
+							<span class="act-sub">Ends in {relTime(arena.endsAt)}</span>
 						</span>
-						<button
-							type="button"
-							class="cta"
-							disabled={!card}
-							onclick={() => onGo({ kind: 'arena' })}
-						>
+						<Button class="act-action" disabled={!card} onclick={() => onGo({ kind: 'arena' })}>
 							Join
-						</button>
+						</Button>
 					</li>
 				{/if}
 				{#if dungeon}
-					<li class="gold">
-						<span>Your dungeon run</span>
-						<button type="button" class="cta" onclick={() => onGo({ kind: 'dungeon' })}>
-							Continue
-						</button>
+					<li class="act-row gold">
+						<span class="act-text">
+							<span class="act-title">Your dungeon run</span>
+						</span>
+						<Button class="act-action" onclick={() => onGo({ kind: 'dungeon' })}>Continue</Button>
 					</li>
 				{/if}
 				{#if duel}
-					<li class="hot">
-						<span>Your duel is waiting</span>
-						<button type="button" class="cta" onclick={() => onGo({ kind: 'duel' })}>Resume</button>
+					<li class="act-row hot">
+						<span class="act-text">
+							<span class="act-title">Your duel is waiting</span>
+						</span>
+						<Button class="act-action" onclick={() => onGo({ kind: 'duel' })}>Resume</Button>
 					</li>
 				{/if}
 				{#each watchable as d (d.id)}
-					<li>
-						<span>{d.names[0]} vs {d.names[1]} <small>turn {d.turn}</small></span>
-						<button type="button" class="cta" onclick={() => onGo({ kind: 'duel', id: d.id })}>
+					<li class="act-row">
+						<span class="act-text">
+							<span class="act-title">{d.names[0]} vs {d.names[1]}</span>
+							<span class="act-sub">Turn {d.turn}</span>
+						</span>
+						<Button
+							class="act-action"
+							variant="ghost"
+							onclick={() => onGo({ kind: 'duel', id: d.id })}
+						>
 							Watch
-						</button>
+						</Button>
+					</li>
+				{/each}
+				{#each expeditions as e (e.title + e.name)}
+					<li class="act-row">
+						<span class="act-text">
+							<span class="act-title">{e.name}</span>
+							<span class="act-sub">{e.title}, back in {relTime(e.endsAt)}</span>
+						</span>
 					</li>
 				{/each}
 			</ul>
 		</section>
 	{/if}
 
-	<section aria-label="Play">
-		<h2>Play</h2>
-		<div class="grid">
+	<section class="act-section" aria-label="Play">
+		<h3 class="act-label">Play</h3>
+		<div class="act-grid">
 			<button
 				type="button"
-				class="tile"
+				class="act-tile"
 				disabled={!card}
 				onclick={() => onGo({ kind: 'practice' })}
 			>
-				<span class="title">Arena practice</span>
+				<span class="act-title">Arena practice</span>
 			</button>
 			<button
 				type="button"
-				class="tile gold"
+				class="act-tile"
 				disabled={!card}
 				onclick={() => onGo({ kind: 'dungeon-practice' })}
 			>
-				<span class="title">Dungeon practice</span>
+				<span class="act-title">Dungeon practice</span>
 			</button>
+			{#if loaded && !dungeon}
+				<button
+					type="button"
+					class="act-tile"
+					disabled={!card || dungeonsLeft <= 0}
+					onclick={() => onGo({ kind: 'dungeon-run' })}
+				>
+					<span class="act-title">
+						Dungeon run
+						<span class="act-badge gold">{dungeonsLeft}</span>
+					</span>
+				</button>
+			{/if}
 		</div>
+		{#if runError}<p class="act-note warn">{runError}</p>{/if}
 		{#if loaded && !arena && nextAt !== null}
-			<p class="note">The next arena can appear in {relTime(nextAt)}.</p>
+			<p class="act-note">The next arena can appear in {relTime(nextAt)}.</p>
 		{/if}
 	</section>
 
-	<section aria-label="Your things">
-		<h2>Your things</h2>
-		<div class="grid">
-			<button type="button" class="tile" onclick={() => onGo({ kind: 'boxes' })}>
-				<span class="title">
+	<section class="act-section" aria-label="Your things">
+		<h3 class="act-label">Your things</h3>
+		<div class="act-grid">
+			<button type="button" class="act-tile" onclick={() => onGo({ kind: 'collection' })}>
+				<span class="act-title">Collection</span>
+				<span class="act-sub">Your cards</span>
+			</button>
+			<button type="button" class="act-tile" onclick={() => onGo({ kind: 'boxes' })}>
+				<span class="act-title">
 					Boxes
-					{#if boxes}<span class="badge">{boxes}</span>{/if}
+					{#if boxes}<span class="act-badge">{boxes}</span>{/if}
 				</span>
-				<small>{boxes ? 'Ready to open' : 'Open loot boxes'}</small>
+				<span class="act-sub">{boxes ? 'Ready to open' : 'Loot boxes'}</span>
 			</button>
-			<button type="button" class="tile" onclick={() => onGo({ kind: 'trades' })}>
-				<span class="title">Trades</span>
-				<small>Offers and inbox</small>
+			<button type="button" class="act-tile" onclick={() => onGo({ kind: 'trades' })}>
+				<span class="act-title">Trades</span>
+				<span class="act-sub">Offers, inbox</span>
 			</button>
-			<button type="button" class="tile" onclick={() => onGo({ kind: 'settings' })}>
-				<span class="title">Settings</span>
-				<small>Sound and server</small>
+			<button type="button" class="act-tile" onclick={() => onGo({ kind: 'shop' })}>
+				<span class="act-title">Shop</span>
+				<span class="act-sub">Boxes, boosts</span>
+			</button>
+			<button type="button" class="act-tile" onclick={() => onGo({ kind: 'missions' })}>
+				<span class="act-title">Missions</span>
+				<span class="act-sub">Send cards out</span>
+			</button>
+			<button type="button" class="act-tile" onclick={() => onGo({ kind: 'settings' })}>
+				<span class="act-title">Settings</span>
+				<span class="act-sub">Sound, server</span>
 			</button>
 		</div>
 	</section>
-</div>
+</Screen>
 
 <style>
-	.home {
-		width: min(480px, 100%);
-		max-height: 100%;
-		overflow-y: auto;
-		display: flex;
-		flex-direction: column;
-		gap: 18px;
-		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
-		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-md);
-		padding: 22px;
-	}
-
-	header {
-		text-align: center;
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-	}
-
-	h1 {
-		margin: 0;
-		font-family: var(--ra-font-display);
-		font-size: 26px;
-		letter-spacing: 1px;
-	}
-
-	h2 {
-		margin: 0 0 8px;
-		font-family: var(--ra-font-display);
-		font-size: 15px;
-		letter-spacing: 1px;
-		text-transform: uppercase;
-		color: var(--ra-ink-lo);
-	}
-
-	p {
-		margin: 0;
-		color: var(--ra-ink-lo);
-		line-height: 1.5;
-	}
-
-	.card strong {
+	strong {
 		color: var(--ra-ink-hi);
 	}
-
-	.lvl {
-		color: var(--ra-team-yellow);
-		font-size: 14px;
-	}
-
 	.warn {
 		color: var(--ra-team-yellow);
-	}
-
-	.note {
-		margin-top: 8px;
-		font-size: 14px;
-	}
-
-	.live {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-
-	.live li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		padding: 8px 10px 8px 12px;
-		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-sm);
-		background: var(--ra-canvas-2);
-	}
-
-	.live li.hot {
-		border-color: var(--ra-torch);
-	}
-
-	.live li.gold {
-		border-color: var(--ra-team-yellow);
-	}
-
-	.live small {
-		display: block;
-		color: var(--ra-ink-lo);
-		font-size: 13px;
-	}
-
-	.cta {
-		flex-shrink: 0;
-		font: inherit;
-		font-size: 16px;
-		padding: 6px 18px;
-		border: 2px solid var(--ra-torch);
-		border-radius: var(--ra-radius-sm);
-		background: var(--ra-canvas-1);
-		color: var(--ra-ink-hi);
-		cursor: pointer;
-	}
-
-	.cta:hover:not(:disabled) {
-		background: var(--ra-canvas-3);
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-		gap: 8px;
-	}
-
-	.tile {
-		font: inherit;
-		text-align: left;
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding: 12px;
-		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-sm);
-		background: var(--ra-canvas-2);
-		color: var(--ra-ink-hi);
-		cursor: pointer;
-	}
-
-	.tile:hover:not(:disabled) {
-		border-color: var(--ra-torch);
-		background: var(--ra-canvas-3);
-	}
-
-	.tile.gold .title {
-		color: var(--ra-team-yellow);
-	}
-
-	.tile .title {
-		font-size: 17px;
-		display: flex;
-		align-items: center;
-		gap: 6px;
-	}
-
-	.tile small {
-		color: var(--ra-ink-lo);
-		font-size: 13px;
-	}
-
-	.badge {
-		font-size: 12px;
-		line-height: 1;
-		padding: 3px 7px;
-		border-radius: 999px;
-		background: var(--ra-torch);
-		color: var(--ra-canvas-0);
-	}
-
-	button:disabled {
-		opacity: 0.45;
-		cursor: not-allowed;
 	}
 </style>

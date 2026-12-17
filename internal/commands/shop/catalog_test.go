@@ -35,11 +35,11 @@ func TestCatalogDrivesTheShop(t *testing.T) {
 
 func TestRefusals(t *testing.T) {
 	for _, err := range []error{errNotEnoughLiens, errNotEnoughStars, errBackpackFull, errNotEnoughBoxes} {
-		if _, ok := refusal(err); !ok {
+		if _, ok := Refusal(err); !ok {
 			t.Errorf("%v is not explained to the player", err)
 		}
 	}
-	if _, ok := refusal(errors.New("db down")); ok {
-		t.Error("an unexpected error is explained as a refusal")
+	if _, ok := Refusal(errors.New("db down")); ok {
+		t.Error("an unexpected error is explained as a Refusal")
 	}
 }

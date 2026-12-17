@@ -36,8 +36,8 @@ const (
 	huntDuration    = 4 * time.Hour
 )
 
-// errAlreadyRunning says the player already has an expedition of this kind.
-var errAlreadyRunning = errors.New("expedition already running")
+// ErrAlreadyRunning says the player already has an expedition of this kind.
+var ErrAlreadyRunning = errors.New("expedition already running")
 
 type expeditionCommands struct {
 	deps *deps.Deps
@@ -58,12 +58,12 @@ func Commands(deps *deps.Deps) []builder.Command {
 	}
 
 	return []builder.Command{
-		cmd.command(commandNameMission, missionDescription, models.ExpeditionMission, missionDuration),
-		cmd.command(commandNameHunt, huntDescription, models.ExpeditionHunt, huntDuration),
+		cmd.command(commandNameMission, missionDescription, models.ExpeditionMission),
+		cmd.command(commandNameHunt, huntDescription, models.ExpeditionHunt),
 	}
 }
 
-func (cmd *expeditionCommands) command(name, description string, kind models.ExpeditionKind, duration time.Duration) builder.Command {
+func (cmd *expeditionCommands) command(name, description string, kind models.ExpeditionKind) builder.Command {
 	return builder.Command{
 		Menu: "Missions",
 		Create: discord.SlashCommandCreate{
@@ -88,7 +88,7 @@ func (cmd *expeditionCommands) command(name, description string, kind models.Exp
 			},
 		},
 		Register: func(r handler.Router) {
-			r.Command("/"+name+"/start", cmd.start(kind, duration))
+			r.Command("/"+name+"/start", cmd.start(kind))
 			r.Command("/"+name+"/status", cmd.status)
 		},
 	}
@@ -96,7 +96,7 @@ func (cmd *expeditionCommands) command(name, description string, kind models.Exp
 
 // start sends a card away: the card becomes unavailable for the duration and
 // an end job is scheduled for when it comes back.
-func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.Duration) handler.CommandHandler {
+func (cmd *expeditionCommands) start(kind models.ExpeditionKind) handler.CommandHandler {
 	return func(event *handler.CommandEvent) error {
 		currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
 		if err != nil {
@@ -111,86 +111,11 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 			return err
 		}
 
-		// Hunts send a Grimm, missions a character: refuse the wrong kind
-		// before anything else.
-		if !cardAllowed(kind, card.Primitive()) {
-			return event.CreateMessage(ui.Ephemeral(wrongKindMessage(kind)))
+		expedition, flavor, err := Start(event.Ctx, cmd.deps, currentPlayer, card, kind)
+		if msg, ok := StartRefusal(err, kind); ok {
+			return event.CreateMessage(ui.Ephemeral(msg))
 		}
-
-		// The selected card stays duelable: refuse it instead of
-		// unselecting it.
-		if currentPlayer.IsSelected(card.ID) {
-			return event.CreateMessage(ui.Ephemeral("Your selected card cannot leave, select another one first."))
-		}
-
-		var expedition *models.Expedition
-
-		// The v2 story the card is living; shown on start and in the DM.
-		flavor := PickFlavor(kind, rand.New(rand.NewSource(time.Now().UnixNano())))
-
-		err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-			// Hold the player's row so two starts cannot both pass the
-			// one-expedition-per-kind check.
-			if _, err := tx.Players.
-				Where(ant.Eq(&models.Players.ID, currentPlayer.ID)).
-				ForUpdate().
-				Single(event.Ctx); err != nil {
-				return err
-			}
-
-			_, err := tx.Expeditions.
-				Where(
-					ant.Eq(&models.Expeditions.PlayerID, currentPlayer.ID),
-					ant.Eq(&models.Expeditions.Kind, kind),
-					ant.Eq(&models.Expeditions.Status, models.ExpeditionActive),
-				).
-				First(event.Ctx)
-			if err == nil {
-				return errAlreadyRunning
-			}
-			if !models.IsNotFound(err) {
-				return err
-			}
-
-			// Listed, auctioned or traded away since the card was resolved.
-			card, err := tx.Cards.
-				Where(
-					ant.Eq(&models.Cards.ID, card.ID),
-					ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
-					ant.Eq(&models.Cards.Available, true),
-				).
-				ForUpdate().
-				Single(event.Ctx)
-			if err != nil {
-				return err
-			}
-
-			expedition = &models.Expedition{
-				PlayerID: currentPlayer.ID,
-				CardID:   card.ID,
-				Kind:     kind,
-				Flavor:   flavor.ID,
-				EndsAt:   time.Now().Add(duration),
-				Status:   models.ExpeditionActive,
-			}
-			if err := tx.Expeditions.Insert(event.Ctx, expedition); err != nil {
-				return err
-			}
-
-			// The card is out of the inventory for the duration.
-			if err := tx.UpdateCard(event.Ctx, card.ID, ant.Set(&models.Cards.Available, false)); err != nil {
-				return err
-			}
-
-			// Schedule end
-			return cmd.scheduleEnd(event.Ctx, expedition.ID, expedition.EndsAt)
-		})
-		switch {
-		case errors.Is(err, errAlreadyRunning):
-			return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("You already have a %s in progress.", kind)))
-		case models.IsNotFound(err):
-			return event.CreateMessage(ui.Ephemeral("Sorry, you do not have this card available anymore..."))
-		case err != nil:
+		if err != nil {
 			return err
 		}
 
@@ -198,10 +123,129 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind, duration time.D
 	}
 }
 
-// cardAllowed reports whether def may go on that kind of expedition: hunts
+// Durations is how long each kind of expedition runs.
+var Durations = map[models.ExpeditionKind]time.Duration{
+	models.ExpeditionMission: missionDuration,
+	models.ExpeditionHunt:    huntDuration,
+}
+
+var (
+	// ErrWrongKind refuses a Grimm on a mission or a character on a hunt.
+	ErrWrongKind = errors.New("expedition: wrong card kind")
+	// ErrSelectedCard refuses the player's selected card: it stays duelable.
+	ErrSelectedCard = errors.New("expedition: the selected card cannot leave")
+	// ErrCardGone says the card was listed, auctioned or traded away.
+	ErrCardGone = errors.New("expedition: the card is not available")
+)
+
+// Start sends card away on an expedition of kind: the card becomes
+// unavailable for the kind's duration and an end job is scheduled for when
+// it comes back. StartRefusal words the errors a player can cause.
+func Start(ctx context.Context, d *deps.Deps, currentPlayer *models.Player, card *models.Card, kind models.ExpeditionKind) (*models.Expedition, Flavor, error) {
+	duration := Durations[kind]
+
+	// Hunts send a Grimm, missions a character: refuse the wrong kind
+	// before anything else.
+	if !CardAllowed(kind, card.Primitive()) {
+		return nil, Flavor{}, ErrWrongKind
+	}
+
+	// The selected card stays duelable: refuse it instead of
+	// unselecting it.
+	if currentPlayer.IsSelected(card.ID) {
+		return nil, Flavor{}, ErrSelectedCard
+	}
+
+	var expedition *models.Expedition
+
+	// The v2 story the card is living; shown on start and in the DM.
+	flavor := PickFlavor(kind, rand.New(rand.NewSource(time.Now().UnixNano())))
+
+	err := d.DB.Tx(ctx, func(tx *models.DB) error {
+		// Hold the player's row so two starts cannot both pass the
+		// one-expedition-per-kind check.
+		if _, err := tx.Players.
+			Where(ant.Eq(&models.Players.ID, currentPlayer.ID)).
+			ForUpdate().
+			Single(ctx); err != nil {
+			return err
+		}
+
+		_, err := tx.Expeditions.
+			Where(
+				ant.Eq(&models.Expeditions.PlayerID, currentPlayer.ID),
+				ant.Eq(&models.Expeditions.Kind, kind),
+				ant.Eq(&models.Expeditions.Status, models.ExpeditionActive),
+			).
+			First(ctx)
+		if err == nil {
+			return ErrAlreadyRunning
+		}
+		if !models.IsNotFound(err) {
+			return err
+		}
+
+		// Listed, auctioned or traded away since the card was resolved.
+		card, err := tx.Cards.
+			Where(
+				ant.Eq(&models.Cards.ID, card.ID),
+				ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
+				ant.Eq(&models.Cards.Available, true),
+			).
+			ForUpdate().
+			Single(ctx)
+		if err != nil {
+			return err
+		}
+
+		expedition = &models.Expedition{
+			PlayerID: currentPlayer.ID,
+			CardID:   card.ID,
+			Kind:     kind,
+			Flavor:   flavor.ID,
+			EndsAt:   time.Now().Add(duration),
+			Status:   models.ExpeditionActive,
+		}
+		if err := tx.Expeditions.Insert(ctx, expedition); err != nil {
+			return err
+		}
+
+		// The card is out of the inventory for the duration.
+		if err := tx.UpdateCard(ctx, card.ID, ant.Set(&models.Cards.Available, false)); err != nil {
+			return err
+		}
+
+		// Schedule end
+		return scheduleEnd(ctx, d, expedition.ID, expedition.EndsAt)
+	})
+	if models.IsNotFound(err) {
+		err = ErrCardGone
+	}
+	if err != nil {
+		return nil, Flavor{}, err
+	}
+	return expedition, flavor, nil
+}
+
+// StartRefusal is what to tell the player when err refused a Start.
+func StartRefusal(err error, kind models.ExpeditionKind) (string, bool) {
+	switch {
+	case errors.Is(err, ErrWrongKind):
+		return WrongKindMessage(kind), true
+	case errors.Is(err, ErrSelectedCard):
+		return "Your selected card cannot leave, select another one first.", true
+	case errors.Is(err, ErrAlreadyRunning):
+		return fmt.Sprintf("You already have a %s in progress.", kind), true
+	case errors.Is(err, ErrCardGone):
+		return "Sorry, you do not have this card available anymore...", true
+	}
+	return "", false
+}
+
+// CardAllowed reports whether def may go on that kind of expedition: hunts
 // send a Grimm, missions a character. A card the library does not know, or
 // that was written before the type field existed, counts as a character.
-func cardAllowed(kind models.ExpeditionKind, def *cards.Card) bool {
+func CardAllowed(kind models.ExpeditionKind, def *cards.Card) bool {
 	isGrimm := def != nil && def.Type == cards.CardTypeGrimm
 	if kind == models.ExpeditionHunt {
 		return isGrimm
@@ -209,9 +253,9 @@ func cardAllowed(kind models.ExpeditionKind, def *cards.Card) bool {
 	return !isGrimm
 }
 
-// wrongKindMessage is the refusal a start gets when the card is the wrong
+// WrongKindMessage is the refusal a start gets when the card is the wrong
 // kind, pointing at the expedition that does take it.
-func wrongKindMessage(kind models.ExpeditionKind) string {
+func WrongKindMessage(kind models.ExpeditionKind) string {
 	if kind == models.ExpeditionHunt {
 		return "Hunts are for Grimm, send a character on /mission."
 	}

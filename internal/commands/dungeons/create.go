@@ -134,7 +134,7 @@ func EnterRun(ctx context.Context, db *models.DB, playerID, guildID, channelID s
 }
 
 func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
-	resetAfter := resetWindow(cmd.deps.Config.Mode)
+	resetAfter := ResetWindow(cmd.deps.Config.Mode)
 
 	guildID := ""
 	if id := event.GuildID(); id != nil {
@@ -168,10 +168,10 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 		models.ActivityLaunch{Kind: models.LaunchDungeon, GameID: &run.ID})
 }
 
-// resetWindow is how long after a player's first dungeon of a window their
+// ResetWindow is how long after a player's first dungeon of a window their
 // dungeons come back: a day in production, five minutes elsewhere so
 // testers are not locked out.
-func resetWindow(mode values.Mode) time.Duration {
+func ResetWindow(mode values.Mode) time.Duration {
 	if mode != values.Prod {
 		return 5 * time.Minute
 	}

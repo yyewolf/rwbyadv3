@@ -33,8 +33,8 @@ func TestCardAllowed(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := cardAllowed(tt.kind, tt.def); got != tt.want {
-				t.Errorf("cardAllowed(%s, %+v) = %v, want %v", tt.kind, tt.def, got, tt.want)
+			if got := CardAllowed(tt.kind, tt.def); got != tt.want {
+				t.Errorf("CardAllowed(%s, %+v) = %v, want %v", tt.kind, tt.def, got, tt.want)
 			}
 		})
 	}

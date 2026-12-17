@@ -1,0 +1,233 @@
+/*
+ * The Activity menu screens' shared pieces. One size per kind of thing:
+ * every row is a .act-row, every grid button a .act-tile, every input a
+ * .act-field, every row button .act-action. Imported by Screen.svelte.
+ */
+
+.act-screen {
+	width: min(560px, 100%);
+	align-self: stretch;
+	justify-self: center;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-height: 0;
+	overflow-y: auto;
+	text-align: left;
+}
+
+/* A small uppercase label: section titles, wallet and stat keys. */
+.act-label {
+	margin: 0;
+	font-family: var(--ra-font-display);
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	color: var(--ra-ink-lo);
+}
+
+.act-section {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.act-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* A row: optional icon, two lines of text, controls on the right. */
+.act-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	min-height: 64px;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 2px solid var(--ra-canvas-4);
+	border-radius: var(--ra-radius-sm);
+	background: var(--ra-canvas-2);
+}
+.act-row.hot {
+	border-color: var(--ra-torch);
+}
+.act-row.gold {
+	border-color: var(--ra-team-yellow);
+}
+
+.act-icon {
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+	box-sizing: border-box;
+	object-fit: cover;
+	border-radius: var(--ra-radius-sm);
+	background: var(--ra-canvas-1);
+}
+.act-icon.empty {
+	border: 2px dashed var(--ra-canvas-4);
+	background: none;
+}
+
+.act-text {
+	flex: 1 1 0;
+	min-width: 120px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.act-title {
+	font-size: 16px;
+	line-height: 22px;
+	color: var(--ra-ink-hi);
+}
+.act-sub {
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--ra-ink-lo);
+}
+.act-gold {
+	color: var(--ra-team-yellow);
+}
+.act-lvl {
+	font-size: 13px;
+	color: var(--ra-team-yellow);
+}
+
+.act-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-left: auto;
+}
+
+/* Row buttons share one width so they stack in a straight column. */
+.act-action {
+	min-width: 112px;
+	flex-shrink: 0;
+}
+@media (max-width: 480px) {
+	.act-action {
+		min-width: 88px;
+	}
+}
+
+/* A grid of equal tiles: three across, two on a phone. */
+.act-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	grid-auto-rows: 1fr;
+	gap: 8px;
+}
+@media (max-width: 480px) {
+	.act-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.act-tile {
+	font: inherit;
+	text-align: left;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	min-height: 68px;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 2px solid var(--ra-canvas-4);
+	border-radius: var(--ra-radius-sm);
+	background: var(--ra-canvas-2);
+	color: var(--ra-ink-hi);
+	cursor: pointer;
+}
+.act-tile:hover:not(:disabled) {
+	border-color: var(--ra-torch);
+	background: var(--ra-canvas-3);
+}
+.act-tile:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.act-tile .act-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.act-tile .act-sub {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.act-badge {
+	font-size: 12px;
+	line-height: 1;
+	padding: 3px 7px;
+	border-radius: 999px;
+	background: var(--ra-torch);
+	color: var(--ra-canvas-0);
+}
+.act-badge.gold {
+	background: var(--ra-team-yellow);
+}
+
+/* Inputs and selects stand as tall as a md Button. */
+.act-field {
+	font: inherit;
+	font-size: 15px;
+	height: 38px;
+	box-sizing: border-box;
+	padding: 0 10px;
+	border-radius: var(--ra-radius-sm);
+	border: 2px solid var(--ra-canvas-4);
+	background: var(--ra-canvas-1);
+	color: var(--ra-ink-hi);
+}
+.act-field:focus-visible {
+	outline: none;
+	border-color: var(--ra-torch);
+}
+
+.act-notice {
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: var(--ra-radius-sm);
+	border: 2px solid var(--ra-torch);
+	color: var(--ra-ink-hi);
+}
+.act-notice.bad {
+	border-color: var(--ra-team-red, #e5484d);
+}
+
+.act-empty {
+	margin: 24px 0;
+	text-align: center;
+	color: var(--ra-ink-lo);
+}
+
+.act-note {
+	margin: 0;
+	font-size: 14px;
+	color: var(--ra-ink-lo);
+}
+.act-note.warn {
+	color: var(--ra-team-yellow);
+}
+
+.act-link {
+	font: inherit;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--ra-torch);
+	text-decoration: underline;
+	cursor: pointer;
+}

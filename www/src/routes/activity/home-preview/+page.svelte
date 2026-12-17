@@ -37,6 +37,10 @@
 					]
 				: []}
 			boxes={busy ? 5 : 0}
+			dungeonsLeft={busy ? 0 : 2}
+			expeditions={busy
+				? [{ title: 'Search & Rescue', name: 'Weiss Schnee', endsAt: now + 1500 }]
+				: []}
 			onGo={go}
 		/>
 		{#if last}<p class="last">{last}</p>{/if}
@@ -54,6 +58,11 @@
 		color: var(--ra-ink-hi);
 		font-family: var(--ra-font-body);
 		overflow: hidden;
+	}
+	@media (max-height: 520px), (pointer: coarse) {
+		main {
+			padding-top: max(100px, calc(env(safe-area-inset-top) + 8px));
+		}
 	}
 
 	.last {

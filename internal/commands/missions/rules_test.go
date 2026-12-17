@@ -23,7 +23,7 @@ func TestRulebook(t *testing.T) {
 	char := &cards.Card{Type: cards.CardTypeCharacter}
 	for _, k := range []models.ExpeditionKind{models.ExpeditionMission, models.ExpeditionHunt} {
 		b.Rule(fmt.Sprintf("%s takes character/grimm/untyped/unknown", k),
-			fmt.Sprint(cardAllowed(k, char), cardAllowed(k, grimm), cardAllowed(k, &cards.Card{}), cardAllowed(k, nil)))
+			fmt.Sprint(CardAllowed(k, char), CardAllowed(k, grimm), CardAllowed(k, &cards.Card{}), CardAllowed(k, nil)))
 		b.Rule(fmt.Sprintf("%s flavors", k), len(Flavors(k)))
 	}
 
