@@ -39,6 +39,7 @@ export type OwnedCard = {
 	xp: number;
 	xpNext: number;
 	iv: number;
+	ev: number;
 	buffs: number;
 	grimm: boolean;
 	favorite: boolean;

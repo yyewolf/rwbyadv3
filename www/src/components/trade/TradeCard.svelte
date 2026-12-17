@@ -23,6 +23,7 @@
 			rarity={card.rarity ?? 0}
 			level={card.level}
 			iv={formatIv(card.individual_value)}
+			ev={card.effort_value}
 			size="sm"
 		>
 			{#snippet footer()}

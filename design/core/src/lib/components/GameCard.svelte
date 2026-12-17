@@ -10,6 +10,8 @@
     rarity: number;
     grimm?: boolean;
     iv?: number;
+    /** Trained EV, shown next to the IV only when the card has some. */
+    ev?: number;
     level?: number;
     holo?: boolean;
     size?: 'sm' | 'md' | 'lg';
@@ -25,6 +27,7 @@
     rarity,
     grimm = false,
     iv,
+    ev,
     level,
     holo = false,
     size = 'md',
@@ -156,7 +159,7 @@
         class="ra-card-stats flex min-w-0 items-baseline justify-between gap-2 overflow-hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-lo"
       >
         {#if level != null}<span class="min-w-0 truncate">LV {level}</span>{/if}
-        {#if ivText != null}<span class="min-w-0 truncate" style="color: var({tierLabelToken(rarity, grimm)});">IV {ivText}%</span>{/if}
+        {#if ivText != null}<span class="min-w-0 truncate" style="color: var({tierLabelToken(rarity, grimm)});">IV {ivText}%{#if ev && ev > 0} · EV +{ev}{/if}</span>{/if}
       </div>
     {/if}
   </div>

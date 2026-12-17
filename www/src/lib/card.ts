@@ -6,6 +6,7 @@ export type Card = {
 	level: number;
 	rarity: number | undefined;
 	individual_value: number;
+	effort_value?: number;
 	edges: {
 		type: CardType;
 	};

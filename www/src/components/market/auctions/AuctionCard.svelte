@@ -199,6 +199,7 @@
 			rarity={a.edges.card.rarity ?? 0}
 			level={a.edges.card.level}
 			iv={formatIv(a.edges.card.individual_value)}
+			ev={a.edges.card.effort_value}
 			size="sm"
 		>
 			{#snippet header()}

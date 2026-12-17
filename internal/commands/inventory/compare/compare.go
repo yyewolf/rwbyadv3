@@ -132,6 +132,7 @@ func side(card *models.Card, other *models.Card) string {
 		fmt.Sprintf("Rarity : %s", rarity),
 		fmt.Sprintf("Level : %s", marked(card.Level, other.Level, "%d")),
 		fmt.Sprintf("Value : %s", marked(card.IndividualValue, other.IndividualValue, "%.2f%%")),
+		fmt.Sprintf("EV : %s", marked(int64(card.EffortValue), int64(other.EffortValue), "%d")),
 		fmt.Sprintf("Buffs : %s", marked(int64(card.Buffs), int64(other.Buffs), "%d")),
 		fmt.Sprintf("Health : %s", marked(int64(stats.Health), int64(otherStats.Health), "%d")),
 		fmt.Sprintf("Aura : %s", marked(int64(stats.Aura), int64(otherStats.Aura), "%d")),

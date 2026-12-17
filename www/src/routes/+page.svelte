@@ -10,15 +10,16 @@
 	// Hero cards use card types the CDN really serves (cards/img): one card per
 	// tier, Common to Collector, same size on every screen.
 	const HERO_CARDS = [
-		{ icon: '/cdn/cards/nora/icon.webp', name: 'Nora Valkyrie', rarity: 0, level: 2, iv: 57 },
-		{ icon: '/cdn/cards/adam/icon.webp', name: 'Adam Taurus', rarity: 2, level: 13, iv: 90 },
-		{ icon: '/cdn/cards/ruby/icon.webp', name: 'Ruby Rose', rarity: 4, level: 12, iv: 92 },
+		{ icon: '/cdn/cards/nora/icon.webp', name: 'Nora Valkyrie', rarity: 0, level: 2, iv: 57, ev: 0 },
+		{ icon: '/cdn/cards/adam/icon.webp', name: 'Adam Taurus', rarity: 2, level: 13, iv: 90, ev: 0 },
+		{ icon: '/cdn/cards/ruby/icon.webp', name: 'Ruby Rose', rarity: 4, level: 12, iv: 92, ev: 0 },
 		{
 			icon: '/cdn/cards/ruby/summer/icon.webp',
 			name: 'Ruby Rose Summer Edition',
 			rarity: 5,
 			level: 20,
-			iv: 99
+			iv: 99,
+			ev: 0
 		}
 	];
 
@@ -136,6 +137,7 @@
 							rarity={card.rarity}
 							level={card.level}
 							iv={card.iv}
+							ev={card.ev}
 							size="sm"
 						/>
 					</div>
@@ -150,6 +152,7 @@
 							rarity={card.rarity}
 							level={card.level}
 							iv={card.iv}
+							ev={card.ev}
 							size="md"
 						/>
 					</div>

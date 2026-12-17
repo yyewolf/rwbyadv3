@@ -105,7 +105,7 @@
 				<p class="line">
 					<span>Level {c.level}</span>
 					<span class="muted">{c.xp.toLocaleString()} / {c.xpNext.toLocaleString()} XP</span>
-					<span>IV {formatIv(c.iv)}%</span>
+					<span>IV {formatIv(c.iv)}%{#if c.ev > 0} · EV +{c.ev}{/if}</span>
 				</p>
 				{#if c.categories.length}
 					<p class="muted small">{c.categories.join(', ')}</p>

@@ -2,6 +2,7 @@ package views
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 	"uuid"
@@ -70,5 +71,25 @@ func TestEmptyListIsArray(t *testing.T) {
 	got, _ := json.Marshal(ListingsAs(nil, Public))
 	if string(got) != "[]" {
 		t.Fatalf("got %s, want []", got)
+	}
+}
+
+// TestCardViewCarriesEV: the card views carry the trained EV next to the
+// IV, and omit it at 0 like every other zero value.
+func TestCardViewCarriesEV(t *testing.T) {
+	got, err := json.Marshal(CardAs(&models.Card{IndividualValue: 71.23, EffortValue: 6}, Self))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"effort_value":6`) {
+		t.Fatalf("got %s, want effort_value 6", got)
+	}
+
+	got, err = json.Marshal(CardAs(&models.Card{IndividualValue: 71.23}, Self))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "effort_value") {
+		t.Fatalf("got %s, want no effort_value at 0", got)
 	}
 }

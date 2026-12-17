@@ -43,6 +43,7 @@ type activityCard struct {
 	XP         int64         `json:"xp"`
 	XPNext     int64         `json:"xpNext"`
 	IV         float64       `json:"iv"`
+	EV         int           `json:"ev"`
 	Buffs      int           `json:"buffs"`
 	Grimm      bool          `json:"grimm"`
 	Favorite   bool          `json:"favorite"`
@@ -72,6 +73,7 @@ func cardView(c *models.Card, number int, favorite bool) activityCard {
 		XP:         c.ExperiencePoints,
 		XPNext:     c.ExperiencePointsThreshold,
 		IV:         c.IndividualValue,
+		EV:         c.EffortValue,
 		Buffs:      c.Buffs,
 		Grimm:      c.IsGrimm(),
 		Favorite:   favorite,

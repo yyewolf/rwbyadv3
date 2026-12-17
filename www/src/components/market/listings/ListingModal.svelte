@@ -151,6 +151,7 @@
 					rarity={listing.edges.card.rarity ?? 0}
 					level={listing.edges.card.level}
 					iv={formatIv(listing.edges.card.individual_value)}
+					ev={listing.edges.card.effort_value}
 					size="sm"
 				/>
 				<div class="flex-1">

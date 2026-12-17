@@ -84,6 +84,7 @@ type Card struct {
 	Rarity                    int       `json:"rarity,omitzero"`
 	Buffs                     int       `json:"buffs,omitzero"`
 	IndividualValue           float64   `json:"individual_value,omitzero"`
+	EffortValue               int       `json:"effort_value,omitzero"`
 	Edges                     CardEdges `json:"edges,omitzero"`
 }
 
@@ -103,6 +104,7 @@ func CardAs(c *models.Card, role Role) *Card {
 		Rarity:          c.Rarity,
 		Buffs:           c.Buffs,
 		IndividualValue: c.IndividualValue,
+		EffortValue:     c.EffortValue,
 		Edges: CardEdges{
 			OwnedBy: PlayerAs(c.OwnedBy, role),
 			Type:    CardTypeAs(c.Type),

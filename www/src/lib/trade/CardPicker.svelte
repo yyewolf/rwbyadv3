@@ -63,6 +63,7 @@
 							rarity={c.rarity ?? 0}
 							level={c.level ?? 0}
 							iv={formatIv(c.individual_value ?? 0)}
+							ev={c.effort_value ?? 0}
 						/>
 						{#if on}
 							<span class="tag chosen">Added</span>
