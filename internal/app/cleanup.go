@@ -106,11 +106,13 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 
 // When the periodic jobs run: the daily cleanup and reward counters reset
 // at midnight, the rollup follows ten minutes past so the day is over, the
+// alt-farming score follows the rollup so the ledger day is closed, the
 // dungeon refills and idle-run sweep every 10 minutes, the veteran claims
 // and purge every 15 minutes, and the badge backfill re-checks once a day.
 const (
 	cleanupSchedule    = "0 0 * * *"
 	rollupSchedule     = "10 0 * * *"
+	altsSchedule       = "20 0 * * *"
 	restoreLimitsEvery = 10 * time.Minute
 	abandonEvery       = 10 * time.Minute
 	veteransEvery      = 15 * time.Minute
@@ -124,6 +126,7 @@ func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &veterans.JobWorker{Deps: a.deps})
 	river.AddWorker(a.deps.Workers, &badges.BackfillWorker{DB: a.deps.DB})
 	river.AddWorker(a.deps.Workers, &monitor.RollupWorker{DB: a.deps.DB})
+	river.AddWorker(a.deps.Workers, &monitor.AltsWorker{DB: a.deps.DB})
 
 	midnight, err := cron.ParseStandard(cleanupSchedule)
 	if err != nil {
@@ -135,6 +138,11 @@ func (a *App) registerPeriodicJobs() {
 		slog.Error("invalid rollup schedule", "err", err)
 		os.Exit(1)
 	}
+	alts, err := cron.ParseStandard(altsSchedule)
+	if err != nil {
+		slog.Error("invalid alts schedule", "err", err)
+		os.Exit(1)
+	}
 
 	a.deps.Jobs.PeriodicJobs().AddMany([]*river.PeriodicJob{
 		river.NewPeriodicJob(midnight, func() (river.JobArgs, *river.InsertOpts) {
@@ -143,6 +151,9 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(rollup, func() (river.JobArgs, *river.InsertOpts) {
 			return monitor.RollupArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "monitor_rollup"}),
+		river.NewPeriodicJob(alts, func() (river.JobArgs, *river.InsertOpts) {
+			return monitor.AltsArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "monitor_alts"}),
 		river.NewPeriodicJob(river.PeriodicInterval(restoreLimitsEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return RestoreLimitsArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "restore_limits", RunOnStart: true}),
