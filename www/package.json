@@ -37,6 +37,7 @@
 		"@discord/embedded-app-sdk": "^2.5.0",
 		"@rwby/design-core": "*",
 		"@sveltejs/adapter-static": "^4.0.1",
+		"chart.js": "^4.6.3",
 		"gsap": "^3.15.1",
 		"timeago.js": "^4.3.1"
 	},
