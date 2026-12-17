@@ -2,6 +2,7 @@ package trades
 
 import (
 	"context"
+	"slices"
 	"time"
 	"uuid"
 
@@ -12,6 +13,45 @@ import (
 // IsOpen reports whether the offer can still be acted on at now.
 func IsOpen(t *models.Trade, now time.Time) bool {
 	return t.Status == models.TradePending && now.Before(t.ExpiresAt)
+}
+
+// CardInOpenTrade reports whether the player's card sits in an open trade:
+// offered by the player (their OfferCards) or received by them (their
+// ReceiveCards). A pending offer past its expiry is not open. ant has no OR
+// or array-contains, so the player's pending trades are loaded as initiator
+// and as receiver, then searched.
+func CardInOpenTrade(ctx context.Context, db *models.DB, playerID string, cardID uuid.UUID, now time.Time) (bool, error) {
+	card := cardID.String()
+
+	offered, err := db.Trades.Where(
+		ant.Eq(&models.Trades.InitiatorID, playerID),
+		ant.Eq(&models.Trades.Status, models.TradePending),
+		ant.Gt(&models.Trades.ExpiresAt, now),
+	).All(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, t := range offered {
+		if slices.Contains(t.OfferCards, card) {
+			return true, nil
+		}
+	}
+
+	received, err := db.Trades.Where(
+		ant.Eq(&models.Trades.ReceiverID, playerID),
+		ant.Eq(&models.Trades.Status, models.TradePending),
+		ant.Gt(&models.Trades.ExpiresAt, now),
+	).All(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, t := range received {
+		if slices.Contains(t.ReceiveCards, card) {
+			return true, nil
+		}
+	}
+
+	return false, nil
 }
 
 // Pending returns the open offer between two players, in either direction,
