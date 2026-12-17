@@ -12,6 +12,7 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 )
@@ -181,16 +182,11 @@ func (e *Engine) StartAt(ctx context.Context, playerID string, cardID uuid.UUID,
 		}
 
 		fee := Fee(card.EffortValue)
-		n, err := tx.Players.
-			Where(
-				ant.Eq(&models.Players.ID, playerID),
-				ant.Gte(&models.Players.Liens, fee),
-			).
-			Update(ctx, ant.Dec(&models.Players.Liens, fee))
+		ok, err := ledger.SpendLiens(ctx, tx, playerID, fee, ledger.SourceUpgrade)
 		if err != nil {
 			return err
 		}
-		if n == 0 {
+		if !ok {
 			return ErrNotEnoughLiens
 		}
 

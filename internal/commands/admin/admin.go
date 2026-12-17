@@ -21,6 +21,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -217,9 +218,11 @@ func (cmd *adminCommand) GiveLiens(event *handler.CommandEvent) error {
 
 	amount := int64(event.SlashCommandInteractionData().Int("amount"))
 
-	if err := cmd.deps.DB.UpdatePlayer(event.Ctx, player.ID,
-		ant.Inc(&models.Players.Liens, amount),
-	); err != nil {
+	// The grant and its record go in one transaction: without it a failure
+	// between the two statements would move a balance no event describes.
+	if err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		return ledger.Liens(event.Ctx, tx, player.ID, amount, ledger.SourceAdmin, ledger.WithOther(adminID))
+	}); err != nil {
 		return err
 	}
 
@@ -245,9 +248,9 @@ func (cmd *adminCommand) GiveGoldStars(event *handler.CommandEvent) error {
 
 	amount := int64(event.SlashCommandInteractionData().Int("amount"))
 
-	if err := cmd.deps.DB.UpdatePlayer(event.Ctx, player.ID,
-		ant.Inc(&models.Players.GoldStars, amount),
-	); err != nil {
+	if err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		return ledger.Dust(event.Ctx, tx, player.ID, amount, ledger.SourceAdmin, ledger.WithOther(adminID))
+	}); err != nil {
 		return err
 	}
 

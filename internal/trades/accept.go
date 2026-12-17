@@ -8,6 +8,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -121,10 +122,10 @@ func (s *Service) swap(ctx context.Context, tx *models.DB, t *models.Trade) ([]b
 		return nil, err
 	}
 
-	if err := moveLiens(ctx, tx, sender.ID, receiver.ID, t.OfferLiens); err != nil {
+	if err := moveLiens(ctx, tx, t.ID, sender.ID, receiver.ID, t.OfferLiens); err != nil {
 		return nil, err
 	}
-	if err := moveLiens(ctx, tx, receiver.ID, sender.ID, t.ReceiveLiens); err != nil {
+	if err := moveLiens(ctx, tx, t.ID, receiver.ID, sender.ID, t.ReceiveLiens); err != nil {
 		return nil, err
 	}
 
@@ -182,14 +183,12 @@ func clearSelected(ctx context.Context, tx *models.DB, p *models.Player, gone []
 	return nil
 }
 
-func moveLiens(ctx context.Context, tx *models.DB, from, to string, amount int64) error {
-	if amount == 0 {
-		return nil
-	}
-	if err := tx.UpdatePlayer(ctx, from, ant.Dec(&models.Players.Liens, amount)); err != nil {
-		return err
-	}
-	return tx.UpdatePlayer(ctx, to, ant.Inc(&models.Players.Liens, amount))
+// moveLiens moves one leg of the trade through the ledger: both sides'
+// balances move and each gets its liens.change row in the same transaction,
+// named with the trade id and the other player. The funds were already
+// checked against AvailableBalance above: the transfer itself does not.
+func moveLiens(ctx context.Context, tx *models.DB, tradeID uuid.UUID, from, to string, amount int64) error {
+	return ledger.Transfer(ctx, tx, from, to, amount, ledger.SourceTrade, ledger.WithRef(tradeID.String()))
 }
 
 // fail marks an offer whose sender side broke, after the transfer rolled

@@ -8,6 +8,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 )
@@ -73,7 +74,7 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, f *models.PveFight) ([]s
 		return nil, levels, err
 	}
 
-	if err := tx.UpdatePlayer(ctx, player.ID, ant.Inc(&models.Players.Liens, paid)); err != nil {
+	if err := ledger.Liens(ctx, tx, player.ID, paid, ledger.SourcePve, ledger.WithRef(f.ID.String())); err != nil {
 		return nil, levels, err
 	}
 

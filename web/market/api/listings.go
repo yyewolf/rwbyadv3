@@ -12,6 +12,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -116,12 +117,17 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 			return errNotEnoughSlots
 		}
 
-		if err := tx.UpdatePlayer(ctx, seller.ID, ant.Inc(&models.Players.Liens, sellerEarnings)); err != nil {
+		// The sale goes through the ledger: the buyer pays the price, the
+		// seller keeps it less the market's fee, and every side is recorded
+		// under the listing's ref. The buyer's funds were checked above and
+		// the transfer itself does not check them.
+		if err := ledger.Transfer(ctx, tx, buyer.ID, seller.ID, listing.Price, ledger.SourceMarket, ledger.WithRef(listing.ID.String())); err != nil {
 			return err
 		}
-
-		if err := tx.UpdatePlayer(ctx, buyer.ID, ant.Dec(&models.Players.Liens, listing.Price)); err != nil {
-			return err
+		if fee := listing.Price - sellerEarnings; fee != 0 {
+			if err := ledger.Liens(ctx, tx, seller.ID, -fee, ledger.SourceMarket, ledger.WithRef(listing.ID.String())); err != nil {
+				return err
+			}
 		}
 
 		listing.Card.Metadata.Location = "inventory"

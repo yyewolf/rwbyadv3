@@ -7,6 +7,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -58,7 +59,7 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 			return nil, err
 		}
 	}
-	if err := tx.UpdatePlayer(ctx, discordID, ant.Inc(&models.Players.Liens, PackLiens)); err != nil {
+	if err := ledger.Liens(ctx, tx, discordID, PackLiens, ledger.SourceVeteran); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Veterans.

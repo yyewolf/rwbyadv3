@@ -7,6 +7,7 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 )
@@ -217,15 +218,19 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 
 		levels.winnerLevelBefore = winner.Level
 		winner.GiveXP(out.WinnerPlayerXP)
-		winner.Liens += out.WinnerLiens
 		if _, err := tx.Players.UpdateMany(ctx, []*models.Player{winner},
 			ant.F(&models.Players.ExperiencePoints),
 			ant.F(&models.Players.ExperiencePointsThreshold),
 			ant.F(&models.Players.Level),
-			ant.F(&models.Players.Liens),
 		); err != nil {
 			return Rewards{}, levelUps{}, err
 		}
+		// The liens go through the ledger; the in-memory balance is kept up
+		// to date for the notifications sent after the commit.
+		if err := ledger.Liens(ctx, tx, winner.ID, out.WinnerLiens, ledger.SourceDuel, ledger.WithRef(d.ID.String())); err != nil {
+			return Rewards{}, levelUps{}, err
+		}
+		winner.Liens += out.WinnerLiens
 		levels.winnerPlayerLevelUp = true
 
 		winnerLimit.DuelsRewardedToday++

@@ -20,11 +20,11 @@ var directBalanceWrite = regexp.MustCompile(`ant\.(Inc|Dec|Set|F)\(&models\.Play
 // TestNoDirectBalanceWrites fails when a non-test Go file outside
 // internal/ledger and internal/models writes a player balance directly
 // instead of going through the ledger, so no money path can silently bypass
-// the record. Task 3 converts the existing call sites; until it lands the
-// check stays skipped.
+// the record.
+//
+// The guard is a line-based tripwire: it only sees a call written on one
+// line, so an ant.Inc split across lines would slip through it.
 func TestNoDirectBalanceWrites(t *testing.T) {
-	t.Skip("enabled in Task 3")
-
 	_, thisFile, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("could not locate guard_test.go")
@@ -38,12 +38,21 @@ func TestNoDirectBalanceWrites(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case ".git", "node_modules", "vendor":
+			case ".git", "node_modules", "vendor", ".claude":
 				return filepath.SkipDir
 			}
 			if d.Name() == "ledger" || d.Name() == "models" {
 				if parent := filepath.Base(filepath.Dir(path)); parent == "internal" {
 					return filepath.SkipDir
+				}
+			}
+			// A nested module or worktree carries its own go.mod or .git and
+			// is not this module's code; leave it alone.
+			if path != root {
+				for _, marker := range []string{"go.mod", ".git"} {
+					if _, statErr := os.Stat(filepath.Join(path, marker)); statErr == nil {
+						return filepath.SkipDir
+					}
 				}
 			}
 			return nil

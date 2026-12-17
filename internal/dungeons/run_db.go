@@ -8,6 +8,7 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -86,7 +87,7 @@ func finishActiveTx(ctx context.Context, tx *models.DB, run *models.Dungeon, won
 	}
 
 	if r.Liens > 0 {
-		if err := tx.UpdatePlayer(ctx, run.PlayerID, ant.Inc(&models.Players.Liens, r.Liens)); err != nil {
+		if err := ledger.Liens(ctx, tx, run.PlayerID, r.Liens, ledger.SourceDungeon, ledger.WithRef(run.ID.String())); err != nil {
 			return nil, err
 		}
 	}

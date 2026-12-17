@@ -17,6 +17,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -194,29 +195,26 @@ func (cmd *Auctions) auctionEndNoBid(ctx context.Context, tx *models.DB, auction
 // winner. It returns the market announcement for the sale, to post once the
 // transaction has committed.
 func (cmd *Auctions) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) (string, error) {
-	// Money transfer
-	err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
-		ant.Dec(&models.Players.LiensInAuction, latestBid.Price),
-		ant.Dec(&models.Players.BackpackReservedSlots, 1),
-	)
-	if err != nil {
+	// The settlement goes through the ledger: the winner's held bid pays
+	// the seller, both sides recorded under the auction's ref. The seller
+	// keeps the whole price; the market takes no cut here.
+	if err := ledger.PayFromEscrow(ctx, tx, latestBid.PlayerID, auction.PlayerID, latestBid.Price, ledger.SourceAuction, ledger.WithRef(auction.ID.String())); err != nil {
 		return "", err
 	}
-
-	err = tx.UpdatePlayer(ctx, auction.PlayerID, ant.Inc(&models.Players.Liens, latestBid.Price))
-	if err != nil {
+	if err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
+		ant.Dec(&models.Players.BackpackReservedSlots, 1),
+	); err != nil {
 		return "", err
 	}
 
 	// Card transfer
 	card.Metadata.Location = "inventory"
 
-	err = tx.UpdateCard(ctx, auction.CardID,
+	if err := tx.UpdateCard(ctx, auction.CardID,
 		ant.Set(&models.Cards.PlayerID, latestBid.PlayerID),
 		ant.Set(&models.Cards.Available, true),
 		ant.Set(&models.Cards.Metadata, card.Metadata),
-	)
-	if err != nil {
+	); err != nil {
 		return "", err
 	}
 

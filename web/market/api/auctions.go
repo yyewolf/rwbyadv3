@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/web/api"
@@ -178,14 +179,16 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 			return errNotEnoughSlots
 		}
 
-		// Give the previous bidder their liens and slot back.
+		// Give the previous bidder their liens and slot back. The refund is
+		// an escrow move back out of the held bid, recorded under the
+		// auction's ref.
 		if latestBid != nil {
-			err = tx.UpdatePlayer(ctx, latestBid.PlayerID,
-				ant.Inc(&models.Players.Liens, latestBid.Price),
-				ant.Dec(&models.Players.LiensInAuction, latestBid.Price),
+			if err := ledger.Escrow(ctx, tx, latestBid.PlayerID, -latestBid.Price, ledger.SourceAuction, ledger.WithRef(auction.ID.String())); err != nil {
+				return err
+			}
+			if err := tx.UpdatePlayer(ctx, latestBid.PlayerID,
 				ant.Dec(&models.Players.BackpackReservedSlots, 1),
-			)
-			if err != nil {
+			); err != nil {
 				return err
 			}
 		}
@@ -194,12 +197,13 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 			return err
 		}
 
-		err = tx.UpdatePlayer(ctx, bidder.ID,
-			ant.Inc(&models.Players.LiensInAuction, bidAmount),
-			ant.Dec(&models.Players.Liens, bidAmount),
+		// The new bid moves liens into the held pile, again an escrow.
+		if err := ledger.Escrow(ctx, tx, bidder.ID, bidAmount, ledger.SourceAuction, ledger.WithRef(auction.ID.String())); err != nil {
+			return err
+		}
+		if err := tx.UpdatePlayer(ctx, bidder.ID,
 			ant.Inc(&models.Players.BackpackReservedSlots, 1),
-		)
-		if err != nil {
+		); err != nil {
 			return err
 		}
 

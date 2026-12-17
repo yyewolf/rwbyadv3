@@ -10,6 +10,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -127,7 +128,7 @@ func (cmd *dailyCommand) notVoted(event *handler.CommandEvent) error {
 // at most once, their amount centred on 120 Ⱡ per day of the weekly streak.
 func dailyLoot(r *rand.Rand, streak int64) []interface{} {
 	lootTable := loottables.New(
-		item.New(&loots.Liens{}, 10).
+		item.New(&loots.Liens{Source: ledger.SourceDaily}, 10).
 			OnlyDropOnce().
 			WithAmountRange(100, 1500, 1).
 			WithRepartitionFunc(

@@ -17,6 +17,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -513,34 +514,25 @@ func Purchase(ctx context.Context, db *models.DB, playerID string, item Item, am
 	return r, err
 }
 
-// pay moves the price out of the player's balance with a conditional update:
-// it only affects the row when the balance covers the price.
+// pay moves the price out of the player's balance through the ledger's
+// conditional spend: it only affects the row when the balance covers the
+// price, and records the change when it does.
 func pay(tx *models.DB, ctx context.Context, playerID string, item Item, price int64) error {
 	switch CurrencyOf(item) {
 	case CurrencyLiens:
-		n, err := tx.Players.
-			Where(
-				ant.Eq(&models.Players.ID, playerID),
-				ant.Gte(&models.Players.Liens, price),
-			).
-			Update(ctx, ant.Dec(&models.Players.Liens, price))
+		ok, err := ledger.SpendLiens(ctx, tx, playerID, price, ledger.SourceShop)
 		if err != nil {
 			return err
 		}
-		if n == 0 {
+		if !ok {
 			return errNotEnoughLiens
 		}
 	case CurrencyGoldStars:
-		n, err := tx.Players.
-			Where(
-				ant.Eq(&models.Players.ID, playerID),
-				ant.Gte(&models.Players.GoldStars, price),
-			).
-			Update(ctx, ant.Dec(&models.Players.GoldStars, price))
+		ok, err := ledger.SpendDust(ctx, tx, playerID, price, ledger.SourceShop)
 		if err != nil {
 			return err
 		}
-		if n == 0 {
+		if !ok {
 			return errNotEnoughStars
 		}
 	}

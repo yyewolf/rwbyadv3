@@ -13,6 +13,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
@@ -133,11 +134,18 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 			}
 		}
 
+		// The rewards are granted through the ledger, one event per balance;
+		// the backpack upgrade is not a balance and stays a plain update.
+		if err := ledger.Liens(ctx, tx, job.Args.PlayerID, rewards.Liens, ledger.SourceLevelup); err != nil {
+			return err
+		}
+		if err := ledger.Dust(ctx, tx, job.Args.PlayerID, int64(rewards.GoldStars), ledger.SourceLevelup); err != nil {
+			return err
+		}
+
 		updated, err := tx.Players.
 			Where(ant.Eq(&models.Players.ID, job.Args.PlayerID)).
 			UpdateReturning(ctx,
-				ant.Inc(&models.Players.Liens, rewards.Liens),
-				ant.Inc(&models.Players.GoldStars, int64(rewards.GoldStars)),
 				ant.Inc(&models.Players.BackpackLevel, int64(rewards.Backpacks)),
 			)
 		if err != nil {

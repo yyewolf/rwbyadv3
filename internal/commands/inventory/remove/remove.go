@@ -13,6 +13,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/internal/utils/confirmation"
@@ -181,7 +182,7 @@ func (cmd *removeCommand) removeAfterValidation(data discord.ButtonInteractionDa
 			return errCardGone
 		}
 
-		return tx.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Inc(&models.Players.Liens, payout))
+		return ledger.Liens(event.Ctx, tx, currentPlayer.ID, payout, ledger.SourceRelease, ledger.WithRef(cardID.String()))
 	})
 	switch {
 	case errors.Is(err, errCardGone):

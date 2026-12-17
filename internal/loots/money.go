@@ -6,8 +6,7 @@ import (
 	"math/rand"
 	"uuid"
 
-	"github.com/skudra-go/ant"
-
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
 )
@@ -18,6 +17,9 @@ type Liens struct {
 	X      int    `json:"x"`
 	Y      int    `json:"y"`
 	Amount int    `json:"amount"`
+	// Source names the feature the loot came from (dungeon, daily); empty
+	// means the dungeon table.
+	Source ledger.Source `json:"source,omitempty"`
 }
 
 func (m Liens) GetID() string {
@@ -43,11 +45,11 @@ func (m Liens) Place(point [2]int) DungeonLoot {
 }
 
 func (m Liens) PickedUp(ctx context.Context, tx *models.DB, p *models.Player) error {
-	_, err := tx.Players.
-		Where(ant.Eq(&models.Players.ID, p.ID)).
-		Update(ctx, ant.Inc(&models.Players.Liens, int64(m.Amount)))
-
-	return err
+	src := m.Source
+	if src == "" {
+		src = ledger.SourceDungeon
+	}
+	return ledger.Liens(ctx, tx, p.ID, int64(m.Amount), src)
 }
 
 func (m Liens) RewardText(l []interface{}) string {
@@ -78,7 +80,8 @@ func (m *Liens) New(r *rand.Rand) item.Amountable[int] {
 
 	m.Type = "money"
 	return &Liens{
-		ID:   m.ID,
-		Type: m.Type,
+		ID:     m.ID,
+		Type:   m.Type,
+		Source: m.Source,
 	}
 }

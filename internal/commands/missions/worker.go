@@ -14,6 +14,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -154,7 +155,7 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 		}
 
 		if rewards.Liens > 0 {
-			if err := tx.UpdatePlayer(ctx, player.ID, ant.Inc(&models.Players.Liens, rewards.Liens)); err != nil {
+			if err := ledger.Liens(ctx, tx, player.ID, rewards.Liens, ledger.SourceMission, ledger.WithRef(locked.ID.String())); err != nil {
 				return err
 			}
 		}

@@ -6,6 +6,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -39,7 +40,7 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 			return err
 		}
 
-		if err := tx.UpdatePlayer(ctx, s.PlayerID, ant.Inc(&models.Players.Liens, s.Liens)); err != nil {
+		if err := ledger.Liens(ctx, tx, s.PlayerID, s.Liens, ledger.SourceArena, ledger.WithRef(a.ID.String())); err != nil {
 			return err
 		}
 
