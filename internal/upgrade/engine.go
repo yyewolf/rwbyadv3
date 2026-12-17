@@ -1,0 +1,359 @@
+package upgrade
+
+import (
+	"context"
+	crand "crypto/rand"
+	"encoding/binary"
+	"errors"
+	"log/slog"
+	"math/rand"
+	"time"
+	"uuid"
+
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/trades"
+)
+
+var (
+	// ErrSessionOpen is returned when the player already has a session open.
+	ErrSessionOpen = errors.New("upgrade: you already have a session open")
+	// ErrWrongPlayer is returned when someone acts on a session that is not
+	// theirs.
+	ErrWrongPlayer = errors.New("upgrade: not your session")
+	// ErrSessionClosed is returned when the session is over: banked, missed,
+	// expired or never existed, so its buttons are stale.
+	ErrSessionClosed = errors.New("upgrade: that session is over")
+	// ErrCardUnavailable is returned when the card is not owned, not
+	// available or sits in an open trade.
+	ErrCardUnavailable = errors.New("upgrade: that card is unavailable")
+	// ErrCardMaxed is returned when the card already carries EVCap EV.
+	ErrCardMaxed = errors.New("upgrade: that card's EV is maxed")
+	// ErrNotEnoughLiens is returned when the player cannot pay the entry fee.
+	ErrNotEnoughLiens = errors.New("upgrade: not enough liens")
+)
+
+// Outcome is what one interaction did to a session. Card is nil when the
+// card is no longer the session player's, and Banked is the EV actually
+// added to it.
+type Outcome struct {
+	Session *models.CardUpgradeSession
+	Card    *models.Card
+	Step    Step
+	Banked  int
+	Expired bool
+}
+
+// Engine runs the /upgrade minigame over the database: one open session per
+// player, rows locked so double-presses and races resolve once. Rolls come
+// from an unpredictable source, and tests replace rng and now.
+type Engine struct {
+	deps *deps.Deps
+	rng  func() *rand.Rand
+	now  func() time.Time
+}
+
+// NewEngine builds the engine over the deps. Call RegisterWorkers once with
+// it so idle sessions bank themselves.
+func NewEngine(d *deps.Deps) *Engine {
+	return &Engine{
+		deps: d,
+		rng:  cryptoRNG,
+		now:  time.Now,
+	}
+}
+
+// cryptoRNG returns a fresh generator seeded from the operating system's
+// randomness: nobody can predict or replay a roll.
+func cryptoRNG() *rand.Rand {
+	var b [8]byte
+	if _, err := crand.Read(b[:]); err != nil {
+		// Crypto randomness failing should not stop the minigame.
+		return rand.New(rand.NewSource(time.Now().UnixNano()))
+	}
+	return rand.New(rand.NewSource(int64(binary.LittleEndian.Uint64(b[:]) &^ (1 << 63))))
+}
+
+func (e *Engine) log() *slog.Logger { return slog.Default() }
+
+// scheduleAutoBank queues the job that banks a session left idle until at,
+// unique per session and push count.
+func (e *Engine) scheduleAutoBank(ctx context.Context, sessionID uuid.UUID, pushes int, at time.Time) {
+	_, err := e.deps.Jobs.Insert(ctx, AutoBankArgs{SessionID: sessionID, Pushes: pushes}, insertOpts(at))
+	if err != nil {
+		e.log().Error("could not schedule upgrade auto-bank", "err", err, "session_id", sessionID)
+	}
+}
+
+// Start takes the entry fee and opens a session on the card. The player may
+// run one session at a time; the card must be theirs, available and out of
+// any open trade.
+func (e *Engine) Start(ctx context.Context, playerID string, cardID uuid.UUID) (*models.CardUpgradeSession, error) {
+	now := e.now()
+
+	var session *models.CardUpgradeSession
+	err := e.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		// The player row lock serialises two concurrent starts: the second
+		// one re-reads after the first commits and sees its session.
+		if _, err := tx.Players.
+			Where(ant.Eq(&models.Players.ID, playerID)).
+			ForUpdate().
+			Single(ctx); err != nil {
+			return err
+		}
+
+		open, err := tx.CardUpgradeSessions.Where(
+			ant.Eq(&models.CardUpgradeSessions.PlayerID, playerID),
+			ant.Eq(&models.CardUpgradeSessions.Status, models.UpgradeOpen),
+		).First(ctx)
+		if err != nil && !models.IsNotFound(err) {
+			return err
+		}
+		if open != nil {
+			return ErrSessionOpen
+		}
+
+		card, err := tx.Cards.
+			Where(ant.Eq(&models.Cards.ID, cardID)).
+			ForUpdate().
+			Single(ctx)
+		if models.IsNotFound(err) || (err == nil && (card.PlayerID != playerID || !card.Available)) {
+			return ErrCardUnavailable
+		}
+		if err != nil {
+			return err
+		}
+
+		inTrade, err := trades.CardInOpenTrade(ctx, tx, playerID, cardID, now)
+		if err != nil {
+			return err
+		}
+		if inTrade {
+			return ErrCardUnavailable
+		}
+
+		if card.EffortValue >= EVCap {
+			return ErrCardMaxed
+		}
+
+		fee := Fee(card.EffortValue)
+		n, err := tx.Players.
+			Where(
+				ant.Eq(&models.Players.ID, playerID),
+				ant.Gte(&models.Players.Liens, fee),
+			).
+			Update(ctx, ant.Dec(&models.Players.Liens, fee))
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrNotEnoughLiens
+		}
+
+		s := &models.CardUpgradeSession{
+			PlayerID:  playerID,
+			CardID:    cardID,
+			StartEV:   card.EffortValue,
+			Fee:       fee,
+			Status:    models.UpgradeOpen,
+			ExpiresAt: now.Add(IdleTimeout),
+		}
+		if err := tx.CardUpgradeSessions.Insert(ctx, s); err != nil {
+			return err
+		}
+		session = s
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	e.scheduleAutoBank(ctx, session.ID, 0, session.ExpiresAt)
+	return session, nil
+}
+
+// Push rolls one push on an open session. A session left idle past its
+// deadline banks by itself instead: no roll, the pile is safe.
+func (e *Engine) Push(ctx context.Context, playerID string, sessionID uuid.UUID) (*Outcome, error) {
+	now := e.now()
+
+	var out *Outcome
+	var hit bool
+	err := e.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		s, err := loadSessionTx(ctx, tx, sessionID)
+		if err != nil {
+			return err
+		}
+		if s.PlayerID != playerID {
+			return ErrWrongPlayer
+		}
+		if s.Status != models.UpgradeOpen {
+			return ErrSessionClosed
+		}
+
+		if now.After(s.ExpiresAt) {
+			// The deadline passed before the job ran: bank, don't roll.
+			banked, card, err := e.bankTx(ctx, tx, s)
+			if err != nil {
+				return err
+			}
+			out = &Outcome{Session: s, Card: card, Banked: banked, Expired: true}
+			return saveSessionTx(ctx, tx, s)
+		}
+
+		next, step := State{StartEV: s.StartEV, Unbanked: s.Unbanked, Pushes: s.Pushes}.Push(e.rng())
+		s.Unbanked = next.Unbanked
+		s.Pushes = next.Pushes
+		hit = step == StepHit
+
+		switch step {
+		case StepMiss:
+			s.Status = models.UpgradeMissed
+			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step}
+		case StepCapped:
+			banked, card, err := e.bankTx(ctx, tx, s)
+			if err != nil {
+				return err
+			}
+			out = &Outcome{Session: s, Card: card, Step: step, Banked: banked}
+		default:
+			s.ExpiresAt = now.Add(IdleTimeout)
+			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step}
+		}
+
+		return saveSessionTx(ctx, tx, s)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// Every hit re-arms the idle deadline with a fresh job.
+	if hit {
+		e.scheduleAutoBank(ctx, sessionID, out.Session.Pushes, out.Session.ExpiresAt)
+	}
+	return out, nil
+}
+
+// Bank applies a session's unbanked pile to its card and closes the
+// session.
+func (e *Engine) Bank(ctx context.Context, playerID string, sessionID uuid.UUID) (*Outcome, error) {
+	var out *Outcome
+	err := e.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		s, err := loadSessionTx(ctx, tx, sessionID)
+		if err != nil {
+			return err
+		}
+		if s.PlayerID != playerID {
+			return ErrWrongPlayer
+		}
+		if s.Status != models.UpgradeOpen {
+			return ErrSessionClosed
+		}
+
+		banked, card, err := e.bankTx(ctx, tx, s)
+		if err != nil {
+			return err
+		}
+		out = &Outcome{Session: s, Card: card, Banked: banked}
+		return saveSessionTx(ctx, tx, s)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Expire is the auto-bank job's entry: a session still open and past its
+// deadline banks its pile, anything else is left alone.
+func (e *Engine) Expire(ctx context.Context, sessionID uuid.UUID) error {
+	return e.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		s, err := tx.CardUpgradeSessions.
+			Where(ant.Eq(&models.CardUpgradeSessions.ID, sessionID)).
+			ForUpdate().
+			Single(ctx)
+		if models.IsNotFound(err) {
+			return nil // the session is gone: nothing to bank
+		}
+		if err != nil {
+			return err
+		}
+		if s.Status != models.UpgradeOpen || !e.now().After(s.ExpiresAt) {
+			return nil
+		}
+
+		if _, _, err := e.bankTx(ctx, tx, s); err != nil {
+			return err
+		}
+		return saveSessionTx(ctx, tx, s)
+	})
+}
+
+// loadSessionTx locks a session's row. A session that does not exist is as
+// closed as one that finished: stale buttons refuse either way.
+func loadSessionTx(ctx context.Context, tx *models.DB, sessionID uuid.UUID) (*models.CardUpgradeSession, error) {
+	s, err := tx.CardUpgradeSessions.
+		Where(ant.Eq(&models.CardUpgradeSessions.ID, sessionID)).
+		ForUpdate().
+		Single(ctx)
+	if models.IsNotFound(err) {
+		return nil, ErrSessionClosed
+	}
+	return s, err
+}
+
+// bankTx applies a session's unbanked pile to its card and marks the
+// session banked in memory; the caller saves the row. A card that is gone
+// or changed owner banks nothing: the fee was taken at start and never
+// comes back.
+func (e *Engine) bankTx(ctx context.Context, tx *models.DB, s *models.CardUpgradeSession) (int, *models.Card, error) {
+	card, err := tx.Cards.
+		Where(ant.Eq(&models.Cards.ID, s.CardID)).
+		ForUpdate().
+		Single(ctx)
+
+	var owned *models.Card
+	banked := 0
+	switch {
+	case models.IsNotFound(err):
+		// The card was released or deleted: nothing to add.
+	case err != nil:
+		return 0, nil, err
+	case card.PlayerID != s.PlayerID:
+		// The card was traded or sold: the new owner gets nothing.
+	default:
+		before := card.EffortValue
+		card.EffortValue = min(EVCap, card.EffortValue+s.Unbanked)
+		banked = card.EffortValue - before
+		owned = card
+		if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card}, ant.F(&models.Cards.EffortValue)); err != nil {
+			return 0, nil, err
+		}
+	}
+
+	s.Status = models.UpgradeBanked
+	return banked, owned, nil
+}
+
+// ownedCardTx loads the session's card read-only for an outcome's display,
+// nil when it no longer belongs to the session's player.
+func ownedCardTx(ctx context.Context, tx *models.DB, s *models.CardUpgradeSession) *models.Card {
+	card, err := tx.Cards.
+		Where(ant.Eq(&models.Cards.ID, s.CardID)).
+		Single(ctx)
+	if err != nil || card.PlayerID != s.PlayerID {
+		return nil
+	}
+	return card
+}
+
+// saveSessionTx writes the session's state fields to its row.
+func saveSessionTx(ctx context.Context, tx *models.DB, s *models.CardUpgradeSession) error {
+	_, err := tx.CardUpgradeSessions.UpdateMany(ctx, []*models.CardUpgradeSession{s},
+		ant.F(&models.CardUpgradeSessions.Unbanked),
+		ant.F(&models.CardUpgradeSessions.Pushes),
+		ant.F(&models.CardUpgradeSessions.Status),
+		ant.F(&models.CardUpgradeSessions.ExpiresAt),
+	)
+	return err
+}

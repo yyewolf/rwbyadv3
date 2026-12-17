@@ -63,6 +63,18 @@ func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) err
 	_, err := w.deps.DB.AuthStates.
 		Where(ant.Lt(&models.AuthStates.ExpiresAt, time.Now())).
 		Delete(ctx)
+	if err != nil {
+		return err
+	}
+
+	// Upgrade sessions are only read while they are open and for a while
+	// after by stale buttons; a day past closing, drop them.
+	_, err = w.deps.DB.CardUpgradeSessions.
+		Where(
+			ant.Ne(&models.CardUpgradeSessions.Status, models.UpgradeOpen),
+			ant.Lt(&models.CardUpgradeSessions.UpdatedAt, time.Now().Add(-24*time.Hour)),
+		).
+		Delete(ctx)
 
 	return err
 }
