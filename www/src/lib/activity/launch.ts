@@ -38,3 +38,21 @@ export function launchView(
 	}
 	return null;
 }
+
+/** Where the Activity opens on its first load: the launched game, else the
+ * player's own duel (someone is waiting on their turn), else Home. A running
+ * arena, dungeon run or channel duel without a launch shows on Home instead
+ * of taking the screen. */
+export function landingView(
+	launch: GameLaunch | null,
+	state: {
+		arena: { id: string } | null;
+		dungeon: { id: string } | null;
+		duel: { id: string } | null;
+	}
+): 'dungeon' | 'duel' | 'arena' | 'home' {
+	const launched = launchView(launch, state);
+	if (launched) return launched;
+	if (state.duel) return 'duel';
+	return 'home';
+}
