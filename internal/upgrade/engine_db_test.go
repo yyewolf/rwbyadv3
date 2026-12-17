@@ -69,7 +69,7 @@ func testEngine(t *testing.T) (*Engine, *models.DB) {
 var idSeq atomic.Int64
 
 // newUpgrader makes a player with the given liens and an available card at
-// the given EV, removed again when the test ends.
+// the given centi-EV, removed again when the test ends.
 func newUpgrader(t *testing.T, db *models.DB, liens int64, ev int) (*models.Player, *models.Card) {
 	t.Helper()
 	ctx := t.Context()
@@ -306,7 +306,8 @@ func TestStartRefusals(t *testing.T) {
 	})
 }
 
-// TestPushHitThenBank: two hits bank +2 EV once the player banks.
+// TestPushHitThenBank: two hits bank the rolled pile once the player banks.
+// With the constant roll the gains are 50 then 49 centi.
 func TestPushHitThenBank(t *testing.T) {
 	e, db := testEngine(t)
 	e.rng = rngRolling(0)
@@ -321,27 +322,27 @@ func TestPushHitThenBank(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Step != StepHit || out.Session.Unbanked != 1 {
-		t.Fatalf("first push = %+v (%v), want a hit at unbanked 1", out, out.Step)
+	if out.Step != StepHit || out.Session.Unbanked != 50 || out.Gained != 50 || out.Big {
+		t.Fatalf("first push = %+v (%v), want a hit of 50 centi at unbanked 50", out, out.Step)
 	}
 
 	out, err = e.Push(t.Context(), p.ID, s.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Step != StepHit || out.Session.Unbanked != 2 {
-		t.Fatalf("second push = %+v (%v), want a hit at unbanked 2", out, out.Step)
+	if out.Step != StepHit || out.Session.Unbanked != 99 || out.Gained != 49 {
+		t.Fatalf("second push = %+v (%v), want a hit of 49 centi at unbanked 99", out, out.Step)
 	}
 
 	out, err = e.Bank(t.Context(), p.ID, s.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Banked != 2 {
-		t.Errorf("banked = %d, want 2", out.Banked)
+	if out.Banked != 99 {
+		t.Errorf("banked = %d, want 99", out.Banked)
 	}
-	if got := reloadCard(t, db, card); got.EffortValue != 2 {
-		t.Errorf("card EV = %d, want 2", got.EffortValue)
+	if got := reloadCard(t, db, card); got.EffortValue != 99 {
+		t.Errorf("card EV = %d, want 99", got.EffortValue)
 	}
 	if got := reloadSession(t, db, s); got.Status != models.UpgradeBanked {
 		t.Errorf("status = %q, want banked", got.Status)
@@ -353,15 +354,15 @@ func TestPushHitThenBank(t *testing.T) {
 func TestMissKeepsStartEV(t *testing.T) {
 	e, db := testEngine(t)
 	e.rng = rngRolling(0)
-	p, card := newUpgrader(t, db, 100000, 4)
+	p, card := newUpgrader(t, db, 100000, 400)
 
 	s, err := e.Start(t.Context(), p.ID, card.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if out, err := e.Push(t.Context(), p.ID, s.ID); err != nil || out.Step != StepHit {
-		t.Fatalf("first push = %v, %v; want a hit", out, err)
+	if out, err := e.Push(t.Context(), p.ID, s.ID); err != nil || out.Step != StepHit || out.Gained != 40 {
+		t.Fatalf("first push = %v, %v; want a hit of 40 centi", out, err)
 	}
 
 	e.rng = rngRolling(1)
@@ -375,11 +376,11 @@ func TestMissKeepsStartEV(t *testing.T) {
 	if out.Banked != 0 {
 		t.Errorf("banked = %d, want 0", out.Banked)
 	}
-	if out.Lost != 1 {
-		t.Errorf("lost = %d, want 1 (the pile before the miss)", out.Lost)
+	if out.Lost != 40 {
+		t.Errorf("lost = %d, want 40 (the pile before the miss)", out.Lost)
 	}
-	if got := reloadCard(t, db, card); got.EffortValue != 4 {
-		t.Errorf("card EV = %d, want 4", got.EffortValue)
+	if got := reloadCard(t, db, card); got.EffortValue != 400 {
+		t.Errorf("card EV = %d, want 400", got.EffortValue)
 	}
 	if got := reloadSession(t, db, s); got.Status != models.UpgradeMissed || got.Unbanked != 0 {
 		t.Errorf("session = %+v, want missed with an empty pile", got)
@@ -405,7 +406,7 @@ func TestCapAutoBanks(t *testing.T) {
 		t.Fatalf("step = %v, want StepCapped", out.Step)
 	}
 	if out.Banked != 1 {
-		t.Errorf("banked = %d, want 1", out.Banked)
+		t.Errorf("banked = %d, want 1 (one centi of room)", out.Banked)
 	}
 	if got := reloadCard(t, db, card); got.EffortValue != EVCap {
 		t.Errorf("card EV = %d, want %d", got.EffortValue, EVCap)
@@ -483,11 +484,11 @@ func TestDoubleBank(t *testing.T) {
 	if ok != 1 || closed != 1 {
 		t.Fatalf("%d banks succeeded, %d refused; want 1 and 1", ok, closed)
 	}
-	if banked := outs[0]; errs[0] == nil && banked.Banked != 2 {
-		t.Errorf("banked = %d, want 2", banked.Banked)
+	if banked := outs[0]; errs[0] == nil && banked.Banked != 99 {
+		t.Errorf("banked = %d, want 99", banked.Banked)
 	}
-	if got := reloadCard(t, db, card); got.EffortValue != 2 {
-		t.Errorf("card EV = %d, want 2 (banked once)", got.EffortValue)
+	if got := reloadCard(t, db, card); got.EffortValue != 99 {
+		t.Errorf("card EV = %d, want 99 (banked once)", got.EffortValue)
 	}
 }
 
@@ -556,14 +557,14 @@ func TestPushAfterIdle(t *testing.T) {
 	if !out.Expired {
 		t.Error("push after the idle timeout did not report Expired")
 	}
-	if out.Banked != 1 {
-		t.Errorf("banked = %d, want 1", out.Banked)
+	if out.Banked != 50 {
+		t.Errorf("banked = %d, want 50", out.Banked)
 	}
 	if rolled {
 		t.Error("push after the idle timeout rolled the dice")
 	}
-	if got := reloadCard(t, db, card); got.EffortValue != 1 {
-		t.Errorf("card EV = %d, want 1", got.EffortValue)
+	if got := reloadCard(t, db, card); got.EffortValue != 50 {
+		t.Errorf("card EV = %d, want 50", got.EffortValue)
 	}
 	if got := reloadSession(t, db, s); got.Status != models.UpgradeBanked {
 		t.Errorf("status = %q, want banked", got.Status)
@@ -719,8 +720,8 @@ func TestExpireBanksPastDeadline(t *testing.T) {
 	if got := reloadSession(t, db, s); got.Status != models.UpgradeBanked {
 		t.Errorf("status = %q, want banked", got.Status)
 	}
-	if got := reloadCard(t, db, card); got.EffortValue != 1 {
-		t.Errorf("card EV = %d, want 1", got.EffortValue)
+	if got := reloadCard(t, db, card); got.EffortValue != 50 {
+		t.Errorf("card EV = %d, want 50", got.EffortValue)
 	}
 }
 
@@ -751,10 +752,10 @@ func TestStartBanksStaleSession(t *testing.T) {
 	if got := reloadSession(t, db, s); got.Status != models.UpgradeBanked {
 		t.Errorf("stale session status = %q, want banked", got.Status)
 	}
-	if next.StartEV != 1 {
-		t.Errorf("new session StartEV = %d, want 1 (the banked hit)", next.StartEV)
+	if next.StartEV != 50 {
+		t.Errorf("new session StartEV = %d, want 50 (the banked hit)", next.StartEV)
 	}
-	if got := liensOf(t, db, p.ID); got != 100000-Fee(0)-Fee(1) {
+	if got := liensOf(t, db, p.ID); got != 100000-Fee(0)-Fee(50) {
 		t.Errorf("liens = %d, want both fees taken", got)
 	}
 }
@@ -763,7 +764,7 @@ func TestStartBanksStaleSession(t *testing.T) {
 // charges nothing once the card's EV moved.
 func TestStartAtRefusesAChangedPrice(t *testing.T) {
 	e, db := testEngine(t)
-	p, card := newUpgrader(t, db, 100000, 3)
+	p, card := newUpgrader(t, db, 100000, 300)
 
 	if _, err := e.StartAt(t.Context(), p.ID, card.ID, 0); !errors.Is(err, ErrPriceChanged) {
 		t.Fatalf("start at a stale EV = %v, want ErrPriceChanged", err)
@@ -771,10 +772,10 @@ func TestStartAtRefusesAChangedPrice(t *testing.T) {
 	if got := liensOf(t, db, p.ID); got != 100000 {
 		t.Errorf("liens = %d, want 100000 (nothing charged)", got)
 	}
-	if _, err := e.StartAt(t.Context(), p.ID, card.ID, 3); err != nil {
+	if _, err := e.StartAt(t.Context(), p.ID, card.ID, 300); err != nil {
 		t.Fatalf("start at the current EV = %v", err)
 	}
-	if got := liensOf(t, db, p.ID); got != 100000-Fee(3) {
-		t.Errorf("liens = %d, want %d", got, 100000-Fee(3))
+	if got := liensOf(t, db, p.ID); got != 100000-Fee(300) {
+		t.Errorf("liens = %d, want %d", got, 100000-Fee(300))
 	}
 }

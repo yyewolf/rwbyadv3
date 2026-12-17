@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00024_add_card_upgrades",
+  "latest": "00025_ev_hundredths",
   "tables": [
     {
       "name": "activity_launches",

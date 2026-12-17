@@ -298,7 +298,7 @@ func TestSideOf(t *testing.T) {
 // TestSnapshotUsesEffectiveIV pins the fighter snapshot's Value at
 // IV + EV, allowed past 100.
 func TestSnapshotUsesEffectiveIV(t *testing.T) {
-	c := &models.Card{CardType: "ruby", IndividualValue: 90, EffortValue: 15}
+	c := &models.Card{CardType: "ruby", IndividualValue: 90, EffortValue: 1500}
 	if got := snapshot(c).IV; got != 105 {
 		t.Errorf("snapshot().IV = %v, want 105", got)
 	}

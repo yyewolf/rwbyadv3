@@ -22,7 +22,7 @@ func pushPercent(chance float64) int {
 // train, the fee the session takes and the first push's odds. A card at the
 // cap has nothing left to train, so it shows why instead of a button.
 func StartView(c *models.Card) discord.MessageCreate {
-	header := fmt.Sprintf("⚒ %s · Value %.2f%% · EV %d/15", c.Primitive().Name, c.IndividualValue, c.EffortValue)
+	header := fmt.Sprintf("⚒ %s · Value %.2f%% · EV %s/%d", c.Primitive().Name, c.IndividualValue, models.FormatEV(c.EffortValue), upgrade.EVCap/100)
 
 	if c.EffortValue >= upgrade.EVCap {
 		return discord.NewMessageCreate().
@@ -43,7 +43,7 @@ func StartView(c *models.Card) discord.MessageCreate {
 func SessionView(c *models.Card, s *models.CardUpgradeSession) discord.MessageUpdate {
 	return discord.NewMessageUpdate().
 		WithContent(utils.Joinln(
-			fmt.Sprintf("⚒ %s · Value %.2f%% · EV %d (+%d unbanked)", c.Primitive().Name, c.IndividualValue, s.StartEV, s.Unbanked),
+			fmt.Sprintf("⚒ %s · Value %.2f%% · EV %s (+%s unbanked)", c.Primitive().Name, c.IndividualValue, models.FormatEV(s.StartEV), models.FormatEV(s.Unbanked)),
 			fmt.Sprintf("Entry paid: %d Ⱡ · Next push: %d%%", s.Fee, pushPercent(upgrade.HitChance(s.StartEV+s.Unbanked, s.Pushes))),
 		)).
 		AddActionRow(
@@ -75,15 +75,15 @@ func EndView(c *models.Card, o *upgrade.Outcome) discord.MessageUpdate {
 	var content string
 	switch {
 	case o.Expired:
-		content = fmt.Sprintf("This session went idle and banked +%d EV.", o.Banked)
+		content = fmt.Sprintf("This session went idle and banked +%s EV.", models.FormatEV(o.Banked))
 	case o.Step == upgrade.StepMiss && o.Lost == 0:
-		content = fmt.Sprintf("Missed! The entry fee is gone. %s stays at EV %d.",
-			c.Primitive().Name, o.Session.StartEV)
+		content = fmt.Sprintf("Missed! The entry fee is gone. %s stays at EV %s.",
+			c.Primitive().Name, models.FormatEV(o.Session.StartEV))
 	case o.Step == upgrade.StepMiss:
-		content = fmt.Sprintf("Missed! You lost %d unbanked EV. %s stays at EV %d.",
-			o.Lost, c.Primitive().Name, o.Session.StartEV)
+		content = fmt.Sprintf("Missed! You lost %s unbanked EV. %s stays at EV %s.",
+			models.FormatEV(o.Lost), c.Primitive().Name, models.FormatEV(o.Session.StartEV))
 	default:
-		content = fmt.Sprintf("Banked +%d EV. %s is now EV %d/15.", o.Banked, c.Primitive().Name, c.EffortValue)
+		content = fmt.Sprintf("Banked +%s EV. %s is now EV %s/15.", models.FormatEV(o.Banked), c.Primitive().Name, models.FormatEV(c.EffortValue))
 	}
 
 	return discord.NewMessageUpdate().WithContent(content).WithComponents()

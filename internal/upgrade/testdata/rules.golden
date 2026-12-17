@@ -1,10 +1,15 @@
 ## Constants
-rules.go EVCap = 15
+rules.go EVCap = 1500
 rules.go FeeBase = 5000
-rules.go FeeGrowth = 1.2
+rules.go FeeGrowth = 1.12
 rules.go P0 = 0.55
 rules.go PushDecay = 0.7
 rules.go EVPenalty = 0.04
+rules.go GainMin = 0.50
+rules.go GainMax = 2.00
+rules.go GainFalloff = 20.0
+rules.go GainFloor = 0.20
+rules.go BigGain = 1.625
 rules.go IdleTimeout = 10 * time.Minute
 rules.go StepHit = 0
 rules.go StepMiss = 1
@@ -12,20 +17,20 @@ rules.go StepCapped = 2
 
 ## Entry fee
 fee at EV 0: 5000
-fee at EV 1: 6000
-fee at EV 2: 7200
-fee at EV 3: 8640
-fee at EV 4: 10368
-fee at EV 5: 12442
-fee at EV 6: 14930
-fee at EV 7: 17916
-fee at EV 8: 21499
-fee at EV 9: 25799
-fee at EV 10: 30959
-fee at EV 11: 37150
-fee at EV 12: 44581
-fee at EV 13: 53497
-fee at EV 14: 64196
+fee at EV 1: 5600
+fee at EV 2: 6270
+fee at EV 3: 7020
+fee at EV 4: 7870
+fee at EV 5: 8810
+fee at EV 6: 9870
+fee at EV 7: 11050
+fee at EV 8: 12380
+fee at EV 9: 13870
+fee at EV 10: 15530
+fee at EV 11: 17390
+fee at EV 12: 19480
+fee at EV 13: 21820
+fee at EV 14: 24440
 
 ## First push odds by card EV
 odds at EV 0: 55.0%
@@ -61,7 +66,12 @@ push 2 at EV 14: 11.9%
 push 3 at EV 14: 8.3%
 push 4 at EV 14: 5.8%
 
+## Gain per hit (centi, min..max)
+gain range at EV 0: 50..200
+gain range at EV 7: 33..130
+gain range at EV 14: 15..60
+
 ## Average cost to max, EV 0 to cap (seeded simulation)
-bank after every hit: 1150161 Ⱡ
-bank after 2 hits: 2048259 Ⱡ
+bank after every hit: 1155602 Ⱡ
+bank after 2 hits: 2620177 Ⱡ
 one EV point from EV 0 (fee / first push odds): 9091 Ⱡ

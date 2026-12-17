@@ -10,16 +10,27 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
+// EV is the card's trained EV as a decimal: the stored centi-EV divided by
+// 100.
+func (c *Card) EV() float64 {
+	return float64(c.EffortValue) / 100
+}
+
 // EffectiveIV is the card's fighting Value: the box roll plus the EV
 // trained onto it. It may go above 100.
 func (c *Card) EffectiveIV() float64 {
-	return c.IndividualValue + float64(c.EffortValue)
+	return c.IndividualValue + c.EV()
 }
 
-// evSuffix is the " · EV +n" fragment shown after Value, empty at EV 0.
+// FormatEV renders centi-EV as a decimal with two places: 643 is "6.43".
+func FormatEV(centi int) string {
+	return fmt.Sprintf("%.2f", float64(centi)/100)
+}
+
+// evSuffix is the " · EV +n.nn" fragment shown after Value, empty at EV 0.
 func (c *Card) evSuffix() string {
 	if c.EffortValue > 0 {
-		return fmt.Sprintf(" · EV +%d", c.EffortValue)
+		return " · EV +" + FormatEV(c.EffortValue)
 	}
 	return ""
 }

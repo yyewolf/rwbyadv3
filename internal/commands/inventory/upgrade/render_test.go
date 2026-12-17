@@ -21,7 +21,7 @@ func withRenderCard(t *testing.T) {
 	t.Cleanup(func() { cards.Cards = nil })
 }
 
-// renderCard builds a ruby card with the given Value and EV.
+// renderCard builds a ruby card with the given Value and centi-EV.
 func renderCard(iv float64, ev int) *models.Card {
 	return &models.Card{CardType: "ruby", IndividualValue: iv, EffortValue: ev}
 }
@@ -57,25 +57,25 @@ func buttonsOf(t *testing.T, m discord.MessageUpdate) map[string]discord.ButtonC
 // fee it will take and the first push's odds.
 func TestStartViewShowsFeeAndOdds(t *testing.T) {
 	withRenderCard(t)
-	card := renderCard(71.23, 6)
+	card := renderCard(71.23, 600)
 
 	view := StartView(card)
 	content := view.Content
 
-	if want := "EV 6/15"; !strings.Contains(content, want) {
+	if want := "EV 6.00/15"; !strings.Contains(content, want) {
 		t.Errorf("start view = %q, want it to contain %q", content, want)
 	}
-	if want := fmt.Sprintf("Entry fee: **%d**Ⱡ", upgrade.Fee(6)); !strings.Contains(content, want) {
+	if want := fmt.Sprintf("Entry fee: **%d**Ⱡ", upgrade.Fee(600)); !strings.Contains(content, want) {
 		t.Errorf("start view = %q, want it to contain %q", content, want)
 	}
-	pct := int(math.Round(upgrade.HitChance(6, 0) * 100))
+	pct := int(math.Round(upgrade.HitChance(600, 0) * 100))
 	if want := fmt.Sprintf("First push: %d%%", pct); !strings.Contains(content, want) {
 		t.Errorf("start view = %q, want it to contain %q", content, want)
 	}
 	if _, ok := buttonsIn(view.Components)[fmt.Sprintf("/upgrade-card/%s/confirm/%d", card.ID, card.EffortValue)]; !ok {
 		t.Errorf("start view buttons = %v, want the Start button", buttonsIn(view.Components))
 	}
-	startLabel := fmt.Sprintf("Start (%d Ⱡ)", upgrade.Fee(6))
+	startLabel := fmt.Sprintf("Start (%d Ⱡ)", upgrade.Fee(600))
 	for _, button := range buttonsIn(view.Components) {
 		if button.Label == startLabel {
 			return
@@ -120,7 +120,7 @@ func TestSessionViewBankFollowsThePile(t *testing.T) {
 		t.Error("Bank button is enabled while the unbanked pile is empty")
 	}
 
-	session.Unbanked = 1
+	session.Unbanked = 50
 	buttons = buttonsOf(t, SessionView(renderCard(50, 0), session))
 	for _, button := range buttons {
 		if button.Label == "Bank" && button.Disabled {
@@ -133,7 +133,7 @@ func TestSessionViewBankFollowsThePile(t *testing.T) {
 func TestEndViewWithoutCardSaysSo(t *testing.T) {
 	withRenderCard(t)
 
-	out := &upgrade.Outcome{Session: &models.CardUpgradeSession{StartEV: 4, Unbanked: 2}, Banked: 0}
+	out := &upgrade.Outcome{Session: &models.CardUpgradeSession{StartEV: 400, Unbanked: 200}, Banked: 0}
 
 	view := EndView(nil, out)
 	if content := *view.Content; !strings.Contains(content, "This card is no longer yours, nothing was banked.") {
@@ -147,16 +147,16 @@ func TestEndViewMissNamesTheLostPile(t *testing.T) {
 	withRenderCard(t)
 
 	out := &upgrade.Outcome{
-		Session: &models.CardUpgradeSession{StartEV: 4},
+		Session: &models.CardUpgradeSession{StartEV: 400},
 		Step:    upgrade.StepMiss,
-		Lost:    2,
+		Lost:    200,
 	}
 
-	content := *EndView(renderCard(71.23, 4), out).Content
-	if want := "You lost 2 unbanked EV"; !strings.Contains(content, want) {
+	content := *EndView(renderCard(71.23, 400), out).Content
+	if want := "You lost 2.00 unbanked EV"; !strings.Contains(content, want) {
 		t.Errorf("miss view = %q, want it to contain %q", content, want)
 	}
-	if want := "stays at EV 4"; !strings.Contains(content, want) {
+	if want := "stays at EV 4.00"; !strings.Contains(content, want) {
 		t.Errorf("miss view = %q, want it to contain %q", content, want)
 	}
 }

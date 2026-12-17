@@ -38,13 +38,18 @@ var (
 )
 
 // Outcome is what one interaction did to a session. Card is nil when the
-// card is no longer the session player's, and Banked is the EV actually
-// added to it.
+// card is no longer the session player's, and Banked is the centi-EV
+// actually added to it. All EV values are centi.
 type Outcome struct {
 	Session *models.CardUpgradeSession
 	Card    *models.Card
 	Step    Step
 	Banked  int
+	// Gained and Big are the roll of a hit push: the centi-EV it added to
+	// the pile and whether the factor was a big one. Zero on a miss and on
+	// every bank.
+	Gained int
+	Big    bool
 	// Lost is the unbanked pile a miss destroyed, so the miss message can
 	// name it.
 	Lost    int
@@ -98,11 +103,11 @@ func (e *Engine) Start(ctx context.Context, playerID string, cardID uuid.UUID) (
 	return e.StartAt(ctx, playerID, cardID, -1)
 }
 
-// StartAt is Start for an entry screen that showed the fee of a card at EV
-// expectedEV: if the card's EV moved since, nothing is charged and
-// ErrPriceChanged says so, so a player never pays more than they were shown.
-// A negative expectedEV accepts any EV.
-func (e *Engine) StartAt(ctx context.Context, playerID string, cardID uuid.UUID, expectedEV int) (*models.CardUpgradeSession, error) {
+// StartAt is Start for an entry screen that showed the fee of a card at
+// expectedCenti centi-EV: if the card's EV moved since, nothing is charged
+// and ErrPriceChanged says so, so a player never pays more than they were
+// shown. A negative expectedCenti accepts any EV.
+func (e *Engine) StartAt(ctx context.Context, playerID string, cardID uuid.UUID, expectedCenti int) (*models.CardUpgradeSession, error) {
 	now := e.now()
 
 	var session *models.CardUpgradeSession
@@ -160,7 +165,7 @@ func (e *Engine) StartAt(ctx context.Context, playerID string, cardID uuid.UUID,
 		if card.EffortValue >= EVCap {
 			return ErrCardMaxed
 		}
-		if expectedEV >= 0 && card.EffortValue != expectedEV {
+		if expectedCenti >= 0 && card.EffortValue != expectedCenti {
 			return ErrPriceChanged
 		}
 
@@ -229,7 +234,7 @@ func (e *Engine) Push(ctx context.Context, playerID string, sessionID uuid.UUID)
 			return saveSessionTx(ctx, tx, s)
 		}
 
-		next, step := State{StartEV: s.StartEV, Unbanked: s.Unbanked, Pushes: s.Pushes}.Push(e.rng())
+		next, step, roll := State{StartEV: s.StartEV, Unbanked: s.Unbanked, Pushes: s.Pushes}.Push(e.rng())
 		lost := s.Unbanked // the pile a miss here destroys
 		s.Unbanked = next.Unbanked
 		s.Pushes = next.Pushes
@@ -247,7 +252,7 @@ func (e *Engine) Push(ctx context.Context, playerID string, sessionID uuid.UUID)
 			out = &Outcome{Session: s, Card: card, Step: step, Banked: banked}
 		default:
 			s.ExpiresAt = now.Add(IdleTimeout)
-			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step}
+			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step, Gained: roll.Gained, Big: roll.Big}
 		}
 
 		return saveSessionTx(ctx, tx, s)

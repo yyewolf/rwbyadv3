@@ -203,8 +203,10 @@ type Card struct {
 
 	IndividualValue float64
 
-	// EffortValue is the EV trained onto the card with /upgrade: 0..EVCap,
-	// added to IndividualValue by EffectiveIV. Existing cards have 0.
+	// EffortValue is the EV trained onto the card with /upgrade, stored as
+	// integer hundredths ("centi-EV"): 0..EVCap, so 1500 is +15.00 EV and
+	// EV() divides by 100. EffectiveIV adds it to IndividualValue. Existing
+	// cards have 0.
 	EffortValue int
 
 	Metadata CardMetadata
@@ -645,9 +647,10 @@ func (Expedition) Configure(b *ant.ModelBuilder[Expedition]) {
 
 // CardUpgradeSession is one push-your-luck /upgrade minigame on one card.
 // It carries what the card's EV was at start, the unbanked pile won so far
-// (lost on a miss) and how long the session may stay idle. The entry fee
-// was already taken when the session opened; banking applies the unbanked
-// pile to the card. One open session per card.
+// (lost on a miss) and how long the session may stay idle; both EV values
+// are centi-EV (integer hundredths). The entry fee was already taken when
+// the session opened; banking applies the unbanked pile to the card. One
+// open session per card.
 type CardUpgradeSession struct {
 	ID        uuid.UUID
 	CreatedAt time.Time
@@ -656,10 +659,10 @@ type CardUpgradeSession struct {
 	PlayerID string
 	CardID   uuid.UUID
 
-	// StartEV is the card's EV when the session opened: a miss leaves the
-	// card here.
+	// StartEV is the card's centi-EV when the session opened: a miss leaves
+	// the card here.
 	StartEV int
-	// Unbanked is the EV won since the session opened, lost on a miss.
+	// Unbanked is the centi-EV won since the session opened, lost on a miss.
 	Unbanked int
 	Pushes   int
 	Fee      int64

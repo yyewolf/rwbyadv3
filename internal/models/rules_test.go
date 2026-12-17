@@ -36,7 +36,7 @@ func TestRulebook(t *testing.T) {
 	}
 
 	b.Section("Effective value")
-	b.Rule("effective value of IV 98 EV 15", fmt.Sprintf("%.2f%%", (&Card{IndividualValue: 98, EffortValue: 15}).EffectiveIV()))
+	b.Rule("effective value of IV 98 EV 15", fmt.Sprintf("%.2f%%", (&Card{IndividualValue: 98, EffortValue: 1500}).EffectiveIV()))
 
 	b.Section("Box types")
 	for _, bt := range LootBoxTypes() {

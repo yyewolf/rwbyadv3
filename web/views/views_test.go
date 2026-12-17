@@ -75,9 +75,9 @@ func TestEmptyListIsArray(t *testing.T) {
 }
 
 // TestCardViewCarriesEV: the card views carry the trained EV next to the
-// IV, and omit it at 0 like every other zero value.
+// IV as a decimal, and omit it at 0 like every other zero value.
 func TestCardViewCarriesEV(t *testing.T) {
-	got, err := json.Marshal(CardAs(&models.Card{IndividualValue: 71.23, EffortValue: 6}, Self))
+	got, err := json.Marshal(CardAs(&models.Card{IndividualValue: 71.23, EffortValue: 600}, Self))
 	if err != nil {
 		t.Fatal(err)
 	}
