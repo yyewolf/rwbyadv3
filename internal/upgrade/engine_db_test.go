@@ -375,6 +375,9 @@ func TestMissKeepsStartEV(t *testing.T) {
 	if out.Banked != 0 {
 		t.Errorf("banked = %d, want 0", out.Banked)
 	}
+	if out.Lost != 1 {
+		t.Errorf("lost = %d, want 1 (the pile before the miss)", out.Lost)
+	}
 	if got := reloadCard(t, db, card); got.EffortValue != 4 {
 		t.Errorf("card EV = %d, want 4", got.EffortValue)
 	}

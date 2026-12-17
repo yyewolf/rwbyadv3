@@ -5,6 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
+	upgradecmd "github.com/yyewolf/rwbyadv3/internal/commands/inventory/upgrade"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -92,6 +93,14 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	if component != nil {
 		message = message.WithComponents(component)
+	}
+
+	// The Upgrade button opens the card's EV minigame; only the card's
+	// owner gets it.
+	if infoCard.PlayerID == currentPlayer.ID {
+		message = message.AddActionRow(
+			discord.NewPrimaryButton("Upgrade", upgradecmd.StartButtonID(infoCard.ID)),
+		)
 	}
 
 	return event.CreateMessage(message)

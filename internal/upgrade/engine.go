@@ -42,6 +42,9 @@ type Outcome struct {
 	Card    *models.Card
 	Step    Step
 	Banked  int
+	// Lost is the unbanked pile a miss destroyed, so the miss message can
+	// name it.
+	Lost    int
 	Expired bool
 }
 
@@ -213,6 +216,7 @@ func (e *Engine) Push(ctx context.Context, playerID string, sessionID uuid.UUID)
 		}
 
 		next, step := State{StartEV: s.StartEV, Unbanked: s.Unbanked, Pushes: s.Pushes}.Push(e.rng())
+		lost := s.Unbanked // the pile a miss here destroys
 		s.Unbanked = next.Unbanked
 		s.Pushes = next.Pushes
 		hit = step == StepHit
@@ -220,7 +224,7 @@ func (e *Engine) Push(ctx context.Context, playerID string, sessionID uuid.UUID)
 		switch step {
 		case StepMiss:
 			s.Status = models.UpgradeMissed
-			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step}
+			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step, Lost: lost}
 		case StepCapped:
 			banked, card, err := e.bankTx(ctx, tx, s)
 			if err != nil {

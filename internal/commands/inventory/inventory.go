@@ -8,6 +8,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/info"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/remove"
 	selectc "github.com/yyewolf/rwbyadv3/internal/commands/inventory/select"
+	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/upgrade"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
@@ -39,6 +40,7 @@ func Commands(deps *deps.Deps) []builder.Command {
 		selectc.SelectCommand(deps),
 		info.InfoCommand(deps),
 		compare.CompareCommand(deps),
+		upgrade.UpgradeCommand(deps),
 		remove.RemoveCommand(deps),
 		FavoriteCommand(deps),
 	}
