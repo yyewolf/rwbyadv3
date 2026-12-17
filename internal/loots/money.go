@@ -17,8 +17,8 @@ type Liens struct {
 	X      int    `json:"x"`
 	Y      int    `json:"y"`
 	Amount int    `json:"amount"`
-	// Source names the feature the loot came from (dungeon, daily); empty
-	// means the dungeon table.
+	// Source names the feature the loot came from; PickedUp records the
+	// pickup's event with it, defaulting to the dungeon table when empty.
 	Source ledger.Source `json:"source,omitempty"`
 }
 

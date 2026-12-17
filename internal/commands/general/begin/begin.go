@@ -10,6 +10,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
@@ -146,6 +147,26 @@ func createPlayerTx(ctx context.Context, db *models.DB, st starter, cs map[strin
 	var claim *veterans.Claimed
 	err := db.Tx(ctx, func(tx *models.DB) error {
 		if err := tx.Players.Insert(ctx, st.player); err != nil {
+			return err
+		}
+		// The starting liens are a balance like any other: the row the
+		// supply rule needs is recorded in the same transaction, and a
+		// non-zero starting dust would get its own.
+		evs := []ledger.Event{{
+			Kind:       ledger.KindLiensChange,
+			Source:     ledger.SourceBegin,
+			PlayerID:   st.player.ID,
+			LiensDelta: st.player.Liens,
+		}}
+		if st.player.GoldStars != 0 {
+			evs = append(evs, ledger.Event{
+				Kind:      ledger.KindDustChange,
+				Source:    ledger.SourceBegin,
+				PlayerID:  st.player.ID,
+				DustDelta: st.player.GoldStars,
+			})
+		}
+		if err := ledger.Record(ctx, tx, evs...); err != nil {
 			return err
 		}
 		if err := tx.GithubStars.Insert(ctx, st.star); err != nil {

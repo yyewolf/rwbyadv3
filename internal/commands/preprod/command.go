@@ -190,11 +190,14 @@ func (cmd *preprodCommand) SetLiens(event *handler.CommandEvent) error {
 	}
 
 	// The set records its difference as one liens.change event of Source
-	// preprod, so the supply rule survives an arbitrary overwrite.
-	if err := ledger.SetLiens(event.Ctx, cmd.deps.DB, currentPlayer.ID,
-		int64(event.SlashCommandInteractionData().Int("liens")),
-		ledger.SourcePreprod,
-	); err != nil {
+	// preprod, so the supply rule survives an arbitrary overwrite. Both
+	// statements go in one transaction.
+	if err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		return ledger.SetLiens(event.Ctx, tx, currentPlayer.ID,
+			int64(event.SlashCommandInteractionData().Int("liens")),
+			ledger.SourcePreprod,
+		)
+	}); err != nil {
 		return err
 	}
 

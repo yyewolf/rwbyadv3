@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
@@ -58,11 +59,12 @@ func beginTestCards() map[string]*cards.Card {
 }
 
 // beginTestPlayer removes everything a creation left behind when the test
-// ends.
+// ends, including the events the creation records.
 func beginTestPlayer(t *testing.T, db *models.DB, id string) {
 	t.Helper()
 	t.Cleanup(func() {
 		ctx := context.Background()
+		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, id)).Delete(ctx)
 		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, id)).Delete(ctx)
 		_, _ = db.PlayerBadges.Where(ant.Eq(&models.PlayerBadges.PlayerID, id)).Delete(ctx)
 		_, _ = db.Players.Where(ant.Eq(&models.Players.ID, id)).Delete(ctx)
@@ -207,5 +209,46 @@ func TestBeginWithoutVeteran(t *testing.T) {
 	}
 	if n != 1 {
 		t.Errorf("%d boxes, want the single starter box", n)
+	}
+}
+
+// TestBeginRecordsStartingLiens: the starting liens are a balance like any
+// other, so the creation records the liens.change row the supply rule needs:
+// for the new player SUM(liens_delta) == liens + liens_in_auction.
+func TestBeginRecordsStartingLiens(t *testing.T) {
+	db := testDB(t)
+	cs := beginTestCards()
+	discordID := "999999999999999999"
+
+	beginTestPlayer(t, db, discordID)
+
+	st := newStarter(discordID, "starter")
+	if _, err := createPlayerTx(t.Context(), db, st, cs, beginNow); err != nil {
+		t.Fatal(err)
+	}
+
+	player, err := db.Players.Where(ant.Eq(&models.Players.ID, discordID)).Single(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	evs, err := db.Events.Where(
+		ant.Eq(&models.Events.PlayerID, discordID),
+		ant.Eq(&models.Events.Kind, string(ledger.KindLiensChange)),
+		ant.Eq(&models.Events.Source, string(ledger.SourceBegin)),
+	).All(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sum := int64(0)
+	for _, e := range evs {
+		sum += e.LiensDelta
+	}
+	if sum != player.Liens+player.LiensInAuction {
+		t.Fatalf("SUM(liens_delta) = %d, liens + liens_in_auction = %d", sum, player.Liens+player.LiensInAuction)
+	}
+	if len(evs) != 1 || evs[0].LiensDelta != 500 {
+		t.Fatalf("got %d SourceBegin rows (sum %+d), want one liens.change of +500", len(evs), sum)
 	}
 }
