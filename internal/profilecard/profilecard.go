@@ -20,11 +20,11 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// Size of the banner. Discord shows an embed image up to 400px high at
-// most; 1000x400 stays sharp at that size.
+// Size of the banner. It is sent alone, without an embed: Discord scales
+// it to the chat's width, and 1000x480 stays sharp at that size.
 const (
 	Width  = 1000
-	Height = 400
+	Height = 480
 )
 
 // Tile is one number of the banner: a label above a value.
@@ -49,6 +49,8 @@ type Profile struct {
 	XPToNext int64
 	Card     *Card // nil when no card is selected
 	Tiles    []Tile
+	Badges   []string // names of the badges held, in registry order
+	Status   []string // running timers, e.g. "XP boost 42m left"
 }
 
 //go:embed fonts/*.ttf
@@ -180,7 +182,68 @@ func Draw(p Profile) (*image.RGBA, error) {
 		text(img, f.value, fit(nil, f.value, printable(f.nameFont, t.Value), tileW-32), x+16, y+64, inkHi)
 	}
 
+	drawStrip(img, f, p.Badges, p.Status)
+
 	return img, nil
+}
+
+// drawStrip draws the bottom strip: the badges held as chips on the left,
+// the running timers on the right. Badges that do not fit fold into "+N".
+func drawStrip(img *image.RGBA, f faces, badges, status []string) {
+	strip := image.Rect(32, 396, Width-32, 452)
+	fillRoundRect(img, strip, 14, canvas1)
+	strokeRoundRect(img, strip, 14, 1, canvas3)
+
+	const chipH, pad, gap = 32, 14, 8
+	chipY := strip.Min.Y + (strip.Dy()-chipH)/2
+	chip := func(x int, s string, ink, ring color.RGBA) int {
+		w := measure(f.mono, s) + 2*pad
+		r := image.Rect(x, chipY, x+w, chipY+chipH)
+		fillRoundRect(img, r, chipH/2, canvas2)
+		strokeRoundRect(img, r, chipH/2, 1, ring)
+		text(img, f.mono, s, x+pad, chipY+21, ink)
+		return w
+	}
+	chipW := func(s string) int { return measure(f.mono, s) + 2*pad }
+
+	// Timers, from the right edge.
+	right := strip.Max.X - 12
+	for i := len(status) - 1; i >= 0; i-- {
+		s := printable(f.nameFont, status[i])
+		if s == "" {
+			continue
+		}
+		right -= chipW(s)
+		chip(right, s, torch, mix(canvas3, torch, 0.5))
+		right -= gap
+	}
+
+	label := "BADGES"
+	text(img, f.label, label, strip.Min.X+20, chipY+21, inkLo)
+	x := strip.Min.X + 20 + measure(f.label, label) + 16
+
+	if len(badges) == 0 {
+		text(img, f.mono, "None yet", x, chipY+21, inkFaint)
+		return
+	}
+	for i, b := range badges {
+		b = printable(f.nameFont, b)
+		rest := len(badges) - i - 1
+		more := ""
+		if rest > 0 {
+			more = "+" + itoa(int64(rest))
+		}
+		// Keep room for the "+N" chip unless this is the last badge.
+		need := chipW(b)
+		if more != "" {
+			need += gap + chipW(more)
+		}
+		if x+need > right {
+			chip(x, "+"+itoa(int64(len(badges)-i)), inkLo, canvas4)
+			return
+		}
+		x += chip(x, b, inkHi, canvas4) + gap
+	}
 }
 
 // drawCard draws the selected card's art in a frame of its rarity, its
@@ -229,13 +292,44 @@ func drawAvatar(img *image.RGBA, f faces, box image.Rectangle, avatar image.Imag
 }
 
 // text draws s with its baseline at (x, y).
+// The faces have no glyph for Ⱡ, the liens sign: text and measure draw it
+// as the face's L crossed by two bars.
+const lien = 'Ⱡ'
+
 func text(img draw.Image, face font.Face, s string, x, y int, c color.Color) {
-	d := font.Drawer{Dst: img, Src: image.NewUniform(c), Face: face, Dot: fixed.P(x, y)}
-	d.DrawString(s)
+	src := image.NewUniform(c)
+	d := font.Drawer{Dst: img, Src: src, Face: face, Dot: fixed.P(x, y)}
+	for i, part := range strings.Split(s, string(lien)) {
+		if i > 0 {
+			drawLien(&d)
+		}
+		d.DrawString(part)
+	}
+}
+
+// drawLien draws Ⱡ at d's dot and advances it.
+func drawLien(d *font.Drawer) {
+	bounds, adv := font.BoundString(d.Face, "L")
+	x0 := d.Dot.X
+	d.DrawString("L")
+
+	m := d.Face.Metrics()
+	capH := m.CapHeight.Ceil()
+	if capH <= 0 {
+		capH = (bounds.Max.Y - bounds.Min.Y).Ceil()
+	}
+	thick := max(2, capH/9)
+	left := (x0 + bounds.Min.X).Floor() - thick
+	right := (x0 + bounds.Min.X).Floor() + adv.Ceil()*11/20
+	base := d.Dot.Y.Round()
+	for _, at := range []int{capH * 9 / 20, capH * 13 / 20} {
+		top := base - at - thick/2
+		draw.Draw(d.Dst, image.Rect(left, top, right, top+thick), d.Src, image.Point{}, draw.Over)
+	}
 }
 
 func measure(face font.Face, s string) int {
-	return font.MeasureString(face, s).Ceil()
+	return font.MeasureString(face, strings.ReplaceAll(s, string(lien), "L")).Ceil()
 }
 
 // fit shortens s with an ellipsis until it is at most width wide.
@@ -256,7 +350,7 @@ func printable(f *opentype.Font, s string) string {
 	var buf sfnt.Buffer
 	var b strings.Builder
 	for _, r := range s {
-		if i, err := f.GlyphIndex(&buf, r); err == nil && i != 0 {
+		if i, err := f.GlyphIndex(&buf, r); r == lien || err == nil && i != 0 {
 			b.WriteRune(r)
 		}
 	}

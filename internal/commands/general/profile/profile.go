@@ -96,25 +96,20 @@ func (cmd *profileCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	embed := cmd.embed(user, player, held)
-	msg := discord.NewMessageUpdate()
-
 	var banner bytes.Buffer
-	if err := profilecard.Render(&banner, cmd.banner(event.Ctx, user, player, n)); err != nil {
-		// Without the banner, its numbers go in the embed.
+	if err := profilecard.Render(&banner, cmd.banner(event.Ctx, user, player, n, held, time.Now())); err != nil {
+		// Without the banner, everything it shows goes in an embed.
 		slog.Error("could not draw a profile banner", "err", err, "player_id", player.ID)
-		embed = embed.AddField("Player :", cmd.numbersText(player, n), false)
-	} else {
-		msg = msg.AddFiles(discord.NewFile(bannerFile, "", &banner))
-		embed = embed.WithImage("attachment://" + bannerFile)
+		_, err = event.UpdateInteractionResponse(discord.NewMessageUpdate().AddEmbeds(cmd.fallbackEmbed(user, player, held, n)))
+		return err
 	}
 
-	_, err = event.UpdateInteractionResponse(msg.AddEmbeds(embed))
+	_, err = event.UpdateInteractionResponse(discord.NewMessageUpdate().AddFiles(discord.NewFile(bannerFile, "", &banner)))
 	return err
 }
 
 // banner is what the profile banner shows.
-func (cmd *profileCommand) banner(ctx context.Context, user discord.User, p *models.Player, n numbers) profilecard.Profile {
+func (cmd *profileCommand) banner(ctx context.Context, user discord.User, p *models.Player, n numbers, held []badges.Earned, now time.Time) profilecard.Profile {
 	dungeons := p.GetDungeonState()
 
 	profile := profilecard.Profile{
@@ -124,13 +119,15 @@ func (cmd *profileCommand) banner(ctx context.Context, user discord.User, p *mod
 		XP:       p.ExperiencePoints,
 		XPToNext: p.ExperiencePointsThreshold,
 		Tiles: []profilecard.Tile{
-			{Label: "Liens", Value: profilecard.Number(p.Liens)},
+			{Label: "Liens", Value: profilecard.Number(p.Liens) + " Ⱡ"},
 			{Label: "Gold stars", Value: profilecard.Number(p.GoldStars)},
-			{Label: "In auctions", Value: profilecard.Number(p.LiensInAuction)},
+			{Label: "In auctions", Value: profilecard.Number(p.LiensInAuction) + " Ⱡ"},
 			{Label: "Cards", Value: fmt.Sprintf("%d / %d", n.cards, p.MaxSlots(cmd.deps.Config.App.BackpackSize))},
 			{Label: "Boxes", Value: fmt.Sprintf("%d / %d", n.boxes, p.BackpackLevel)},
 			{Label: "Dungeons", Value: fmt.Sprintf("%d / %d left", dungeons.Left, dungeons.Max)},
 		},
+		Badges: badgeNames(held),
+		Status: statusLines(p, dungeons, now),
 	}
 
 	if c := p.SelectedCard; c != nil {

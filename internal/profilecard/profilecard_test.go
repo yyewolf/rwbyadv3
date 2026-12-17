@@ -24,6 +24,8 @@ func sample(card *Card) Profile {
 			{"Boxes", "3 / 5"},
 			{"Dungeons", "2 left"},
 		},
+		Badges: []string{"Veteran", "Developer", "RWBY Fan", "JNPR Fan", "STRQ Fan", "CFVY Fan", "FNKI Fan"},
+		Status: []string{"Dungeons back in 3h 20m", "XP boost 42m left"},
 	}
 }
 
@@ -84,12 +86,31 @@ func TestWriteSamples(t *testing.T) {
 		"card":    {Art: decoded, Title: "Lv 30 Ruby Rose", Rarity: 4},
 		"no-card": nil,
 	} {
+		p := sample(card)
+		if card == nil {
+			p.Badges, p.Status = nil, nil
+		}
 		var buf bytes.Buffer
-		if err := Render(&buf, sample(card)); err != nil {
+		if err := Render(&buf, p); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.WriteFile(filepath.Join(dir, name+".png"), buf.Bytes(), 0o644); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// TestLienSign: the faces lack Ⱡ, so the banner draws it itself: printable
+// keeps it and it takes an L's width.
+func TestLienSign(t *testing.T) {
+	f, err := load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := printable(f.nameFont, "12 Ⱡ"); got != "12 Ⱡ" {
+		t.Errorf("printable = %q", got)
+	}
+	if measure(f.value, "Ⱡ") != measure(f.value, "L") {
+		t.Errorf("Ⱡ is not measured as an L")
 	}
 }
