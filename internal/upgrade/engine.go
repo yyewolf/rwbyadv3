@@ -65,13 +65,12 @@ func NewEngine(d *deps.Deps) *Engine {
 }
 
 // cryptoRNG returns a fresh generator seeded from the operating system's
-// randomness: nobody can predict or replay a roll.
+// randomness: nobody can predict or replay a roll. crypto/rand.Read never
+// returns an error (the program aborts instead), so there is no weaker
+// fallback seed to guess.
 func cryptoRNG() *rand.Rand {
 	var b [8]byte
-	if _, err := crand.Read(b[:]); err != nil {
-		// Crypto randomness failing should not stop the minigame.
-		return rand.New(rand.NewSource(time.Now().UnixNano()))
-	}
+	_, _ = crand.Read(b[:])
 	return rand.New(rand.NewSource(int64(binary.LittleEndian.Uint64(b[:]) &^ (1 << 63))))
 }
 
@@ -111,7 +110,18 @@ func (e *Engine) Start(ctx context.Context, playerID string, cardID uuid.UUID) (
 			return err
 		}
 		if open != nil {
-			return ErrSessionOpen
+			// A session past its deadline whose auto-bank job has not run
+			// (or never will) banks here, so a lost job can never lock the
+			// player out of upgrading.
+			if !now.After(open.ExpiresAt) {
+				return ErrSessionOpen
+			}
+			if _, _, err := e.bankTx(ctx, tx, open); err != nil {
+				return err
+			}
+			if err := saveSessionTx(ctx, tx, open); err != nil {
+				return err
+			}
 		}
 
 		card, err := tx.Cards.
@@ -264,10 +274,14 @@ func (e *Engine) Bank(ctx context.Context, playerID string, sessionID uuid.UUID)
 	return out, nil
 }
 
-// Expire is the auto-bank job's entry: a session still open and past its
-// deadline banks its pile, anything else is left alone.
-func (e *Engine) Expire(ctx context.Context, sessionID uuid.UUID) error {
-	return e.deps.DB.Tx(ctx, func(tx *models.DB) error {
+// Expire is the auto-bank job's entry for the job scheduled after push
+// number pushes. A session still open and past its deadline banks its pile.
+// When the job fires before the deadline (clock skew between the app and
+// the job runner), retryIn says how long to wait before checking again, so
+// the session can never stay open forever. A job made stale by a later
+// push, or a closed or missing session, is dropped.
+func (e *Engine) Expire(ctx context.Context, sessionID uuid.UUID, pushes int) (retryIn time.Duration, err error) {
+	err = e.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		s, err := tx.CardUpgradeSessions.
 			Where(ant.Eq(&models.CardUpgradeSessions.ID, sessionID)).
 			ForUpdate().
@@ -278,7 +292,11 @@ func (e *Engine) Expire(ctx context.Context, sessionID uuid.UUID) error {
 		if err != nil {
 			return err
 		}
-		if s.Status != models.UpgradeOpen || !e.now().After(s.ExpiresAt) {
+		if s.Status != models.UpgradeOpen || s.Pushes != pushes {
+			return nil
+		}
+		if now := e.now(); !now.After(s.ExpiresAt) {
+			retryIn = s.ExpiresAt.Sub(now) + time.Second
 			return nil
 		}
 
@@ -287,6 +305,7 @@ func (e *Engine) Expire(ctx context.Context, sessionID uuid.UUID) error {
 		}
 		return saveSessionTx(ctx, tx, s)
 	})
+	return retryIn, err
 }
 
 // loadSessionTx locks a session's row. A session that does not exist is as

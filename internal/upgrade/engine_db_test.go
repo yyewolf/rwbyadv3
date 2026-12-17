@@ -578,8 +578,12 @@ func TestExpireNoopWhenActive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := e.Expire(t.Context(), s.ID); err != nil {
+	retryIn, err := e.Expire(t.Context(), s.ID, 0)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if retryIn <= 0 || retryIn > IdleTimeout+time.Second {
+		t.Errorf("retryIn = %v, want a wait until the deadline", retryIn)
 	}
 	if got := reloadSession(t, db, s); got.Status != models.UpgradeOpen {
 		t.Errorf("status = %q, want open", got.Status)
@@ -680,5 +684,74 @@ func TestDefaultRNGIsUnseeded(t *testing.T) {
 	}
 	if a < 0 || a >= 1 || b < 0 || b >= 1 {
 		t.Fatalf("rolls out of range: %v, %v", a, b)
+	}
+}
+
+// TestExpireBanksPastDeadline: the job banks an open session once its
+// deadline has passed, and a job from before a later push does nothing.
+func TestExpireBanksPastDeadline(t *testing.T) {
+	e, db := testEngine(t)
+	e.rng = rngRolling(0)
+	p, card := newUpgrader(t, db, 100000, 0)
+
+	s, err := e.Start(t.Context(), p.ID, card.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Push(t.Context(), p.ID, s.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	e.now = func() time.Time { return testNow.Add(IdleTimeout).Add(time.Minute) }
+	// The job scheduled at start (0 pushes) is stale after the push.
+	if retryIn, err := e.Expire(t.Context(), s.ID, 0); err != nil || retryIn != 0 {
+		t.Fatalf("stale job = %v, %v; want dropped", retryIn, err)
+	}
+	if got := reloadSession(t, db, s); got.Status != models.UpgradeOpen {
+		t.Fatalf("stale job changed the session: %q", got.Status)
+	}
+	if _, err := e.Expire(t.Context(), s.ID, 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := reloadSession(t, db, s); got.Status != models.UpgradeBanked {
+		t.Errorf("status = %q, want banked", got.Status)
+	}
+	if got := reloadCard(t, db, card); got.EffortValue != 1 {
+		t.Errorf("card EV = %d, want 1", got.EffortValue)
+	}
+}
+
+// TestStartBanksStaleSession: an open session past its deadline (its job
+// lost) never locks the player out: the next Start banks it and opens a new
+// one.
+func TestStartBanksStaleSession(t *testing.T) {
+	e, db := testEngine(t)
+	e.rng = rngRolling(0)
+	p, card := newUpgrader(t, db, 100000, 0)
+
+	s, err := e.Start(t.Context(), p.ID, card.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Push(t.Context(), p.ID, s.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	e.now = func() time.Time { return testNow.Add(IdleTimeout).Add(time.Minute) }
+	next, err := e.Start(t.Context(), p.ID, card.ID)
+	if err != nil {
+		t.Fatalf("start after a stale session = %v, want a new session", err)
+	}
+	if next.ID == s.ID {
+		t.Error("start reused the stale session")
+	}
+	if got := reloadSession(t, db, s); got.Status != models.UpgradeBanked {
+		t.Errorf("stale session status = %q, want banked", got.Status)
+	}
+	if next.StartEV != 1 {
+		t.Errorf("new session StartEV = %d, want 1 (the banked hit)", next.StartEV)
+	}
+	if got := liensOf(t, db, p.ID); got != 100000-Fee(0)-Fee(1) {
+		t.Errorf("liens = %d, want both fees taken", got)
 	}
 }

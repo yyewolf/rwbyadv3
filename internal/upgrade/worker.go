@@ -33,7 +33,14 @@ type autoBankWorker struct {
 }
 
 func (w *autoBankWorker) Work(ctx context.Context, job *river.Job[AutoBankArgs]) error {
-	return w.e.Expire(ctx, job.Args.SessionID)
+	retryIn, err := w.e.Expire(ctx, job.Args.SessionID, job.Args.Pushes)
+	if err != nil {
+		return err
+	}
+	if retryIn > 0 {
+		return river.JobSnooze(retryIn)
+	}
+	return nil
 }
 
 // RegisterWorkers adds the auto-bank worker to the job client. Call once,
