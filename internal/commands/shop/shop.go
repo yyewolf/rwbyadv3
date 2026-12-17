@@ -455,6 +455,9 @@ func Purchase(ctx context.Context, db *models.DB, playerID string, item Item, am
 			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
+			if err := recordBoxesGiven(ctx, tx, p.ID, ledger.SourceShop, boxes); err != nil {
+				return err
+			}
 
 			r.Gained, r.BoxType = gained, boxType
 
@@ -497,6 +500,9 @@ func Purchase(ctx context.Context, db *models.DB, playerID string, item Item, am
 			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
+			if err := recordBoxesGiven(ctx, tx, p.ID, ledger.SourceShop, boxes); err != nil {
+				return err
+			}
 
 			r.Exchanged = need
 
@@ -512,6 +518,25 @@ func Purchase(ctx context.Context, db *models.DB, playerID string, item Item, am
 	})
 
 	return r, err
+}
+
+// recordBoxesGiven writes one box.given event per box the shop just
+// granted, in the same transaction as their insert.
+func recordBoxesGiven(ctx context.Context, tx *models.DB, playerID string, src ledger.Source, boxes []*models.LootBox) error {
+	evs := make([]ledger.Event, 0, len(boxes))
+	for _, b := range boxes {
+		data := map[string]any{"box": string(b.Type)}
+		if b.CardTypeID != nil {
+			data["card"] = *b.CardTypeID
+		}
+		evs = append(evs, ledger.Event{
+			Kind:     ledger.KindBoxGiven,
+			Source:   src,
+			PlayerID: playerID,
+			Data:     data,
+		})
+	}
+	return ledger.Record(ctx, tx, evs...)
 }
 
 // pay moves the price out of the player's balance through the ledger's

@@ -11,6 +11,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
@@ -113,7 +114,15 @@ func Grant(ctx context.Context, db *models.DB, playerID string, boxType models.L
 		}
 
 		granted = true
-		return tx.LootBoxes.Insert(ctx, &models.LootBox{PlayerID: playerID, Type: boxType})
+		if err := tx.LootBoxes.Insert(ctx, &models.LootBox{PlayerID: playerID, Type: boxType}); err != nil {
+			return err
+		}
+		return ledger.Record(ctx, tx, ledger.Event{
+			Kind:     ledger.KindBoxGiven,
+			Source:   ledger.SourceDrop,
+			PlayerID: playerID,
+			Data:     map[string]any{"box": string(boxType)},
+		})
 	})
 	if err != nil {
 		return false, err

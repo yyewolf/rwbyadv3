@@ -11,6 +11,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -143,6 +144,36 @@ func openTx(ctx context.Context, tx *models.DB, req OpenRequest) (*OpenResult, e
 		if err := tx.Cards.Insert(ctx, card); err != nil {
 			return nil, err
 		}
+
+		// The open is recorded in the same transaction: one box.opened for
+		// the box and one card.created per card it made.
+		if err := ledger.Record(ctx, tx,
+			ledger.Event{
+				Kind:     ledger.KindBoxOpened,
+				Source:   ledger.SourceLootbox,
+				PlayerID: player.ID,
+				CardID:   &card.ID,
+				Data: map[string]any{
+					"box":      string(box.Type),
+					"contents": []string{card.CardType},
+				},
+			},
+			ledger.Event{
+				Kind:     ledger.KindCardCreated,
+				Source:   ledger.SourceLootbox,
+				PlayerID: player.ID,
+				CardID:   &card.ID,
+				Data: map[string]any{
+					"type":     card.CardType,
+					"rarity":   card.Rarity,
+					"iv":       card.IndividualValue,
+					"box_type": string(box.Type),
+				},
+			},
+		); err != nil {
+			return nil, err
+		}
+
 		opened = append(opened, card)
 	}
 
@@ -157,7 +188,7 @@ func openTx(ctx context.Context, tx *models.DB, req OpenRequest) (*OpenResult, e
 		Cards: opened,
 		Left:  bulkTotal - len(opened),
 	}
-	res.NewBadges = badges.Collect(ctx, tx, player.ID, cards.Cards, req.Now)
+	res.NewBadges = badges.Collect(ctx, tx, ledger.SourceLootbox, player.ID, cards.Cards, req.Now)
 
 	return res, nil
 }

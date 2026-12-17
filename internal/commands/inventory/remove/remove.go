@@ -182,6 +182,24 @@ func (cmd *removeCommand) removeAfterValidation(data discord.ButtonInteractionDa
 			return errCardGone
 		}
 
+		// The release is recorded in the same transaction, with the type,
+		// rarity and payout in the data; the payout's money is the
+		// liens.change row below.
+		if err := ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:     ledger.KindCardReleased,
+			Source:   ledger.SourceRelease,
+			PlayerID: currentPlayer.ID,
+			CardID:   &cardID,
+			RefID:    cardID.String(),
+			Data: map[string]any{
+				"type":   card.CardType,
+				"rarity": card.Rarity,
+				"payout": payout,
+			},
+		}); err != nil {
+			return err
+		}
+
 		return ledger.Liens(event.Ctx, tx, currentPlayer.ID, payout, ledger.SourceRelease, ledger.WithRef(cardID.String()))
 	})
 	switch {

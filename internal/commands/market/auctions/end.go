@@ -186,7 +186,7 @@ func (cmd *Auctions) auctionEndNoBid(ctx context.Context, tx *models.DB, auction
 
 	// The seller holds the card again: their collection check runs in a
 	// savepoint of the end transaction, logged and never fatal.
-	badges.Collect(ctx, tx, auction.PlayerID, cards.Cards, time.Now())
+	badges.Collect(ctx, tx, ledger.SourceAuction, auction.PlayerID, cards.Cards, time.Now())
 
 	return tx.Auctions.DeleteByID(ctx, auction.ID)
 }
@@ -218,9 +218,41 @@ func (cmd *Auctions) auctionEndBidder(ctx context.Context, tx *models.DB, auctio
 		return "", err
 	}
 
+	// The sale's own rows: the card's move to the winner and the win
+	// itself, both under the auction's ref. The deltas stay zero: the
+	// money is in the liens.change rows PayFromEscrow wrote.
+	cardID := auction.CardID
+	if err := ledger.Record(ctx, tx,
+		ledger.Event{
+			Kind:          ledger.KindCardMoved,
+			Source:        ledger.SourceAuction,
+			PlayerID:      latestBid.PlayerID,
+			OtherPlayerID: auction.PlayerID,
+			CardID:        &cardID,
+			RefID:         auction.ID.String(),
+			Data: map[string]any{
+				"how":    "auction",
+				"from":   auction.PlayerID,
+				"type":   card.CardType,
+				"rarity": card.Rarity,
+			},
+		},
+		ledger.Event{
+			Kind:          ledger.KindAuctionWon,
+			Source:        ledger.SourceAuction,
+			PlayerID:      latestBid.PlayerID,
+			OtherPlayerID: auction.PlayerID,
+			CardID:        &cardID,
+			RefID:         auction.ID.String(),
+			Data:          map[string]any{"price": latestBid.Price},
+		},
+	); err != nil {
+		return "", err
+	}
+
 	// The card is the winner's: their collection check runs in a
 	// savepoint of the end transaction, logged and never fatal.
-	badges.Collect(ctx, tx, latestBid.PlayerID, cards.Cards, time.Now())
+	badges.Collect(ctx, tx, ledger.SourceAuction, latestBid.PlayerID, cards.Cards, time.Now())
 
 	// Bids go with the auction (ON DELETE CASCADE)
 	if err := tx.Auctions.DeleteByID(ctx, auction.ID); err != nil {

@@ -3,6 +3,7 @@ package trades
 import (
 	"context"
 	"errors"
+	"fmt"
 	"uuid"
 
 	"github.com/skudra-go/ant"
@@ -79,12 +80,20 @@ func (s *Service) swap(ctx context.Context, tx *models.DB, t *models.Trade) ([]b
 	}
 
 	// The cards are locked in id order: a listing or another trade touching
-	// them waits, and cannot flip Available under the checks below.
+	// them waits, and cannot flip Available under the checks below. Their
+	// rows are kept: the card.moved events name each card's type and rarity.
 	all := append(append([]uuid.UUID{}, fromSender...), fromReceiver...)
+	var moved []*models.Card
 	if len(all) > 0 {
-		if _, err := tx.Cards.Where(ant.In(&models.Cards.ID, all...)).OrderBy(&models.Cards.ID).ForUpdate().All(ctx); err != nil {
+		var err error
+		moved, err = tx.Cards.Where(ant.In(&models.Cards.ID, all...)).OrderBy(&models.Cards.ID).ForUpdate().All(ctx)
+		if err != nil {
 			return nil, err
 		}
+	}
+	byID := make(map[uuid.UUID]*models.Card, len(moved))
+	for _, c := range moved {
+		byID[c.ID] = c
 	}
 
 	// The accepter's own side first: if it fails the offer stays open.
@@ -133,13 +142,99 @@ func (s *Service) swap(ctx context.Context, tx *models.DB, t *models.Trade) ([]b
 		return nil, err
 	}
 
+	// The trade is recorded in the same transaction: one card.moved per
+	// card, naming the old owner, and one trade.accepted per side saying
+	// what that side sent and got. Both sides' rows share the trade's ref.
+	evs := make([]ledger.Event, 0, len(all)+2)
+	for _, id := range fromSender {
+		c := byID[id]
+		if c == nil {
+			return nil, fmt.Errorf("trades: card %s vanished under its lock", id)
+		}
+		evs = append(evs, ledger.Event{
+			Kind:          ledger.KindCardMoved,
+			Source:        ledger.SourceTrade,
+			PlayerID:      receiver.ID,
+			OtherPlayerID: sender.ID,
+			CardID:        &id,
+			RefID:         t.ID.String(),
+			Data: map[string]any{
+				"how":    "trade",
+				"from":   sender.ID,
+				"type":   c.CardType,
+				"rarity": c.Rarity,
+			},
+		})
+	}
+	for _, id := range fromReceiver {
+		c := byID[id]
+		if c == nil {
+			return nil, fmt.Errorf("trades: card %s vanished under its lock", id)
+		}
+		evs = append(evs, ledger.Event{
+			Kind:          ledger.KindCardMoved,
+			Source:        ledger.SourceTrade,
+			PlayerID:      sender.ID,
+			OtherPlayerID: receiver.ID,
+			CardID:        &id,
+			RefID:         t.ID.String(),
+			Data: map[string]any{
+				"how":    "trade",
+				"from":   receiver.ID,
+				"type":   c.CardType,
+				"rarity": c.Rarity,
+			},
+		})
+	}
+	evs = append(evs,
+		ledger.Event{
+			Kind:          ledger.KindTradeAccepted,
+			Source:        ledger.SourceTrade,
+			PlayerID:      sender.ID,
+			OtherPlayerID: receiver.ID,
+			RefID:         t.ID.String(),
+			Data: map[string]any{
+				"sent":  cardTypes(byID, fromSender),
+				"got":   cardTypes(byID, fromReceiver),
+				"liens": t.OfferLiens,
+			},
+		},
+		ledger.Event{
+			Kind:          ledger.KindTradeAccepted,
+			Source:        ledger.SourceTrade,
+			PlayerID:      receiver.ID,
+			OtherPlayerID: sender.ID,
+			RefID:         t.ID.String(),
+			Data: map[string]any{
+				"sent":  cardTypes(byID, fromReceiver),
+				"got":   cardTypes(byID, fromSender),
+				"liens": t.ReceiveLiens,
+			},
+		},
+	)
+	if err := ledger.Record(ctx, tx, evs...); err != nil {
+		return nil, err
+	}
+
 	// The cards are where they belong: both players' collection checks
 	// run in savepoints of the accept transaction, so a failure never
 	// rolls the trade back. Only the receiver's badges are reported.
-	receiverBadges := badges.Collect(ctx, tx, receiver.ID, cards.Cards, s.now())
-	badges.Collect(ctx, tx, sender.ID, cards.Cards, s.now())
+	receiverBadges := badges.Collect(ctx, tx, ledger.SourceTrade, receiver.ID, cards.Cards, s.now())
+	badges.Collect(ctx, tx, ledger.SourceTrade, sender.ID, cards.Cards, s.now())
 
 	return receiverBadges, nil
+}
+
+// cardTypes reads the given cards' type ids out of the locked rows, for a
+// trade.accepted event's sent and got lists.
+func cardTypes(byID map[uuid.UUID]*models.Card, ids []uuid.UUID) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if c := byID[id]; c != nil {
+			out = append(out, c.CardType)
+		}
+	}
+	return out
 }
 
 // checkSlots makes sure p has room after giving out cards and taking in. A

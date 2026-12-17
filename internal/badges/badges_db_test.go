@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -119,7 +120,7 @@ func TestAwardTwice(t *testing.T) {
 
 	badgeTestPlayer(t, db, "badge-twice")
 
-	first, err := Award(ctx, db, "badge-twice", "veteran", badgeNow)
+	first, err := Award(ctx, db, ledger.SourceOpening, "badge-twice", "veteran", badgeNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +128,7 @@ func TestAwardTwice(t *testing.T) {
 		t.Fatal("first award was not new")
 	}
 
-	second, err := Award(ctx, db, "badge-twice", "veteran", badgeNow.Add(time.Hour))
+	second, err := Award(ctx, db, ledger.SourceOpening, "badge-twice", "veteran", badgeNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +160,7 @@ func TestCheckCollectionsAwardsOnce(t *testing.T) {
 		giveCard(t, db, "badge-collect", cardType)
 	}
 
-	got, err := CheckCollections(ctx, db, "badge-collect", cs, badgeNow)
+	got, err := CheckCollections(ctx, db, ledger.SourceOpening, "badge-collect", cs, badgeNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +168,7 @@ func TestCheckCollectionsAwardsOnce(t *testing.T) {
 		t.Fatalf("first check: %v, want [team-rwby]", got)
 	}
 
-	again, err := CheckCollections(ctx, db, "badge-collect", cs, badgeNow.Add(time.Hour))
+	again, err := CheckCollections(ctx, db, ledger.SourceOpening, "badge-collect", cs, badgeNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +187,7 @@ func TestBadgesStayAfterCardLoss(t *testing.T) {
 	for _, cardType := range []string{"ruby", "weiss-schnee", "blake-belladonna", "yang-xiao-long"} {
 		giveCard(t, db, "badge-stays", cardType)
 	}
-	if _, err := CheckCollections(ctx, db, "badge-stays", cs, badgeNow); err != nil {
+	if _, err := CheckCollections(ctx, db, ledger.SourceOpening, "badge-stays", cs, badgeNow); err != nil {
 		t.Fatal(err)
 	}
 

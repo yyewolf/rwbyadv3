@@ -8,6 +8,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -31,6 +32,23 @@ func (l *Listings) Add(event *handler.CommandEvent) error {
 
 	err = l.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
 		if err := tx.Listings.Insert(event.Ctx, listing); err != nil {
+			return err
+		}
+
+		// The listing is recorded in the same transaction: the price, the
+		// card and its rarity are in the data, so the market's history
+		// needs no listings lookup.
+		if err := ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:     ledger.KindListingCreated,
+			Source:   ledger.SourceMarket,
+			PlayerID: currentPlayer.ID,
+			RefID:    listing.ID.String(),
+			Data: map[string]any{
+				"price":  listing.Price,
+				"type":   card.CardType,
+				"rarity": card.Rarity,
+			},
+		}); err != nil {
 			return err
 		}
 

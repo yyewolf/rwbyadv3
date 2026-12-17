@@ -151,8 +151,13 @@ func createPlayerTx(ctx context.Context, db *models.DB, st starter, cs map[strin
 		}
 		// The starting liens are a balance like any other: the row the
 		// supply rule needs is recorded in the same transaction, and a
-		// non-zero starting dust would get its own.
+		// non-zero starting dust would get its own. player.joined opens
+		// the player's timeline.
 		evs := []ledger.Event{{
+			Kind:     ledger.KindPlayerJoined,
+			Source:   ledger.SourceBegin,
+			PlayerID: st.player.ID,
+		}, {
 			Kind:       ledger.KindLiensChange,
 			Source:     ledger.SourceBegin,
 			PlayerID:   st.player.ID,
@@ -179,6 +184,18 @@ func createPlayerTx(ctx context.Context, db *models.DB, st starter, cs map[strin
 			return err
 		}
 		if err := tx.LootBoxes.Insert(ctx, st.boxes...); err != nil {
+			return err
+		}
+		boxEvents := make([]ledger.Event, 0, len(st.boxes))
+		for _, b := range st.boxes {
+			boxEvents = append(boxEvents, ledger.Event{
+				Kind:     ledger.KindBoxGiven,
+				Source:   ledger.SourceBegin,
+				PlayerID: st.player.ID,
+				Data:     map[string]any{"box": string(b.Type)},
+			})
+		}
+		if err := ledger.Record(ctx, tx, boxEvents...); err != nil {
 			return err
 		}
 

@@ -55,6 +55,14 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 			}); err != nil {
 				return err
 			}
+			if err := ledger.Record(ctx, tx, ledger.Event{
+				Kind:     ledger.KindBoxGiven,
+				Source:   ledger.SourceArena,
+				PlayerID: s.PlayerID,
+				Data:     map[string]any{"box": string(models.LootBoxClassic)},
+			}); err != nil {
+				return err
+			}
 		}
 	}
 

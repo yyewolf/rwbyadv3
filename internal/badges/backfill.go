@@ -8,6 +8,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -63,7 +64,9 @@ func Backfill(ctx context.Context, db *models.DB, cs map[string]*cards.Card, now
 		}
 
 		for _, p := range players {
-			awarded += len(Collect(ctx, db, p.ID, cs, now))
+			// The opening source: these badges are part of the state
+			// players carried before the ledger did.
+			awarded += len(Collect(ctx, db, ledger.SourceOpening, p.ID, cs, now))
 		}
 
 		if len(players) < backfillBatch {

@@ -132,6 +132,22 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
+			boxEvents := make([]ledger.Event, 0, len(boxes))
+			for _, b := range boxes {
+				data := map[string]any{"box": string(b.Type)}
+				if b.CardTypeID != nil {
+					data["card"] = *b.CardTypeID
+				}
+				boxEvents = append(boxEvents, ledger.Event{
+					Kind:     ledger.KindBoxGiven,
+					Source:   ledger.SourceLevelup,
+					PlayerID: job.Args.PlayerID,
+					Data:     data,
+				})
+			}
+			if err := ledger.Record(ctx, tx, boxEvents...); err != nil {
+				return err
+			}
 		}
 
 		// The rewards are granted through the ledger, one event per balance;
@@ -140,6 +156,14 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 			return err
 		}
 		if err := ledger.Dust(ctx, tx, job.Args.PlayerID, int64(rewards.GoldStars), ledger.SourceLevelup); err != nil {
+			return err
+		}
+		if err := ledger.Record(ctx, tx, ledger.Event{
+			Kind:     ledger.KindPlayerLevelup,
+			Source:   ledger.SourceLevelup,
+			PlayerID: job.Args.PlayerID,
+			Data:     map[string]any{"from": job.Args.LevelBefore, "to": job.Args.Level},
+		}); err != nil {
 			return err
 		}
 

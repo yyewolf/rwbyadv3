@@ -250,7 +250,28 @@ func (e *Engine) Push(ctx context.Context, playerID string, sessionID uuid.UUID)
 		switch step {
 		case StepMiss:
 			s.Status = models.UpgradeMissed
-			out = &Outcome{Session: s, Card: ownedCardTx(ctx, tx, s), Step: step, Lost: lost}
+			missed := ownedCardTx(ctx, tx, s)
+			out = &Outcome{Session: s, Card: missed, Step: step, Lost: lost}
+			// A miss is recorded as the upgrade attempt it ended: the EV
+			// did not move, and the pushes say how far it got. A card that
+			// is gone or no longer owned says nothing.
+			if missed != nil {
+				missID := missed.ID
+				if err := ledger.Record(ctx, tx, ledger.Event{
+					Kind:     ledger.KindCardUpgraded,
+					Source:   ledger.SourceUpgrade,
+					PlayerID: s.PlayerID,
+					CardID:   &missID,
+					RefID:    s.ID.String(),
+					Data: map[string]any{
+						"ev_before": missed.EffortValue,
+						"ev_after":  missed.EffortValue,
+						"pushes":    s.Pushes,
+					},
+				}); err != nil {
+					return err
+				}
+			}
 		case StepCapped:
 			banked, card, err := e.bankTx(ctx, tx, s)
 			if err != nil {
@@ -376,6 +397,24 @@ func (e *Engine) bankTx(ctx context.Context, tx *models.DB, s *models.CardUpgrad
 		banked = card.EffortValue - before
 		owned = card
 		if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card}, ant.F(&models.Cards.EffortValue)); err != nil {
+			return 0, nil, err
+		}
+		// The upgrade is recorded in the same transaction: the EV the
+		// session started from, what it reached, and how many pushes it
+		// took. The fee's money is the liens.change row Start wrote.
+		cardID := card.ID
+		if err := ledger.Record(ctx, tx, ledger.Event{
+			Kind:     ledger.KindCardUpgraded,
+			Source:   ledger.SourceUpgrade,
+			PlayerID: s.PlayerID,
+			CardID:   &cardID,
+			RefID:    s.ID.String(),
+			Data: map[string]any{
+				"ev_before": before,
+				"ev_after":  card.EffortValue,
+				"pushes":    s.Pushes,
+			},
+		}); err != nil {
 			return 0, nil, err
 		}
 	}

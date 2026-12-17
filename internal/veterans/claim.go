@@ -43,21 +43,33 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 
 	// The badge first, then the pack, then the claim stamp — all inside tx,
 	// so a failure anywhere grants nothing at all.
-	if _, err := badges.Award(ctx, tx, discordID, "veteran", now); err != nil {
+	if _, err := badges.Award(ctx, tx, ledger.SourceVeteran, discordID, "veteran", now); err != nil {
 		return nil, err
 	}
-	if err := lootbox.GrantSpecial(ctx, tx, discordID, "", setID(row), cs); err != nil {
+	if err := lootbox.GrantSpecial(ctx, tx, ledger.SourceVeteran, discordID, "", setID(row), cs); err != nil {
 		return nil, err
 	}
+	pack := make([]*models.LootBox, 0, PackRare+PackClassic)
 	for range PackRare {
-		if err := tx.LootBoxes.Insert(ctx, &models.LootBox{PlayerID: discordID, Type: models.LootBoxRare}); err != nil {
-			return nil, err
-		}
+		pack = append(pack, &models.LootBox{PlayerID: discordID, Type: models.LootBoxRare})
 	}
 	for range PackClassic {
-		if err := tx.LootBoxes.Insert(ctx, &models.LootBox{PlayerID: discordID, Type: models.LootBoxClassic}); err != nil {
-			return nil, err
-		}
+		pack = append(pack, &models.LootBox{PlayerID: discordID, Type: models.LootBoxClassic})
+	}
+	if err := tx.LootBoxes.Insert(ctx, pack...); err != nil {
+		return nil, err
+	}
+	boxEvents := make([]ledger.Event, 0, len(pack))
+	for _, b := range pack {
+		boxEvents = append(boxEvents, ledger.Event{
+			Kind:     ledger.KindBoxGiven,
+			Source:   ledger.SourceVeteran,
+			PlayerID: discordID,
+			Data:     map[string]any{"box": string(b.Type)},
+		})
+	}
+	if err := ledger.Record(ctx, tx, boxEvents...); err != nil {
+		return nil, err
 	}
 	if err := ledger.Liens(ctx, tx, discordID, PackLiens, ledger.SourceVeteran); err != nil {
 		return nil, err

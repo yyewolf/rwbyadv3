@@ -115,11 +115,25 @@ func (cmd *preprodCommand) DoLootBox(event *handler.CommandEvent) error {
 		return err
 	}
 
-	for _, t := range models.LootBoxTypes() {
-		err := cmd.deps.DB.LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: currentPlayer.ID, Type: t})
-		if err != nil {
-			return err
+	// The grants and their box.given records go in one transaction.
+	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		for _, t := range models.LootBoxTypes() {
+			if err := tx.LootBoxes.Insert(event.Ctx, &models.LootBox{PlayerID: currentPlayer.ID, Type: t}); err != nil {
+				return err
+			}
+			if err := ledger.Record(event.Ctx, tx, ledger.Event{
+				Kind:     ledger.KindBoxGiven,
+				Source:   ledger.SourcePreprod,
+				PlayerID: currentPlayer.ID,
+				Data:     map[string]any{"box": string(t)},
+			}); err != nil {
+				return err
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
 	count, err := cmd.deps.DB.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, currentPlayer.ID)).Count(event.Ctx)

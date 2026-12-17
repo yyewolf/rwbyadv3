@@ -8,6 +8,7 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -93,11 +94,12 @@ func requiredSets(families map[string]map[string]bool) map[string]bool {
 }
 
 // CheckCollections awards every collection badge the player's cards now
-// complete, in one transaction with the path that gave them a card. It
+// complete, in one transaction with the path that gave them a card. The
+// new grants are recorded with src naming where the cards came from. It
 // returns the newly earned badges only: a badge the player already holds
 // stays as it was. The caller is responsible for the badge awards it can
 // show; an error here should not fail the action that gained the card.
-func CheckCollections(ctx context.Context, tx *models.DB, playerID string, cs map[string]*cards.Card, now time.Time) ([]Badge, error) {
+func CheckCollections(ctx context.Context, tx *models.DB, src ledger.Source, playerID string, cs map[string]*cards.Card, now time.Time) ([]Badge, error) {
 	rows, err := tx.Cards.
 		Where(ant.Eq(&models.Cards.PlayerID, playerID)).
 		Column(&models.Cards.CardType).
@@ -118,7 +120,7 @@ func CheckCollections(ctx context.Context, tx *models.DB, playerID string, cs ma
 			continue
 		}
 
-		isNew, err := Award(ctx, tx, playerID, badge.ID, now)
+		isNew, err := Award(ctx, tx, src, playerID, badge.ID, now)
 		if err != nil {
 			return nil, err
 		}
@@ -132,15 +134,16 @@ func CheckCollections(ctx context.Context, tx *models.DB, playerID string, cs ma
 
 // Collect is what the card-gaining paths call: it runs CheckCollections
 // inside a savepoint of the transaction tx — a transaction of its own
-// when tx is not one — and never fails. An error is logged and the check
+// when tx is not one — and never fails. The new grants are recorded with
+// src naming where the cards came from. An error is logged and the check
 // rolls back, leaving the badges for the next ownership change; the
 // action that gained the card succeeds either way. It returns the newly
 // earned badges, empty when the check failed.
-func Collect(ctx context.Context, tx *models.DB, playerID string, cs map[string]*cards.Card, now time.Time) []Badge {
+func Collect(ctx context.Context, tx *models.DB, src ledger.Source, playerID string, cs map[string]*cards.Card, now time.Time) []Badge {
 	var earned []Badge
 	if err := tx.Tx(ctx, func(btx *models.DB) error {
 		var err error
-		earned, err = CheckCollections(ctx, btx, playerID, cs, now)
+		earned, err = CheckCollections(ctx, btx, src, playerID, cs, now)
 		return err
 	}); err != nil {
 		slog.Error("badges: collection check failed", "err", err)

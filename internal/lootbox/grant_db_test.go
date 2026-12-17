@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -68,6 +69,7 @@ func TestGrantSpecialSet(t *testing.T) {
 	}
 	t.Cleanup(func() {
 		ctx := context.Background()
+		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, playerID)).Delete(ctx)
 		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, playerID)).Delete(ctx)
 		_, _ = db.Players.Where(ant.Eq(&models.Players.ID, playerID)).Delete(ctx)
 	})
@@ -75,7 +77,7 @@ func TestGrantSpecialSet(t *testing.T) {
 	cs := grantTestCards()
 
 	t.Run("a set grant records the set", func(t *testing.T) {
-		if err := GrantSpecial(ctx, db, playerID, "", "Team RWBY", cs); err != nil {
+		if err := GrantSpecial(ctx, db, ledger.SourceAdmin, playerID, "", "Team RWBY", cs); err != nil {
 			t.Fatal(err)
 		}
 
@@ -99,7 +101,7 @@ func TestGrantSpecialSet(t *testing.T) {
 	})
 
 	t.Run("a card grant records the card", func(t *testing.T) {
-		if err := GrantSpecial(ctx, db, playerID, "ruby", "", cs); err != nil {
+		if err := GrantSpecial(ctx, db, ledger.SourceAdmin, playerID, "ruby", "", cs); err != nil {
 			t.Fatal(err)
 		}
 
@@ -129,7 +131,7 @@ func TestGrantSpecialSet(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		err = GrantSpecial(ctx, db, playerID, "", "Solo", cs)
+		err = GrantSpecial(ctx, db, ledger.SourceAdmin, playerID, "", "Solo", cs)
 		if err == nil || err.Error() != ErrSetTooSmall.Error() {
 			t.Fatalf("err = %v, want ErrSetTooSmall", err)
 		}

@@ -74,6 +74,18 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 			return errAlreadyClaimed
 		}
 
+		// The claim is recorded first: the loot below names its own
+		// sources, and this row says the daily itself was claimed, with
+		// the day of the streak it pays.
+		if err := ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:     ledger.KindDailyClaimed,
+			Source:   ledger.SourceDaily,
+			PlayerID: player.ID,
+			Data:     map[string]any{"streak": daily.Streak},
+		}); err != nil {
+			return err
+		}
+
 		for _, loot := range list {
 			if loot, ok := loot.(loots.Loot); ok {
 				if err := loot.PickedUp(event.Ctx, tx, player); err != nil {

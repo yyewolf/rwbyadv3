@@ -221,7 +221,18 @@ func (cmd *adminCommand) GiveLiens(event *handler.CommandEvent) error {
 	// The grant and its record go in one transaction: without it a failure
 	// between the two statements would move a balance no event describes.
 	if err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		return ledger.Liens(event.Ctx, tx, player.ID, amount, ledger.SourceAdmin, ledger.WithOther(adminID))
+		if err := ledger.Liens(event.Ctx, tx, player.ID, amount, ledger.SourceAdmin, ledger.WithOther(adminID)); err != nil {
+			return err
+		}
+		// The kind carries a zero delta: the money is the liens.change row
+		// above, and this row only says an admin did it.
+		return ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:          ledger.KindAdminGiveLiens,
+			Source:        ledger.SourceAdmin,
+			PlayerID:      player.ID,
+			OtherPlayerID: adminID,
+			Data:          map[string]any{"amount": amount},
+		})
 	}); err != nil {
 		return err
 	}
@@ -249,7 +260,18 @@ func (cmd *adminCommand) GiveGoldStars(event *handler.CommandEvent) error {
 	amount := int64(event.SlashCommandInteractionData().Int("amount"))
 
 	if err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		return ledger.Dust(event.Ctx, tx, player.ID, amount, ledger.SourceAdmin, ledger.WithOther(adminID))
+		if err := ledger.Dust(event.Ctx, tx, player.ID, amount, ledger.SourceAdmin, ledger.WithOther(adminID)); err != nil {
+			return err
+		}
+		// The kind carries a zero delta: the money is the dust.change row
+		// above, and this row only says an admin did it.
+		return ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:          ledger.KindAdminGiveDust,
+			Source:        ledger.SourceAdmin,
+			PlayerID:      player.ID,
+			OtherPlayerID: adminID,
+			Data:          map[string]any{"amount": amount},
+		})
 	}); err != nil {
 		return err
 	}
@@ -306,9 +328,32 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 	}
 
 	err = cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		// The action itself is recorded once, with a zero delta: the boxes
+		// below are the row's own box.given events.
+		give := map[string]any{
+			"box":    string(boxType),
+			"amount": amount,
+		}
+		if cardTypeID != "" {
+			give["card"] = cardTypeID
+		}
+		if setID != "" {
+			give["set"] = setID
+		}
+		if err := ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:          ledger.KindAdminGiveBox,
+			Source:        ledger.SourceAdmin,
+			PlayerID:      player.ID,
+			OtherPlayerID: adminID,
+			Data:          give,
+		}); err != nil {
+			return err
+		}
+
 		if boxType == models.LootBoxSpecial {
 			for range amount {
-				if err := lootbox.GrantSpecial(event.Ctx, tx, player.ID, cardTypeID, setID, cards.Cards); err != nil {
+				// GrantSpecial records the box.given itself.
+				if err := lootbox.GrantSpecial(event.Ctx, tx, ledger.SourceAdmin, player.ID, cardTypeID, setID, cards.Cards); err != nil {
 					return err
 				}
 			}
@@ -319,8 +364,19 @@ func (cmd *adminCommand) GiveBox(event *handler.CommandEvent) error {
 		for i := range boxes {
 			boxes[i] = &models.LootBox{PlayerID: player.ID, Type: boxType}
 		}
-
-		return tx.LootBoxes.Insert(event.Ctx, boxes...)
+		if err := tx.LootBoxes.Insert(event.Ctx, boxes...); err != nil {
+			return err
+		}
+		boxEvents := make([]ledger.Event, 0, len(boxes))
+		for _, b := range boxes {
+			boxEvents = append(boxEvents, ledger.Event{
+				Kind:     ledger.KindBoxGiven,
+				Source:   ledger.SourceAdmin,
+				PlayerID: player.ID,
+				Data:     map[string]any{"box": string(b.Type)},
+			})
+		}
+		return ledger.Record(event.Ctx, tx, boxEvents...)
 	})
 	if errors.Is(err, lootbox.ErrSetTooSmall) {
 		return event.CreateMessage(ui.Ephemeral(err.Error()))
@@ -354,11 +410,22 @@ func (cmd *adminCommand) GiveXP(event *handler.CommandEvent) error {
 	levelBefore := player.Level
 	levelUp := player.GiveXP(amount)
 
-	if err := cmd.deps.DB.UpdatePlayer(event.Ctx, player.ID,
-		ant.Set(&models.Players.ExperiencePoints, player.ExperiencePoints),
-		ant.Set(&models.Players.ExperiencePointsThreshold, player.ExperiencePointsThreshold),
-		ant.Set(&models.Players.Level, player.Level),
-	); err != nil {
+	if err := cmd.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
+		if err := tx.UpdatePlayer(event.Ctx, player.ID,
+			ant.Set(&models.Players.ExperiencePoints, player.ExperiencePoints),
+			ant.Set(&models.Players.ExperiencePointsThreshold, player.ExperiencePointsThreshold),
+			ant.Set(&models.Players.Level, player.Level),
+		); err != nil {
+			return err
+		}
+		return ledger.Record(event.Ctx, tx, ledger.Event{
+			Kind:          ledger.KindAdminOther,
+			Source:        ledger.SourceAdmin,
+			PlayerID:      player.ID,
+			OtherPlayerID: adminID,
+			Data:          map[string]any{"what": "give_xp", "amount": amount},
+		})
+	}); err != nil {
 		return err
 	}
 
@@ -419,7 +486,20 @@ func (cmd *adminCommand) giveBadge(ctx context.Context, adminID string, player *
 		return "", errRefused(fmt.Sprintf("The %s **%s** badge is earned by playing: it cannot be given.", badge.Emoji, badge.Name))
 	}
 
-	if _, err := badges.Award(ctx, cmd.deps.DB, player.ID, badgeID, now); err != nil {
+	// The badge and its admin row go in one transaction: the grant is
+	// recorded with the action that caused it.
+	if err := cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		if _, err := badges.Award(ctx, tx, ledger.SourceAdmin, player.ID, badgeID, now); err != nil {
+			return err
+		}
+		return ledger.Record(ctx, tx, ledger.Event{
+			Kind:          ledger.KindAdminOther,
+			Source:        ledger.SourceAdmin,
+			PlayerID:      player.ID,
+			OtherPlayerID: adminID,
+			Data:          map[string]any{"what": "give_badge", "badge": badgeID},
+		})
+	}); err != nil {
 		return "", err
 	}
 

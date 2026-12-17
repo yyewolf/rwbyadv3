@@ -171,6 +171,18 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 			if err := tx.LootBoxes.Insert(ctx, boxes...); err != nil {
 				return err
 			}
+			boxEvents := make([]ledger.Event, 0, len(boxes))
+			for _, b := range boxes {
+				boxEvents = append(boxEvents, ledger.Event{
+					Kind:     ledger.KindBoxGiven,
+					Source:   ledger.SourceMission,
+					PlayerID: player.ID,
+					Data:     map[string]any{"box": string(b.Type)},
+				})
+			}
+			if err := ledger.Record(ctx, tx, boxEvents...); err != nil {
+				return err
+			}
 		}
 
 		// The card is back in the inventory.

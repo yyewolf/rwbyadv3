@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -39,8 +40,9 @@ func Sets(cs map[string]*cards.Card) map[string]int {
 // GrantSpecial gives a player one special box: for a card (cardTypeID set),
 // for a set (setID set, refused with ErrSetTooSmall when the set has fewer
 // than two families), or for any card (both empty). Only admins and events
-// grant special boxes; no command grants them yet.
-func GrantSpecial(ctx context.Context, tx *models.DB, playerID, cardTypeID, setID string, cs map[string]*cards.Card) error {
+// grant special boxes; no command grants them yet. The grant is recorded as
+// one box.given in the same transaction, with the source naming who gave it.
+func GrantSpecial(ctx context.Context, tx *models.DB, src ledger.Source, playerID, cardTypeID, setID string, cs map[string]*cards.Card) error {
 	if setID != "" && Sets(cs)[setID] < 2 {
 		return ErrSetTooSmall
 	}
@@ -56,5 +58,21 @@ func GrantSpecial(ctx context.Context, tx *models.DB, playerID, cardTypeID, setI
 		box.SetID = &setID
 	}
 
-	return tx.LootBoxes.Insert(ctx, box)
+	if err := tx.LootBoxes.Insert(ctx, box); err != nil {
+		return err
+	}
+
+	data := map[string]any{"box": string(box.Type)}
+	if cardTypeID != "" {
+		data["card"] = cardTypeID
+	}
+	if setID != "" {
+		data["set"] = setID
+	}
+	return ledger.Record(ctx, tx, ledger.Event{
+		Kind:     ledger.KindBoxGiven,
+		Source:   src,
+		PlayerID: playerID,
+		Data:     data,
+	})
 }

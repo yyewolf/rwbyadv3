@@ -12,6 +12,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -69,6 +70,7 @@ func openTestPlayer(t *testing.T, db *models.DB, id string) *models.Player {
 	}
 	t.Cleanup(func() {
 		ctx := context.Background()
+		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, id)).Delete(ctx)
 		_, _ = db.PlayerBadges.Where(ant.Eq(&models.PlayerBadges.PlayerID, id)).Delete(ctx)
 		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, id)).Delete(ctx)
 		_, _ = db.Cards.Where(ant.Eq(&models.Cards.PlayerID, id)).Delete(ctx)
@@ -345,6 +347,68 @@ func TestOpenSelectsFirstCard(t *testing.T) {
 	}
 	if player.SelectedCard.ID != res.Cards[0].ID {
 		t.Fatalf("selected card %s, want the opened card %s", player.SelectedCard.ID, res.Cards[0].ID)
+	}
+}
+
+// TestOpenBoxRecords: opening one classic box records one box.opened and
+// one card.created per card it made, with the card's type, rarity, IV and
+// the box it came from in the data.
+func TestOpenBoxRecords(t *testing.T) {
+	db, _ := openTestEnv(t)
+	p := openTestPlayer(t, db, "open-records")
+	openTestBox(t, db, p.ID, &models.LootBox{Type: models.LootBoxClassic})
+
+	res, err := Open(t.Context(), db, openReq(p.ID, Kind(models.LootBoxClassic), 1, 20))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	evs, err := db.Events.Where(ant.Eq(&models.Events.PlayerID, p.ID)).All(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, p.ID)).Delete(context.Background())
+	})
+
+	var opened, created []*models.Event
+	for _, e := range evs {
+		switch e.Kind {
+		case string(ledger.KindBoxOpened):
+			opened = append(opened, e)
+		case string(ledger.KindCardCreated):
+			created = append(created, e)
+		}
+	}
+	if len(opened) != 1 {
+		t.Fatalf("%d box.opened events, want 1", len(opened))
+	}
+	if len(created) != len(res.Cards) {
+		t.Fatalf("%d card.created events, want %d", len(created), len(res.Cards))
+	}
+
+	card := res.Cards[0]
+	e := created[0]
+	if e.CardID == nil || *e.CardID != card.ID {
+		t.Errorf("card.created CardID = %v, want %s", e.CardID, card.ID)
+	}
+	if e.Data["type"] != card.CardType || e.Data["type"] == "" {
+		t.Errorf("card.created data.type = %v, want %q", e.Data["type"], card.CardType)
+	}
+	if e.Data["box_type"] != string(models.LootBoxClassic) {
+		t.Errorf("card.created data.box_type = %v, want %q", e.Data["box_type"], models.LootBoxClassic)
+	}
+
+	o := opened[0]
+	if o.Data["box"] != string(models.LootBoxClassic) {
+		t.Errorf("box.opened data.box = %v, want %q", o.Data["box"], models.LootBoxClassic)
+	}
+	contents, ok := o.Data["contents"].([]any)
+	if !ok || len(contents) != 1 {
+		t.Fatalf("box.opened data.contents = %v, want the one card type", o.Data["contents"])
+	}
+	if contents[0] != card.CardType {
+		t.Errorf("box.opened contents[0] = %v, want %q", contents[0], card.CardType)
 	}
 }
 

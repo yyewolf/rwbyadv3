@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -17,18 +18,32 @@ type Earned struct {
 
 // Award records a badge for a player and reports whether it was newly
 // earned. The row's primary key keeps awarding twice harmless: an existing
-// badge keeps the earned date of its first award. A badge the registry does
-// not know is a programming error.
-func Award(ctx context.Context, tx *models.DB, playerID, badgeID string, now time.Time) (bool, error) {
+// badge keeps the earned date of its first award, and only a new one is
+// recorded as badge.granted, with src naming where the badge came from. A
+// badge the registry does not know is a programming error.
+func Award(ctx context.Context, tx *models.DB, src ledger.Source, playerID, badgeID string, now time.Time) (bool, error) {
 	if _, ok := Get(badgeID); !ok {
 		return false, fmt.Errorf("badges: unknown badge id %q", badgeID)
 	}
 
-	return tx.PlayerBadges.Upsert(ctx, &models.PlayerBadge{
+	newly, err := tx.PlayerBadges.Upsert(ctx, &models.PlayerBadge{
 		PlayerID: playerID,
 		BadgeID:  badgeID,
 		EarnedAt: now,
 	}, ant.OnConflict(&models.PlayerBadges.PlayerID).And(ant.F(&models.PlayerBadges.BadgeID)).DoNothing())
+	if err != nil {
+		return false, err
+	}
+	if !newly {
+		return false, nil
+	}
+
+	return true, ledger.Record(ctx, tx, ledger.Event{
+		Kind:     ledger.KindBadgeGranted,
+		Source:   src,
+		PlayerID: playerID,
+		Data:     map[string]any{"badge": badgeID},
+	})
 }
 
 // ForPlayer lists the badges a player holds, in registry order. A stored

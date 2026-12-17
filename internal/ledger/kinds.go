@@ -27,30 +27,45 @@ type Source string
 //   - dust.change: no required keys.
 //   - liens.opening, dust.opening: no keys; written by the 00025 migration
 //     for the balances players already had.
-//   - card.created: type (card type id), rarity (rarity name), iv (the
-//     card's IV percentage).
-//   - card.moved: how (why it moved), from (the previous owner id or
-//     location), type, rarity. Type and rarity are required: every move is
-//     auditable without a cards lookup.
-//   - card.released: type, rarity, payout (the liens refunded, when any).
-//   - card.upgraded: ev_before, ev_after (the card's EV), liens (spent).
-//   - box.given: box (the box type).
-//   - box.opened: box (the box type), contents (what came out of it).
-//   - listing.created: price, type, rarity.
-//   - listing.sold: price, fee (the market's cut).
-//   - auction.won: price (the winning bid).
-//   - trade.accepted: sent and got (the cards each side gave), liens (the
-//     liens amount, when any). Both sides' rows share the trade's RefID.
+//   - card.created: type (card type id), rarity (the rarity level int),
+//     iv (the card's IV percentage) and box_type (the box it was rolled
+//     from). Cards only come from boxes, so box_type is always there.
+//   - card.moved: how ("trade", "market" or "auction"), from (the previous
+//     owner id), type (card type id), rarity (the rarity level int). The
+//     player is the new owner and OtherPlayerID the old one, so every
+//     move is auditable without a cards lookup.
+//   - card.released: type, rarity (the rarity level int), payout (the
+//     liens refunded).
+//   - card.upgraded: ev_before, ev_after (the card's EV) and pushes (the
+//     session's push count). A miss records the attempt it ended with
+//     equal ev_before and ev_after; the fee's money is the liens.change
+//     row the session's start wrote.
+//   - box.given: box (the box type), card (the card type a special box
+//     yields) or set (the set a special box rolls from), whichever the
+//     box carries.
+//   - box.opened: box (the box type) and contents (the card type ids it
+//     rolled, one per card it made).
+//   - listing.created: price, type (card type id), rarity (int).
+//   - listing.sold: price, fee (the market's cut), card_type, rarity. One
+//     row per side, each naming the other, under the listing's RefID.
+//   - auction.won: price (the winning bid). The player is the winner and
+//     OtherPlayerID the seller.
+//   - trade.accepted: sent and got (the card type ids that side gave and
+//     received) and liens (the liens that side gave). Both sides' rows
+//     share the trade's RefID.
 //   - player.joined: no keys.
-//   - player.levelup: level (the new level).
+//   - player.levelup: from and to, the levels around the gain.
 //   - badge.granted: badge (the badge id).
 //   - daily.claimed: streak (the day of the streak, when known).
 //   - admin.give_liens: amount. The kind itself carries a zero delta: the
 //     money is the liens.change row with Source admin alongside it.
 //   - admin.give_dust: amount; likewise a zero delta, the money in the
 //     dust.change row with Source admin.
-//   - admin.give_box: box; zero deltas like every admin.* kind.
-//   - admin.other: no required keys; whatever the action needs.
+//   - admin.give_box: box, amount, card and set (the card or set the
+//     special boxes yield, when given); zero deltas like every admin.*
+//     kind — the boxes themselves are box.given rows.
+//   - admin.other: what (the action's name, e.g. give_xp) plus whatever
+//     the action needs.
 const (
 	// Money.
 	KindLiensChange Kind = "liens.change"

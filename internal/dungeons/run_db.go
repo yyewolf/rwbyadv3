@@ -92,6 +92,7 @@ func finishActiveTx(ctx context.Context, tx *models.DB, run *models.Dungeon, won
 		}
 	}
 
+	var boxEvents []ledger.Event
 	for kind, n := range r.Boxes {
 		for range n {
 			if err := tx.LootBoxes.Insert(ctx, &models.LootBox{
@@ -100,7 +101,16 @@ func finishActiveTx(ctx context.Context, tx *models.DB, run *models.Dungeon, won
 			}); err != nil {
 				return nil, err
 			}
+			boxEvents = append(boxEvents, ledger.Event{
+				Kind:     ledger.KindBoxGiven,
+				Source:   ledger.SourceDungeon,
+				PlayerID: run.PlayerID,
+				Data:     map[string]any{"box": string(kind)},
+			})
 		}
+	}
+	if err := ledger.Record(ctx, tx, boxEvents...); err != nil {
+		return nil, err
 	}
 
 	if err := arenas.GiveCardXPTx(ctx, tx, run.CardID, run.PlayerID, CardXPRoom*int64(len(run.Cleared.V))); err != nil {

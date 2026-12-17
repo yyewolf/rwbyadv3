@@ -124,7 +124,8 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 		if err := ledger.Transfer(ctx, tx, buyer.ID, seller.ID, listing.Price, ledger.SourceMarket, ledger.WithRef(listing.ID.String())); err != nil {
 			return err
 		}
-		if fee := listing.Price - sellerEarnings; fee != 0 {
+		fee := listing.Price - sellerEarnings
+		if fee != 0 {
 			if err := ledger.Liens(ctx, tx, seller.ID, -fee, ledger.SourceMarket, ledger.WithRef(listing.ID.String())); err != nil {
 				return err
 			}
@@ -140,9 +141,54 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 			return err
 		}
 
+		// The sale's own rows: the card's move to the buyer, and one
+		// listing.sold per side naming the other, each carrying the price
+		// and the market's fee. The deltas stay zero here: the money is in
+		// the liens.change rows above.
+		sold := map[string]any{
+			"price":     listing.Price,
+			"fee":       fee,
+			"card_type": listing.Card.CardType,
+			"rarity":    listing.Card.Rarity,
+		}
+		if err := ledger.Record(ctx, tx,
+			ledger.Event{
+				Kind:          ledger.KindCardMoved,
+				Source:        ledger.SourceMarket,
+				PlayerID:      buyer.ID,
+				OtherPlayerID: seller.ID,
+				CardID:        &listing.CardID,
+				RefID:         listing.ID.String(),
+				Data: map[string]any{
+					"how":    "market",
+					"from":   seller.ID,
+					"type":   listing.Card.CardType,
+					"rarity": listing.Card.Rarity,
+				},
+			},
+			ledger.Event{
+				Kind:          ledger.KindListingSold,
+				Source:        ledger.SourceMarket,
+				PlayerID:      seller.ID,
+				OtherPlayerID: buyer.ID,
+				RefID:         listing.ID.String(),
+				Data:          sold,
+			},
+			ledger.Event{
+				Kind:          ledger.KindListingSold,
+				Source:        ledger.SourceMarket,
+				PlayerID:      buyer.ID,
+				OtherPlayerID: seller.ID,
+				RefID:         listing.ID.String(),
+				Data:          sold,
+			},
+		); err != nil {
+			return err
+		}
+
 		// The card is the buyer's: their collection check runs in a
 		// savepoint of the purchase transaction, logged and never fatal.
-		badges.Collect(ctx, tx, buyer.ID, cards.Cards, time.Now())
+		badges.Collect(ctx, tx, ledger.SourceMarket, buyer.ID, cards.Cards, time.Now())
 		return nil
 	})
 	switch {
