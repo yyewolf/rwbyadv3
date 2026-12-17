@@ -93,21 +93,21 @@ func TestRulebook(t *testing.T) {
 
 	b.Section("First push odds by card EV")
 	for ev := 0; ev < EVCap; ev++ {
-		b.Rule(fmt.Sprintf("odds at EV %d", ev), HitChance(ev, 0))
+		b.Rule(fmt.Sprintf("odds at EV %d", ev), fmt.Sprintf("%.1f%%", 100*HitChance(ev, 0)))
 	}
 
 	b.Section("Odds by push number")
 	for _, ev := range []int{0, 7, 14} {
 		for push := 0; push <= 4; push++ {
-			b.Rule(fmt.Sprintf("push %d at EV %d", push, ev), HitChance(ev, push))
+			b.Rule(fmt.Sprintf("push %d at EV %d", push, ev), fmt.Sprintf("%.1f%%", 100*HitChance(ev, push)))
 		}
 	}
 
 	b.Section("Average cost to max, EV 0 to cap (seeded simulation)")
 	one, two := AverageCostToMax(1, 10_000, 1), AverageCostToMax(2, 10_000, 1)
-	b.Rule("bank after every hit", one)
-	b.Rule("bank after 2 hits", two)
-	b.Rule("one EV point from EV 0 (fee / first push odds)", float64(Fee(0))/HitChance(0, 0))
+	b.Rule("bank after every hit", fmt.Sprintf("%.0f Ⱡ", one))
+	b.Rule("bank after 2 hits", fmt.Sprintf("%.0f Ⱡ", two))
+	b.Rule("one EV point from EV 0 (fee / first push odds)", fmt.Sprintf("%.0f Ⱡ", float64(Fee(0))/HitChance(0, 0)))
 	rulebook.Check(t, "rules", b)
 
 	if one < 1_000_000 || one > 1_300_000 {

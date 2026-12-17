@@ -28,40 +28,40 @@ fee at EV 13: 53497
 fee at EV 14: 64196
 
 ## First push odds by card EV
-odds at EV 0: 0.55
-odds at EV 1: 0.528
-odds at EV 2: 0.5060000000000001
-odds at EV 3: 0.48400000000000004
-odds at EV 4: 0.462
-odds at EV 5: 0.44000000000000006
-odds at EV 6: 0.41800000000000004
-odds at EV 7: 0.396
-odds at EV 8: 0.374
-odds at EV 9: 0.35200000000000004
-odds at EV 10: 0.33
-odds at EV 11: 0.30800000000000005
-odds at EV 12: 0.28600000000000003
-odds at EV 13: 0.264
-odds at EV 14: 0.242
+odds at EV 0: 55.0%
+odds at EV 1: 52.8%
+odds at EV 2: 50.6%
+odds at EV 3: 48.4%
+odds at EV 4: 46.2%
+odds at EV 5: 44.0%
+odds at EV 6: 41.8%
+odds at EV 7: 39.6%
+odds at EV 8: 37.4%
+odds at EV 9: 35.2%
+odds at EV 10: 33.0%
+odds at EV 11: 30.8%
+odds at EV 12: 28.6%
+odds at EV 13: 26.4%
+odds at EV 14: 24.2%
 
 ## Odds by push number
-push 0 at EV 0: 0.55
-push 1 at EV 0: 0.385
-push 2 at EV 0: 0.26949999999999996
-push 3 at EV 0: 0.18864999999999996
-push 4 at EV 0: 0.13205499999999998
-push 0 at EV 7: 0.396
-push 1 at EV 7: 0.2772
-push 2 at EV 7: 0.19403999999999996
-push 3 at EV 7: 0.13582799999999998
-push 4 at EV 7: 0.09507959999999999
-push 0 at EV 14: 0.242
-push 1 at EV 14: 0.1694
-push 2 at EV 14: 0.11857999999999996
-push 3 at EV 14: 0.08300599999999997
-push 4 at EV 14: 0.05810419999999998
+push 0 at EV 0: 55.0%
+push 1 at EV 0: 38.5%
+push 2 at EV 0: 26.9%
+push 3 at EV 0: 18.9%
+push 4 at EV 0: 13.2%
+push 0 at EV 7: 39.6%
+push 1 at EV 7: 27.7%
+push 2 at EV 7: 19.4%
+push 3 at EV 7: 13.6%
+push 4 at EV 7: 9.5%
+push 0 at EV 14: 24.2%
+push 1 at EV 14: 16.9%
+push 2 at EV 14: 11.9%
+push 3 at EV 14: 8.3%
+push 4 at EV 14: 5.8%
 
 ## Average cost to max, EV 0 to cap (seeded simulation)
-bank after every hit: 1.1501607716e+06
-bank after 2 hits: 2.0482588012e+06
-one EV point from EV 0 (fee / first push odds): 9090.90909090909
+bank after every hit: 1150161 Ⱡ
+bank after 2 hits: 2048259 Ⱡ
+one EV point from EV 0 (fee / first push odds): 9091 Ⱡ
