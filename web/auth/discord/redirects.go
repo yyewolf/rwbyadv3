@@ -6,4 +6,5 @@ const (
 	RedirectDungeons = "dungeons"
 	RedirectTrades   = "trades"
 	RedirectBoxes    = "boxes"
+	RedirectAdmin    = "admin"
 )

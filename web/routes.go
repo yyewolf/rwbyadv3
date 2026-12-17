@@ -21,6 +21,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/web/activity"
+	adminmonitoring "github.com/yyewolf/rwbyadv3/web/admin/monitoring"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
@@ -123,6 +124,7 @@ func (w *WebApp) RegisterRoutes() {
 	market.NewMarketHandler(w.deps, w.API, w.Mux, "/apis/market")
 	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")
 	boxes.NewBoxesHandler(w.deps, w.API, "/apis/boxes")
+	adminmonitoring.NewHandler(w.deps, w.API)
 
 	cdn.NewCDNHandler(w.deps, w.Mux, "/cdn")
 
