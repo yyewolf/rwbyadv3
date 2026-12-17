@@ -23,7 +23,7 @@ func NewCDNHandler(deps *deps.Deps, mux *http.ServeMux, prefix string) {
 		panic(err)
 	}
 
-	mux.Handle("GET "+prefix+"/cards/", Cached(http.StripPrefix(prefix+"/cards", http.FileServerFS(cards))))
+	mux.Handle("GET "+prefix+"/cards/", Cached(http.StripPrefix(prefix+"/cards", newCardsHandler(cards))))
 
 	sfx, err := fs.Sub(rwbyadv3.GetMediaFS(), "media/sfx")
 	if err != nil {
