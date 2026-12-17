@@ -18,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
 // newStubDeps is a *deps.Deps with only the CommandMention behavior the
@@ -86,6 +87,28 @@ func TestInteractionStampsContextID(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "interaction handled") {
 		t.Errorf("expected log to contain %q, got %q", "interaction handled", buf.String())
+	}
+}
+
+// TestInteractionCountsCommand: the middleware counts the command under its
+// normalized path and marks the user active, both through the deps' monitor.
+func TestInteractionCountsCommand(t *testing.T) {
+	var buf bytes.Buffer
+	var responds []recordedRespond
+	event := newTestEvent(t, &buf, &responds, nil)
+
+	d := newStubDeps()
+	u := monitor.NewUsage(nil)
+	d.Monitor = u
+
+	next := func(e *handler.InteractionEvent) error { return nil }
+
+	if err := builder.Interaction(d)(next)(event); err != nil {
+		t.Fatalf("expected nil error, got %v", err)
+	}
+
+	if got := u.Pending(); got["command /star"] != 1 {
+		t.Fatalf("pending = %v, want one count of command /star", got)
 	}
 }
 

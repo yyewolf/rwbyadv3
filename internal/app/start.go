@@ -81,17 +81,25 @@ func (a *App) Start() {
 			}
 		}
 
-		// The monitor goes last: canceling the context drains the error
-		// writer, and one final flush writes what the process still holds.
-		// The two-second sleep below leaves the drain time to finish
-		// before the caller closes the database pool.
+		// The monitor goes last: canceling the context ends both loops,
+		// each of which flushes and drains what it holds with a context of
+		// its own, and the app waits for them (bounded) before returning,
+		// so the caller can close the database pool right after. One more
+		// flush covers a final flush that failed.
 		cancelRun()
+
 		if a.deps.Monitor != nil {
+			waitFor(a.deps.Monitor.Wait)
+
 			flushCtx, cancelFlush := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancelFlush()
 			if err := a.deps.Monitor.Flush(flushCtx); err != nil {
 				slog.Error("could not flush usage counts", "err", err)
 			}
+		}
+
+		if a.errorHandler != nil {
+			waitFor(a.errorHandler.Wait)
 		}
 	case err := <-a.errorChannel:
 		slog.Error("An error stopped execution", "error", err)
@@ -146,5 +154,22 @@ func (a *App) Shutdown() error {
 		return nil
 	default:
 		return values.ErrAppAlreadyClosed
+	}
+}
+
+// waitFor runs f, bounded to ten seconds: the drains finish quickly, and
+// the caller closes the database pool when Start returns, so a stuck drain
+// must not hold the shutdown forever.
+func waitFor(f func()) {
+	done := make(chan struct{})
+	go func() {
+		f()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		slog.Warn("a monitor drain did not finish in time")
 	}
 }

@@ -14,6 +14,18 @@ import (
 // request.
 const errorQueueSize = 1024
 
+// writerKey marks the contexts every database call the writer makes runs
+// on. ant logs each failed statement through its configured logger — in
+// production the wrapping handler itself — with the statement's context, so
+// without the mark one failed write would queue its own error and retry
+// forever.
+type writerKey struct{}
+
+// writerContext marks ctx as the error writer's.
+func writerContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, writerKey{}, true)
+}
+
 // errorRecord is one queued slog record, its attrs flattened to a map for
 // the error_logs jsonb column.
 type errorRecord struct {
@@ -46,6 +58,7 @@ type ErrorHandler struct {
 	pre   []slog.Attr
 	group string
 	once  sync.Once
+	done  chan struct{}
 }
 
 // NewErrorHandler wraps inner. Records queue from the first log, even
@@ -54,6 +67,7 @@ func NewErrorHandler(inner slog.Handler) *ErrorHandler {
 	return &ErrorHandler{
 		inner: inner,
 		queue: make(chan errorRecord, errorQueueSize),
+		done:  make(chan struct{}),
 	}
 }
 
@@ -63,9 +77,10 @@ func (h *ErrorHandler) Enabled(ctx context.Context, level slog.Level) bool {
 }
 
 // Handle forwards the record to inner and queues it when it is a warning or
-// an error. It never blocks: a full queue drops the record.
+// an error that did not come from the writer itself. It never blocks: a
+// full queue drops the record.
 func (h *ErrorHandler) Handle(ctx context.Context, r slog.Record) error {
-	if r.Level >= slog.LevelWarn {
+	if r.Level >= slog.LevelWarn && ctx.Value(writerKey{}) == nil {
 		rec := errorRecord{
 			at:      r.Time,
 			level:   r.Level.String(),
@@ -91,8 +106,10 @@ func (h *ErrorHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	}
 }
 
-// WithGroup returns a handler queuing to the same writer, whose record
-// attrs are nested under the group.
+// WithGroup returns a handler queuing to the same writer. The captured
+// record flattens grouping: its attrs are nested one level under the
+// group's name, and attrs added after the group stay at the top — only
+// inner gets exact grouping.
 func (h *ErrorHandler) WithGroup(name string) slog.Handler {
 	return &ErrorHandler{
 		inner: h.inner.WithGroup(name),
@@ -147,19 +164,28 @@ func attrValue(v slog.Value) any {
 
 // Start runs the writer until ctx ends: it drains the queue in bursts and
 // batch-inserts the records into error_logs, then writes whatever is left
-// when the context ends. Start only ever starts one writer.
+// when the context ends. Every database call the writer makes runs on a
+// marked context, so ant's failed-statement logs never queue themselves.
+// Start only ever starts one writer.
 func (h *ErrorHandler) Start(ctx context.Context, db *models.DB) {
 	if db == nil {
+		h.once.Do(func() { close(h.done) })
 		return
 	}
 
 	h.once.Do(func() {
-		go h.write(ctx, db)
+		go h.write(writerContext(ctx), db)
 	})
 }
 
+// Wait blocks until the writer started by Start has returned, having
+// drained and written whatever was queued when its context ended.
+func (h *ErrorHandler) Wait() { <-h.done }
+
 // write consumes the queue until the context ends.
 func (h *ErrorHandler) write(ctx context.Context, db *models.DB) {
+	defer close(h.done)
+
 	// The writer's own failures log here, straight to inner: through this
 	// handler they would queue themselves.
 	logs := slog.New(h.inner)
@@ -177,15 +203,15 @@ func (h *ErrorHandler) write(ctx context.Context, db *models.DB) {
 	for {
 		select {
 		case <-ctx.Done():
-			// Drain what is queued and write it with a context of its own:
-			// the app's is already gone.
+			// Drain what is queued and write it with a fresh, marked
+			// context of its own: the app's is already gone.
 			var batch []*models.ErrorLog
 			for {
 				select {
 				case rec := <-h.queue:
 					batch = append(batch, rec.log())
 				default:
-					final, cancel := context.WithTimeout(context.Background(), flushTimeout)
+					final, cancel := context.WithTimeout(writerContext(context.Background()), flushTimeout)
 					flush(final, batch)
 					cancel()
 					return

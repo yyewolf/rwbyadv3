@@ -2,6 +2,7 @@ package monitor
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"testing"
 	"time"
@@ -125,4 +126,156 @@ func TestUsageFlushUpserts(t *testing.T) {
 	if !days[0].Day.Equal(u.day) {
 		t.Errorf("player day = %v, want %v", days[0].Day, u.day)
 	}
+}
+
+// TestUsageFlushKeepsPendingOnFailure runs against TEST_DATABASE_URL: a
+// flush that fails keeps every count and player day it did not write, and a
+// later flush against a healthy database writes them.
+func TestUsageFlushKeepsPendingOnFailure(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := t.Context()
+
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := models.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	db, err := ant.Wrap[models.DB](postgres.Dialect, stdlib.OpenDBFromPool(pool))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	name := "flush-retry"
+	t.Cleanup(func() {
+		cctx := context.Background()
+		_, _ = db.UsageCounts.Where(
+			ant.Eq(&models.UsageCounts.Kind, "command"),
+			ant.Eq(&models.UsageCounts.Name, name),
+		).Delete(cctx)
+		_, _ = db.PlayerDays.Where(ant.Eq(&models.PlayerDays.PlayerID, "flush-retry")).Delete(cctx)
+	})
+
+	// A closed database fails every statement, without touching the network.
+	closed, err := ant.Wrap[models.DB](postgres.Dialect, closedDB(t, dsn))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	u := NewUsage(closed)
+	u.Count("command", name)
+	u.Count("command", name)
+	u.Seen("flush-retry")
+	if err := u.Flush(ctx); err == nil {
+		t.Fatal("a flush against a closed database must fail")
+	}
+	if len(u.pending) != 1 || u.pending[usageKey{day: u.day, kind: "command", name: name}] != 2 {
+		t.Fatalf("the failed flush lost the pending counts: %v", u.pending)
+	}
+	if len(u.pendingSeen) != 1 || u.pendingSeen[0].PlayerID != "flush-retry" {
+		t.Fatalf("the failed flush lost the pending player day: %+v", u.pendingSeen)
+	}
+
+	// A later flush against a healthy database writes what was kept.
+	u.db = db
+	if err := u.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.UsageCounts.Where(
+		ant.Eq(&models.UsageCounts.Kind, "command"),
+		ant.Eq(&models.UsageCounts.Name, name),
+	).All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].Count != 2 {
+		t.Fatalf("the retried flush left %d rows (first count %d), want 1 row of 2", len(rows), rows[0].Count)
+	}
+	days, err := db.PlayerDays.Where(ant.Eq(&models.PlayerDays.PlayerID, "flush-retry")).All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(days) != 1 {
+		t.Fatalf("the retried flush left %d player_days rows, want 1", len(days))
+	}
+}
+
+// TestUsageRunFlushesOnCancel runs against TEST_DATABASE_URL: Run flushes
+// what is pending when its context ends, and Wait returns once it has.
+func TestUsageRunFlushesOnCancel(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+	ctx := t.Context()
+
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := models.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	db, err := ant.Wrap[models.DB](postgres.Dialect, stdlib.OpenDBFromPool(pool))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	name := "run-cancel"
+	t.Cleanup(func() {
+		_, _ = db.UsageCounts.Where(
+			ant.Eq(&models.UsageCounts.Kind, "command"),
+			ant.Eq(&models.UsageCounts.Name, name),
+		).Delete(context.Background())
+	})
+
+	u := NewUsage(db)
+	u.Count("command", name)
+
+	runCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	done := make(chan struct{})
+	go func() {
+		u.Run(runCtx)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return after its context was canceled")
+	}
+	u.Wait()
+
+	rows, err := db.UsageCounts.Where(
+		ant.Eq(&models.UsageCounts.Kind, "command"),
+		ant.Eq(&models.UsageCounts.Name, name),
+	).All(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].Count != 1 {
+		t.Fatalf("the final flush left %d rows (first count %d), want 1 row of 1", len(rows), rows[0].Count)
+	}
+}
+
+// closedDB opens a database and closes it again: every statement on it
+// fails immediately.
+func closedDB(t *testing.T, dsn string) *sql.DB {
+	t.Helper()
+
+	sqlDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return sqlDB
 }

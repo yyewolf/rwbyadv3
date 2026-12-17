@@ -13,6 +13,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
 type ContextKey string
@@ -26,7 +27,7 @@ func Interaction(deps *deps.Deps) handler.Middleware {
 			e.Ctx = context.WithValue(e.Ctx, ContextIdKey, ctxID)
 
 			path := interactionPath(e)
-			deps.Monitor.Count("command", path)
+			deps.Monitor.Count("command", monitor.NormalizePath(path))
 			deps.Monitor.Seen(e.User().ID.String())
 
 			logger := e.Client().Logger.With(

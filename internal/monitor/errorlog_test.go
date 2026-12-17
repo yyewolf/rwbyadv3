@@ -65,8 +65,10 @@ func TestErrorHandlerNeverBlocks(t *testing.T) {
 }
 
 // TestErrorHandlerNoRecursion: the writer's insert fails against a database
-// that never connects, and its failure is logged through inner only, so the
-// queue stays empty afterwards.
+// that never connects, and — as in production, where models.Open gets
+// slog.Default() — that database logs its failed statement through the
+// wrapping handler itself. The failure is logged through inner only, so the
+// queue stays empty and the loop ends.
 func TestErrorHandlerNoRecursion(t *testing.T) {
 	inner := &recordingHandler{}
 	h := NewErrorHandler(inner)
@@ -76,7 +78,7 @@ func TestErrorHandlerNoRecursion(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	db, err := ant.Wrap[models.DB](postgres.Dialect, sqlDB)
+	db, err := ant.Wrap[models.DB](postgres.Dialect, sqlDB, ant.WithLogger(slog.New(h)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +90,8 @@ func TestErrorHandlerNoRecursion(t *testing.T) {
 	logger := slog.New(h)
 	logger.Error("the only record I queued")
 
-	// Two records on inner: the queued one, then the writer's failure log.
+	// Three records on inner once the failure is over: the queued one,
+	// ant's failed-statement log, and the writer's own failure log.
 	deadline := time.Now().Add(5 * time.Second)
 	for inner.count() < 2 {
 		if time.Now().After(deadline) {
@@ -96,8 +99,27 @@ func TestErrorHandlerNoRecursion(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
+
+	time.Sleep(100 * time.Millisecond)
+
+	if n := inner.count(); n != 3 {
+		t.Fatalf("inner holds %d records, want exactly 3 (the record, ant's failed-statement log, the writer's failure log); a recursion would keep growing", n)
+	}
 	if n := len(h.queue); n != 0 {
 		t.Fatalf("the queue holds %d records after the writer failed, want 0 (no recursion)", n)
+	}
+
+	// Wait returns once the writer has drained and returned.
+	cancel()
+	waited := make(chan struct{})
+	go func() {
+		h.Wait()
+		close(waited)
+	}()
+	select {
+	case <-waited:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Wait did not return after the writer's context was canceled")
 	}
 }
 

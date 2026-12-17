@@ -53,6 +53,10 @@ type Usage struct {
 
 	// day is the UTC day the pending state belongs to.
 	day time.Time
+
+	// done closes when Run returns, so shutdown can wait for the final
+	// flush.
+	done chan struct{}
 }
 
 // NewUsage builds a usage counter over db; db may be nil, which makes Flush
@@ -62,8 +66,12 @@ func NewUsage(db *models.DB) *Usage {
 		db:      db,
 		pending: make(map[usageKey]int64),
 		seen:    make(map[string]struct{}),
+		done:    make(chan struct{}),
 	}
 }
+
+// Wait blocks until Run has returned and its final flush is over.
+func (u *Usage) Wait() { <-u.done }
 
 // Count adds one use of kind name today. kind is "command" (the full
 // interaction path) or "activity_launch".
@@ -126,6 +134,9 @@ func (u *Usage) Pending() map[string]int64 {
 // empties the in-memory state, ready for the next batch. Counts upsert as
 // count = usage_counts.count + EXCLUDED.count; player days insert with ON
 // CONFLICT DO NOTHING.
+//
+// A failed flush keeps everything it did not write, for the next one: the
+// seen set stays as it is, so the player days come back exactly once.
 func (u *Usage) Flush(ctx context.Context) error {
 	if u == nil || u.db == nil {
 		return nil
@@ -142,10 +153,14 @@ func (u *Usage) Flush(ctx context.Context) error {
 		return nil
 	}
 
+	// The insert stops at the first failure: what is written is done, and
+	// the rest goes back below.
+	written := make(map[usageKey]bool, len(pending))
+	var err error
 	for key, n := range pending {
 		// The inserted value n is EXCLUDED.count, so the upsert adds this
 		// batch to whatever the day already had.
-		if _, err := u.db.UsageCounts.Upsert(ctx, &models.UsageCount{
+		if _, err = u.db.UsageCounts.Upsert(ctx, &models.UsageCount{
 			Day:   key.day,
 			Kind:  key.kind,
 			Name:  key.name,
@@ -154,20 +169,31 @@ func (u *Usage) Flush(ctx context.Context) error {
 			And(ant.F(&models.UsageCounts.Kind)).
 			And(ant.F(&models.UsageCounts.Name)).
 			Set(ant.Inc(&models.UsageCounts.Count, n))); err != nil {
-			return err
+			break
 		}
+		written[key] = true
 	}
 
-	if len(pendingSeen) > 0 {
+	if err == nil && len(pendingSeen) > 0 {
 		rows := make([]*models.PlayerDay, len(pendingSeen))
 		for i := range pendingSeen {
 			rows[i] = &pendingSeen[i]
 		}
-		if _, err := u.db.PlayerDays.InsertMany(ctx, rows,
+		_, err = u.db.PlayerDays.InsertMany(ctx, rows,
 			ant.WithConflict(ant.OnConflict(&models.PlayerDays.Day).
-				And(ant.F(&models.PlayerDays.PlayerID)).DoNothing())); err != nil {
-			return err
+				And(ant.F(&models.PlayerDays.PlayerID)).DoNothing()))
+	}
+
+	if err != nil {
+		u.mu.Lock()
+		for key, n := range pending {
+			if !written[key] {
+				u.pending[key] += n
+			}
 		}
+		u.pendingSeen = append(u.pendingSeen, pendingSeen...)
+		u.mu.Unlock()
+		return err
 	}
 
 	return nil
@@ -180,6 +206,7 @@ func (u *Usage) Run(ctx context.Context) {
 	if u == nil {
 		return
 	}
+	defer close(u.done)
 
 	ticker := time.NewTicker(flushInterval)
 	defer ticker.Stop()
