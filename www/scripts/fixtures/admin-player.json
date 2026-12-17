@@ -1,0 +1,140 @@
+// GET /apis/admin/monitoring/players/{playerId} — the drill-down for one
+// player: profile, balances, reconciliation, recent events, cards, trades,
+// badges and counterparties.
+{
+	"meta": { "success": true },
+	"data": {
+		"profile": {
+			"id": "220000000000000003",
+			"username": "BlakeBell",
+			"level": 41,
+			"createdAt": "{{-40d}}",
+			"joinedAt": "{{-40d}}"
+		},
+		"balances": { "liens": 12500, "escrow": 300, "dust": 890 },
+		"recon": {
+			"ok": true,
+			"liensSum": 12800,
+			"dustSum": 890,
+			"liensDrift": 0,
+			"dustDrift": 0
+		},
+		"events": [
+			{
+				"id": "00000000-0000-4000-8000-0000000000e1",
+				"at": "{{-2h}}",
+				"kind": "daily.claimed",
+				"source": "daily",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 150,
+				"dustDelta": 0,
+				"refId": "",
+				"data": { "streak": 3 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000e2",
+				"at": "{{-5h}}",
+				"kind": "card.moved",
+				"source": "trade",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "220000000000000001",
+				"cardId": "c0a10000-0000-4000-8000-000000000005",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "9a7b0001-0000-4000-8000-000000000001",
+				"data": { "how": "trade", "from": "220000000000000001", "type": "blake", "rarity": 3 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000e3",
+				"at": "{{-1d}}",
+				"kind": "liens.change",
+				"source": "market",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "220000000000000002",
+				"cardId": "",
+				"liensDelta": 2400,
+				"dustDelta": 0,
+				"refId": "6f1e0001-0000-4000-8000-000000000003",
+				"data": {}
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000e4",
+				"at": "{{-2d}}",
+				"kind": "card.upgraded",
+				"source": "upgrade",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "",
+				"cardId": "c0a10000-0000-4000-8000-000000000005",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": { "ev_before": 8, "ev_after": 11, "pushes": 2 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000e5",
+				"at": "{{-40d}}",
+				"kind": "player.joined",
+				"source": "begin",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": {}
+			}
+		],
+		"cards": {
+			"countByRarity": [
+				{ "rarity": "0", "count": 80 },
+				{ "rarity": "1", "count": 60 },
+				{ "rarity": "2", "count": 40 },
+				{ "rarity": "3", "count": 20 },
+				{ "rarity": "4", "count": 10 },
+				{ "rarity": "5", "count": 2 }
+			],
+			"top": [
+				{
+					"id": "c0a10000-0000-4000-8000-000000000005",
+					"cardType": "blake",
+					"name": "Blake Belladonna",
+					"rarity": 3,
+					"level": 58,
+					"iv": 94.2,
+					"value": 9800
+				},
+				{
+					"id": "c0a10000-0000-4000-8000-000000000006",
+					"cardType": "weiss",
+					"name": "Weiss Schnee",
+					"rarity": 2,
+					"level": 44,
+					"iv": 81.5,
+					"value": 3400
+				}
+			]
+		},
+		"trades": [
+			{
+				"id": "9a7b0001-0000-4000-8000-000000000001",
+				"initiatorId": "220000000000000001",
+				"receiverId": "220000000000000003",
+				"status": "accepted",
+				"offerLiens": 0,
+				"receiveLiens": 250,
+				"offerCards": ["c0a10000-0000-4000-8000-00000000000a"],
+				"receiveCards": ["c0a10000-0000-4000-8000-000000000005", "c0a10000-0000-4000-8000-00000000000b"],
+				"createdAt": "{{-5h}}"
+			}
+		],
+		"badges": [
+			{ "id": "first_win", "name": "First Win", "emoji": "🥇", "earnedAt": "{{-35d}}" }
+		],
+		"counterparties": [
+			{ "playerId": "220000000000000001", "name": "RubyMain", "count": 12 },
+			{ "playerId": "220000000000000002", "name": "WeissFan", "count": 4 }
+		]
+	}
+}

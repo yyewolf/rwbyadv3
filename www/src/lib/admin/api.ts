@@ -1,5 +1,6 @@
 import { get } from '../request';
 import type { Response } from '../types';
+import type { EventItem } from './events.js';
 
 /** How far back the ranged series reach. */
 export type Range = '7d' | '30d' | '90d' | 'all';
@@ -212,6 +213,15 @@ export const fmtCompact = new Intl.NumberFormat('en-US', {
 	maximumFractionDigits: 1
 });
 
+/**
+ * One EV number as display text. EV is whole points today; when main moves
+ * it to hundredths this is the one place to change — divide by 100 and
+ * show two decimals — and every card.upgraded display follows.
+ */
+export function formatEV(ev: number): string {
+	return `${ev}`;
+}
+
 /** Whether the session's player may read the dashboard. A missing session answers a redirect the request helper follows. */
 export function getAdminMe(): Promise<Response<AdminMe>> {
 	return get<AdminMe>(`${BASE}/me`, { notifyOnError: false });
@@ -275,4 +285,276 @@ export function economySeries(flows: FlowPoint[]): { labels: string[]; series: C
 		if (s.hasOut) series.push({ label: source, data: s.outs, stack: 'out', key: source });
 	}
 	return { labels: days, series };
+}
+
+// ---------------------------------------------------------------------------
+// The remaining monitoring endpoints: alt farming, players, activity, cards,
+// market, health and the event ledger. Every fetcher returns the repo's
+// standard Response envelope.
+
+/** The pair_flags row of one flagged giver → receiver pair. */
+export type AltPair = {
+	giverId: string;
+	giverName: string;
+	receiverId: string;
+	receiverName: string;
+	score: number;
+	givenValue: number;
+	receivedValue: number;
+	oneWay: number;
+	incomeShare: number;
+	giverAgeDays: number;
+	giverLevel: number;
+	giverDaysActive: number;
+	computedAt: string;
+};
+
+/** GET /alts: the pair flags, highest score first. */
+export type AltsPage = { items: AltPair[] };
+
+/** One row of the player list. */
+export type PlayerSummary = {
+	id: string;
+	username: string;
+	level: number;
+	liens: number;
+	escrow: number;
+	dust: number;
+	cards: number;
+	createdAt: string;
+};
+
+/** GET /players: one page of players, newest first. */
+export type PlayersPage = { items: PlayerSummary[]; nextCursor: string };
+
+/** The player drill-down's profile row. */
+export type PlayerProfile = {
+	id: string;
+	username: string;
+	level: number;
+	createdAt: string;
+	joinedAt: string | null;
+};
+
+/** The player's three balances as the players row reads them right now. */
+export type PlayerBalances = { liens: number; escrow: number; dust: number };
+
+/** The player's ledger reconciliation: drift means a bypassed money path. */
+export type PlayerRecon = {
+	ok: boolean;
+	liensSum: number;
+	dustSum: number;
+	liensDrift: number;
+	dustDrift: number;
+};
+
+/** One rarity's card count, the rarity as the ledger wrote it ("0"–"5"). */
+export type RarityCount = { rarity: string; count: number };
+
+/** One of the player's most valuable cards. */
+export type CardTop = {
+	id: string;
+	cardType: string;
+	name: string;
+	rarity: number;
+	level: number;
+	iv: number;
+	value: number;
+};
+
+/** The card section: counts by rarity and the top cards by value. */
+export type PlayerCards = { countByRarity: RarityCount[]; top: CardTop[] };
+
+/** One trade the player took part in, either side. */
+export type TradeItem = {
+	id: string;
+	initiatorId: string;
+	receiverId: string;
+	status: string;
+	offerLiens: number;
+	receiveLiens: number;
+	offerCards: string[];
+	receiveCards: string[];
+	createdAt: string;
+};
+
+/** One badge the player holds, named from the registry. */
+export type BadgeItem = { id: string; name: string; emoji: string; earnedAt: string };
+
+/** One player the player traded with, paid or was paid by. */
+export type Counterparty = { playerId: string; name: string; count: number };
+
+/** GET /players/{playerId}: the drill-down for one player. */
+export type PlayerDetail = {
+	profile: PlayerProfile;
+	balances: PlayerBalances;
+	recon: PlayerRecon;
+	events: EventItem[];
+	cards: PlayerCards;
+	trades: TradeItem[];
+	badges: BadgeItem[];
+	counterparties: Counterparty[];
+};
+
+/** One command's total over the range. */
+export type CommandUse = { name: string; count: number };
+
+/** One game mode's counts and win rate over the range. */
+export type GameStats = { games: number; wins: number; winRate: number };
+
+/** GET /activity: the activity page's data over the asked range. */
+export type Activity = {
+	commands: CommandUse[];
+	activityLaunches: CountPoint[];
+	activePlayers: CountPoint[];
+	newPlayers: CountPoint[];
+	dungeon: GameStats;
+	duel: GameStats;
+	arena: GameStats;
+	pve: GameStats;
+};
+
+/** One day's cards created of one rarity ("0"–"5"). */
+export type RarityDay = { day: string; rarity: string; count: number };
+
+/** One day's boxes opened of one box type. */
+export type BoxDay = { day: string; boxType: string; count: number };
+
+/** The upgrade minigame over the range: spent, banked and missed sessions. */
+export type UpgradeStats = { spent: number; banks: number; misses: number };
+
+/** GET /cards: the cards page's data over the asked range. */
+export type Cards = {
+	created: RarityDay[];
+	alive: RarityCount[];
+	boxes: BoxDay[];
+	upgrade: UpgradeStats;
+};
+
+/** One day's market sales: how many went through and what they sold for. */
+export type SalesPoint = { day: string; count: number; volume: number };
+
+/** One card type's sales over the range, most volume first. */
+export type MedianPrice = {
+	cardType: string;
+	name: string;
+	sales: number;
+	volume: number;
+	median: number;
+};
+
+/** What the market is holding right now. */
+export type OpenMarket = { listings: number; auctions: number };
+
+/** GET /market: the market page's data over the asked range. */
+export type Market = { sales: SalesPoint[]; medians: MedianPrice[]; open: OpenMarket };
+
+/** One River job state's count. */
+export type JobCount = { state: string; count: number };
+
+/** One job that failed and is being retried or was discarded. */
+export type FailedJob = {
+	id: string;
+	kind: string;
+	state: string;
+	attempt: number;
+	errors: unknown[];
+	createdAt: string;
+};
+
+/** The reconciliation the rollup last stored, on its day. */
+export type ReconStatus = {
+	day: string;
+	mismatchedPlayers: number;
+	driftLiens: number;
+	driftDust: number;
+};
+
+/** One warn or error log record. */
+export type ErrorLogItem = {
+	id: string;
+	at: string;
+	level: string;
+	message: string;
+	attrs: Record<string, unknown>;
+};
+
+/** One page of the error logs, newest first. */
+export type ErrorLogsPage = { items: ErrorLogItem[]; nextCursor: string };
+
+/** GET /health: the job queue, its failures, the reconciliation and the error logs. */
+export type Health = {
+	jobs: JobCount[];
+	failedJobs: FailedJob[];
+	recon: ReconStatus;
+	errors: ErrorLogsPage;
+};
+
+/** GET /events: one page of the ledger, newest first. */
+export type EventsPage = { items: EventItem[]; nextCursor: string };
+
+/** The events list's filters; every field optional, "" meaning unset. */
+export type EventsFilter = {
+	player?: string;
+	other?: string;
+	kind?: string;
+	source?: string;
+	card?: string;
+	from?: string;
+	to?: string;
+	cursor?: string;
+	limit?: number;
+};
+
+/** The health page's error-log filters. */
+export type HealthFilter = { level?: string; q?: string; cursor?: string };
+
+/** One query string from the defined entries of a record, "" skipped. */
+function qs(params: Record<string, string | number | undefined>): string {
+	const out = new URLSearchParams();
+	for (const [k, v] of Object.entries(params)) {
+		if (v !== undefined && v !== '') out.set(k, String(v));
+	}
+	const s = out.toString();
+	return s ? `?${s}` : '';
+}
+
+/** The alt farming page's pair flags, highest score first. */
+export function getAlts(): Promise<Response<AltsPage>> {
+	return get<AltsPage>(`${BASE}/alts`);
+}
+
+/** One page of the player list, by name or id when q is set. */
+export function getPlayers(q = '', cursor = ''): Promise<Response<PlayersPage>> {
+	return get<PlayersPage>(`${BASE}/players${qs({ q, cursor })}`);
+}
+
+/** The drill-down for one player. */
+export function getPlayer(playerId: string): Promise<Response<PlayerDetail>> {
+	return get<PlayerDetail>(`${BASE}/players/${encodeURIComponent(playerId)}`);
+}
+
+/** The activity page's data over the asked range. */
+export function getActivity(range: Range): Promise<Response<Activity>> {
+	return get<Activity>(`${BASE}/activity?range=${range}`);
+}
+
+/** The cards page's data over the asked range. */
+export function getCards(range: Range): Promise<Response<Cards>> {
+	return get<Cards>(`${BASE}/cards?range=${range}`);
+}
+
+/** The market page's data over the asked range. */
+export function getMarket(range: Range): Promise<Response<Market>> {
+	return get<Market>(`${BASE}/market?range=${range}`);
+}
+
+/** The health page: the queue, its failures, the reconciliation and the error logs. */
+export function getHealth(filter: HealthFilter = {}): Promise<Response<Health>> {
+	return get<Health>(`${BASE}/health${qs({ ...filter })}`);
+}
+
+/** One page of the event ledger under the given filters. */
+export function getEvents(filter: EventsFilter = {}): Promise<Response<EventsPage>> {
+	return get<EventsPage>(`${BASE}/events${qs({ ...filter })}`);
 }

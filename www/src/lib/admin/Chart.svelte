@@ -14,6 +14,23 @@
 		Tooltip,
 		type ChartConfiguration
 	} from 'chart.js';
+
+	// chart.js's ESM entry never registers anything by itself: without this,
+	// the first chart throws "category is not a registered scale" and takes
+	// the page down with it. The bundle here is exactly what the component
+	// renders.
+	Chart.register(
+		BarController,
+		BarElement,
+		CategoryScale,
+		Filler,
+		Legend,
+		LinearScale,
+		LineController,
+		LineElement,
+		PointElement,
+		Tooltip
+	);
 	import {
 		CHART_PALETTE,
 		colorSlot,

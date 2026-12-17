@@ -1,0 +1,6 @@
+// GET /apis/admin/monitoring/me — the session's player is a bot admin.
+// shots.mjs flips isAdmin to false for the admin-forbidden page entry.
+{
+	"meta": { "success": true },
+	"data": { "isAdmin": true }
+}

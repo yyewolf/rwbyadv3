@@ -31,7 +31,37 @@ const PAGES = [
 		url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan',
 		migrated: true
 	},
-	{ name: 'dungeons', url: '/dungeons/' }
+	{ name: 'dungeons', url: '/dungeons/' },
+	{
+		name: 'admin-overview',
+		url: '/admin/monitoring/',
+		migrated: true
+	},
+	{ name: 'admin-economy', url: '/admin/monitoring/economy/', migrated: true },
+	{ name: 'admin-alts', url: '/admin/monitoring/alts/', migrated: true },
+	{ name: 'admin-players', url: '/admin/monitoring/players/', migrated: true },
+	{
+		name: 'admin-player',
+		url: '/admin/monitoring/players/?id=220000000000000003',
+		migrated: true
+	},
+	{ name: 'admin-activity', url: '/admin/monitoring/activity/', migrated: true },
+	{ name: 'admin-cards', url: '/admin/monitoring/cards/', migrated: true },
+	{ name: 'admin-market', url: '/admin/monitoring/market/', migrated: true },
+	{ name: 'admin-health', url: '/admin/monitoring/health/', migrated: true },
+	{
+		name: 'admin-events',
+		url: '/admin/monitoring/events/?kind=liens.change',
+		migrated: true
+	},
+	// Same overview page with the /me fixture answering isAdmin: false, so
+	// the layout renders the "not allowed" state a non-admin sees.
+	{
+		name: 'admin-forbidden',
+		url: '/admin/monitoring/',
+		migrated: true,
+		forbidden: true
+	}
 ];
 
 const VIEWPORTS = [
@@ -78,6 +108,11 @@ async function loadPlaywright() {
 			continue;
 		}
 		if (revision && existsSync(path.join(browsers, `chromium-${revision}`))) {
+			return await import(pathToFileURL(path.join(pkg, 'index.mjs')).href);
+		}
+		// A headless-only install: the harness only ever launches headless,
+		// so the headless shell build alone is enough.
+		if (revision && existsSync(path.join(browsers, `chromium_headless_shell-${revision}`))) {
 			return await import(pathToFileURL(path.join(pkg, 'index.mjs')).href);
 		}
 	}
@@ -144,6 +179,11 @@ const notFound = (url) =>
 		404
 	);
 
+// Whether the current page visit is a non-admin: the admin layout reads it
+// from /me and renders the "not allowed" state. Pages run one at a time, so
+// a module flag set around each goto is enough.
+let adminForbidden = false;
+
 function cardArtFile(cardType) {
 	// Real generated art from the repo first: cards/img/<type>/icon.webp.
 	const real = path.join(CARD_IMGS, cardType, 'icon.webp');
@@ -158,6 +198,9 @@ function cardArtFile(cardType) {
 
 async function routeApi(route, url) {
 	const { pathname, searchParams } = new URL(url);
+	if (pathname.startsWith('/apis/admin/monitoring/')) {
+		return routeAdmin(route, pathname);
+	}
 	if (pathname === '/apis/market/sse') {
 		// Keep the client happy and quiet: reconnect no sooner than a minute.
 		return route.fulfill({
@@ -191,6 +234,39 @@ async function routeApi(route, url) {
 		return route.fulfill(json(await fixture('trade-created.json')));
 	}
 	console.warn(`[shots] no fixture for ${pathname}${searchParams}`);
+	return route.fulfill(notFound(pathname));
+}
+
+// The admin monitoring API: every endpoint answers from its fixture, and
+// /me answers isAdmin: false when the visit is the forbidden variant.
+const ADMIN_FIXTURES = {
+	overview: 'admin-overview.json',
+	economy: 'admin-economy.json',
+	alts: 'admin-alts.json',
+	players: 'admin-players.json',
+	activity: 'admin-activity.json',
+	cards: 'admin-cards.json',
+	market: 'admin-market.json',
+	health: 'admin-health.json',
+	events: 'admin-events.json'
+};
+
+async function routeAdmin(route, pathname) {
+	if (adminForbidden && pathname === '/apis/admin/monitoring/me') {
+		return route.fulfill(json({ meta: { success: true }, data: { isAdmin: false } }));
+	}
+	const tail = pathname.slice('/apis/admin/monitoring/'.length);
+	if (tail === 'me') {
+		return route.fulfill(json(await fixture('admin-me.json')));
+	}
+	if (ADMIN_FIXTURES[tail]) {
+		return route.fulfill(json(await fixture(ADMIN_FIXTURES[tail])));
+	}
+	const player = tail.match(/^players\/(.+)$/);
+	if (player) {
+		return route.fulfill(json(await fixture('admin-player.json')));
+	}
+	console.warn(`[shots] no admin fixture for ${pathname}`);
 	return route.fulfill(notFound(pathname));
 }
 
@@ -475,6 +551,93 @@ const EXPECTATIONS = {
 			throw new Error(`trade grid too sparse: ${grid.columns} columns`);
 		}
 		if (grid.maxHeight < 500) throw new Error(`trade grid too short: ${grid.maxHeight}px`);
+	},
+	'admin-overview': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		const charts = await page.evaluate(() => document.querySelectorAll('canvas').length);
+		if (!text.includes('active today')) throw new Error('overview tiles missing');
+		if (charts < 4) throw new Error(`expected 4 charts, got ${charts}`);
+	},
+	'admin-economy': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		const charts = await page.evaluate(() => document.querySelectorAll('canvas').length);
+		if (!text.includes('balance percentiles')) throw new Error('economy sections missing');
+		if (charts < 4) throw new Error(`expected 4 charts, got ${charts}`);
+		if (!text.includes('30d')) throw new Error('range buttons missing');
+	},
+	'admin-alts': async (page) => {
+		const facts = await page.evaluate(() => {
+			const links = [...document.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
+			return {
+				rows: [...document.querySelectorAll('tbody tr')].length,
+				pairEvents: links.some((h) =>
+					h.includes('/events/?player=220000000000000101&other=220000000000000001')
+				),
+				playerLinks: links.filter((h) => h.startsWith('/admin/monitoring/players/?id=')).length
+			};
+		});
+		if (facts.rows < 2) throw new Error(`expected 2 alt pairs, got ${facts.rows}`);
+		if (!facts.pairEvents) throw new Error('pair does not link to filtered events');
+		if (facts.playerLinks < 4) throw new Error('pairs do not link to the players');
+	},
+	'admin-players': async (page) => {
+		const facts = await page.evaluate(() => ({
+			search: !!document.querySelector('input[type="search"]'),
+			rows: [...document.querySelectorAll('tbody tr')].length,
+			drill: [...document.querySelectorAll('a')].some((a) =>
+				(a.getAttribute('href') ?? '').startsWith('/admin/monitoring/players/?id=')
+			)
+		}));
+		if (!facts.search) throw new Error('player search missing');
+		if (facts.rows < 3) throw new Error(`expected 3 players, got ${facts.rows}`);
+		if (!facts.drill) throw new Error('players do not link to the drill-down');
+	},
+	'admin-player': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		if (!text.includes('blakebell')) throw new Error('drill-down shows no username');
+		if (!text.includes('ledger')) throw new Error('drill-down shows no ledger tile');
+		if (!text.includes('counterparties')) throw new Error('drill-down shows no counterparties');
+	},
+	'admin-activity': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		const charts = await page.evaluate(() => document.querySelectorAll('canvas').length);
+		for (const mode of ['dungeon', 'duel', 'arena', 'pve']) {
+			if (!text.includes(mode)) throw new Error(`game mode tile missing: ${mode}`);
+		}
+		if (charts < 3) throw new Error(`expected 3 charts, got ${charts}`);
+	},
+	'admin-cards': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		const charts = await page.evaluate(() => document.querySelectorAll('canvas').length);
+		if (!text.includes('upgrade spend')) throw new Error('upgrade tiles missing');
+		if (charts < 2) throw new Error(`expected 2 charts, got ${charts}`);
+	},
+	'admin-market': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		if (!text.includes('median prices')) throw new Error('median prices section missing');
+		if (!text.includes('open listings')) throw new Error('open market tiles missing');
+	},
+	'admin-health': async (page) => {
+		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+		if (!text.includes('reconciliation')) throw new Error('reconciliation section missing');
+		if (!text.includes('monitoring:rollup')) throw new Error('failed job missing');
+		if (!text.includes('retryable')) throw new Error('job state tiles missing');
+	},
+	'admin-events': async (page) => {
+		const raw = await page.evaluate(() => document.body.innerText);
+		const text = raw.toLowerCase();
+		const rows = await page.evaluate(() => [...document.querySelectorAll('tbody tr')].length);
+		if (rows === 0) throw new Error('no event rows');
+		if (!text.includes('apply')) throw new Error('filter form missing');
+		// Ⱡ is a real uppercase letter — its toLowerCase is another glyph —
+		// so the money description is matched against the raw text.
+		if (!raw.includes('+500 Ⱡ · daily')) throw new Error('event description missing');
+	},
+	'admin-forbidden': async (page) => {
+		const text = await page.evaluate(() => document.body.innerText);
+		if (!text.includes("You're not allowed here.")) {
+			throw new Error(`forbidden state not shown: ${text.slice(0, 120)}`);
+		}
 	}
 };
 
@@ -548,6 +711,7 @@ for (const viewport of VIEWPORTS) {
 		);
 
 		try {
+			adminForbidden = shot.forbidden === true;
 			await page.goto(base + shot.url, { waitUntil: 'load' });
 			await page.evaluate(() => document.fonts.ready);
 			// Let mount fetches and GSAP sequences settle.
@@ -640,6 +804,7 @@ for (const viewport of VIEWPORTS) {
 				`[shots] FAILED ${shot.name} @ ${viewport.name}: ${err.message.split('\n')[0]}`
 			);
 		} finally {
+			adminForbidden = false;
 			await page.close();
 		}
 	}

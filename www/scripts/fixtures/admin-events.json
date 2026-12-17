@@ -1,0 +1,153 @@
+// GET /apis/admin/monitoring/events — one page of the event ledger,
+// newest first: money, cards, boxes, market, players and an admin action.
+{
+	"meta": { "success": true },
+	"data": {
+		"items": [
+			{
+				"id": "00000000-0000-4000-8000-0000000000a1",
+				"at": "{{-1h}}",
+				"kind": "liens.change",
+				"source": "daily",
+				"playerId": "220000000000000001",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 500,
+				"dustDelta": 0,
+				"refId": "",
+				"data": {}
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a2",
+				"at": "{{-2h}}",
+				"kind": "listing.sold",
+				"source": "market",
+				"playerId": "220000000000000002",
+				"otherPlayerId": "220000000000000003",
+				"cardId": "",
+				"liensDelta": 2280,
+				"dustDelta": 0,
+				"refId": "6f1e0001-0000-4000-8000-000000000003",
+				"data": { "price": 2400, "fee": 120, "card_type": "blake", "rarity": 3 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a3",
+				"at": "{{-2h}}",
+				"kind": "listing.sold",
+				"source": "market",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "220000000000000002",
+				"cardId": "",
+				"liensDelta": -2400,
+				"dustDelta": 0,
+				"refId": "6f1e0001-0000-4000-8000-000000000003",
+				"data": { "price": 2400, "fee": 120, "card_type": "blake", "rarity": 3 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a4",
+				"at": "{{-4h}}",
+				"kind": "auction.won",
+				"source": "auction",
+				"playerId": "220000000000000001",
+				"otherPlayerId": "220000000000000002",
+				"cardId": "c0a10000-0000-4000-8000-000000000007",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "a51d0001-0000-4000-8000-000000000001",
+				"data": { "price": 8500 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a5",
+				"at": "{{-5h}}",
+				"kind": "card.moved",
+				"source": "trade",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "220000000000000001",
+				"cardId": "c0a10000-0000-4000-8000-000000000005",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "9a7b0001-0000-4000-8000-000000000001",
+				"data": { "how": "trade", "from": "220000000000000001", "type": "blake", "rarity": 3 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a6",
+				"at": "{{-6h}}",
+				"kind": "box.opened",
+				"source": "lootbox",
+				"playerId": "220000000000000101",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": { "box": "starter", "contents": ["ruby", "yang", "beowolf"] }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a7",
+				"at": "{{-8h}}",
+				"kind": "card.upgraded",
+				"source": "upgrade",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "",
+				"cardId": "c0a10000-0000-4000-8000-000000000005",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": { "ev_before": 8, "ev_after": 11, "pushes": 2 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a8",
+				"at": "{{-10h}}",
+				"kind": "player.levelup",
+				"source": "levelup",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": { "from": 40, "to": 41 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000a9",
+				"at": "{{-12h}}",
+				"kind": "admin.give_liens",
+				"source": "admin",
+				"playerId": "220000000000000003",
+				"otherPlayerId": "220000000000000001",
+				"cardId": "",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": { "amount": 500 }
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000b1",
+				"at": "{{-1d}}",
+				"kind": "player.joined",
+				"source": "begin",
+				"playerId": "220000000000000101",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "",
+				"data": {}
+			},
+			{
+				"id": "00000000-0000-4000-8000-0000000000b2",
+				"at": "{{-1d}}",
+				"kind": "liens.escrow",
+				"source": "auction",
+				"playerId": "220000000000000001",
+				"otherPlayerId": "",
+				"cardId": "",
+				"liensDelta": 0,
+				"dustDelta": 0,
+				"refId": "a51d0001-0000-4000-8000-000000000001",
+				"data": { "wallet": -8500, "escrow": 8500 }
+			}
+		],
+		"nextCursor": ""
+	}
+}

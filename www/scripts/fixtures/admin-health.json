@@ -1,0 +1,49 @@
+// GET /apis/admin/monitoring/health — the job queue, its failures (one
+// retryable rollup job), the reconciliation and one page of error logs.
+{
+	"meta": { "success": true },
+	"data": {
+		"jobs": [
+			{ "state": "available", "count": 2 },
+			{ "state": "completed", "count": 1820 },
+			{ "state": "pending", "count": 3 },
+			{ "state": "retryable", "count": 1 },
+			{ "state": "running", "count": 1 }
+		],
+		"failedJobs": [
+			{
+				"id": "4242",
+				"kind": "monitoring:rollup",
+				"state": "retryable",
+				"attempt": 2,
+				"errors": ["pq: deadlock detected", "pq: could not serialize access due to concurrent update"],
+				"createdAt": "{{-2h}}"
+			}
+		],
+		"recon": {
+			"day": "2026-12-17",
+			"mismatchedPlayers": 0,
+			"driftLiens": 0,
+			"driftDust": 0
+		},
+		"errors": {
+			"items": [
+				{
+					"id": "00000000-0000-4000-8000-0000000000f1",
+					"at": "{{-40m}}",
+					"level": "ERROR",
+					"message": "could not read the daily stats",
+					"attrs": { "err": "pq: connection reset by peer" }
+				},
+				{
+					"id": "00000000-0000-4000-8000-0000000000f2",
+					"at": "{{-3h}}",
+					"level": "WARN",
+					"message": "market SSE reconnect throttled",
+					"attrs": { "after": "1m", "clients": 14 }
+				}
+			],
+			"nextCursor": ""
+		}
+	}
+}

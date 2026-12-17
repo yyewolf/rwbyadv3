@@ -1,0 +1,37 @@
+// GET /apis/admin/monitoring/cards?range=30d — cards created per rarity,
+// boxes opened per type, today's alive snapshot and the upgrade grind.
+{
+	"meta": { "success": true },
+	"data": {
+		"created": [
+			{ "day": "2026-12-15", "rarity": "0", "count": 142 },
+			{ "day": "2026-12-15", "rarity": "1", "count": 64 },
+			{ "day": "2026-12-15", "rarity": "2", "count": 18 },
+			{ "day": "2026-12-16", "rarity": "0", "count": 155 },
+			{ "day": "2026-12-16", "rarity": "1", "count": 71 },
+			{ "day": "2026-12-16", "rarity": "2", "count": 21 },
+			{ "day": "2026-12-16", "rarity": "3", "count": 4 },
+			{ "day": "2026-12-17", "rarity": "0", "count": 138 },
+			{ "day": "2026-12-17", "rarity": "1", "count": 66 },
+			{ "day": "2026-12-17", "rarity": "2", "count": 24 },
+			{ "day": "2026-12-17", "rarity": "3", "count": 3 }
+		],
+		"alive": [
+			{ "rarity": "0", "count": 21400 },
+			{ "rarity": "1", "count": 10200 },
+			{ "rarity": "2", "count": 4700 },
+			{ "rarity": "3", "count": 1600 },
+			{ "rarity": "4", "count": 480 },
+			{ "rarity": "5", "count": 40 }
+		],
+		"boxes": [
+			{ "day": "2026-12-15", "boxType": "starter", "count": 88 },
+			{ "day": "2026-12-15", "boxType": "premium", "count": 31 },
+			{ "day": "2026-12-16", "boxType": "starter", "count": 96 },
+			{ "day": "2026-12-16", "boxType": "premium", "count": 38 },
+			{ "day": "2026-12-17", "boxType": "starter", "count": 84 },
+			{ "day": "2026-12-17", "boxType": "premium", "count": 27 }
+		],
+		"upgrade": { "spent": 4200, "banks": 130, "misses": 66 }
+	}
+}

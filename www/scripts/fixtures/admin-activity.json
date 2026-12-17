@@ -1,0 +1,46 @@
+// GET /apis/admin/monitoring/activity?range=30d — command usage, the launch
+// and player series from the rollups, and each game mode's outcomes.
+{
+	"meta": { "success": true },
+	"data": {
+		"commands": [
+			{ "name": "/daily", "count": 1240 },
+			{ "name": "/box open", "count": 890 },
+			{ "name": "/cards", "count": 640 },
+			{ "name": "/duel", "count": 210 },
+			{ "name": "/dungeon start", "count": 340 },
+			{ "name": "/trade", "count": 96 }
+		],
+		"activityLaunches": [
+			{ "day": "2026-12-11", "count": 1210 },
+			{ "day": "2026-12-12", "count": 1380 },
+			{ "day": "2026-12-13", "count": 1650 },
+			{ "day": "2026-12-14", "count": 1420 },
+			{ "day": "2026-12-15", "count": 1490 },
+			{ "day": "2026-12-16", "count": 1560 },
+			{ "day": "2026-12-17", "count": 1510 }
+		],
+		"activePlayers": [
+			{ "day": "2026-12-11", "count": 264 },
+			{ "day": "2026-12-12", "count": 289 },
+			{ "day": "2026-12-13", "count": 341 },
+			{ "day": "2026-12-14", "count": 298 },
+			{ "day": "2026-12-15", "count": 305 },
+			{ "day": "2026-12-16", "count": 318 },
+			{ "day": "2026-12-17", "count": 312 }
+		],
+		"newPlayers": [
+			{ "day": "2026-12-11", "count": 6 },
+			{ "day": "2026-12-12", "count": 4 },
+			{ "day": "2026-12-13", "count": 11 },
+			{ "day": "2026-12-14", "count": 7 },
+			{ "day": "2026-12-15", "count": 5 },
+			{ "day": "2026-12-16", "count": 8 },
+			{ "day": "2026-12-17", "count": 9 }
+		],
+		"dungeon": { "games": 340, "wins": 300, "winRate": 0.882 },
+		"duel": { "games": 210, "wins": 104, "winRate": 0.495 },
+		"arena": { "games": 45, "wins": 12, "winRate": 0.267 },
+		"pve": { "games": 980, "wins": 782, "winRate": 0.798 }
+	}
+}

@@ -1,0 +1,48 @@
+// GET /apis/admin/monitoring/economy?range=30d — supply, per-source in and
+// out flows for liens and dust, and balance percentiles.
+{
+	"meta": { "success": true },
+	"data": {
+		"supply": [
+			{ "day": "2026-12-11", "liens": 4310200, "dust": 118900 },
+			{ "day": "2026-12-12", "liens": 4402600, "dust": 120100 },
+			{ "day": "2026-12-13", "liens": 4529800, "dust": 121650 },
+			{ "day": "2026-12-14", "liens": 4598400, "dust": 122300 },
+			{ "day": "2026-12-15", "liens": 4671200, "dust": 124050 },
+			{ "day": "2026-12-16", "liens": 4745300, "dust": 125880 },
+			{ "day": "2026-12-17", "liens": 4823500, "dust": 127400 }
+		],
+		"flows": [
+			{ "day": "2026-12-16", "source": "daily", "in": 182400, "out": 0 },
+			{ "day": "2026-12-16", "source": "dungeon", "in": 96500, "out": 0 },
+			{ "day": "2026-12-16", "source": "duel", "in": 41200, "out": 0 },
+			{ "day": "2026-12-16", "source": "market", "in": 31800, "out": -26400 },
+			{ "day": "2026-12-16", "source": "upgrade", "in": 0, "out": -45200 },
+			{ "day": "2026-12-16", "source": "shop", "in": 0, "out": -91400 },
+			{ "day": "2026-12-17", "source": "daily", "in": 191200, "out": 0 },
+			{ "day": "2026-12-17", "source": "dungeon", "in": 88300, "out": 0 },
+			{ "day": "2026-12-17", "source": "market", "in": 40250, "out": -31100 },
+			{ "day": "2026-12-17", "source": "auction", "in": 12800, "out": 0 },
+			{ "day": "2026-12-17", "source": "upgrade", "in": 0, "out": -38700 },
+			{ "day": "2026-12-17", "source": "shop", "in": 0, "out": -84600 },
+			{ "day": "2026-12-17", "source": "admin", "in": 12000, "out": 0 }
+		],
+		"dustFlows": [
+			{ "day": "2026-12-16", "source": "dungeon", "in": 4200, "out": 0 },
+			{ "day": "2026-12-16", "source": "pve", "in": 2600, "out": 0 },
+			{ "day": "2026-12-16", "source": "shop", "in": 0, "out": -3400 },
+			{ "day": "2026-12-17", "source": "dungeon", "in": 3900, "out": 0 },
+			{ "day": "2026-12-17", "source": "pve", "in": 2400, "out": 0 },
+			{ "day": "2026-12-17", "source": "shop", "in": 0, "out": -2800 }
+		],
+		"percentiles": [
+			{ "day": "2026-12-11", "p50": 1840, "p90": 22400, "p99": 168000 },
+			{ "day": "2026-12-12", "p50": 1920, "p90": 23900, "p99": 174200 },
+			{ "day": "2026-12-13", "p50": 2050, "p90": 25100, "p99": 181500 },
+			{ "day": "2026-12-14", "p50": 2130, "p90": 25800, "p99": 188900 },
+			{ "day": "2026-12-15", "p50": 2210, "p90": 26400, "p99": 193300 },
+			{ "day": "2026-12-16", "p50": 2280, "p90": 27100, "p99": 198700 },
+			{ "day": "2026-12-17", "p50": 2340, "p90": 27600, "p99": 204100 }
+		]
+	}
+}

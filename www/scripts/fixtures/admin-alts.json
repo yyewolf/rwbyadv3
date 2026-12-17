@@ -1,0 +1,39 @@
+// GET /apis/admin/monitoring/alts — the nightly pair flags, highest score
+// first. Two pairs: one blatant farm, one milder.
+{
+	"meta": { "success": true },
+	"data": {
+		"items": [
+			{
+				"giverId": "220000000000000101",
+				"giverName": "FarmBoy01",
+				"receiverId": "220000000000000001",
+				"receiverName": "RubyMain",
+				"score": 0.87,
+				"givenValue": 45200,
+				"receivedValue": 600,
+				"oneWay": 0.99,
+				"incomeShare": 0.93,
+				"giverAgeDays": 4,
+				"giverLevel": 7,
+				"giverDaysActive": 5,
+				"computedAt": "{{-6h}}"
+			},
+			{
+				"giverId": "220000000000000102",
+				"giverName": "throwaway99",
+				"receiverId": "220000000000000002",
+				"receiverName": "WeissFan",
+				"score": 0.41,
+				"givenValue": 9800,
+				"receivedValue": 3100,
+				"oneWay": 0.68,
+				"incomeShare": 0.55,
+				"giverAgeDays": 11,
+				"giverLevel": 22,
+				"giverDaysActive": 9,
+				"computedAt": "{{-6h}}"
+			}
+		]
+	}
+}

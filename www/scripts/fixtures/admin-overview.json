@@ -1,0 +1,54 @@
+// GET /apis/admin/monitoring/overview — headline numbers and 7 days of
+// sparklines, today included live.
+{
+	"meta": { "success": true },
+	"data": {
+		"headline": {
+			"players": 1284,
+			"activeToday": 312,
+			"newToday": 9,
+			"supplyLiens": 4823500,
+			"supplyDust": 127400,
+			"cardsAlive": 38420,
+			"reconMismatched": 0,
+			"reconDriftLiens": 0,
+			"reconDriftDust": 0
+		},
+		"supply": [
+			{ "day": "2026-12-11", "liens": 4310200, "dust": 118900 },
+			{ "day": "2026-12-12", "liens": 4402600, "dust": 120100 },
+			{ "day": "2026-12-13", "liens": 4529800, "dust": 121650 },
+			{ "day": "2026-12-14", "liens": 4598400, "dust": 122300 },
+			{ "day": "2026-12-15", "liens": 4671200, "dust": 124050 },
+			{ "day": "2026-12-16", "liens": 4745300, "dust": 125880 },
+			{ "day": "2026-12-17", "liens": 4823500, "dust": 127400 }
+		],
+		"netFlow": [
+			{ "day": "2026-12-11", "liens": 41200, "dust": 900 },
+			{ "day": "2026-12-12", "liens": 92400, "dust": 1200 },
+			{ "day": "2026-12-13", "liens": 127200, "dust": 1550 },
+			{ "day": "2026-12-14", "liens": 68600, "dust": 650 },
+			{ "day": "2026-12-15", "liens": 72800, "dust": 1750 },
+			{ "day": "2026-12-16", "liens": 74100, "dust": 1830 },
+			{ "day": "2026-12-17", "liens": 78200, "dust": 1520 }
+		],
+		"activePlayers": [
+			{ "day": "2026-12-11", "count": 264 },
+			{ "day": "2026-12-12", "count": 289 },
+			{ "day": "2026-12-13", "count": 341 },
+			{ "day": "2026-12-14", "count": 298 },
+			{ "day": "2026-12-15", "count": 305 },
+			{ "day": "2026-12-16", "count": 318 },
+			{ "day": "2026-12-17", "count": 312 }
+		],
+		"newPlayers": [
+			{ "day": "2026-12-11", "count": 6 },
+			{ "day": "2026-12-12", "count": 4 },
+			{ "day": "2026-12-13", "count": 11 },
+			{ "day": "2026-12-14", "count": 7 },
+			{ "day": "2026-12-15", "count": 5 },
+			{ "day": "2026-12-16", "count": 8 },
+			{ "day": "2026-12-17", "count": 9 }
+		]
+	}
+}

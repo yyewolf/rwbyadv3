@@ -1,0 +1,40 @@
+// GET /apis/admin/monitoring/players — one page of the player list,
+// newest first.
+{
+	"meta": { "success": true },
+	"data": {
+		"items": [
+			{
+				"id": "220000000000000101",
+				"username": "FarmBoy01",
+				"level": 7,
+				"liens": 412,
+				"escrow": 0,
+				"dust": 12,
+				"cards": 9,
+				"createdAt": "{{-4d}}"
+			},
+			{
+				"id": "220000000000000003",
+				"username": "BlakeBell",
+				"level": 41,
+				"liens": 12500,
+				"escrow": 300,
+				"dust": 890,
+				"cards": 212,
+				"createdAt": "{{-40d}}"
+			},
+			{
+				"id": "220000000000000001",
+				"username": "RubyMain",
+				"level": 67,
+				"liens": 98200,
+				"escrow": 0,
+				"dust": 3400,
+				"cards": 640,
+				"createdAt": "{{-120d}}"
+			}
+		],
+		"nextCursor": ""
+	}
+}

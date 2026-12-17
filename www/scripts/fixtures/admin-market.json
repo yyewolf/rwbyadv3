@@ -1,0 +1,40 @@
+// GET /apis/admin/monitoring/market?range=30d — sales per day, the median
+// price per card type and what the market is holding right now.
+{
+	"meta": { "success": true },
+	"data": {
+		"sales": [
+			{ "day": "2026-12-11", "count": 14, "volume": 48200 },
+			{ "day": "2026-12-12", "count": 11, "volume": 39400 },
+			{ "day": "2026-12-13", "count": 22, "volume": 88600 },
+			{ "day": "2026-12-14", "count": 17, "volume": 61300 },
+			{ "day": "2026-12-15", "count": 19, "volume": 71500 },
+			{ "day": "2026-12-16", "count": 24, "volume": 94800 },
+			{ "day": "2026-12-17", "count": 21, "volume": 84200 }
+		],
+		"medians": [
+			{
+				"cardType": "ruby",
+				"name": "Ruby Rose",
+				"sales": 12,
+				"volume": 48000,
+				"median": 3600
+			},
+			{
+				"cardType": "yang",
+				"name": "Yang Xiao Long",
+				"sales": 8,
+				"volume": 21500,
+				"median": 2400
+			},
+			{
+				"cardType": "beowolf",
+				"name": "Beowolf",
+				"sales": 18,
+				"volume": 5400,
+				"median": 300
+			}
+		],
+		"open": { "listings": 34, "auctions": 6 }
+	}
+}
