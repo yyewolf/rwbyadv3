@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
 type fakeResponder struct {
@@ -77,7 +78,7 @@ func TestLaunchRecordsInstance(t *testing.T) {
 	s := &fakeStore{}
 	target := "42"
 
-	err := Launch(t.Context(), r, s, interaction(t, inGuild), models.ActivityLaunch{Kind: models.LaunchTrade, TargetID: &target})
+	err := Launch(t.Context(), r, s, nil, interaction(t, inGuild), models.ActivityLaunch{Kind: models.LaunchTrade, TargetID: &target})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +98,7 @@ func TestLaunchRecordsInstance(t *testing.T) {
 // TestLaunchInDMHasNoChannel: a DM has no guild, so nothing gets announced.
 func TestLaunchInDMHasNoChannel(t *testing.T) {
 	s := &fakeStore{}
-	if err := Launch(t.Context(), &fakeResponder{cb: launched("inst-1")}, s, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
+	if err := Launch(t.Context(), &fakeResponder{cb: launched("inst-1")}, s, nil, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
 		t.Fatal(err)
 	}
 	if len(s.got) != 1 || s.got[0].ChannelID != "" {
@@ -110,7 +111,7 @@ func TestLaunchInDMHasNoChannel(t *testing.T) {
 func TestLaunchFallsBackToInteractionInstance(t *testing.T) {
 	s := &fakeStore{}
 	cb := &discord.InteractionCallbackResponse{Interaction: discord.InteractionCallback{ActivityInstanceID: "inst-2"}}
-	if err := Launch(t.Context(), &fakeResponder{cb: cb}, s, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
+	if err := Launch(t.Context(), &fakeResponder{cb: cb}, s, nil, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
 		t.Fatal(err)
 	}
 	if len(s.got) != 1 || s.got[0].InstanceID != "inst-2" {
@@ -122,7 +123,7 @@ func TestLaunchFallsBackToInteractionInstance(t *testing.T) {
 // Activity still launches, and lands on its default view.
 func TestLaunchWithoutInstanceRecordsNothing(t *testing.T) {
 	s := &fakeStore{}
-	if err := Launch(t.Context(), &fakeResponder{cb: &discord.InteractionCallbackResponse{}}, s, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
+	if err := Launch(t.Context(), &fakeResponder{cb: &discord.InteractionCallbackResponse{}}, s, nil, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
 		t.Fatal(err)
 	}
 	if len(s.got) != 0 {
@@ -135,14 +136,35 @@ func TestLaunchWithoutInstanceRecordsNothing(t *testing.T) {
 func TestLaunchErrors(t *testing.T) {
 	boom := errors.New("boom")
 	s := &fakeStore{}
-	if err := Launch(t.Context(), &fakeResponder{err: boom}, s, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); !errors.Is(err, boom) {
+	if err := Launch(t.Context(), &fakeResponder{err: boom}, s, nil, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); !errors.Is(err, boom) {
 		t.Fatalf("err = %v, want boom", err)
 	}
 	if len(s.got) != 0 {
 		t.Fatal("recorded a launch Discord refused")
 	}
 
-	if err := Launch(t.Context(), &fakeResponder{cb: launched("i")}, &fakeStore{err: boom}, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
+	if err := Launch(t.Context(), &fakeResponder{cb: launched("i")}, &fakeStore{err: boom}, nil, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err != nil {
 		t.Fatalf("err = %v, want nil", err)
+	}
+}
+
+// TestLaunchCounts: a launch Discord accepted counts as an activity_launch
+// under its kind; a refused one does not.
+func TestLaunchCounts(t *testing.T) {
+	u := monitor.NewUsage(nil)
+	s := &fakeStore{}
+
+	if err := Launch(t.Context(), &fakeResponder{cb: launched("inst-1")}, s, u, interaction(t, inGuild), models.ActivityLaunch{Kind: models.LaunchTrade}); err != nil {
+		t.Fatal(err)
+	}
+	if got := u.Pending(); got["activity_launch "+models.LaunchTrade] != 1 {
+		t.Fatalf("pending = %v, want one activity_launch %s", got, models.LaunchTrade)
+	}
+
+	if err := Launch(t.Context(), &fakeResponder{err: errors.New("refused")}, s, u, interaction(t, inDM), models.ActivityLaunch{Kind: models.LaunchBoxes}); err == nil {
+		t.Fatal("err = nil, want the refusal")
+	}
+	if got := u.Pending(); len(got) != 1 {
+		t.Fatalf("pending = %v, want the trade launch only", got)
 	}
 }

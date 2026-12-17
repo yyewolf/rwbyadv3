@@ -15,6 +15,6 @@ func (cmd *tradesCommand) Start(event *handler.CommandEvent) error {
 		id := user.ID.String()
 		target = &id
 	}
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ApplicationCommandInteraction,
 		models.ActivityLaunch{Kind: models.LaunchTrade, TargetID: target})
 }

@@ -35,7 +35,7 @@ func (cmd *tradesCommand) Open(data discord.ButtonInteractionData, event *handle
 	if err != nil {
 		return event.CreateMessage(ui.Ephemeral("This offer could not be found."))
 	}
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ComponentInteraction,
 		models.ActivityLaunch{Kind: models.LaunchTrade, TradeID: &id})
 }
 

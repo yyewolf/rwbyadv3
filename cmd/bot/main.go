@@ -18,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
 func main() {
@@ -39,7 +40,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel()})))
+	// The logger is wrapped before anything logs: warn and error records
+	// queue for the error writer from here on, and Start writes them once
+	// the database is open.
+	errHandler := monitor.NewErrorHandler(
+		slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel()}),
+	)
+	slog.SetDefault(slog.New(errHandler))
 
 	slog.Info("environment loaded", "mode", cfg.Mode)
 
@@ -122,6 +129,8 @@ func main() {
 		app.WithJobs(jobClient, workers),
 		app.WithDatabase(db),
 		app.WithDuelLibrary(duelLib),
+		app.WithMonitor(monitor.NewUsage(db)),
+		app.WithErrorHandler(errHandler),
 	)
 
 	stopped := make(chan struct{})

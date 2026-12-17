@@ -24,6 +24,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/live"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
@@ -50,6 +51,10 @@ type App struct {
 	// graceful shutdown
 	shutdown     chan struct{}
 	errorChannel chan error
+
+	// errorHandler is the wrapped log handler whose error writer the app
+	// runs for the process's lifetime; nil (tests) skips it.
+	errorHandler *monitor.ErrorHandler
 
 	// web module
 	webApp *web.WebApp

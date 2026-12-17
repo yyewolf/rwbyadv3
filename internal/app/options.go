@@ -6,6 +6,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
 type Option func(a *App)
@@ -42,5 +43,22 @@ func WithJobs(client *jobs.Client, workers *river.Workers) Option {
 func WithModules(m Modules) Option {
 	return func(a *App) {
 		a.modules = m
+	}
+}
+
+// WithMonitor hands the app the usage counter: commands, the Activity API
+// and activity launches count through it, and the app runs its flusher.
+func WithMonitor(u *monitor.Usage) Option {
+	return func(a *App) {
+		a.deps.Monitor = u
+	}
+}
+
+// WithErrorHandler hands the app the wrapped log handler, whose error
+// writer the app starts once the database is open and stops with the
+// process.
+func WithErrorHandler(h *monitor.ErrorHandler) Option {
+	return func(a *App) {
+		a.errorHandler = h
 	}
 }

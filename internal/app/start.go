@@ -11,6 +11,19 @@ import (
 )
 
 func (a *App) Start() {
+	// The monitor runs for the process's lifetime: the error writer needs
+	// the database, so it starts here, after main has opened it. The
+	// context ends on shutdown, which flushes and drains both.
+	runCtx, cancelRun := context.WithCancel(context.Background())
+	defer cancelRun()
+
+	if a.errorHandler != nil {
+		a.errorHandler.Start(runCtx, a.deps.DB)
+	}
+	if a.deps.Monitor != nil {
+		go a.deps.Monitor.Run(runCtx)
+	}
+
 	// The bot module opens the gateway; the other modules never do.
 	if a.modules.Has(ModuleBot) {
 		go func() {
@@ -65,6 +78,19 @@ func (a *App) Start() {
 		if a.modules.Has(ModuleBot) {
 			if err := a.deps.Jobs.Stop(context.TODO()); err != nil {
 				slog.Error("could not stop job queue", "err", err)
+			}
+		}
+
+		// The monitor goes last: canceling the context drains the error
+		// writer, and one final flush writes what the process still holds.
+		// The two-second sleep below leaves the drain time to finish
+		// before the caller closes the database pool.
+		cancelRun()
+		if a.deps.Monitor != nil {
+			flushCtx, cancelFlush := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancelFlush()
+			if err := a.deps.Monitor.Flush(flushCtx); err != nil {
+				slog.Error("could not flush usage counts", "err", err)
 			}
 		}
 	case err := <-a.errorChannel:

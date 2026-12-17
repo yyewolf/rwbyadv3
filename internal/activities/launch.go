@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
 // Responder sends an interaction's response and returns Discord's callback,
@@ -29,17 +30,20 @@ type LaunchStore interface {
 // player, the channel and the time come from the interaction; the caller
 // sets Kind and, for a trade, TargetID or TradeID.
 //
+// counts records the launch in usage_counts under its kind; nil skips it.
+//
 // The launch is recorded after Discord answers, because only its answer
 // names the instance. The Activity takes seconds to load, so the row is
 // there before it asks. A failed record is logged, not returned: the
 // Activity is already launching, and lands on its default view.
-func Launch(ctx context.Context, responder Responder, store LaunchStore, i discord.Interaction, l models.ActivityLaunch) error {
+func Launch(ctx context.Context, responder Responder, store LaunchStore, counts *monitor.Usage, i discord.Interaction, l models.ActivityLaunch) error {
 	cb, err := responder.CreateInteractionResponseWithCallback(i.ID(), i.Token(),
 		discord.InteractionResponse{Type: discord.InteractionResponseTypeLaunchActivity},
 		rest.WithCtx(ctx))
 	if err != nil {
 		return err
 	}
+	counts.Count("activity_launch", l.Kind)
 
 	instanceID := launchedInstance(cb)
 	if instanceID == "" {

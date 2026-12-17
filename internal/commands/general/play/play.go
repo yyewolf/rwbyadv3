@@ -38,6 +38,6 @@ func PlayCommand(deps *deps.Deps) builder.Command {
 // recorded anyway so it replaces an older launch of the player in the same
 // instance, which would otherwise land on that launch's screen.
 func (cmd *playCommand) HandleCommand(event *handler.CommandEvent) error {
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ApplicationCommandInteraction,
 		models.ActivityLaunch{Kind: models.LaunchHome})
 }

@@ -111,6 +111,6 @@ func (cmd *grimmCommand) ArenaJoin(data discord.ButtonInteractionData, event *ha
 	}
 	// The launch opens this arena, ahead of the player's duel or dungeon
 	// run.
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ComponentInteraction,
 		models.ActivityLaunch{Kind: models.LaunchArena, GameID: &a.ID})
 }

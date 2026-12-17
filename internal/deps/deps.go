@@ -12,6 +12,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 )
@@ -35,6 +36,11 @@ type Deps struct {
 
 	// The trade service, shared by the bot commands and the web handlers.
 	Trades *trades.Service
+
+	// The usage monitor: commands, the Activity API and activity launches
+	// count through it, and a flusher writes the batches out. Nil (tests)
+	// makes every call a no-op.
+	Monitor *monitor.Usage
 
 	// command mentions, replaced whole by each command sync while
 	// interactions read them

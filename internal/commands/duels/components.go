@@ -42,7 +42,7 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 	}
 	// The launch opens this duel, ahead of the player's dungeon run or the
 	// guild's arena.
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ComponentInteraction,
 		models.ActivityLaunch{Kind: models.LaunchDuel, GameID: &id})
 }
 
@@ -73,7 +73,7 @@ func (cmd *duelsCommand) Join(data discord.ButtonInteractionData, event *handler
 		return err
 	}
 	// The launch opens this duel, as a fighter or a spectator.
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ComponentInteraction,
 		models.ActivityLaunch{Kind: models.LaunchDuel, GameID: &id})
 }
 

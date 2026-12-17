@@ -140,13 +140,25 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	h.registerUpgrade(g, authed)
 }
 
-// authed is the middleware stack of the session-authed endpoints: the
-// Discord proxy check, then the session.
+// authed is the middleware stack of the session-authenticated endpoints:
+// the Discord proxy check, then the session, then the activity mark, which
+// runs once the session is in the context.
 func (h *Handler) authed(g huma.API) func(o *huma.Operation) {
 	return func(o *huma.Operation) {
 		o.Tags = []string{"Activity"}
-		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g)}
+		o.Middlewares = huma.Middlewares{h.proxyHuma(), auth.DiscordHandler.RequireAuth(g), h.seenHuma()}
 		o.Security = discord.SessionSecurity
+	}
+}
+
+// seenHuma marks the session's player active for the day on every
+// authenticated Activity request: a player who only browses still counts.
+func (h *Handler) seenHuma() func(ctx huma.Context, next func(huma.Context)) {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		if session := websession.GetSessionFromContext(ctx.Context()); session != nil {
+			h.deps.Monitor.Seen(session.PlayerID)
+		}
+		next(ctx)
 	}
 }
 

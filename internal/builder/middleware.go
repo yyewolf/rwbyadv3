@@ -25,10 +25,14 @@ func Interaction(deps *deps.Deps) handler.Middleware {
 			ctxID := uuid.New().String()
 			e.Ctx = context.WithValue(e.Ctx, ContextIdKey, ctxID)
 
+			path := interactionPath(e)
+			deps.Monitor.Count("command", path)
+			deps.Monitor.Seen(e.User().ID.String())
+
 			logger := e.Client().Logger.With(
 				slog.String(string(ContextIdKey), ctxID),
 				slog.String("user_id", e.User().ID.String()),
-				slog.String("path", interactionPath(e)),
+				slog.String("path", path),
 			)
 
 			start := time.Now()

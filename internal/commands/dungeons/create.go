@@ -164,7 +164,7 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	// The launch opens this run, ahead of the player's duel or the guild's
 	// arena.
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ApplicationCommandInteraction,
 		models.ActivityLaunch{Kind: models.LaunchDungeon, GameID: &run.ID})
 }
 
