@@ -3,7 +3,7 @@
 	// detail panel to read a card, select it or favourite it. In pick mode
 	// (Missions) the panel's action picks the card instead.
 	import { onMount } from 'svelte';
-	import { Button, RarityBadge, tierToken } from '@rwby/design-core';
+	import { Button, RarityBadge, formatEv, tierToken } from '@rwby/design-core';
 	import { getCards, selectCard, setFavorite, type OwnedCard } from '../activity/api';
 	import { formatIv } from '../card';
 	import { filterCards, type Kind } from './filter';
@@ -81,6 +81,14 @@
 	}
 
 	const refusal = $derived(open && pick ? pick.refuse(open, selectedId) : null);
+
+	// EV reads as part of the IV line and is hidden until the card has some.
+	// Built as a string so its separator survives the template's whitespace
+	// trimming.
+	function evLabel(ev: number): string {
+		return ev > 0 ? ` · EV +${formatEv(ev)}` : '';
+	}
+
 </script>
 
 <Screen title={pick ? pick.title : 'Collection'} onBack={open ? () => (open = null) : onLeave}>
@@ -105,7 +113,7 @@
 				<p class="line">
 					<span>Level {c.level}</span>
 					<span class="muted">{c.xp.toLocaleString()} / {c.xpNext.toLocaleString()} XP</span>
-					<span>IV {formatIv(c.iv)}%{#if c.ev > 0} · EV +{c.ev}{/if}</span>
+					<span>IV {formatIv(c.iv)}%{evLabel(c.ev)}</span>
 				</p>
 				{#if c.categories.length}
 					<p class="muted small">{c.categories.join(', ')}</p>

@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 
+  import { formatEv } from '../ev.js';
   import { tierLabelToken, tierToken } from '../rarity.js';
 
   interface Props extends HTMLAttributes<HTMLElement> {
@@ -58,6 +59,10 @@
   let showHolo = $derived(holo === true || rarity >= 4);
   // One decimal at most: a precise server float must never stretch the stat row.
   let ivText = $derived(iv == null ? null : iv.toFixed(1));
+  // EV reads as part of the IV stat and is hidden until the card has some.
+  // Built as a string so its separator survives the template's whitespace
+  // trimming.
+  let evText = $derived(ev && ev > 0 ? ` · EV +${formatEv(ev)}` : '');
 
   const MAX_TILT_DEG = 6;
 
@@ -159,7 +164,7 @@
         class="ra-card-stats flex min-w-0 items-baseline justify-between gap-2 overflow-hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-lo"
       >
         {#if level != null}<span class="min-w-0 truncate">LV {level}</span>{/if}
-        {#if ivText != null}<span class="min-w-0 truncate" style="color: var({tierLabelToken(rarity, grimm)});">IV {ivText}%{#if ev && ev > 0} · EV +{ev}{/if}</span>{/if}
+        {#if ivText != null}<span class="min-w-0 truncate" style="color: var({tierLabelToken(rarity, grimm)});">IV {ivText}%{evText}</span>{/if}
       </div>
     {/if}
   </div>

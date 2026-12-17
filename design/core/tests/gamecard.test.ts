@@ -94,6 +94,23 @@ describe('GameCard', () => {
     expect(stats!.textContent).toContain('LV 42');
   });
 
+  it('shows the trained EV with two decimals when the card has some', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 98.5, ev: 6.4 },
+    });
+
+    const stats = container.querySelector('.ra-card-stats')!;
+    expect(stats.textContent).toContain('IV 98.5% · EV +6.40');
+  });
+
+  it('hides the EV when the card has none', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 98.5, ev: 0 },
+    });
+
+    expect(container.querySelector('.ra-card-stats')!.textContent).not.toContain('EV');
+  });
+
   it('rounds a precise server iv to one decimal', () => {
     const { container } = render(GameCard, {
       props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 21.04781503822545 },
