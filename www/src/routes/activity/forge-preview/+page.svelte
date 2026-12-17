@@ -1,13 +1,22 @@
 <script lang="ts">
 	// Dev-only: the Forge with a fake server so the animations can be watched
 	// and screenshotted without a bot, a database or Discord. Renders nothing
-	// in a production build. ?scene=fresh|session|maxed|other picks the state:
-	// a fresh card, an open session on it, a maxed card, or a session open on
-	// another card.
+	// in a production build. ?scene=fresh|session|maxed|other|tutorial picks
+	// the state: a fresh card, an open session on it, a maxed card, a session
+	// open on another card, or the fresh card with the tutorial forced on (the
+	// seen flag is cleared) for screenshots.
 	import Forge from '../../../lib/forge/Forge.svelte';
+	import { COACH_KEY } from '#lib/forge/coach.js';
 
 	const dev = import.meta.env.DEV;
 	const scene = dev ? (new URLSearchParams(location.search).get('scene') ?? '') : '';
+	if (scene === 'tutorial') {
+		try {
+			localStorage.removeItem(COACH_KEY);
+		} catch {
+			// Blocked storage: the tutorial shows on its own then anyway.
+		}
+	}
 
 	type Stats = {
 		health: number;
@@ -52,8 +61,14 @@
 	});
 
 	// The fake server's two cards and the one open session.
-	const sim: { cards: Record<string, ReturnType<typeof cardOf>>; liens: number; session: FakeSession | null } = {
-		cards: { c1: cardOf('c1', scene === 'fresh' ? 0 : scene === 'maxed' ? 15 : 6.2) },
+	const sim: {
+		cards: Record<string, ReturnType<typeof cardOf>>;
+		liens: number;
+		session: FakeSession | null;
+	} = {
+		cards: {
+			c1: cardOf('c1', scene === 'fresh' || scene === 'tutorial' ? 0 : scene === 'maxed' ? 15 : 6.2)
+		},
 		liens: 12400,
 		session: null
 	};
@@ -140,7 +155,14 @@
 			if (Math.random() >= chance) {
 				const lost = s.unbanked;
 				sim.session = null;
-				return json({ step: 'miss', gained: 0, big: false, lost, banked: 0, state: stateFor(s.cardId) });
+				return json({
+					step: 'miss',
+					gained: 0,
+					big: false,
+					lost,
+					banked: 0,
+					state: stateFor(s.cardId)
+				});
 			}
 			const falloff = Math.max(0.2, 1 - ev / 20);
 			const gained = Math.max(0.01, Math.round((0.5 + Math.random() * 1.5) * falloff * 100) / 100);
@@ -160,7 +182,8 @@
 			}
 			s.unbanked = +(s.unbanked + gained).toFixed(2);
 			s.pushes++;
-			s.nextOdds = 0.55 * Math.pow(0.7, s.pushes) * Math.max(0.03, 1 - 0.04 * (card.ev + s.unbanked));
+			s.nextOdds =
+				0.55 * Math.pow(0.7, s.pushes) * Math.max(0.03, 1 - 0.04 * (card.ev + s.unbanked));
 			return json({ step: 'hit', gained, big, lost: 0, banked: 0, state: stateFor(s.cardId) });
 		}
 		if (url.endsWith('/bank')) {

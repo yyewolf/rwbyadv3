@@ -7,6 +7,8 @@
 	import { Button, formatEv, formatLien, tierToken } from '@rwby/design-core';
 	import Screen from '../activity/Screen.svelte';
 	import { load, play, unlock, type SoundId } from '../sound';
+	import { seen } from './coach';
+	import ForgeCoach from './ForgeCoach.svelte';
 	import {
 		bankForge,
 		getForgeState,
@@ -32,6 +34,10 @@
 	let notice = $state<{ text: string; bad: boolean } | null>(null);
 	let busy = $state(false);
 	let now = $state(Date.now());
+
+	// The first-time tutorial; the ? button brings it back from step 1.
+	let coaching = $state(!seen());
+	let coachKey = $state(0);
 
 	// The embers pile: one per hit of the open session, until it falls or sinks.
 	type Ember = { id: number; kind: 'idle' | 'drop' | 'fall' | 'sink'; delay: number };
@@ -271,6 +277,20 @@
 </script>
 
 <Screen title="Forge" onBack={onLeave}>
+	{#snippet tools()}
+		<button
+			type="button"
+			class="help"
+			aria-label="Show the tutorial"
+			title="Show the tutorial"
+			onclick={() => {
+				coachKey++;
+				coaching = true;
+			}}
+		>
+			?
+		</button>
+	{/snippet}
 	{#if loadError}
 		<p class="act-notice bad">{loadError}</p>
 		<div class="btns">
@@ -284,33 +304,40 @@
 			{formatEv(forge.card.ev)} / {forge.cap}
 		</p>
 
-		<div class="stage" aria-hidden="true">
-			<div class="pips">
-				{#each embers as e (e.id)}
-					<span class="pip {e.kind}" style:animation-delay={`${e.delay}ms`}></span>
+		<div class="stage-wrap">
+			<div class="stage" aria-hidden="true">
+				<div class="pips">
+					{#each embers as e (e.id)}
+						<span class="pip {e.kind}" style:animation-delay={`${e.delay}ms`}></span>
+					{/each}
+				</div>
+				{#key swingId}
+					<span class="hammer" class:strike={swingId > 0}></span>
+				{/key}
+				<div class="anvil"></div>
+				<div
+					class="fcard"
+					class:glow={fxGlow}
+					class:redglow={fxRed}
+					class:shake={fxShake}
+					style="--tier: var({tierToken(forge.card.rarity, forge.card.grimm)})"
+				>
+					<img class="art" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
+					<span class="fname">{forge.card.name}</span>
+					<span class="fev">EV +{formatEv(forge.card.ev)}</span>
+				</div>
+				{#each sparks as s (s.id)}
+					<span class="spark" style="--dx:{s.dx}px; --dy:{s.dy}px; --ms:{s.ms}ms"></span>
+				{/each}
+				{#each floats as f (f.id)}
+					<span class="float {f.kind}">{f.text}</span>
 				{/each}
 			</div>
-			{#key swingId}
-				<span class="hammer" class:strike={swingId > 0}></span>
+			{#key coachKey}
+				{#if coaching}
+					<ForgeCoach onDone={() => (coaching = false)} />
+				{/if}
 			{/key}
-			<div class="anvil"></div>
-			<div
-				class="fcard"
-				class:glow={fxGlow}
-				class:redglow={fxRed}
-				class:shake={fxShake}
-				style="--tier: var({tierToken(forge.card.rarity, forge.card.grimm)})"
-			>
-				<img class="art" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
-				<span class="fname">{forge.card.name}</span>
-				<span class="fev">EV +{formatEv(forge.card.ev)}</span>
-			</div>
-			{#each sparks as s (s.id)}
-				<span class="spark" style="--dx:{s.dx}px; --dy:{s.dy}px; --ms:{s.ms}ms"></span>
-			{/each}
-			{#each floats as f (f.id)}
-				<span class="float {f.kind}">{f.text}</span>
-			{/each}
 		</div>
 
 		<p class="readout">
@@ -341,18 +368,11 @@
 		<div class="btns">
 			{#if session}
 				<Button disabled={busy} onclick={() => doPush()}>Push</Button>
-				<Button
-					variant="ghost"
-					disabled={busy || session.unbanked <= 0}
-					onclick={() => doBank()}
-				>
+				<Button variant="ghost" disabled={busy || session.unbanked <= 0} onclick={() => doBank()}>
 					Bank +{formatEv(session.unbanked)}
 				</Button>
 			{:else}
-				<Button
-					disabled={busy || !!forge.refusal || !!elsewhere}
-					onclick={() => doStart()}
-				>
+				<Button disabled={busy || !!forge.refusal || !!elsewhere} onclick={() => doStart()}>
 					{startLabel(forge.fee)}
 				</Button>
 			{/if}
@@ -369,6 +389,14 @@
 		margin: 0;
 		font-size: 15px;
 		color: var(--ra-ink-hi);
+	}
+
+	/* The forge floor wrapper keeps the tutorial overlay bounded to the stage,
+	   away from the header's Back. */
+	.stage-wrap {
+		position: relative;
+		width: min(340px, 100%);
+		margin: 0 auto;
 	}
 
 	/* The forge floor: embers pile above, the card on the anvil, the hammer
@@ -646,6 +674,30 @@
 	}
 	.readout .un {
 		color: var(--ra-torch-bright);
+	}
+
+	/* The header's ? button, matching the arena coach's. */
+	.help {
+		display: inline-grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border-radius: var(--ra-radius-md);
+		border: 1px solid var(--ra-line);
+		background: var(--ra-canvas-3);
+		color: var(--ra-torch);
+		font: inherit;
+		font-size: 1.1rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.help:hover {
+		border-color: var(--ra-torch-dim);
+	}
+	.help:focus-visible {
+		outline: 2px solid var(--ra-torch);
+		outline-offset: 2px;
 	}
 
 	.btns {
