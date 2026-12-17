@@ -54,7 +54,14 @@ func giveCard(t *testing.T, db *models.DB, playerID, cardType string) *models.Ca
 	t.Helper()
 	ctx := t.Context()
 
-	if _, err := db.CardTypes.Upsert(ctx, &models.CardType{ID: cardType, Name: cardType}, ant.OnConflict(&models.CardTypes.ID)); err != nil {
+	// The card type row is shared with other packages' tests on the same
+	// database (the market search reads Ruby's name and categories), so an
+	// existing row is left as it is.
+	if _, err := db.CardTypes.Find(ctx, cardType); models.IsNotFound(err) {
+		if _, err := db.CardTypes.Upsert(ctx, &models.CardType{ID: cardType, Name: cardType}, ant.OnConflict(&models.CardTypes.ID)); err != nil {
+			t.Fatal(err)
+		}
+	} else if err != nil {
 		t.Fatal(err)
 	}
 	card := &models.Card{

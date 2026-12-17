@@ -41,7 +41,8 @@ func TestMarketSearchQueries(t *testing.T) {
 			experience_points, experience_points_threshold, backpack_level, backpack_reserved_slots, gold_stars)
 		VALUES ('1', now(), now(), 'weissfan', 0, 0, 1, 0, 10, 1, 0, 0) ON CONFLICT DO NOTHING;
 		INSERT INTO card_types (id, name, s_categories)
-		VALUES ('ruby', 'Ruby Rose', 'team rwby;huntress') ON CONFLICT DO NOTHING;
+		VALUES ('ruby', 'Ruby Rose', 'team rwby;huntress')
+			ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, s_categories = EXCLUDED.s_categories;
 		INSERT INTO cards (id, created_at, updated_at, player_id, card_type, position, available, level,
 			experience_points, experience_points_threshold, rarity, buffs, individual_value, effort_value, metadata, owned_at)
 		VALUES ('00000000-0000-0000-0000-000000000001', now(), now(), '1', 'ruby', 0, false, 1, 0, 10, 0, 0,
