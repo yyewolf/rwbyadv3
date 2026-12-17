@@ -13,6 +13,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
 
@@ -104,11 +105,12 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 }
 
 // When the periodic jobs run: the daily cleanup and reward counters reset
-// at midnight, the dungeon refills and idle-run sweep every 10 minutes, the
-// veteran claims and purge every 15 minutes, and the badge backfill re-checks
-// once a day.
+// at midnight, the rollup follows ten minutes past so the day is over, the
+// dungeon refills and idle-run sweep every 10 minutes, the veteran claims
+// and purge every 15 minutes, and the badge backfill re-checks once a day.
 const (
 	cleanupSchedule    = "0 0 * * *"
+	rollupSchedule     = "10 0 * * *"
 	restoreLimitsEvery = 10 * time.Minute
 	abandonEvery       = 10 * time.Minute
 	veteransEvery      = 15 * time.Minute
@@ -121,10 +123,16 @@ func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &dungeons.AbandonWorker{Deps: a.deps})
 	river.AddWorker(a.deps.Workers, &veterans.JobWorker{Deps: a.deps})
 	river.AddWorker(a.deps.Workers, &badges.BackfillWorker{DB: a.deps.DB})
+	river.AddWorker(a.deps.Workers, &monitor.RollupWorker{DB: a.deps.DB})
 
 	midnight, err := cron.ParseStandard(cleanupSchedule)
 	if err != nil {
 		slog.Error("invalid cleanup schedule", "err", err)
+		os.Exit(1)
+	}
+	rollup, err := cron.ParseStandard(rollupSchedule)
+	if err != nil {
+		slog.Error("invalid rollup schedule", "err", err)
 		os.Exit(1)
 	}
 
@@ -132,6 +140,9 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(midnight, func() (river.JobArgs, *river.InsertOpts) {
 			return CleanupArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "cleanup_db"}),
+		river.NewPeriodicJob(rollup, func() (river.JobArgs, *river.InsertOpts) {
+			return monitor.RollupArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "monitor_rollup"}),
 		river.NewPeriodicJob(river.PeriodicInterval(restoreLimitsEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return RestoreLimitsArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "restore_limits", RunOnStart: true}),
