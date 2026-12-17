@@ -218,12 +218,13 @@ func selectedCardTx(ctx context.Context, tx *models.DB, playerID string) (*model
 	return p.SelectedCard, nil
 }
 
-// snapshot builds a fighter snapshot from a card.
+// snapshot builds a fighter snapshot from a card. The Value is the
+// effective one: IV plus trained EV.
 func snapshot(c *models.Card) models.DuelFighter {
 	return models.DuelFighter{
 		CardType: c.CardType,
 		Level:    c.Level,
-		IV:       c.IndividualValue,
+		IV:       c.EffectiveIV(),
 		Rarity:   c.Rarity,
 		Buffs:    c.Buffs,
 	}

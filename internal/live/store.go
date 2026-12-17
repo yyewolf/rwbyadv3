@@ -138,7 +138,7 @@ func (s dbStore) Fighter(ctx context.Context, playerID string) (Fighter, error) 
 		Name:     player.Username,
 		Card:     def,
 		Level:    card.Level,
-		IV:       card.IndividualValue,
+		IV:       card.EffectiveIV(),
 		Rarity:   card.Rarity,
 		Buffs:    card.Buffs,
 	}, nil
@@ -243,7 +243,7 @@ func (s dbStore) RunFighter(ctx context.Context, run *models.Dungeon) (Fighter, 
 		Name:     name,
 		Card:     def,
 		Level:    card.Level,
-		IV:       card.IndividualValue,
+		IV:       card.EffectiveIV(),
 		Rarity:   card.Rarity,
 		Buffs:    card.Buffs,
 	}, nil

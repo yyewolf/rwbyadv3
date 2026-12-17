@@ -133,12 +133,12 @@ func rollGrimmRarity() int {
 }
 
 // snapshot builds a fighter snapshot from a card, the same fields a duel
-// stores.
+// stores. The Value is the effective one: IV plus trained EV.
 func snapshot(c *models.Card) models.DuelFighter {
 	return models.DuelFighter{
 		CardType: c.CardType,
 		Level:    c.Level,
-		IV:       c.IndividualValue,
+		IV:       c.EffectiveIV(),
 		Rarity:   c.Rarity,
 		Buffs:    c.Buffs,
 	}
