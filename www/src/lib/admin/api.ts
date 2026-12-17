@@ -49,8 +49,28 @@ export type Economy = {
 	percentiles: PercentilePoint[];
 };
 
-/** One Chart.svelte dataset. */
-export type ChartSeries = { label: string; data: number[]; stack?: string };
+/**
+ * One Chart.svelte dataset. `key` names the thing the dataset belongs to —
+ * an economy flow's source — and picks its color: the same key wears the
+ * same color in every stack and every range.
+ */
+export type ChartSeries = { label: string; data: number[]; stack?: string; key?: string };
+
+/**
+ * The stable palette slot of a key: an FNV-1a hash of the key, folded and
+ * taken modulo the palette's size. Same key, same slot — whatever the order
+ * or the company it keeps — so a source keeps its color between ranges and
+ * its in and out stacks match. Keys are data (source names), never user
+ * input, and the hash only picks a slot; it is not a security primitive.
+ */
+export function colorSlot(key: string, count: number): number {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < key.length; i++) {
+		hash ^= key.charCodeAt(i);
+		hash = Math.imul(hash, 0x01000193) >>> 0;
+	}
+	return ((hash ^ (hash >>> 16)) >>> 0) % count;
+}
 
 const BASE = '/apis/admin/monitoring';
 
@@ -119,8 +139,8 @@ export function economySeries(flows: FlowPoint[]): { labels: string[]; series: C
 	const series: ChartSeries[] = [];
 	for (const source of [...sources.keys()].sort()) {
 		const s = sources.get(source)!;
-		if (s.hasIn) series.push({ label: source, data: s.ins, stack: 'in' });
-		if (s.hasOut) series.push({ label: source, data: s.outs, stack: 'out' });
+		if (s.hasIn) series.push({ label: source, data: s.ins, stack: 'in', key: source });
+		if (s.hasOut) series.push({ label: source, data: s.outs, stack: 'out', key: source });
 	}
 	return { labels: days, series };
 }

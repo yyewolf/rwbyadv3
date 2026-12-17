@@ -14,13 +14,20 @@
 	let range = $state<Range>('30d');
 	let error = $state<string | null>(null);
 
+	// The in-flight load's sequence number: only the newest click may apply
+	// its answer, so fast range switches never race.
+	let requestSeq = 0;
+
 	async function load(r: Range) {
+		range = r;
+		const seq = ++requestSeq;
 		error = null;
 		const res = await getEconomy(r);
+		if (seq !== requestSeq) return;
 		if (res.meta?.success === true) {
 			data = res.data;
-			range = r;
 		} else {
+			// The old charts stay visible under the error until a retry lands.
 			error = res.error?.message ?? 'Could not load the economy.';
 		}
 	}
@@ -53,7 +60,7 @@
 </script>
 
 {#snippet lineCard(title: string, subtitle: string, labels: string[], chartSeries: ChartSeries[])}
-	<section class="ra-panel-stone rounded-[var(--ra-radius-lg)] p-4">
+	<section class="ra-panel-stone min-w-0 rounded-[var(--ra-radius-lg)] p-4">
 		<h2 class="font-display text-ink-hi text-sm font-bold tracking-wide">{title}</h2>
 		<p class="text-ink-faint mb-3 text-xs">{subtitle}</p>
 		<Chart type="line" {labels} series={chartSeries} height={240} />
@@ -65,7 +72,7 @@
 	subtitle: string,
 	flows: { labels: string[]; series: ChartSeries[] }
 )}
-	<section class="ra-panel-stone rounded-[var(--ra-radius-lg)] p-4">
+	<section class="ra-panel-stone min-w-0 rounded-[var(--ra-radius-lg)] p-4">
 		<h2 class="font-display text-ink-hi text-sm font-bold tracking-wide">{title}</h2>
 		<p class="text-ink-faint mb-3 text-xs">{subtitle}</p>
 		{#if flows.labels.length === 0}
@@ -99,10 +106,10 @@
 </header>
 
 {#if error}
-	<p class="text-danger text-sm">{error}</p>
-{:else if !data}
-	<p class="text-ink-lo text-sm">Loading…</p>
-{:else}
+	<p class="text-danger text-sm" role="alert">{error}</p>
+{/if}
+
+{#if data}
 	<div class="grid gap-4 xl:grid-cols-2">
 		{@render lineCard(
 			'Supply',
@@ -127,4 +134,6 @@
 			dustFlows
 		)}
 	</div>
+{:else if !error}
+	<p class="text-ink-lo text-sm">Loading…</p>
 {/if}

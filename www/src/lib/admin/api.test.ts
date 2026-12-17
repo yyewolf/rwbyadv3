@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { economySeries, type FlowPoint } from './api';
+import { colorSlot, economySeries, type FlowPoint } from './api';
 
 describe('economySeries', () => {
 	it('turns /economy flows into stacked bar datasets: in positive, out negative, one dataset per source and direction', () => {
@@ -21,11 +21,13 @@ describe('economySeries', () => {
 		// Sources alphabetical; each source's own stack holds its in bar
 		// above zero and its out bar below; a direction the source never
 		// moves has no dataset (admin never pays in, daily never sinks).
+		// Every dataset carries its source as the color key, so one source's
+		// in and out bars wear the same color across ranges.
 		expect(series).toEqual([
-			{ label: 'admin', data: [0, 0, -25], stack: 'out' },
-			{ label: 'daily', data: [50, 60, 0], stack: 'in' },
-			{ label: 'market', data: [80, 100, 70], stack: 'in' },
-			{ label: 'market', data: [-30, -40, 0], stack: 'out' }
+			{ label: 'admin', data: [0, 0, -25], stack: 'out', key: 'admin' },
+			{ label: 'daily', data: [50, 60, 0], stack: 'in', key: 'daily' },
+			{ label: 'market', data: [80, 100, 70], stack: 'in', key: 'market' },
+			{ label: 'market', data: [-30, -40, 0], stack: 'out', key: 'market' }
 		]);
 	});
 
@@ -35,8 +37,41 @@ describe('economySeries', () => {
 		// Both directions existed in the payload, so both datasets exist —
 		// each clamped into its own side of zero.
 		expect(series).toEqual([
-			{ label: 'weird', data: [0], stack: 'in' },
-			{ label: 'weird', data: [0], stack: 'out' }
+			{ label: 'weird', data: [0], stack: 'in', key: 'weird' },
+			{ label: 'weird', data: [0], stack: 'out', key: 'weird' }
 		]);
+	});
+});
+
+describe('colorSlot', () => {
+	it('maps a key to a stable slot in [0, count)', () => {
+		const first = colorSlot('market', 8);
+		expect(colorSlot('market', 8)).toBe(first);
+		expect(first).toBeGreaterThanOrEqual(0);
+		expect(first).toBeLessThan(8);
+	});
+
+	it('does not collapse every key onto one slot', () => {
+		const slots = ['admin', 'daily', 'market', 'upgrade', 'lootbox'].map((k) => colorSlot(k, 8));
+		expect(new Set(slots).size).toBeGreaterThanOrEqual(3);
+	});
+
+	it('pins the slots of the sample sources', () => {
+		// Pinned so an accidental hash change cannot silently reshuffle
+		// every chart's colors between deploys.
+		expect(colorSlot('daily', 8)).toBe(0);
+		expect(colorSlot('market', 8)).toBe(1);
+		expect(colorSlot('admin', 8)).toBe(4);
+	});
+
+	it('colors the in and out stacks of one source alike', () => {
+		const { series } = economySeries([
+			{ day: '2026-12-01', source: 'market', in: 80, out: -30 },
+			{ day: '2026-12-02', source: 'market', in: 100, out: -40 }
+		]);
+
+		const keys = series.filter((s) => s.label === 'market').map((s) => s.key);
+		expect(new Set(keys)).toEqual(new Set(['market']));
+		expect(colorSlot('market', 8)).toBe(colorSlot(keys[0]!, 8));
 	});
 });

@@ -14,7 +14,7 @@
 		Tooltip,
 		type ChartConfiguration
 	} from 'chart.js';
-	import { fmtCompact, type ChartSeries } from '#lib/admin/api.js';
+	import { colorSlot, fmtCompact, type ChartSeries } from '#lib/admin/api.js';
 
 	interface Props {
 		type: 'line' | 'bar';
@@ -29,7 +29,11 @@
 	type AdminChart = Chart<'line' | 'bar', (number | null)[], string>;
 
 	let canvas: HTMLCanvasElement | undefined = $state();
-	let chart: AdminChart | null = null;
+	// Raw state: only the assignment is tracked, the Chart instance itself is
+	// never proxied. The data $effect below depends on this, so it is
+	// guaranteed to run once after the chart exists, whatever the order the
+	// mount callbacks ran in.
+	let chart: AdminChart | null = $state.raw(null);
 	let theme: Theme | null = null;
 
 	// The chart's theme: the resolved design tokens it paints with, read once
@@ -98,7 +102,14 @@
 
 	function datasetsOf(list: ChartSeries[], theme: Theme, chartType: 'line' | 'bar') {
 		return list.map((s, i) => {
-			const color = theme.colors[i % theme.colors.length];
+			// A series carrying a key (a flow's source) wears its own stable
+			// color wherever it appears: in and out stacks of one source match,
+			// and colors survive ranges adding or dropping sources. Series
+			// without a key fall back to cycling by position.
+			const color =
+				s.key !== undefined
+					? theme.colors[colorSlot(s.key, theme.colors.length)]
+					: theme.colors[i % theme.colors.length];
 			const outStack = s.stack === 'out';
 			return {
 				label: s.label,
@@ -127,7 +138,9 @@
 
 		const config: ChartConfiguration<'line' | 'bar', (number | null)[], string> = {
 			type,
-			data: { labels: [...labels], datasets: datasetsOf(series, theme, type) },
+			// The $effect below is the single applier of data; the chart is
+			// born empty and filled on the effect's first run.
+			data: { labels: [], datasets: [] },
 			options: {
 				responsive: true,
 				maintainAspectRatio: false,
@@ -192,11 +205,14 @@
 	});
 
 	// Fresh labels and series redraw the same chart; only the type is fixed
-	// per instance.
+	// per instance. The props are read before the guard so the effect
+	// tracks them even on the runs it returns early from.
 	$effect(() => {
+		const nextLabels = labels;
+		const nextSeries = series;
 		if (!chart || !theme) return;
-		chart.data.labels = [...labels];
-		chart.data.datasets = datasetsOf(series, theme, type);
+		chart.data.labels = [...nextLabels];
+		chart.data.datasets = datasetsOf(nextSeries, theme, type);
 		chart.update();
 	});
 </script>

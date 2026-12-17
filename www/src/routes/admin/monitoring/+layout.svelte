@@ -6,13 +6,17 @@
 
 	let { children } = $props();
 
-	// Who is asking: 'loading' until /me answers, then in or out. A visitor
-	// without a session never lands here — their answer carries a redirect
-	// to Discord login, which the request helper follows by itself.
-	let state = $state<'loading' | 'ok' | 'forbidden'>('loading');
+	// Who is asking: 'loading' until /me answers, then in, out, or on the
+	// way to Discord login — a visitor without a session gets an answer
+	// carrying a redirect, which the request helper follows by itself.
+	let state = $state<'loading' | 'redirecting' | 'ok' | 'forbidden'>('loading');
 
 	onMount(async () => {
 		const res = await getAdminMe();
+		if (res.error?.redirect) {
+			state = 'redirecting';
+			return;
+		}
 		state = res.meta?.success === true && res.data?.isAdmin === true ? 'ok' : 'forbidden';
 	});
 </script>
@@ -25,6 +29,10 @@
 		<main class="min-w-0 flex-1 overflow-x-hidden px-4 py-5 md:px-8 md:py-7">
 			{@render children()}
 		</main>
+	</div>
+{:else if state === 'redirecting'}
+	<div class="ra-backdrop font-body flex min-h-screen items-center justify-center p-6">
+		<p class="text-ink text-sm">Redirecting to Discord…</p>
 	</div>
 {:else if state === 'forbidden'}
 	<div class="ra-backdrop font-body flex min-h-screen items-center justify-center p-6">

@@ -66,7 +66,7 @@
 </script>
 
 {#snippet card(title: string, subtitle: string, labels: string[], chartSeries: ChartSeries[])}
-	<section class="ra-panel-stone rounded-[var(--ra-radius-lg)] p-4">
+	<section class="ra-panel-stone min-w-0 rounded-[var(--ra-radius-lg)] p-4">
 		<h2 class="font-display text-ink-hi text-sm font-bold tracking-wide">{title}</h2>
 		<p class="text-ink-faint mb-3 text-xs">{subtitle}</p>
 		<Chart type="line" {labels} series={chartSeries} height={240} />
