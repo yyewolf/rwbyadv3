@@ -48,14 +48,11 @@ export function createStatsFeed(handlers: {
 				connected = false;
 				handlers.onConnected(false);
 			}
-			const gaveUp = es.readyState === EventSource.CLOSED;
-			es.close();
+			// Anything but CLOSED means the browser is reconnecting on its own:
+			// closing the source here would end that for good.
+			if (es.readyState !== EventSource.CLOSED) return;
 			if (source === es) source = null;
-			if (gaveUp) {
-				console.error('SSE connection error');
-				schedule();
-			}
-			// Otherwise the browser is already reconnecting on its own.
+			schedule();
 		};
 
 		for (const kind of EVENTS) {

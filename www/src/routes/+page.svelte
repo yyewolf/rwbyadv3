@@ -133,7 +133,7 @@
 			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
 				{@render ctaButton(INVITE_URL, 'Add to Discord')}
 				{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
-				{@render ctaButton('/stats/', 'Live pulls', 'ghost')}
+				{@render ctaButton('/stats/', 'Stats', 'ghost')}
 			</div>
 			<!-- Two-up on phones, one bottom-aligned row from sm up. -->
 			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 sm:hidden">
@@ -233,7 +233,7 @@
 		<p class="text-ink-faint text-center text-sm">
 			© {new Date().getFullYear()} RWBY Adventures, made by Yewolf.
 			<a href="/stats/" class="text-ink-lo hover:text-torch underline-offset-2 hover:underline">
-				Live pulls
+				Stats
 			</a>
 			<a
 				href="https://discord.gg/adJGyVxv7H"

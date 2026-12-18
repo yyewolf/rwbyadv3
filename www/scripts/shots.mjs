@@ -583,8 +583,10 @@ const EXPECTATIONS = {
 				live: !!document.querySelector('.live-dot')
 			};
 		});
-		if (facts.cards < 24) throw new Error(`expected the 24-card wall, got ${facts.cards}`);
-		if (!facts.cardArt) throw new Error('a wall card is missing its art');
+		// Phones show the first 12 only.
+		const want = page.viewportSize().width < 640 ? 12 : 24;
+		if (facts.cards !== want) throw new Error(`expected ${want} pulls, got ${facts.cards}`);
+		if (!facts.cardArt) throw new Error('a pull is missing its art');
 		if (!facts.facts) throw new Error('the three facts are missing');
 		if (!facts.tiers) throw new Error('not all six tiers are listed');
 		if (!facts.today) throw new Error('cards pulled today count missing');

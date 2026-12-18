@@ -8,7 +8,6 @@
 		Panel,
 		RarityBadge,
 		Skeleton,
-		StatBlock,
 		tierName,
 		tierToken
 	} from '@rwby/design-core';
@@ -26,6 +25,7 @@
 	let cards = $state<FeedPull[]>([]);
 	let shown = $state<StatsShown | null>(null);
 	let connected = $state(false);
+	let everConnected = $state(false);
 	let pulsing = $state(false);
 	let now = $state(Date.now());
 	let reducedMotion = $state(false);
@@ -33,28 +33,44 @@
 	let tickTimer: ReturnType<typeof setTimeout> | undefined;
 	let pulseTimer: ReturnType<typeof setTimeout> | undefined;
 
+	// The cards that landed live: only those play an entrance. A snapshot or a
+	// catch-up just shows its cards, or every rare would flash at once.
+	const landed = new Set<number>();
+
+	const count = new Intl.NumberFormat('en-US');
+
 	// Lands one card (or catches up when the tab is hidden) and books the next.
+	// The timer runs even when nothing waits, so a card that arrives right
+	// after a Legendary still leaves it its moment.
 	function pump() {
+		clearTimeout(tickTimer);
 		tickTimer = undefined;
 		const landing = wall.tick(document.hidden);
-		if (landing) {
-			cards = wall.wall;
-			shown = wall.shown;
+		if (!landing) return;
+
+		if (landing.animated) {
+			for (const card of landing.cards) landed.add(card.key);
 			if (landing.big) {
 				pulsing = true;
 				clearTimeout(pulseTimer);
-				pulseTimer = setTimeout(() => (pulsing = false), 1300);
+				pulseTimer = setTimeout(() => (pulsing = false), 1000);
 			}
 		}
-		if (wall.waiting > 0) tickTimer = setTimeout(pump, landing?.delayMs ?? 0);
+		cards = wall.wall;
+		shown = wall.shown;
+		tickTimer = setTimeout(pump, landing.delayMs);
 	}
 
 	function onEvent(kind: FeedEventKind, message: FeedMessage) {
-		if (kind === 'snapshot') wall.snapshot(message);
-		else wall.enqueue(message, document.hidden);
+		if (kind === 'snapshot') {
+			landed.clear();
+			wall.snapshot(message);
+		} else {
+			wall.enqueue(message, document.hidden);
+		}
 		cards = wall.wall;
 		shown = wall.shown;
-		if (!tickTimer && wall.waiting > 0) tickTimer = setTimeout(pump, 0);
+		if (!tickTimer && wall.waiting > 0) pump();
 	}
 
 	onMount(() => {
@@ -72,7 +88,10 @@
 
 		const feed = createStatsFeed({
 			onEvent,
-			onConnected: (value) => (connected = value)
+			onConnected: (value) => {
+				connected = value;
+				everConnected ||= value;
+			}
 		});
 		document.addEventListener('visibilitychange', onVisibility);
 
@@ -95,11 +114,8 @@
 </script>
 
 <svelte:head>
-	<title>Live pulls | RWBY Adventures</title>
-	<meta
-		name="description"
-		content="Watch RWBY Adventures pulls land live: cards pulled today, the rarity split and the wall, straight from the boxes."
-	/>
+	<title>Stats | RWBY Adventures</title>
+	<meta name="description" content="Recent card pulls and today's numbers." />
 </svelte:head>
 
 {#snippet ghostLink(href: string, label: string)}
@@ -126,71 +142,126 @@
 
 	<div class="mx-auto max-w-6xl px-4 py-10">
 		<section class="stats-intro">
-			<h1 class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl">
-				Live pulls
-			</h1>
-			<p class="text-ink mt-2 max-w-2xl">
-				Every card coming out of the boxes right now. No names, just the pulls.
-			</p>
+			<h1 class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl">Stats</h1>
 
-			<div class="mt-8 flex flex-wrap items-end justify-between gap-6">
+			<div class="mt-8 grid items-end gap-8 lg:grid-cols-2 lg:gap-12">
 				<div>
-					<p class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-						Cards pulled today
-					</p>
+					<div class="flex items-center gap-4">
+						<p class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+							Cards pulled today
+						</p>
+						<span class="flex items-center gap-2">
+							<span class="live-dot {connected ? '' : 'live-dot-off'}" aria-hidden="true"></span>
+							<span class="text-ink-lo text-sm">
+								{connected ? 'Live' : everConnected ? 'Reconnecting' : 'Connecting'}
+							</span>
+						</span>
+					</div>
 					{#if shown}
 						<span
-							class="text-ink-hi mt-1 inline-block origin-bottom-left font-mono text-7xl leading-none font-bold tabular-nums sm:text-8xl {pulsing
+							class="text-ink-hi mt-2 inline-block origin-bottom-left font-mono text-7xl leading-none font-bold tabular-nums sm:text-8xl {pulsing
 								? 'number-pulse'
 								: ''}"
 						>
-							{shown.today}
+							{#key shown.today}
+								<span class="inline-block {landed.size ? 'number-tick' : ''}">
+									{count.format(shown.today)}
+								</span>
+							{/key}
 						</span>
 					{:else}
-						<Skeleton variant="block" class="mt-2 h-16 w-56" />
+						<Skeleton variant="block" class="mt-2 h-18 w-56 sm:h-24" />
 					{/if}
 				</div>
-				<div class="flex items-center gap-2 pb-1">
-					<span class="live-dot {connected ? '' : 'live-dot-off'}" aria-hidden="true"></span>
-					<span class="text-ink-lo text-sm">{connected ? 'Live' : 'Reconnecting'}</span>
+
+				<!-- Today's split by rarity: one thin bar in the tier colours, all six named. -->
+				<div>
+					<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+						Today by rarity
+					</h2>
+					{#if shown}
+						<div class="border-line bg-canvas-3 mt-4 flex h-2 overflow-hidden rounded-full">
+							{#each shown.byRarity as tally, rarity (rarity)}
+								<div
+									class="rarity-segment"
+									style="background: var({tierToken(rarity)}); width: {rarityTotal
+										? (tally / rarityTotal) * 100
+										: 0}%;"
+								></div>
+							{/each}
+						</div>
+						<div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+							{#each shown.byRarity as tally, rarity (rarity)}
+								<div class="flex items-center gap-2">
+									<span
+										class="h-2.5 w-2.5 shrink-0 rounded-full"
+										style="background: var({tierToken(rarity)})"
+										aria-hidden="true"
+									></span>
+									<span class="text-ink text-sm">{tierName(rarity)}</span>
+									<span class="text-ink-hi ml-auto font-mono text-sm tabular-nums">
+										{count.format(tally)}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{:else}
+						<Skeleton variant="block" class="mt-4 h-2" />
+						<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+							{#each Array.from({ length: 6 }) as _, index (index)}
+								<Skeleton variant="text" />
+							{/each}
+						</div>
+					{/if}
 				</div>
 			</div>
 		</section>
 
-		<!-- Today's split by rarity: one thin bar in the tier colours, all six named. -->
 		<section class="mt-12">
-			<h2 class="font-display text-ink-hi text-xl font-bold tracking-tight">Today by rarity</h2>
-			{#if shown}
-				<div class="border-line bg-canvas-3 mt-4 flex h-2 overflow-hidden rounded-full">
-					{#each shown.byRarity as count, rarity (rarity)}
-						<div
-							class="rarity-segment"
-							style="background: var({tierToken(rarity)}); width: {rarityTotal
-								? (count / rarityTotal) * 100
-								: 0}%;"
-						></div>
-					{/each}
-				</div>
-				<div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
-					{#each shown.byRarity as count, rarity (rarity)}
-						<div class="flex items-center gap-2">
-							<span
-								class="h-2.5 w-2.5 shrink-0 rounded-full"
-								style="background: var({tierToken(rarity)})"
-								aria-hidden="true"
-							></span>
-							<span class="text-ink text-sm">{tierName(rarity)}</span>
-							<span class="text-ink-hi ml-auto font-mono text-sm tabular-nums">{count}</span>
-						</div>
-					{/each}
-				</div>
-			{:else}
-				<Skeleton variant="block" class="mt-4 h-2" />
-				<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+			<h2 class="font-display text-ink-hi text-xl font-bold tracking-tight">Recent pulls</h2>
+			{#if shown === null}
+				<div
+					class="mt-6 grid grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
+				>
 					{#each Array.from({ length: 6 }) as _, index (index)}
-						<Skeleton variant="text" />
+						<Skeleton variant="card" class="w-36" />
 					{/each}
 				</div>
+			{:else if cards.length === 0}
+				<p class="text-ink-lo mt-6">No pulls yet.</p>
+			{:else}
+				<ol
+					class="mt-6 grid list-none grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
+				>
+					{#each cards as pull, index (pull.key)}
+						<!-- flip stays on the li with an explicit duration; the entrance
+						     animates the inner element, so the two never fight. -->
+						<li
+							class={index >= 12 ? 'hidden sm:block' : ''}
+							animate:flip={{ duration: reducedMotion ? 0 : 350 }}
+						>
+							<div
+								class={landed.has(pull.key) ? (pull.rarity >= 4 ? 'land land-big' : 'land') : ''}
+								style="--tier: var({tierToken(pull.rarity, pull.grimm)})"
+							>
+								<GameCard
+									icon={getCardIconUri(pull.cardType)}
+									name={pull.name}
+									rarity={pull.rarity}
+									grimm={pull.grimm}
+									iv={pull.iv}
+									size="sm"
+								>
+									{#snippet footer()}
+										<time datetime={pull.at} class="text-ink-lo text-xs">
+											{formatRelative(pull.at, now)}
+										</time>
+									{/snippet}
+								</GameCard>
+							</div>
+						</li>
+					{/each}
+				</ol>
 			{/if}
 		</section>
 
@@ -220,7 +291,7 @@
 						</span>
 					</div>
 				{:else}
-					<p class="text-ink-lo mt-4 text-sm">None yet today</p>
+					<p class="text-ink-lo mt-4 text-sm">None yet</p>
 				{/if}
 			</Panel>
 
@@ -255,57 +326,12 @@
 					<Skeleton variant="text" class="mt-4" />
 				{:else}
 					<div class="mt-4">
-						<StatBlock label="Last 7 days" value={shown.week} />
+						<p class="text-ink-hi font-mono text-3xl leading-none font-bold tabular-nums">
+							{count.format(shown.week)}
+						</p>
 					</div>
 				{/if}
 			</Panel>
-		</section>
-
-		<section class="mt-12">
-			<h2 class="font-display text-ink-hi text-xl font-bold tracking-tight">The wall</h2>
-			{#if shown === null}
-				<div
-					class="mt-6 grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-				>
-					{#each Array.from({ length: 6 }) as _, index (index)}
-						<Skeleton variant="card" class="w-full max-w-36" />
-					{/each}
-				</div>
-			{:else if cards.length === 0}
-				<p class="text-ink-lo mt-6">
-					The wall is quiet right now. New pulls land here the moment a box opens.
-				</p>
-			{:else}
-				<ol
-					class="mt-6 grid list-none grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
-				>
-					{#each cards as pull (pull.key)}
-						<!-- flip stays on the li with an explicit duration; the entrance
-						     animates the inner element, so the two never fight. -->
-						<li animate:flip={{ duration: reducedMotion ? 0 : 350 }}>
-							<div
-								class="land {pull.rarity >= 4 ? 'land-big' : ''}"
-								style="--tier: var({tierToken(pull.rarity, pull.grimm)})"
-							>
-								<GameCard
-									icon={getCardIconUri(pull.cardType)}
-									name={pull.name}
-									rarity={pull.rarity}
-									grimm={pull.grimm}
-									iv={pull.iv}
-									size="sm"
-								>
-									{#snippet footer()}
-										<time datetime={pull.at} class="text-ink-faint text-xs">
-											{formatRelative(pull.at, now)}
-										</time>
-									{/snippet}
-								</GameCard>
-							</div>
-						</li>
-					{/each}
-				</ol>
-			{/if}
 		</section>
 	</div>
 </main>
@@ -356,6 +382,9 @@
 		}
 		.land-big::after {
 			animation: ring-flash 1100ms var(--ra-ease-out);
+		}
+		.number-tick {
+			animation: number-tick 260ms var(--ra-ease-out);
 		}
 		.number-pulse {
 			animation: number-pulse 900ms var(--ra-ease-out);
@@ -408,6 +437,16 @@
 		}
 		100% {
 			opacity: 0;
+		}
+	}
+	@keyframes number-tick {
+		0% {
+			opacity: 0.5;
+			transform: translateY(10%);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0);
 		}
 	}
 	@keyframes number-pulse {
