@@ -7,6 +7,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
+	"github.com/yyewolf/rwbyadv3/internal/pulls"
 )
 
 type Option func(a *App)
@@ -51,6 +52,15 @@ func WithModules(m Modules) Option {
 func WithMonitor(u *monitor.Usage) Option {
 	return func(a *App) {
 		a.deps.Monitor = u
+	}
+}
+
+// WithPulls hands the app the public stats feed, built and loaded by the
+// caller once the database and the card library are ready. The app stops it
+// on shutdown.
+func WithPulls(f *pulls.Feed) Option {
+	return func(a *App) {
+		a.deps.Pulls = f
 	}
 }
 

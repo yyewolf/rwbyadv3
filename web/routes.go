@@ -26,6 +26,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
 	"github.com/yyewolf/rwbyadv3/web/market"
+	"github.com/yyewolf/rwbyadv3/web/stats"
 	"github.com/yyewolf/rwbyadv3/web/topgg"
 )
 
@@ -82,14 +83,22 @@ func NewWebApp(opts ...Option) *WebApp {
 	return app
 }
 
-// withStreams serves requests, giving the event streams a context Stop
-// cancels: they never go idle, so a graceful Shutdown alone would never end
-// them. Every other request keeps the server's base context.
+// withStreams serves requests, giving the event streams a context that
+// follows the request's own cancellation, so a client that left ends its
+// stream. Stop cancels the streams context besides: the streams never go
+// idle, so a graceful Shutdown alone would never end them. Every other
+// request keeps the server's base context.
 func (w *WebApp) withStreams(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/sse") {
-			ctx, cancel := context.WithCancel(w.streams)
+			// Derived from the request's own context: replacing it, as this
+			// used to, would cut the request off from its client. The
+			// streams context is read here rather than captured, because
+			// the server is built after RegisterRoutes set it.
+			ctx, cancel := context.WithCancel(r.Context())
+			stop := context.AfterFunc(w.streams, cancel)
 			defer cancel()
+			defer stop()
 			r = r.WithContext(ctx)
 		}
 		next.ServeHTTP(rw, r)
@@ -123,6 +132,10 @@ func (w *WebApp) RegisterRoutes() {
 	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")
 	boxes.NewBoxesHandler(w.deps, w.API, "/apis/boxes")
 	adminmonitoring.NewHandler(w.deps, w.API)
+
+	// The public stats stream: the pull wall as server-sent events, no
+	// login, and one of the contexts withStreams watches.
+	stats.NewHandler(w.deps, w.Mux)
 
 	cdn.NewCDNHandler(w.deps, w.Mux, "/cdn")
 

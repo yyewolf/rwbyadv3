@@ -19,6 +19,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
+	"github.com/yyewolf/rwbyadv3/internal/pulls"
 )
 
 func main() {
@@ -123,6 +124,14 @@ func main() {
 		os.Exit(1)
 	}
 
+	// The public stats feed reads the ledger once, now that the database
+	// and the card library are ready. A failure is logged and the bot goes
+	// on: the page starts empty instead.
+	pullsFeed := pulls.NewFeed(db)
+	if err := pullsFeed.Load(ctx); err != nil {
+		slog.Error("could not load the pull feed", "err", err)
+	}
+
 	app := app.New(
 		app.WithConfig(appConfig),
 		app.WithModules(modules),
@@ -130,6 +139,7 @@ func main() {
 		app.WithDatabase(db),
 		app.WithDuelLibrary(duelLib),
 		app.WithMonitor(monitor.NewUsage(db)),
+		app.WithPulls(pullsFeed),
 		app.WithErrorHandler(errHandler),
 	)
 

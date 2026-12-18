@@ -85,6 +85,12 @@ func (a *App) Start() {
 			a.webApp.Stop()
 		}
 
+		// The pull feed's timers and goroutines end here; its subscribers'
+		// channels close, which ends the stats streams with them.
+		if a.deps.Pulls != nil {
+			a.deps.Pulls.Stop()
+		}
+
 		// The game module alone owns its hub: its websockets are hijacked
 		// connections a graceful shutdown would not see, so end its rooms
 		// before stopping the listener, as the web app does.
