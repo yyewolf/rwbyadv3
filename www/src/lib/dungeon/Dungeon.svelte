@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { palette, alpha, fonts, loadCanvasFonts } from '@rwby/design-core';
+	import {
+		palette,
+		alpha,
+		fonts,
+		loadCanvasFonts,
+		LienAmount,
+		formatLienCompact
+	} from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
 	import {
@@ -66,7 +73,7 @@
 		dl: number;
 		down: boolean;
 	};
-	type LootRow = { label: string; n: number };
+	type LootRow = { label: string; n: number; liens?: boolean };
 
 	let hud = $state({
 		joined: false,
@@ -617,7 +624,7 @@
 			? 'The boss room is cleared. Loot has been kept.'
 			: 'The run ends here. Half of the loot was kept.';
 		hud.rows = [
-			{ label: 'Ⱡ Liens', n: m.liens },
+			{ label: 'Ⱡ Liens', n: m.liens, liens: true },
 			...Object.entries(m.boxes)
 				.filter(([, n]) => n > 0)
 				.map(([kind, n]) => ({ label: `× ${boxLabel(kind)} box`, n }))
@@ -768,7 +775,7 @@
 	}
 
 	function offerLabel(pk: PickupSnap): string {
-		if (pk.k === 'liens') return `${pk.n} Liens`;
+		if (pk.k === 'liens') return formatLienCompact(pk.n);
 		const box = pk.k.startsWith('box:') ? pk.k.slice(4) : pk.k;
 		const name = box.charAt(0).toUpperCase() + box.slice(1);
 		return pk.n > 1 ? `${pk.n}× ${name} boxes` : `${name} box`;
@@ -1190,7 +1197,7 @@
 {#if hud.joined}
 	<div class="hud">
 		<div class="loot">
-			<span class="liens">Ⱡ {hud.loot.liens}</span>
+			<span class="liens">{formatLienCompact(hud.loot.liens)}</span>
 			{#each boxEntries as [kind, n] (kind)}
 				<span class="box">×{n} {boxLabel(kind)}</span>
 			{/each}
@@ -1229,7 +1236,13 @@
 							{#each hud.rows as row, i (i)}
 								<tr>
 									<td>{row.label}</td>
-									<td class="liens">{row.n}</td>
+									<td class="liens">
+										{#if row.liens}
+											<LienAmount amount={row.n} />
+										{:else}
+											{row.n}
+										{/if}
+									</td>
 								</tr>
 							{/each}
 						</tbody>

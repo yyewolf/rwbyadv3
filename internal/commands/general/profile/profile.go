@@ -119,9 +119,9 @@ func (cmd *profileCommand) banner(ctx context.Context, user discord.User, p *mod
 		XP:       p.ExperiencePoints,
 		XPToNext: p.ExperiencePointsThreshold,
 		Tiles: []profilecard.Tile{
-			{Label: "Liens", Value: profilecard.Number(p.Liens) + " Ⱡ"},
+			{Label: "Liens", Value: profilecard.Compact(p.Liens) + " Ⱡ"},
 			{Label: "Gold stars", Value: profilecard.Number(p.GoldStars)},
-			{Label: "In auctions", Value: profilecard.Number(p.LiensInAuction) + " Ⱡ"},
+			{Label: "In auctions", Value: profilecard.Compact(p.LiensInAuction) + " Ⱡ"},
 			{Label: "Cards", Value: fmt.Sprintf("%d / %d", n.cards, p.MaxSlots(cmd.deps.Config.App.BackpackSize))},
 			{Label: "Boxes", Value: fmt.Sprintf("%d / %d", n.boxes, p.BackpackLevel)},
 			{Label: "Dungeons", Value: fmt.Sprintf("%d / %d left", dungeons.Left, dungeons.Max)},

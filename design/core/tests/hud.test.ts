@@ -143,6 +143,24 @@ describe('LienAmount', () => {
     const node = getByText('1,250 Ⱡ');
     expect(node.className).toContain('text-torch');
   });
+
+  it('keeps the full amount by default, however big', () => {
+    const { getByText } = render(LienAmount, { props: { amount: 12_400 } });
+
+    const node = getByText('12,400 Ⱡ');
+    expect(node.hasAttribute('title')).toBe(false);
+    expect(node.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('minifies only when compact is asked for', () => {
+    const { getByText } = render(LienAmount, {
+      props: { amount: 12_400, compact: true },
+    });
+
+    const node = getByText('12.4K Ⱡ');
+    expect(node.getAttribute('title')).toBe('12,400 Ⱡ');
+    expect(node.getAttribute('aria-label')).toBe('12,400 Ⱡ');
+  });
 });
 
 describe('StatBlock', () => {

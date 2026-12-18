@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Button, Skeleton, Tabs } from '@rwby/design-core';
+	import { Button, Skeleton, Tabs, formatLien } from '@rwby/design-core';
 	import { newBadgeLine } from '../badges';
 	import type { BadgeView } from '../badges';
 	import { createOffer, counterOffer, getInbox, getOffer } from './api';
@@ -107,7 +107,7 @@
 
 	function summary(o: OfferView): string {
 		const side = (n: number, liens: number) =>
-			[n ? `${n} card${n > 1 ? 's' : ''}` : '', liens ? `${liens} Ⱡ` : '']
+			[n ? `${n} card${n > 1 ? 's' : ''}` : '', liens ? formatLien(liens) : '']
 				.filter(Boolean)
 				.join(' + ') || 'nothing';
 		return `${side(o.give.length, o.giveLiens)} for ${side(o.get.length, o.getLiens)}`;
