@@ -24,6 +24,7 @@ import (
 	appenv "github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/pulls"
 	"github.com/yyewolf/rwbyadv3/web/session"
 	"github.com/yyewolf/rwbyadv3/web/views"
 )
@@ -542,6 +543,84 @@ func TestOpenOtherLaunchNoAnnouncement(t *testing.T) {
 	}
 	if len(e.announcer.calls) != 0 {
 		t.Fatalf("%d announcements, want none: %+v", len(e.announcer.calls), e.announcer.calls)
+	}
+}
+
+// TestOpenPublishesToStatsFeed: a successful open hands its cards to the
+// public stats feed, which releases them as one update after its delay.
+func TestOpenPublishesToStatsFeed(t *testing.T) {
+	e := newEnv(t)
+	p := e.player(t)
+
+	feed := pulls.NewFeed(nil, pulls.WithDelay(func() time.Duration { return 5 * time.Millisecond }))
+	defer feed.Stop()
+	e.handler.deps.Pulls = feed
+
+	_, ch, cancel, err := feed.Subscribe()
+	if err != nil {
+		t.Fatalf("Subscribe: %v", err)
+	}
+	defer cancel()
+
+	e.handler.open = fakeOpen(&lootbox.OpenResult{
+		Cards: []*models.Card{
+			{CardType: "test-ruby", Rarity: 4, IndividualValue: 90},
+			{CardType: "white-fang-grunt", Rarity: 0, IndividualValue: 30},
+		},
+	}, nil)
+
+	var opened Opened
+	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1}, &opened); code != 200 {
+		t.Fatalf("open: %d", code)
+	}
+
+	select {
+	case m := <-ch:
+		if m.Kind != pulls.KindPulls {
+			t.Fatalf("message kind %q, want %q", m.Kind, pulls.KindPulls)
+		}
+		if len(m.Pulls) != 2 {
+			t.Fatalf("%d pulls in the release, want the whole open", len(m.Pulls))
+		}
+		if m.Pulls[0].Name != "Ruby Rose" || m.Pulls[1].Name != "White Fang Grunt" {
+			t.Fatalf("pulls = %+v, want the library names", m.Pulls)
+		}
+		if m.Stats.Today != 2 {
+			t.Errorf("today = %d, want 2", m.Stats.Today)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the open was never published")
+	}
+}
+
+// TestOpenFailureDoesNotPublish: an open that fails publishes nothing.
+func TestOpenFailureDoesNotPublish(t *testing.T) {
+	e := newEnv(t)
+	p := e.player(t)
+
+	feed := pulls.NewFeed(nil, pulls.WithDelay(func() time.Duration { return 5 * time.Millisecond }))
+	defer feed.Stop()
+	e.handler.deps.Pulls = feed
+
+	_, ch, cancel, err := feed.Subscribe()
+	if err != nil {
+		t.Fatalf("Subscribe: %v", err)
+	}
+	defer cancel()
+
+	e.handler.open = fakeOpen(nil, errors.New("boom"))
+
+	var msg string
+	if code := e.call(t, p.ID, "POST", "/open", map[string]any{"kind": "special", "count": 1}, &msg); code != http.StatusInternalServerError {
+		t.Fatalf("open: %d", code)
+	}
+
+	// Thirty release delays' worth of nothing.
+	time.Sleep(150 * time.Millisecond)
+	select {
+	case m := <-ch:
+		t.Fatalf("a failed open was published: %+v", m)
+	default:
 	}
 }
 

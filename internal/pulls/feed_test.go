@@ -496,6 +496,13 @@ func TestWeekDropsOldDays(t *testing.T) {
 	})
 }
 
+// TestPublishOnNilFeed: a nil *Feed is a no-op, so code may publish
+// without checking. Tests build Deps without a feed.
+func TestPublishOnNilFeed(t *testing.T) {
+	var f *Feed
+	f.Publish([]*models.Card{{CardType: "test-ruby", Rarity: 0}})
+}
+
 // TestBestTodayTieKeepsEarliest: two pulls with the same IV keep the one
 // released first.
 func TestBestTodayTieKeepsEarliest(t *testing.T) {
