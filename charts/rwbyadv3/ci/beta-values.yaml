@@ -17,5 +17,3 @@ httpRoute:
     namespace: envoy-gateway
   hostnames:
   - rwby-beta.example.com
-serviceMonitor:
-  enabled: true

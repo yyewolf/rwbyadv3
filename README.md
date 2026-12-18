@@ -57,7 +57,7 @@ New players: start with the [player documentation](docs/index.md).
 | `cards/` | Card data (YAML in `cards/yml`), git submodule |
 | `charts/rwbyadv3` | Helm chart |
 | `docker/`, `Dockerfile` | Container build |
-| `infrastructure/` | `docker-compose.yml`, Grafana, Loki and Prometheus config |
+| `infrastructure/` | `docker-compose.yml` (Postgres, pgAdmin, River UI) |
 | `scripts/` | Version derivation and data import scripts |
 | `docs/` | Player documentation and roadmap pointer |
 

@@ -30,9 +30,8 @@ var (
 )
 
 // newTestServer builds the web app over an unreachable database and serves
-// its mux. The metrics handler registers its collectors once per process, so
-// the server is built exactly once and shared by every test of the package;
-// its pool lives until the process ends.
+// its mux. The server is built exactly once and shared by every test of the
+// package; its pool lives until the process ends.
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
 
@@ -188,7 +187,7 @@ func TestRoutes(t *testing.T) {
 			{"/invite", http.StatusTemporaryRedirect, "Location", "/"},
 			{"/", http.StatusOK, "", ""},
 			{"/cdn/cards/ruby/", http.StatusOK, "Cache-Control", "public, max-age=31536000"},
-			{"/apis/metrics/", http.StatusOK, "", ""},
+			{"/apis/metrics/", http.StatusNotFound, "", ""},
 			{"/apis/openapi.json", http.StatusOK, "", ""},
 			{"/apis/docs", http.StatusOK, "", ""},
 		} {
