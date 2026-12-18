@@ -156,13 +156,13 @@ Shown the first time the Forge opens on a device, replayable from `?`.
 Remembered in localStorage (`rwby.coach.forge.v1`), like the arena coach — the
 owner accepted per-device. Steps:
 
-1. "EV is extra Value you forge into a card, up to +15. It can push a card past
-   100%."
-2. "Pay the entry fee, then Push. Each hit adds EV to your pile — less the
-   stronger the card already is."
-3. "Every push is riskier than the last. Miss, and the pile and the fee are
-   gone."
-4. "Bank to keep the pile. Stronger cards cost more to forge."
+1. "EV adds Value to a card, up to +15, even past 100%."
+2. "Pay the fee, then Push. Each hit adds EV to your pile."
+3. "Each push is riskier. Miss and you lose the pile."
+4. "Bank to keep it. The more EV a card has, the less it gains and the more it
+   costs."
+
+(Copy simplified on 2026-12-18 at the owner's request.)
 
 ## Left to the builder
 

@@ -142,7 +142,7 @@ func TestUpgradeStartStalePrice(t *testing.T) {
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("got %d %s, want 409", resp.StatusCode, body)
 	}
-	if msg := errorMessage(t, body); msg != "This card's EV changed since this screen was shown, so its price did too. Check the new price and start again." {
+	if msg := errorMessage(t, body); msg != "The price changed. Try again." {
 		t.Errorf("message %q", msg)
 	}
 	if got := liensOf(t, db, id); got != 10000 {

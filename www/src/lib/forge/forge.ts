@@ -51,7 +51,7 @@ const STAT_LABELS: [keyof Stats, string][] = [
 	['speed', 'Speed']
 ];
 
-/** The stats line: every stat now, or — with a banked preview — only the
+/** The stats line: every stat now, or with a banked preview only the
  * stats the pile would change, as "Health 412 → 421". */
 export function statLine(now: Stats, banked?: Stats | null): string[] {
 	const lines = STAT_LABELS.map(([key, label]) =>

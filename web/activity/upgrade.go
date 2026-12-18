@@ -242,15 +242,15 @@ func upgradeRefusal(err error) error {
 	case errors.Is(err, upgrade.ErrSessionOpen):
 		return refused("Finish your current upgrade first.")
 	case errors.Is(err, upgrade.ErrPriceChanged):
-		return refused("This card's EV changed since this screen was shown, so its price did too. Check the new price and start again.")
+		return refused("The price changed. Try again.")
 	case errors.Is(err, upgrade.ErrSessionClosed):
 		return refused("This upgrade is over.")
 	case errors.Is(err, upgrade.ErrCardMaxed):
-		return refused("This card's EV is maxed.")
+		return refused("This card is maxed.")
 	case errors.Is(err, upgrade.ErrNotEnoughLiens):
-		return refused("You don't have enough liens...")
+		return refused("Not enough liens.")
 	case errors.Is(err, upgrade.ErrCardUnavailable):
-		return refused("This card is listed, on a mission or in an open trade.")
+		return refused("This card is listed, on a mission or in a trade.")
 	}
 	return nil
 }
@@ -389,13 +389,13 @@ func (h *Handler) startRefusal(ctx context.Context, player *models.Player, card 
 	if err != nil {
 		slog.Error("activity upgrade: could not check the card's trades", "err", err)
 	} else if inTrade || !card.Available {
-		return refusedCopy("This card is listed, on a mission or in an open trade.")
+		return refusedCopy("This card is listed, on a mission or in a trade.")
 	}
 	if card.EffortValue >= upgrade.EVCap {
-		return refusedCopy("This card's EV is maxed.")
+		return refusedCopy("This card is maxed.")
 	}
 	if player.Liens < upgrade.Fee(card.EffortValue) {
-		return refusedCopy("You don't have enough liens...")
+		return refusedCopy("Not enough liens.")
 	}
 	return nil
 }
