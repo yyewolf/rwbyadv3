@@ -1,7 +1,7 @@
 ## Constants
 cleanup.go cleanupSchedule = "0 0 * * *"
-cleanup.go rollupSchedule = "10 0 * * *"
-cleanup.go altsSchedule = "20 0 * * *"
+cleanup.go rollupSchedule = "CRON_TZ=UTC 10 0 * * *"
+cleanup.go altsSchedule = "CRON_TZ=UTC 20 0 * * *"
 cleanup.go restoreLimitsEvery = 10 * time.Minute
 cleanup.go abandonEvery = 10 * time.Minute
 cleanup.go veteransEvery = 15 * time.Minute

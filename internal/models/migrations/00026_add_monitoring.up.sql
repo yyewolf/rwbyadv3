@@ -74,6 +74,8 @@ CREATE INDEX "events_other_player_id_at_idx" ON "events" ("other_player_id", "at
 
 CREATE INDEX "events_player_id_at_idx" ON "events" ("player_id", "at");
 
+CREATE INDEX "events_ref_id_idx" ON "events" ("ref_id") WHERE ref_id IS NOT NULL;
+
 -- The game never tracked why a balance changed, so every existing player
 -- starts its ledger with one event per non-zero balance: from day one the
 -- sums of the deltas match the balances.

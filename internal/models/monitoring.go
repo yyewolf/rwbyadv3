@@ -50,11 +50,12 @@ func (Event) Configure(b *ant.ModelBuilder[Event]) {
 
 	b.Index(&Events.At)
 	b.Index(&Events.PlayerID).And(&Events.At)
-	// Most rows have no counterparty and no card, so those indexes leave the
-	// nulls out.
+	// Most rows have no counterparty, no card and no ref, so those indexes
+	// leave the nulls out.
 	b.Index(&Events.OtherPlayerID).And(&Events.At).Where("other_player_id IS NOT NULL")
 	b.Index(&Events.Kind).And(&Events.At)
 	b.Index(&Events.CardID).Where("card_id IS NOT NULL")
+	b.Index(&Events.RefID).Where("ref_id IS NOT NULL")
 }
 
 // UsageCount counts one thing used on one day: a command (the full

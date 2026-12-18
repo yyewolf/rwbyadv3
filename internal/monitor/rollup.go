@@ -24,16 +24,26 @@ import (
 // opened per type, market sales and volume (a sale is a listing.sold, one
 // row per side so the ref counts and prices once, or an auction.won, one
 // row per auction), trades accepted (likewise one row per side) and the
-// upgrade spend. $1 is the day's start and $2 its end.
+// upgrade spend. Player-to-player transfers — the paired rows ledger.Transfer
+// and PayFromEscrow write, a −amount and a +amount each naming the other,
+// with source trade, market or auction — are left out of the flows: moving
+// money between players is neither a faucet nor a sink. Rows with a
+// counterparty under any other source, such as an admin give, still count,
+// and so does every sink with no counterparty, such as the market fee. $1 is
+// the day's start and $2 its end.
 const eventMetricsSQL = `
 SELECT 'liens.in' AS metric, source AS dimension, SUM(liens_delta)::double precision AS value
 FROM events
-WHERE kind = 'liens.change' AND source <> 'opening' AND liens_delta > 0 AND at >= $1 AND at < $2
+WHERE kind = 'liens.change' AND source <> 'opening' AND liens_delta > 0
+  AND NOT (other_player_id IS NOT NULL AND source IN ('trade','market','auction'))
+  AND at >= $1 AND at < $2
 GROUP BY source
 UNION ALL
 SELECT 'liens.out', source, SUM(liens_delta)::double precision
 FROM events
-WHERE kind = 'liens.change' AND source <> 'opening' AND liens_delta < 0 AND at >= $1 AND at < $2
+WHERE kind = 'liens.change' AND source <> 'opening' AND liens_delta < 0
+  AND NOT (other_player_id IS NOT NULL AND source IN ('trade','market','auction'))
+  AND at >= $1 AND at < $2
 GROUP BY source
 UNION ALL
 SELECT 'dust.in', source, SUM(dust_delta)::double precision
@@ -50,19 +60,19 @@ SELECT 'players.new', '', COUNT(DISTINCT player_id)::double precision
 FROM events
 WHERE kind = 'player.joined' AND at >= $1 AND at < $2
 UNION ALL
-SELECT 'cards.created', data->>'rarity', COUNT(*)::double precision
+SELECT 'cards.created', COALESCE(data->>'rarity', ''), COUNT(*)::double precision
 FROM events
 WHERE kind = 'card.created' AND at >= $1 AND at < $2
-GROUP BY data->>'rarity'
+GROUP BY COALESCE(data->>'rarity', '')
 UNION ALL
 SELECT 'cards.released', '', COUNT(*)::double precision
 FROM events
 WHERE kind = 'card.released' AND at >= $1 AND at < $2
 UNION ALL
-SELECT 'boxes.opened', data->>'box', COUNT(*)::double precision
+SELECT 'boxes.opened', COALESCE(data->>'box', ''), COUNT(*)::double precision
 FROM events
 WHERE kind = 'box.opened' AND at >= $1 AND at < $2
-GROUP BY data->>'box'
+GROUP BY COALESCE(data->>'box', '')
 UNION ALL
 SELECT 'market.sales', '', (COUNT(DISTINCT CASE WHEN kind = 'listing.sold' THEN ref_id END)
        + COUNT(CASE WHEN kind = 'auction.won' THEN 1 END))::double precision

@@ -372,6 +372,98 @@ func TestRollupSums(t *testing.T) {
 	})
 }
 
+// TestRollupTransfersNotFaucets: the paired liens.change rows a trade, a
+// market purchase or an auction settlement writes name the other player, and
+// moving money between two players must not inflate the faucets or the
+// sinks. The market's fee (no counterparty) and an admin give (the admin is
+// named, but the source is not a transfer source) still count.
+func TestRollupTransfersNotFaucets(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	day := time.Now().UTC().Truncate(24 * time.Hour)
+
+	seedPlayer(t, ctx, db, "rollup-trade-from", 1000, 0, 0, day.Add(-time.Hour))
+	seedPlayer(t, ctx, db, "rollup-trade-to", 0, 0, 0, day.Add(-time.Hour))
+	seedPlayer(t, ctx, db, "rollup-buyer", 500, 0, 0, day.Add(-time.Hour))
+	seedPlayer(t, ctx, db, "rollup-seller", 0, 0, 0, day.Add(-time.Hour))
+	seedPlayer(t, ctx, db, "rollup-winner", 700, 0, 0, day.Add(-time.Hour))
+	seedPlayer(t, ctx, db, "rollup-loser", 0, 0, 0, day.Add(-time.Hour))
+
+	// A trade moves 1000 liens, one row per side, each naming the other.
+	if err := ledger.Transfer(ctx, db, "rollup-trade-from", "rollup-trade-to", 1000,
+		ledger.SourceTrade, ledger.WithRef("rollup-trade-2")); err != nil {
+		t.Fatalf("trade Transfer: %v", err)
+	}
+	// A market purchase moves 500 and charges the seller a 50 fee, which is
+	// its own sink row with no counterparty.
+	if err := ledger.Transfer(ctx, db, "rollup-buyer", "rollup-seller", 500,
+		ledger.SourceMarket, ledger.WithRef("rollup-listing-2")); err != nil {
+		t.Fatalf("market Transfer: %v", err)
+	}
+	if err := ledger.Liens(ctx, db, "rollup-seller", -50, ledger.SourceMarket,
+		ledger.WithRef("rollup-listing-2")); err != nil {
+		t.Fatalf("market fee: %v", err)
+	}
+	// An auction settles from escrow: the winner bids 200, then pays the
+	// seller 200 out of it.
+	if err := ledger.Escrow(ctx, db, "rollup-winner", 200, ledger.SourceAuction); err != nil {
+		t.Fatalf("Escrow: %v", err)
+	}
+	if err := ledger.PayFromEscrow(ctx, db, "rollup-winner", "rollup-loser", 200,
+		ledger.SourceAuction, ledger.WithRef("rollup-auction-2")); err != nil {
+		t.Fatalf("PayFromEscrow: %v", err)
+	}
+	// An admin give names the admin as its counterparty and must remain a
+	// faucet.
+	if err := ledger.Liens(ctx, db, "rollup-loser", 100, ledger.SourceAdmin,
+		ledger.WithOther("rollup-admin")); err != nil {
+		t.Fatalf("admin give: %v", err)
+	}
+
+	if err := Rollup(ctx, db, day); err != nil {
+		t.Fatalf("Rollup: %v", err)
+	}
+
+	// No transfer row may appear: trade and auction in either direction,
+	// and the market purchase's +500 side.
+	for _, source := range []string{"trade", "auction"} {
+		wantNoStat(t, ctx, db, day, "liens.in", source)
+		wantNoStat(t, ctx, db, day, "liens.out", source)
+	}
+	wantNoStat(t, ctx, db, day, "liens.in", "market")
+	// The fee and the admin give still count.
+	wantStat(t, ctx, db, day, "liens.out", "market", -50)
+	wantStat(t, ctx, db, day, "liens.in", "admin", 100)
+
+	// Transfers net to zero, so the supply is the balances alone:
+	// 0 + 1000 + 0 + 450 + 500 + 300 liens, with no escrow left.
+	wantStat(t, ctx, db, day, "supply.liens", "", 2250)
+
+	// The ledger moved every balance, so the reconciliation stays clean.
+	wantStat(t, ctx, db, day, "recon.mismatched_players", "", 0)
+}
+
+// TestRollupMissingKeys: an event whose data lacks the dimension key rolls
+// up under the empty dimension instead of failing the whole night.
+func TestRollupMissingKeys(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+	day := time.Date(2020, 3, 20, 0, 0, 0, 0, time.UTC)
+
+	seedPlayer(t, ctx, db, "rollup-missing", 0, 0, 0, day.Add(-time.Hour))
+	seedEvent(t, ctx, db, day.Add(time.Hour), string(ledger.KindCardCreated),
+		string(ledger.SourceDrop), "rollup-missing", 0, 0, "", nil)
+	seedEvent(t, ctx, db, day.Add(time.Hour), string(ledger.KindBoxOpened),
+		string(ledger.SourceLootbox), "rollup-missing", 0, 0, "", nil)
+
+	if err := Rollup(ctx, db, day); err != nil {
+		t.Fatalf("Rollup: %v", err)
+	}
+
+	wantStat(t, ctx, db, day, "cards.created", "", 1)
+	wantStat(t, ctx, db, day, "boxes.opened", "", 1)
+}
+
 // TestRollupIdempotent: running the rollup twice writes the same rows, the
 // same number of them.
 func TestRollupIdempotent(t *testing.T) {

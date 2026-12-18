@@ -1104,6 +1104,15 @@
               "column": "at"
             }
           ]
+        },
+        {
+          "name": "events_ref_id_idx",
+          "parts": [
+            {
+              "column": "ref_id"
+            }
+          ],
+          "where": "ref_id IS NOT NULL"
         }
       ]
     },

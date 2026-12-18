@@ -51,6 +51,30 @@ func (a *App) Start() {
 		go a.startGame()
 	}
 
+	// stopMonitors ends the monitor's context, waits with a bound for both
+	// loops to drain, and makes one more usage flush and error drain. The
+	// app waits for them before returning, so the caller can close the
+	// database pool right after. It runs on the shutdown path and on the
+	// early return, when the gateway fails to open: the counts and errors
+	// queued since the last flush must reach the database either way.
+	stopMonitors := func() {
+		cancelRun()
+
+		if a.deps.Monitor != nil {
+			waitFor(a.deps.Monitor.Wait)
+
+			flushCtx, cancelFlush := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancelFlush()
+			if err := a.deps.Monitor.Flush(flushCtx); err != nil {
+				slog.Error("could not flush usage counts", "err", err)
+			}
+		}
+
+		if a.errorHandler != nil {
+			waitFor(a.errorHandler.Wait)
+		}
+	}
+
 	select {
 	case <-a.shutdown:
 		if a.modules.Has(ModuleBot) && a.deps.Client != nil {
@@ -83,26 +107,14 @@ func (a *App) Start() {
 
 		// The monitor goes last: canceling the context ends both loops,
 		// each of which flushes and drains what it holds with a context of
-		// its own, and the app waits for them (bounded) before returning,
-		// so the caller can close the database pool right after. One more
-		// flush covers a final flush that failed.
-		cancelRun()
-
-		if a.deps.Monitor != nil {
-			waitFor(a.deps.Monitor.Wait)
-
-			flushCtx, cancelFlush := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancelFlush()
-			if err := a.deps.Monitor.Flush(flushCtx); err != nil {
-				slog.Error("could not flush usage counts", "err", err)
-			}
-		}
-
-		if a.errorHandler != nil {
-			waitFor(a.errorHandler.Wait)
-		}
+		// its own. One more flush covers a final flush that failed.
+		stopMonitors()
 	case err := <-a.errorChannel:
 		slog.Error("An error stopped execution", "error", err)
+
+		// An early return skips the shutdown path, so drain the monitor
+		// here too: nothing else will.
+		stopMonitors()
 	}
 
 	time.Sleep(2 * time.Second)

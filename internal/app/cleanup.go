@@ -109,15 +109,25 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 // alt-farming score follows the rollup so the ledger day is closed, the
 // dungeon refills and idle-run sweep every 10 minutes, the veteran claims
 // and purge every 15 minutes, and the badge backfill re-checks once a day.
+// The rollup and alts schedules pin UTC, so the jobs keep firing at 00:10
+// and 00:20 UTC however the host's timezone is set.
 const (
 	cleanupSchedule    = "0 0 * * *"
-	rollupSchedule     = "10 0 * * *"
-	altsSchedule       = "20 0 * * *"
+	rollupSchedule     = "CRON_TZ=UTC 10 0 * * *"
+	altsSchedule       = "CRON_TZ=UTC 20 0 * * *"
 	restoreLimitsEvery = 10 * time.Minute
 	abandonEvery       = 10 * time.Minute
 	veteransEvery      = 15 * time.Minute
 	backfillEvery      = 24 * time.Hour
 )
+
+// rollupJobArgs pins the day the rollup was scheduled for: yesterday UTC as
+// YYYY-MM-DD. The constructor runs at enqueue time, so a job that fails at
+// 00:10 and is retried hours later still rolls the same day, instead of
+// resolving an empty day again at Work time and skipping the missed one.
+func rollupJobArgs() (river.JobArgs, *river.InsertOpts) {
+	return monitor.RollupArgs{Day: time.Now().UTC().AddDate(0, 0, -1).Format(time.DateOnly)}, nil
+}
 
 func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &cleanupWorker{deps: a.deps})
@@ -148,9 +158,7 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(midnight, func() (river.JobArgs, *river.InsertOpts) {
 			return CleanupArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "cleanup_db"}),
-		river.NewPeriodicJob(rollup, func() (river.JobArgs, *river.InsertOpts) {
-			return monitor.RollupArgs{}, nil
-		}, &river.PeriodicJobOpts{ID: "monitor_rollup"}),
+		river.NewPeriodicJob(rollup, rollupJobArgs, &river.PeriodicJobOpts{ID: "monitor_rollup"}),
 		river.NewPeriodicJob(alts, func() (river.JobArgs, *river.InsertOpts) {
 			return monitor.AltsArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "monitor_alts"}),
