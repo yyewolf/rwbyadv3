@@ -76,7 +76,9 @@ jobs:
     - name: Build www
       run: npm run build
 
+    # The docs site is only a build check; releases embed www, not the docs.
     - name: Build design docs
+      if: github.event_name == 'pull_request'
       run: npm run design:build
 
   helm:
@@ -114,3 +116,5 @@ jobs:
         context: .
         push: false
         cache-from: type=gha,scope=bot
+        # Release builds read this cache: keep it warm between releases.
+        cache-to: type=gha,scope=bot,mode=max
