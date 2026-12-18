@@ -240,6 +240,38 @@ func (w *failingWriter) SetWriteDeadline(time.Time) error {
 	return nil
 }
 
+// deadlineFailWriter accepts writes but cannot take a write deadline, like
+// a response writer that does not support them.
+type deadlineFailWriter struct {
+	http.ResponseWriter
+}
+
+func (w *deadlineFailWriter) SetWriteDeadline(time.Time) error {
+	return errors.New("deadlines are not supported")
+}
+func (w *deadlineFailWriter) Write(p []byte) (int, error) { return len(p), nil }
+func (w *deadlineFailWriter) Flush()                      {}
+
+// TestStreamReturnsWithoutDeadline: a writer that cannot take a write
+// deadline ends the stream instead of risking an unbounded wait on a stuck
+// client.
+func TestStreamReturnsWithoutDeadline(t *testing.T) {
+	ff := &fakeFeed{snapshot: pulls.Update{Pulls: []pulls.Pull{}}}
+
+	done := make(chan struct{})
+	go func() {
+		rw := &deadlineFailWriter{ResponseWriter: httptest.NewRecorder()}
+		streamHandler(ff, time.Hour).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("the handler kept going after the write deadline failed")
+	}
+}
+
 // TestStreamReturnsOnWriteError: a response writer that fails ends the
 // handler instead of retrying.
 func TestStreamReturnsOnWriteError(t *testing.T) {

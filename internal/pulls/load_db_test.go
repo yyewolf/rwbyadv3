@@ -200,6 +200,70 @@ func TestLoadFromLedger(t *testing.T) {
 	}
 }
 
+// TestLoadKeysSidePanelPulls: a best or collector pull older than the
+// latest 24 is not on the wall, but still carries its own key, so no two
+// pulls on the page share one and the next release continues after them.
+func TestLoadKeysSidePanelPulls(t *testing.T) {
+	useTestLibrary(t)
+	db := testDB(t)
+	ctx := t.Context()
+
+	clock := &fakeClock{t: time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)}
+
+	// 28 events today, the collector and the day's best first, so neither
+	// lands on the wall of 24.
+	seedPull(t, ctx, db, time.Date(2026, 12, 18, 8, 0, 0, 0, time.UTC),
+		map[string]any{"type": "test-ruby", "rarity": 5, "iv": 10})
+	seedPull(t, ctx, db, time.Date(2026, 12, 18, 8, 5, 0, 0, time.UTC),
+		map[string]any{"type": "beowolf", "rarity": 3, "iv": 99})
+	for i := 3; i <= 28; i++ {
+		seedPull(t, ctx, db, time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC),
+			map[string]any{"type": "test-ruby", "rarity": 0, "iv": float64(i)})
+	}
+
+	f := NewFeed(db, WithClock(clock.Now), WithDelay(constantDelay(5*time.Millisecond)))
+	defer f.Stop()
+	if err := f.Load(ctx); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	snap, ch, cancel, err := f.Subscribe()
+	if err != nil {
+		t.Fatalf("Subscribe: %v", err)
+	}
+	defer cancel()
+
+	if len(snap.Pulls) != 24 {
+		t.Fatalf("the wall holds %d pulls, want 24", len(snap.Pulls))
+	}
+	s := snap.Stats
+	if s.LastCollector == nil || s.LastCollector.Key == 0 {
+		t.Errorf("lastCollector = %+v, want a real key", s.LastCollector)
+	}
+	if s.BestToday == nil || s.BestToday.Key == 0 {
+		t.Errorf("bestToday = %+v, want a real key", s.BestToday)
+	}
+	if s.LastCollector.Key == s.BestToday.Key {
+		t.Errorf("bestToday and lastCollector share key %d", s.LastCollector.Key)
+	}
+	for _, p := range snap.Pulls {
+		if p.Key == s.LastCollector.Key || p.Key == s.BestToday.Key {
+			t.Errorf("a wall pull shares key %d with a side panel pull", p.Key)
+		}
+	}
+
+	// The next release continues after every loaded key.
+	f.Publish([]*models.Card{{CardType: "test-ruby", Rarity: 0, IndividualValue: 1}})
+	select {
+	case m := <-ch:
+		if len(m.Pulls) != 1 || m.Pulls[0].Key != 27 {
+			t.Errorf("first release after Load = %+v, want key 27", m.Pulls)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no release after Load")
+	}
+}
+
 // TestLoadWithoutDatabase: a feed built without a database refuses to load
 // instead of failing later.
 func TestLoadWithoutDatabase(t *testing.T) {

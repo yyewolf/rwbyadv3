@@ -503,6 +503,63 @@ func TestPublishOnNilFeed(t *testing.T) {
 	f.Publish([]*models.Card{{CardType: "test-ruby", Rarity: 0}})
 }
 
+// TestReleaseChunksLargeOpens: an open larger than the wall is released in
+// messages of at most 24 pulls, in opening order, keys continuing across
+// the batches, and the stats after each batch, so the page still ends on
+// the server's numbers.
+func TestReleaseChunksLargeOpens(t *testing.T) {
+	useTestLibrary(t)
+	clock := baseClock()
+
+	synctest.Test(t, func(t *testing.T) {
+		f := NewFeed(nil, WithClock(clock.Now), WithDelay(constantDelay(time.Second)))
+		defer f.Stop()
+
+		_, ch, cancel, err := f.Subscribe()
+		if err != nil {
+			t.Fatalf("Subscribe: %v", err)
+		}
+		defer cancel()
+
+		opened := make([]*models.Card, 0, 30)
+		for i := 0; i < 30; i++ {
+			opened = append(opened, &models.Card{CardType: "test-ruby", Rarity: 0, IndividualValue: float64(i)})
+		}
+		f.Publish(opened)
+
+		m1 := <-ch
+		if m1.Kind != KindPulls {
+			t.Fatalf("message kind %q, want %q", m1.Kind, KindPulls)
+		}
+		if len(m1.Pulls) != 24 {
+			t.Fatalf("first message holds %d pulls, want 24", len(m1.Pulls))
+		}
+		if m1.Pulls[0].Key != 1 || m1.Pulls[23].Key != 24 {
+			t.Fatalf("first message keys %d..%d, want 1..24", m1.Pulls[0].Key, m1.Pulls[23].Key)
+		}
+		if m1.Stats.Today != 24 {
+			t.Errorf("first message today = %d, want 24", m1.Stats.Today)
+		}
+
+		m2 := <-ch
+		if len(m2.Pulls) != 6 {
+			t.Fatalf("second message holds %d pulls, want 6", len(m2.Pulls))
+		}
+		if m2.Pulls[0].Key != 25 || m2.Pulls[5].Key != 30 {
+			t.Fatalf("second message keys %d..%d, want 25..30", m2.Pulls[0].Key, m2.Pulls[5].Key)
+		}
+		if m2.Stats.Today != 30 || m2.Stats.Week != 30 {
+			t.Errorf("second message today %d week %d, want 30", m2.Stats.Today, m2.Stats.Week)
+		}
+
+		select {
+		case m := <-ch:
+			t.Fatalf("a third message arrived: %+v", m)
+		default:
+		}
+	})
+}
+
 // TestBestTodayTieKeepsEarliest: two pulls with the same IV keep the one
 // released first.
 func TestBestTodayTieKeepsEarliest(t *testing.T) {

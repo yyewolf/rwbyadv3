@@ -252,9 +252,12 @@ LIMIT 1`, day, day.Add(24*time.Hour)).First(ctx)
 		return err
 	default:
 		p := f.pullOfRow(*best, best.At)
-		// An equal pull already carries its wall key; only a better one
-		// replaces it.
+		// The same pull may already sit on the wall with its key: an equal
+		// IV keeps it. One the wall does not hold gets a key of its own,
+		// so no two pulls on the page ever share one.
 		if f.bestToday == nil || p.IV > f.bestToday.IV {
+			f.key++
+			p.Key = f.key
 			f.bestToday = &p
 		}
 	}
@@ -276,8 +279,10 @@ LIMIT 1`).First(ctx)
 	default:
 		p := f.pullOfRow(*last, last.At)
 		// The same pull may already sit on the wall with its key; only a
-		// newer one replaces it.
+		// newer one replaces it, with a key of its own.
 		if f.lastCollector == nil || p.At.After(f.lastCollector.At) {
+			f.key++
+			p.Key = f.key
 			f.lastCollector = &p
 		}
 	}
@@ -371,17 +376,24 @@ func (f *Feed) release(pulls []Pull) {
 	now := f.now()
 	f.rollDayLocked(utcDay(now))
 
-	upd := Update{Pulls: make([]Pull, 0, len(pulls))}
-	for _, p := range pulls {
-		f.key++
-		p.Key = f.key
-		p.At = now
-		f.rememberLocked(p, f.day)
-		upd.Pulls = append(upd.Pulls, p)
-	}
-	upd.Stats = f.statsLocked()
+	// An open larger than the wall is split into messages of at most
+	// latestKept pulls, keys continuing in opening order and the stats
+	// taken after each batch, so no message breaks the at-most-24 contract
+	// and the page's numbers still end on the server's.
+	for start := 0; start < len(pulls); start += latestKept {
+		end := min(start+latestKept, len(pulls))
+		upd := Update{Pulls: make([]Pull, 0, end-start)}
+		for _, p := range pulls[start:end] {
+			f.key++
+			p.Key = f.key
+			p.At = now
+			f.rememberLocked(p, f.day)
+			upd.Pulls = append(upd.Pulls, p)
+		}
+		upd.Stats = f.statsLocked()
 
-	f.broadcastLocked(Message{Kind: KindPulls, Update: upd})
+		f.broadcastLocked(Message{Kind: KindPulls, Update: upd})
+	}
 }
 
 // rememberLocked puts one released pull on the wall and into its day's
