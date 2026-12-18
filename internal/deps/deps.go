@@ -13,6 +13,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
+	"github.com/yyewolf/rwbyadv3/internal/pulls"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 )
@@ -41,6 +42,10 @@ type Deps struct {
 	// count through it, and a flusher writes the batches out. Nil (tests)
 	// makes every call a no-op.
 	Monitor *monitor.Usage
+
+	// The public stats feed behind the /stats page, built and loaded once
+	// at startup. Nil (tests) makes Publish a no-op.
+	Pulls *pulls.Feed
 
 	// command mentions, replaced whole by each command sync while
 	// interactions read them
