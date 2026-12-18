@@ -36,6 +36,7 @@
 		colorSlot,
 		fmtCompact,
 		parseColor,
+		rightAxisOf,
 		withAlpha,
 		type ChartSeries,
 		type RGB
@@ -154,6 +155,9 @@
 				label: s.label,
 				data: [...s.data],
 				stack: s.stack,
+				// A series naming the right axis plots against it; everything
+				// else keeps chart.js's default left one.
+				yAxisID: s.axis === 'right' ? 'right' : undefined,
 				backgroundColor: outStack
 					? withAlpha(color, OUT_ALPHA)
 					: chartType === 'line'
@@ -172,11 +176,49 @@
 		});
 	}
 
+	// The chart's scales: the day axis, the left y one, and — only when some
+	// series asks for it — a second y scale on the right, titled by the
+	// series that live there and starting where the data starts, so a small
+	// currency next to a big one is not flattened onto the floor.
+	function scalesOf(list: ChartSeries[], theme: Theme) {
+		const stacked = list.some((s) => s.stack !== undefined);
+		const right = rightAxisOf(list);
+		const scales: NonNullable<ChartConfiguration<'line' | 'bar'>['options']>['scales'] = {
+			x: {
+				stacked,
+				grid: { display: false },
+				border: { color: theme.line },
+				ticks: { color: theme.faint, maxRotation: 0, maxTicksLimit: 12 }
+			},
+			y: {
+				stacked,
+				grid: { color: withAlpha(theme.line, 0.6) },
+				border: { display: false },
+				ticks: { color: theme.faint, callback: (v) => fmtCompact.format(Number(v)) }
+			}
+		};
+		if (right.needed) {
+			scales.right = {
+				position: 'right',
+				grid: { display: false },
+				border: { display: false },
+				beginAtZero: false,
+				ticks: { color: theme.faint, callback: (v) => fmtCompact.format(Number(v)) },
+				title: {
+					display: true,
+					text: right.title,
+					color: theme.faint,
+					font: { family: theme.font, size: 10 }
+				}
+			};
+		}
+		return scales;
+	}
+
 	onMount(() => {
 		if (!canvas) return;
 
 		theme = readTheme();
-		const stacked = series.some((s) => s.stack !== undefined);
 
 		const config: ChartConfiguration<'line' | 'bar', (number | null)[], string> = {
 			type,
@@ -221,20 +263,7 @@
 						}
 					}
 				},
-				scales: {
-					x: {
-						stacked,
-						grid: { display: false },
-						border: { color: theme.line },
-						ticks: { color: theme.faint, maxRotation: 0, maxTicksLimit: 12 }
-					},
-					y: {
-						stacked,
-						grid: { color: withAlpha(theme.line, 0.6) },
-						border: { display: false },
-						ticks: { color: theme.faint, callback: (v) => fmtCompact.format(Number(v)) }
-					}
-				}
+				scales: scalesOf(series, theme)
 			}
 		};
 
@@ -247,12 +276,15 @@
 	});
 
 	// Fresh labels and series redraw the same chart; only the type is fixed
-	// per instance. The props are read before the guard so the effect
-	// tracks them even on the runs it returns early from.
+	// per instance. The scales are rebuilt too, so a right axis appears or
+	// goes with the series that ask for it. The props are read before the
+	// guard so the effect tracks them even on the runs it returns early
+	// from.
 	$effect(() => {
 		const nextLabels = labels;
 		const nextSeries = series;
 		if (!chart || !theme) return;
+		chart.options.scales = scalesOf(nextSeries, theme);
 		chart.data.labels = [...nextLabels];
 		chart.data.datasets = datasetsOf(nextSeries, theme, type);
 		chart.update();

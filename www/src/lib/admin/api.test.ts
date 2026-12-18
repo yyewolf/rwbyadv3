@@ -5,7 +5,9 @@ import {
 	colorSlot,
 	economySeries,
 	parseColor,
+	rightAxisOf,
 	withAlpha,
+	type ChartSeries,
 	type FlowPoint
 } from './api';
 
@@ -166,5 +168,32 @@ describe('withAlpha', () => {
 
 	it('hands an unparsable string back untouched', () => {
 		expect(withAlpha('mystery', 0.5)).toBe('mystery');
+	});
+});
+
+describe('rightAxisOf', () => {
+	it('asks for no right axis when no series names one', () => {
+		const series: ChartSeries[] = [
+			{ label: 'Liens', data: [1, 2] },
+			{ label: 'Active', data: [3, 4] }
+		];
+		expect(rightAxisOf(series)).toEqual({ needed: false, title: '' });
+	});
+
+	it('asks for a right axis titled by the right-side series, deduplicated in order', () => {
+		const series: ChartSeries[] = [
+			{ label: 'Liens', data: [1, 2] },
+			{ label: 'Dust', data: [3, 4], axis: 'right' },
+			{ label: 'Dust', data: [5, 6], axis: 'right' },
+			{ label: 'Cards', data: [7, 8], axis: 'right' }
+		];
+		expect(rightAxisOf(series)).toEqual({ needed: true, title: 'Dust · Cards' });
+	});
+
+	it('ignores an explicit left axis', () => {
+		expect(rightAxisOf([{ label: 'Liens', data: [1], axis: 'left' }])).toEqual({
+			needed: false,
+			title: ''
+		});
 	});
 });

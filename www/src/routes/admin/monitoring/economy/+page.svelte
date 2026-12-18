@@ -39,11 +39,13 @@
 	const liensFlows = $derived(data ? economySeries(data.flows) : { labels: [], series: [] });
 	const dustFlows = $derived(data ? economySeries(data.dustFlows) : { labels: [], series: [] });
 
+	// Dust's scale is two orders below liens', so it plots on its own right
+	// axis instead of flattening onto the liens floor.
 	const supplySeries = $derived<ChartSeries[]>(
 		data
 			? [
 					{ label: 'Liens', data: data.supply.map((p) => p.liens) },
-					{ label: 'Dust', data: data.supply.map((p) => p.dust) }
+					{ label: 'Dust', data: data.supply.map((p) => p.dust), axis: 'right' }
 				]
 			: []
 	);

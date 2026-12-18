@@ -38,11 +38,13 @@
 			: []
 	);
 
+	// Dust's scale is two orders below liens', so it plots on its own right
+	// axis instead of flattening onto the liens floor.
 	const supplySeries = $derived<ChartSeries[]>(
 		data
 			? [
 					{ label: 'Liens', data: data.supply.map((p) => p.liens) },
-					{ label: 'Dust', data: data.supply.map((p) => p.dust) }
+					{ label: 'Dust', data: data.supply.map((p) => p.dust), axis: 'right' }
 				]
 			: []
 	);
@@ -51,7 +53,7 @@
 		data
 			? [
 					{ label: 'Liens', data: data.netFlow.map((p) => p.liens) },
-					{ label: 'Dust', data: data.netFlow.map((p) => p.dust) }
+					{ label: 'Dust', data: data.netFlow.map((p) => p.dust), axis: 'right' }
 				]
 			: []
 	);

@@ -116,7 +116,16 @@ describe('formatEvent', () => {
 					data: { sent: ['a', 'b'], got: ['c'], liens: 50 }
 				})
 			)
-		).toBe('trade accepted (sent 2 cards · got 1 card · +50 Ⱡ) · trade');
+		).toBe('trade accepted (sent 2 cards · got 1 card · gave 50 Ⱡ) · trade');
+		expect(
+			formatEvent(
+				ev({
+					kind: 'trade.accepted',
+					source: 'trade',
+					data: { sent: ['a'], got: ['b', 'c'], liens: 0 }
+				})
+			)
+		).toBe('trade accepted (sent 1 card · got 2 cards) · trade');
 		expect(formatEvent(ev({ kind: 'player.joined', source: 'begin' }))).toBe(
 			'player joined · begin'
 		);

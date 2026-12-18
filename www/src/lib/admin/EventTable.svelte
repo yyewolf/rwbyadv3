@@ -58,9 +58,15 @@
 								<span class="text-ink-faint">—</span>
 							{/if}
 						</td>
-						<td class="text-ink-lo px-2 py-2">
+						<td class="px-2 py-2">
 							{#if e.refId}
-								<span title={e.refId} class="font-mono text-xs">{short(e.refId)}</span>
+								<a
+									href="/admin/monitoring/events/?ref={e.refId}"
+									title={e.refId}
+									class="text-torch-bright hover:underline"
+								>
+									{short(e.refId)}
+								</a>
 							{:else}
 								<span class="text-ink-faint">—</span>
 							{/if}

@@ -55,7 +55,31 @@ export type Economy = {
  * an economy flow's source — and picks its color: the same key wears the
  * same color in every stack and every range.
  */
-export type ChartSeries = { label: string; data: number[]; stack?: string; key?: string };
+/**
+ * One line or bar of a chart. A series naming `axis: 'right'` plots against
+ * a second y-axis on the right — for a currency whose scale dwarfs or is
+ * dwarfed by the left one (dust against liens), so neither draws as a flat
+ * line on the other's floor.
+ */
+export type ChartSeries = {
+	label: string;
+	data: number[];
+	stack?: string;
+	key?: string;
+	axis?: 'left' | 'right';
+};
+
+/**
+ * Whether any series needs the chart's right axis, and the title that axis
+ * wears: the labels of the right-side series, deduplicated in order.
+ */
+export function rightAxisOf(series: ChartSeries[]): { needed: boolean; title: string } {
+	const right = series.filter((s) => s.axis === 'right');
+	return {
+		needed: right.length > 0,
+		title: [...new Set(right.map((s) => s.label))].join(' · ')
+	};
+}
 
 /**
  * The ledger sources a flow chart can name, in the order
@@ -500,6 +524,7 @@ export type EventsFilter = {
 	kind?: string;
 	source?: string;
 	card?: string;
+	ref?: string;
 	from?: string;
 	to?: string;
 	cursor?: string;

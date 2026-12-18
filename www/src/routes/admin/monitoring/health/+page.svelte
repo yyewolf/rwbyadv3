@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 	import {
 		fmtCompact,
 		getHealth,
 		type ErrorLogItem,
 		type Health,
+		type HealthFilter,
 		type JobCount
 	} from '#lib/admin/api.js';
 	import { fmtWhen, fmtWhenFull } from '#lib/admin/events.js';
@@ -13,8 +15,11 @@
 	let error = $state<string | null>(null);
 	let loading = $state(false);
 
-	// The error logs' filters start from the query string and are written
-	// back, so a health view with a level and a needle is shareable.
+	// The filters the current view was fetched with, kept apart from the
+	// form's inputs.
+	let applied = $state<HealthFilter>({});
+
+	// The form's inputs. They follow the URL and feed Apply.
 	let level = $state('');
 	let q = $state('');
 
@@ -22,25 +27,13 @@
 	// its answer.
 	let requestSeq = 0;
 
-	function readUrl() {
-		const p = new URL(window.location.href).searchParams;
-		level = p.get('level') ?? '';
-		q = p.get('q') ?? '';
-	}
+	// The query the last load was made with, as a plain (untracked) string.
+	let lastQuery = '';
 
-	function writeUrl() {
-		const u = new URL(window.location.href);
-		u.search = '';
-		if (level) u.searchParams.set('level', level);
-		if (q) u.searchParams.set('q', q);
-		history.replaceState(history.state, '', u);
-	}
-
-	async function load() {
+	async function load(filter: HealthFilter) {
 		const seq = ++requestSeq;
 		loading = true;
-		error = null;
-		const res = await getHealth({ level, q });
+		const res = await getHealth(filter);
 		if (seq !== requestSeq) return;
 		loading = false;
 		if (res.meta?.success === true) {
@@ -50,14 +43,30 @@
 		}
 	}
 
-	onMount(() => {
-		readUrl();
-		load();
+	// The URL is the single source of truth: every navigation to this page
+	// with a ?level or ?q lands here and reloads, so shared links and
+	// same-route clicks always show their URL's slice.
+	$effect(() => {
+		const p = page.url.searchParams;
+		const next: HealthFilter = { level: p.get('level') ?? '', q: p.get('q') ?? '' };
+		level = next.level ?? '';
+		q = next.q ?? '';
+		applied = next;
+		const sig = JSON.stringify(next);
+		if (sig === lastQuery) return;
+		lastQuery = sig;
+		error = null;
+		load(next);
 	});
 
+	// Apply navigates through the router, so page.url and the effect above
+	// stay in step.
 	function apply() {
-		writeUrl();
-		load();
+		const u = new URL(page.url.href);
+		u.search = '';
+		if (level) u.searchParams.set('level', level);
+		if (q) u.searchParams.set('q', q);
+		goto(`${u.pathname}${u.search}`, { replace: true, reset: false });
 	}
 
 	// One job error list rendered as the messages it carries.

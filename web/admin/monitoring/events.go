@@ -20,6 +20,7 @@ type eventsInput struct {
 	Kind   string `query:"kind" doc:"Only this event kind"`
 	Source string `query:"source" doc:"Only this source"`
 	Card   string `query:"card" doc:"Only the events about this card id"`
+	Ref    string `query:"ref" doc:"Only the events of this trade, listing or run id"`
 	From   string `query:"from" doc:"Not older than this day or moment"`
 	To     string `query:"to" doc:"Not newer than this day or moment"`
 	Cursor string `query:"cursor" doc:"The previous page's nextCursor"`
@@ -60,6 +61,12 @@ func (h *Handler) events(ctx context.Context, in *eventsInput) (*api.Output[even
 			return nil, api.BadRequest("card must be a card id.")
 		}
 		conds = append(conds, ant.SQLCond("card_id = ?", cardID))
+	}
+	if in.Ref != "" {
+		// RefID is a nullable text column (the trade, listing or run the
+		// event came from), so the exact match goes through plain SQL and
+		// the value stays a bound parameter.
+		conds = append(conds, ant.SQLCond("ref_id = ?", in.Ref))
 	}
 	if in.From != "" {
 		from, err := parseWhen(in.From, false)

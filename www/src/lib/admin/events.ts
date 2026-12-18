@@ -154,9 +154,11 @@ export function formatEvent(e: EventItem): string {
 		case 'trade.accepted': {
 			const sent = Array.isArray(e.data.sent) ? e.data.sent.length : 0;
 			const got = Array.isArray(e.data.got) ? e.data.got.length : 0;
+			// data.liens is the liens that side GAVE (internal/ledger/kinds.go),
+			// not what it received — read as "gave", never as a credit.
 			const liens = num(e.data, 'liens');
 			const parts = [`sent ${cards(sent)}`, `got ${cards(got)}`];
-			if (liens !== 0) parts.push(delta(liens, LIEN));
+			if (liens !== 0) parts.push(`gave ${liens} ${LIEN}`);
 			text = `trade accepted (${parts.join(' · ')})`;
 			break;
 		}

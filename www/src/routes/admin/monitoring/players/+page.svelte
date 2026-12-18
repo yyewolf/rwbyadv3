@@ -15,8 +15,15 @@
 	import PlayerLink from '#lib/admin/PlayerLink.svelte';
 
 	// The drill-down's player rides the query string — ?id= — the way a
-	// static adapter serves every page from the same file.
+	// static adapter serves every page from the same file. Derived from the
+	// URL, never set by hand.
 	let id = $state(page.url.searchParams.get('id') ?? '');
+
+	// The id the current view was loaded for, as a plain (untracked) string:
+	// a navigation with the same id — clicking the shown player again — must
+	// not reload. Null until the effect's first run, so the initial list
+	// always loads.
+	let lastId: string | null = null;
 
 	// List state.
 	let data = $state<PlayersPage | null>(null);
@@ -24,6 +31,11 @@
 	let query = $state('');
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+
+	// The search the current rows were fetched with, kept apart from the
+	// input: Load more extends the applied query with its cursor, never a
+	// half-typed search.
+	let appliedQuery = $state('');
 
 	// Drill-down state.
 	let detail = $state<PlayerDetail | null>(null);
@@ -33,6 +45,7 @@
 	let requestSeq = 0;
 
 	async function loadList(reset: boolean) {
+		if (reset) appliedQuery = query;
 		const seq = ++requestSeq;
 		if (reset) {
 			data = null;
@@ -40,7 +53,7 @@
 		}
 		loading = true;
 		error = null;
-		const res = await getPlayers(query, reset ? '' : nextCursor);
+		const res = await getPlayers(appliedQuery, reset ? '' : nextCursor);
 		if (seq !== requestSeq) return;
 		loading = false;
 		if (res.meta?.success === true) {
@@ -71,10 +84,21 @@
 		}
 	}
 
-	onMount(() => {
-		if (id) {
-			loadDetail(id);
+	// The drill-down's player is the URL's ?id, reactively: every navigation
+	// to this page — a PlayerLink from a counterparty or an event, "← All
+	// players", the nav — lands here and loads what its URL names, so the
+	// same-route clicks that reuse this component never show a stale player.
+	$effect(() => {
+		const next = page.url.searchParams.get('id') ?? '';
+		if (lastId !== null && next === lastId) return;
+		lastId = next;
+		id = next;
+		if (next) {
+			loadDetail(next);
 		} else {
+			// The URL does not carry the list's search, so arriving at the
+			// list starts from the full one.
+			query = '';
 			loadList(true);
 		}
 	});

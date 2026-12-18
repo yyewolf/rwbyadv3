@@ -431,6 +431,59 @@ func TestEventsFilterAndCursor(t *testing.T) {
 		t.Fatalf("alice page 2: %d items, cursor %q, want 30 and none", len(out.Items), out.NextCursor)
 	}
 
+	// The ref filter returns exactly the rows of one trade or listing: both
+	// sides of a market sale share the RefID, an unshared ref returns its
+	// one row, and a ref nobody carries returns none.
+	ref := "6f1e0001-0000-4000-8000-0000000000ff"
+	other := "6f1e0001-0000-4000-8000-0000000001ff"
+	e.seedEvent(t, &models.Event{
+		At: base.Add(time.Duration(200) * time.Second), Kind: "listing.sold", Source: "market",
+		PlayerID: a.ID, RefID: &ref,
+		Data: map[string]any{"price": 150},
+	})
+	e.seedEvent(t, &models.Event{
+		At: base.Add(time.Duration(201) * time.Second), Kind: "listing.sold", Source: "market",
+		PlayerID: b.ID, RefID: &ref,
+		Data: map[string]any{"price": 150},
+	})
+	e.seedEvent(t, &models.Event{
+		At: base.Add(time.Duration(202) * time.Second), Kind: "auction.won", Source: "auction",
+		PlayerID: a.ID, RefID: &other,
+		Data: map[string]any{"price": 320},
+	})
+
+	code, body = e.get(t, sid, prefix+"/events?ref="+ref)
+	if code != http.StatusOK {
+		t.Fatalf("events of ref: %d %s", code, body)
+	}
+	dataOf(t, "events", body, &out)
+	if len(out.Items) != 2 {
+		t.Fatalf("ref filter: %d items, want the trade's 2 sides: %+v", len(out.Items), out.Items)
+	}
+	for _, it := range out.Items {
+		if it.RefID != ref {
+			t.Fatalf("ref filter returned event %s with ref %q", it.ID, it.RefID)
+		}
+	}
+
+	code, body = e.get(t, sid, prefix+"/events?ref="+other)
+	if code != http.StatusOK {
+		t.Fatalf("events of one-side ref: %d %s", code, body)
+	}
+	dataOf(t, "events", body, &out)
+	if len(out.Items) != 1 || out.Items[0].RefID != other {
+		t.Fatalf("one-side ref: %d items, want 1 (%+v)", len(out.Items), out.Items)
+	}
+
+	code, body = e.get(t, sid, prefix+"/events?ref=6f1e0001-0000-4000-8000-0000000002ff")
+	if code != http.StatusOK {
+		t.Fatalf("events of unknown ref: %d %s", code, body)
+	}
+	dataOf(t, "events", body, &out)
+	if len(out.Items) != 0 {
+		t.Fatalf("unknown ref: %d items, want none", len(out.Items))
+	}
+
 	// A garbage cursor is a bad request, never a wrong page.
 	code, body = e.get(t, sid, prefix+"/events?cursor=garbage")
 	if code != http.StatusBadRequest {
