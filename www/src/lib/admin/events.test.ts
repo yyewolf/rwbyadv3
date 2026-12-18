@@ -59,12 +59,12 @@ describe('formatEvent', () => {
 	it('shows an upgrade through formatEV, banked or missed', () => {
 		expect(
 			formatEvent(
-				ev({ kind: 'card.upgraded', source: 'upgrade', data: { ev_before: 12, ev_after: 15 } })
+				ev({ kind: 'card.upgraded', source: 'upgrade', data: { ev_before: 1200, ev_after: 1550 } })
 			)
-		).toBe('upgrade banked (ev 12 → 15) · upgrade');
+		).toBe('upgrade banked (ev 12 → 15.5) · upgrade');
 		expect(
 			formatEvent(
-				ev({ kind: 'card.upgraded', source: 'upgrade', data: { ev_before: 12, ev_after: 12 } })
+				ev({ kind: 'card.upgraded', source: 'upgrade', data: { ev_before: 1200, ev_after: 1200 } })
 			)
 		).toBe('upgrade missed (ev 12 → 12) · upgrade');
 	});

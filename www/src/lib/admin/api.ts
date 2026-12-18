@@ -238,12 +238,11 @@ export const fmtCompact = new Intl.NumberFormat('en-US', {
 });
 
 /**
- * One EV number as display text. EV is whole points today; when main moves
- * it to hundredths this is the one place to change — divide by 100 and
- * show two decimals — and every card.upgraded display follows.
+ * One EV number as display text. Cards store EV in hundredths
+ * (00025_ev_hundredths), so 1550 reads "15.5" and 1200 reads "12".
  */
 export function formatEV(ev: number): string {
-	return `${ev}`;
+	return `${Math.round(ev) / 100}`;
 }
 
 /** Whether the session's player may read the dashboard. A missing session answers a redirect the request helper follows. */

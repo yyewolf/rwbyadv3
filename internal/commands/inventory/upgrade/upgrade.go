@@ -85,7 +85,7 @@ func (cmd *upgradeCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ApplicationCommandInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ApplicationCommandInteraction,
 		models.ActivityLaunch{Kind: models.LaunchUpgrade, GameID: &card.ID})
 }
 
@@ -109,6 +109,6 @@ func (cmd *upgradeCommand) HandleLaunchButton(_ discord.ButtonInteractionData, e
 		return err
 	}
 
-	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, event.ComponentInteraction,
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ComponentInteraction,
 		models.ActivityLaunch{Kind: models.LaunchUpgrade, GameID: &card.ID})
 }
