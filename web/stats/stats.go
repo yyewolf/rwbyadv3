@@ -67,8 +67,11 @@ func streamHandler(f feed, pingEvery time.Duration) http.HandlerFunc {
 		// write sends one framed event. An error of any kind ends the
 		// stream; the client reconnects and gets a fresh snapshot.
 		write := func(ev *sse.Event) bool {
-			// net/http's ResponseWriter always takes a deadline.
-			_ = rc.SetWriteDeadline(time.Now().Add(writeTimeout))
+			// A writer that cannot take a deadline could wedge forever on a
+			// stuck client, so it ends the stream like any other error.
+			if err := rc.SetWriteDeadline(time.Now().Add(writeTimeout)); err != nil {
+				return false
+			}
 			if err := ev.MarshalTo(rw); err != nil {
 				return false
 			}
