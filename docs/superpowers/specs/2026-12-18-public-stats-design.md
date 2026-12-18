@@ -1,4 +1,4 @@
-# Public /stats page: the wall
+# Public /stats page
 
 ## Intent
 
@@ -10,7 +10,7 @@ sound, history charts. Anti-goal: spoiling a pull before its owner sees it.
 
 ## Approaches
 
-- **The wall (picked by the owner):** cards are the page, numbers support them.
+- **Recent pulls (picked by the owner):** cards are the page, numbers support them.
 - The scoreboard: counters and a chart first, the feed as a ticker. Simpler,
   but too close to the admin page.
 
@@ -34,7 +34,8 @@ Each box makes one card, so there is no separate "boxes opened" number.
   once at startup; visitors never cause a query.
 - Days are UTC. Today's numbers reset at midnight even with no pull.
 - Public `at` is the release time. For pulls loaded at startup it is the
-  ledger time plus 15 seconds, so the delay cannot be undone.
+  ledger time plus 15 seconds, cut to the minute (live ones to the second), so
+  the delay cannot be undone.
 - A subscriber has a buffer of 16 messages. One that falls behind is dropped;
   its browser reconnects and gets a fresh snapshot.
 
@@ -80,11 +81,11 @@ stream never ends when its visitor leaves.
 
 - Big count of cards pulled today, with a live dot.
 - Today's split by rarity.
-- The wall: GameCards, newest first. New pulls are queued and land one by one,
+- Recent pulls: GameCards, newest first. New pulls are queued and land one by one,
   faster when many wait. Numbers tick as each card lands and end exactly on
   the server's stats.
 - Legendary (4) and Collector (5) get a bigger entrance in their tier colour.
 - Best IV today, last Collector, pulled this week.
-- Quiet times still show the wall and running "3 min ago" labels.
+- Quiet times still show the recent pulls and running "3 min ago" labels.
 - Reduced motion: cards and numbers just appear.
 - Linked from the landing page.

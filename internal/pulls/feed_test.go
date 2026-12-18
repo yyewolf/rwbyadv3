@@ -56,7 +56,7 @@ func staggeredDelay(step time.Duration) func() time.Duration {
 }
 
 func baseClock() *fakeClock {
-	return &fakeClock{t: time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)}
+	return &fakeClock{t: time.Date(2026, 12, 18, 11, 0, 0, 250_000_000, time.FixedZone("CET", 3600))}
 }
 
 // TestPublishReleasesWholeOpenAfterDelay: the open returns at once, lands on
@@ -109,8 +109,8 @@ func TestPublishReleasesWholeOpenAfterDelay(t *testing.T) {
 		if !m.Pulls[1].Grimm {
 			t.Errorf("beowolf is a Grimm card")
 		}
-		if !m.Pulls[0].At.Equal(clock.Now()) {
-			t.Errorf("at %v, want the release time %v", m.Pulls[0].At, clock.Now())
+		if want := clock.Now().UTC().Truncate(time.Second); m.Pulls[0].At != want {
+			t.Errorf("at %v, want the release time in UTC, to the second (%v)", m.Pulls[0].At, want)
 		}
 		if m.Stats.Today != 2 || m.Stats.Week != 2 {
 			t.Errorf("today %d week %d, want 2 and 2", m.Stats.Today, m.Stats.Week)

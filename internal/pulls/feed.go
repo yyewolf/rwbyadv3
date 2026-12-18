@@ -39,8 +39,8 @@ const (
 	// latestKept is how many pulls the feed keeps in memory.
 	latestKept = 24
 	// loadedAtSlack is added to a loaded pull's ledger time, so its public
-	// at sits in the middle of the live release delay and the delay cannot
-	// be undone by restarting.
+	// at sits in the middle of the live release delay. The sum is then cut to
+	// the minute: subtracting the slack does not give the pull's real time.
 	loadedAtSlack = 15 * time.Second
 )
 
@@ -291,7 +291,7 @@ LIMIT 1`).First(ctx)
 }
 
 // pullOfRow turns one ledger row into a pull, public at the ledger time
-// plus the loaded slack. A rarity or iv the row does not carry stays 0.
+// plus the loaded slack, to the minute. A rarity or iv the row does not carry stays 0.
 func (f *Feed) pullOfRow(row struct {
 	At       time.Time
 	CardType string
@@ -302,7 +302,7 @@ func (f *Feed) pullOfRow(row struct {
 		CardType: row.CardType,
 		Rarity:   0,
 		IV:       0,
-		At:       at.Add(loadedAtSlack),
+		At:       at.Add(loadedAtSlack).UTC().Truncate(time.Minute),
 	}
 	if r, err := strconv.Atoi(row.Rarity); err == nil {
 		p.Rarity = r
@@ -386,7 +386,7 @@ func (f *Feed) release(pulls []Pull) {
 		for _, p := range pulls[start:end] {
 			f.key++
 			p.Key = f.key
-			p.At = now
+			p.At = now.UTC().Truncate(time.Second)
 			f.rememberLocked(p, f.day)
 			upd.Pulls = append(upd.Pulls, p)
 		}

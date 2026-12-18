@@ -158,8 +158,8 @@ func TestLoadFromLedger(t *testing.T) {
 	if newest.Key != 24 || newest.CardType != "" || newest.IV != 0 {
 		t.Errorf("newest pull = %+v, want the odd row with key 24", newest)
 	}
-	if want := time.Date(2026, 12, 18, 9, 45, 15, 0, time.UTC); !newest.At.Equal(want) {
-		t.Errorf("odd row at %v, want the ledger time plus 15s (%v)", newest.At, want)
+	if want := time.Date(2026, 12, 18, 9, 45, 0, 0, time.UTC); newest.At != want {
+		t.Errorf("odd row at %v, want the ledger time plus 15s, to the minute (%v)", newest.At, want)
 	}
 	oldest := snap.Pulls[23]
 	if oldest.Key != 1 || oldest.IV != 4 {
