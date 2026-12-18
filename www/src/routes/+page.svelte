@@ -10,7 +10,14 @@
 	// Hero cards use card types the CDN really serves (cards/img): one card per
 	// tier, Common to Collector, same size on every screen.
 	const HERO_CARDS = [
-		{ icon: '/cdn/cards/nora/icon.webp', name: 'Nora Valkyrie', rarity: 0, level: 2, iv: 57, ev: 0 },
+		{
+			icon: '/cdn/cards/nora/icon.webp',
+			name: 'Nora Valkyrie',
+			rarity: 0,
+			level: 2,
+			iv: 57,
+			ev: 0
+		},
 		{ icon: '/cdn/cards/adam/icon.webp', name: 'Adam Taurus', rarity: 2, level: 13, iv: 90, ev: 0 },
 		{ icon: '/cdn/cards/ruby/icon.webp', name: 'Ruby Rose', rarity: 4, level: 12, iv: 92, ev: 0 },
 		{
@@ -126,6 +133,7 @@
 			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
 				{@render ctaButton(INVITE_URL, 'Add to Discord')}
 				{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
+				{@render ctaButton('/stats/', 'Live pulls', 'ghost')}
 			</div>
 			<!-- Two-up on phones, one bottom-aligned row from sm up. -->
 			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 sm:hidden">
@@ -224,11 +232,14 @@
 	<footer class="border-line w-full border-t px-4 py-8">
 		<p class="text-ink-faint text-center text-sm">
 			© {new Date().getFullYear()} RWBY Adventures, made by Yewolf.
+			<a href="/stats/" class="text-ink-lo hover:text-torch underline-offset-2 hover:underline">
+				Live pulls
+			</a>
 			<a
 				href="https://discord.gg/adJGyVxv7H"
 				target="_blank"
 				rel="noreferrer"
-				class="text-ink-lo hover:text-torch underline-offset-2 hover:underline"
+				class="text-ink-lo hover:text-torch ml-3 underline-offset-2 hover:underline"
 			>
 				Support server
 			</a>

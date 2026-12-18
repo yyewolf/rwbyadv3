@@ -1,0 +1,247 @@
+// Snapshot fixture for /apis/stats/sse, served on the stats page: one
+// snapshot with the full wall of 24 pulls, newest first, covering every
+// rarity 0-5 and a few Grimm, all with card types that exist in cards/img.
+// {{±<n><s|m|h|d>}} timestamp templates expand at serve time.
+{
+	"pulls": [
+		{
+			"key": 24,
+			"cardType": "sun-wukong",
+			"name": "Sun Wukong",
+			"rarity": 0,
+			"grimm": false,
+			"iv": 62.1,
+			"at": "{{-2m}}"
+		},
+		{
+			"key": 23,
+			"cardType": "blake-belladonna",
+			"name": "Blake Belladonna",
+			"rarity": 2,
+			"grimm": false,
+			"iv": 78.55,
+			"at": "{{-3m}}"
+		},
+		{
+			"key": 22,
+			"cardType": "ruby",
+			"name": "Ruby Rose",
+			"rarity": 4,
+			"grimm": false,
+			"iv": 92.4,
+			"at": "{{-5m}}"
+		},
+		{
+			"key": 21,
+			"cardType": "jaune-arc",
+			"name": "Jaune Arc",
+			"rarity": 0,
+			"grimm": false,
+			"iv": 41.21,
+			"at": "{{-6m}}"
+		},
+		{
+			"key": 20,
+			"cardType": "beowolf",
+			"name": "Beowolf",
+			"rarity": 1,
+			"grimm": true,
+			"iv": 72.09,
+			"at": "{{-8m}}"
+		},
+		{
+			"key": 19,
+			"cardType": "weiss-schnee",
+			"name": "Weiss Schnee",
+			"rarity": 3,
+			"grimm": false,
+			"iv": 84.92,
+			"at": "{{-10m}}"
+		},
+		{
+			"key": 18,
+			"cardType": "neon-katt",
+			"name": "Neon Katt",
+			"rarity": 1,
+			"grimm": false,
+			"iv": 66.3,
+			"at": "{{-12m}}"
+		},
+		{
+			"key": 17,
+			"cardType": "mercury-black",
+			"name": "Mercury Black",
+			"rarity": 2,
+			"grimm": false,
+			"iv": 71.8,
+			"at": "{{-14m}}"
+		},
+		{
+			"key": 16,
+			"cardType": "pyrrha-nikos",
+			"name": "Pyrrha Nikos",
+			"rarity": 3,
+			"grimm": false,
+			"iv": 87.31,
+			"at": "{{-17m}}"
+		},
+		{
+			"key": 15,
+			"cardType": "nora",
+			"name": "Nora Valkyrie",
+			"rarity": 0,
+			"grimm": false,
+			"iv": 57.83,
+			"at": "{{-19m}}"
+		},
+		{
+			"key": 14,
+			"cardType": "winter-schnee",
+			"name": "Winter Schnee",
+			"rarity": 4,
+			"grimm": false,
+			"iv": 93.7,
+			"at": "{{-22m}}"
+		},
+		{
+			"key": 13,
+			"cardType": "nevermore",
+			"name": "Nevermore",
+			"rarity": 1,
+			"grimm": true,
+			"iv": 69.14,
+			"at": "{{-25m}}"
+		},
+		{
+			"key": 12,
+			"cardType": "ilia-amitola",
+			"name": "Ilia Amitola",
+			"rarity": 1,
+			"grimm": false,
+			"iv": 64.2,
+			"at": "{{-29m}}"
+		},
+		{
+			"key": 11,
+			"cardType": "cinder-fall",
+			"name": "Cinder Fall",
+			"rarity": 2,
+			"grimm": false,
+			"iv": 76.9,
+			"at": "{{-33m}}"
+		},
+		{
+			"key": 10,
+			"cardType": "james-ironwood",
+			"name": "James Ironwood",
+			"rarity": 3,
+			"grimm": false,
+			"iv": 82.4,
+			"at": "{{-38m}}"
+		},
+		{
+			"key": 9,
+			"cardType": "qrow-branwen",
+			"name": "Qrow Branwen",
+			"rarity": 4,
+			"grimm": false,
+			"iv": 96.02,
+			"at": "{{-43m}}"
+		},
+		{
+			"key": 8,
+			"cardType": "summer-rose",
+			"name": "Summer Rose",
+			"rarity": 5,
+			"grimm": false,
+			"iv": 97.8,
+			"at": "{{-50m}}"
+		},
+		{
+			"key": 7,
+			"cardType": "robyn-hill",
+			"name": "Robyn Hill",
+			"rarity": 3,
+			"grimm": false,
+			"iv": 81.2,
+			"at": "{{-58m}}"
+		},
+		{
+			"key": 6,
+			"cardType": "penny-polendina",
+			"name": "Penny Polendina",
+			"rarity": 2,
+			"grimm": false,
+			"iv": 63.47,
+			"at": "{{-66m}}"
+		},
+		{
+			"key": 5,
+			"cardType": "raven-branwen",
+			"name": "Raven Branwen",
+			"rarity": 4,
+			"grimm": false,
+			"iv": 91.5,
+			"at": "{{-75m}}"
+		},
+		{
+			"key": 4,
+			"cardType": "fox-alistair",
+			"name": "Fox Alistair",
+			"rarity": 0,
+			"grimm": false,
+			"iv": 52.7,
+			"at": "{{-88m}}"
+		},
+		{
+			"key": 3,
+			"cardType": "nuckelavee",
+			"name": "Nuckelavee",
+			"rarity": 2,
+			"grimm": true,
+			"iv": 74.3,
+			"at": "{{-100m}}"
+		},
+		{
+			"key": 2,
+			"cardType": "yang-xiao-long",
+			"name": "Yang Xiao Long",
+			"rarity": 5,
+			"grimm": false,
+			"iv": 98.41,
+			"at": "{{-2h}}"
+		},
+		{
+			"key": 1,
+			"cardType": "zwei",
+			"name": "Zwei",
+			"rarity": 0,
+			"grimm": false,
+			"iv": 55.0,
+			"at": "{{-150m}}"
+		}
+	],
+	"stats": {
+		"today": 1284,
+		"week": 8120,
+		"byRarity": [702, 340, 160, 71, 9, 2],
+		"bestToday": {
+			"key": 9,
+			"cardType": "qrow-branwen",
+			"name": "Qrow Branwen",
+			"rarity": 4,
+			"grimm": false,
+			"iv": 96.02,
+			"at": "{{-43m}}"
+		},
+		"lastCollector": {
+			"key": 2,
+			"cardType": "yang-xiao-long",
+			"name": "Yang Xiao Long",
+			"rarity": 5,
+			"grimm": false,
+			"iv": 98.41,
+			"at": "{{-2h}}"
+		}
+	}
+}

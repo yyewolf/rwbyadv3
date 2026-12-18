@@ -31,6 +31,7 @@ const PAGES = [
 		url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan',
 		migrated: true
 	},
+	{ name: 'stats', url: '/stats/', migrated: true },
 	{ name: 'dungeons', url: '/dungeons/' },
 	{
 		name: 'admin-overview',
@@ -207,6 +208,16 @@ async function routeApi(route, url) {
 			status: 200,
 			contentType: 'text/event-stream',
 			body: 'retry: 60000\n\n'
+		});
+	}
+	if (pathname === '/apis/stats/sse') {
+		// One snapshot with the full 24-card wall, then quiet: the retry keeps
+		// the page from hammering while the shot settles.
+		const snapshot = await fixture('stats-snapshot.json');
+		return route.fulfill({
+			status: 200,
+			contentType: 'text/event-stream',
+			body: `retry: 60000\n\nevent: snapshot\ndata: ${JSON.stringify(snapshot)}\n\n`
 		});
 	}
 	if (pathname === '/apis/market/latest/listings') {
@@ -551,6 +562,34 @@ const EXPECTATIONS = {
 			throw new Error(`trade grid too sparse: ${grid.columns} columns`);
 		}
 		if (grid.maxHeight < 500) throw new Error(`trade grid too short: ${grid.maxHeight}px`);
+	},
+	stats: async (page) => {
+		// innerText reflects text-transform, so compare lowercased.
+		const facts = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			const text = document.body.innerText.toLowerCase();
+			return {
+				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
+				cardArt: [...document.querySelectorAll('.ra-card img')]
+					.filter((img) => vis(img))
+					.every((img) => img.complete && img.naturalWidth > 0),
+				facts: ['best iv today', 'last collector', 'pulled this week'].every((f) =>
+					text.includes(f)
+				),
+				tiers: ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'collector'].every((tier) =>
+					text.includes(tier)
+				),
+				today: text.replace(/[\s,]/g, '').includes('1284'),
+				live: !!document.querySelector('.live-dot')
+			};
+		});
+		if (facts.cards < 24) throw new Error(`expected the 24-card wall, got ${facts.cards}`);
+		if (!facts.cardArt) throw new Error('a wall card is missing its art');
+		if (!facts.facts) throw new Error('the three facts are missing');
+		if (!facts.tiers) throw new Error('not all six tiers are listed');
+		if (!facts.today) throw new Error('cards pulled today count missing');
+		if (!facts.live) throw new Error('live dot label missing');
+		// Horizontal overflow is checked by the shared audit below.
 	},
 	'admin-overview': async (page) => {
 		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
