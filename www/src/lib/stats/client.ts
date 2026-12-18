@@ -1,7 +1,7 @@
 // SSE client for /apis/stats/sse. The browser retries small hiccups on its
 // own; when it gives up (readyState CLOSED, for example after a 503) we back
 // off from 2 s to 30 s and keep trying forever.
-import type { FeedEventKind, FeedMessage } from './types';
+import type { FeedEventKind, FeedMessage, OlderPage } from './types';
 
 const MIN_BACKOFF_MS = 2000;
 const MAX_BACKOFF_MS = 30000;
@@ -11,12 +11,10 @@ export type StatsFeed = {
 	close: () => void;
 };
 
-export function createStatsFeed(handlers: {
-	onEvent: (kind: FeedEventKind, message: FeedMessage) => void;
-	onConnected: (connected: boolean) => void;
-}): StatsFeed {
+export function createStatsFeed(
+	onEvent: (kind: FeedEventKind, message: FeedMessage) => void
+): StatsFeed {
 	let source: EventSource | null = null;
-	let connected = false;
 	let backoff = MIN_BACKOFF_MS;
 	let closed = false;
 
@@ -38,16 +36,10 @@ export function createStatsFeed(handlers: {
 		source = es;
 
 		es.onopen = () => {
-			connected = true;
 			backoff = MIN_BACKOFF_MS;
-			handlers.onConnected(true);
 		};
 
 		es.onerror = () => {
-			if (connected) {
-				connected = false;
-				handlers.onConnected(false);
-			}
 			// Anything but CLOSED means the browser is reconnecting on its own:
 			// closing the source here would end that for good.
 			if (es.readyState !== EventSource.CLOSED) return;
@@ -59,7 +51,7 @@ export function createStatsFeed(handlers: {
 			es.addEventListener(kind, (event: Event) => {
 				const data = (event as MessageEvent).data;
 				try {
-					handlers.onEvent(kind, JSON.parse(data) as FeedMessage);
+					onEvent(kind, JSON.parse(data) as FeedMessage);
 				} catch {
 					// A frame we cannot read says nothing about the next one.
 				}
@@ -74,7 +66,13 @@ export function createStatsFeed(handlers: {
 			closed = true;
 			source?.close();
 			source = null;
-			connected = false;
 		}
 	};
+}
+
+/** The page of pulls that follows the one with this key. Throws when it fails. */
+export async function fetchOlder(before: string): Promise<OlderPage> {
+	const response = await fetch(`/apis/stats/pulls?before=${encodeURIComponent(before)}`);
+	if (!response.ok) throw new Error(`older pulls: ${response.status}`);
+	return (await response.json()) as OlderPage;
 }

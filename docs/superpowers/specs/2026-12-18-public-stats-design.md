@@ -31,7 +31,7 @@ Each box makes one card, so there is no separate "boxes opened" number.
 - The whole open is released 10 to 20 seconds later (random). That covers the
   player's own reveal and blurs who pulled. Stats change at release too.
 - Keeps in memory the latest 24 pulls and the stats. Filled from the ledger
-  once at startup; visitors never cause a query.
+  once at startup; only the older pages below read the database after that.
 - Days are UTC. Today's numbers reset at midnight even with no pull.
 - Public `at` is the release time. For pulls loaded at startup it is the
   ledger time plus 15 seconds, cut to the minute (live ones to the second), so
@@ -68,8 +68,9 @@ Event `pulls`, once per released open: the same shape. `pulls` holds only the
 new ones, in opening order (oldest first), at most 24; `stats` is the totals
 after all of them.
 
-`key` is a counter of this process: unique on the page, meaningless outside,
-and it restarts with the bot. No player id, card id, event id or box goes out.
+`key` is the card id encrypted with a key derived from the bot token. A pull
+has the same one live and in the older pages, also after a restart, and it
+says nothing about the card. No player id, card id, event id or box goes out.
 
 A `: ping` comment goes out every 25 seconds. At most 500 streams are open at
 once; the next one gets 503.
@@ -77,15 +78,30 @@ once; the next one gets 503.
 `withStreams` in web/routes.go must keep the request's own cancellation, or a
 stream never ends when its visitor leaves.
 
+## Older pulls: GET /apis/stats/pulls?before=<key>
+
+`{"pulls": [...], "more": true}`: the 24 pulls that follow the one with that
+key, newest first, from the ledger. Times are cut to the minute. Pulls under
+30 seconds old are left out, as they may still wait for their release; the
+stream brings those. An unknown key gets 404. At most 4 of these reads run at
+once.
+
+The live list is in release order and the ledger in pull order, so where the
+two meet a pull from the same few seconds can be missing.
+
 ## Page (/stats/)
 
-- Big count of cards pulled today, with a live dot.
+- Big count of cards pulled today.
 - Today's split by rarity.
 - Recent pulls: GameCards, newest first. New pulls are queued and land one by one,
   faster when many wait. Numbers tick as each card lands and end exactly on
   the server's stats.
+- The list has no limit: older pulls load as its end comes near.
+- While the visitor is past the start of the list, new pulls wait behind an
+  "N new pulls" button, so the cards being read never move. When landings at
+  the top push the list past 120 cards, it is cut back to 24.
 - Legendary (4) and Collector (5) get a bigger entrance in their tier colour.
-- Best IV today, last Collector, pulled this week.
+- Best IV today, last Collector, pulled this week, above the list.
 - Quiet times still show the recent pulls and running "3 min ago" labels.
 - Reduced motion: cards and numbers just appear.
 - Linked from the landing page.

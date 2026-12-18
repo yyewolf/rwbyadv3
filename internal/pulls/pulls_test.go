@@ -13,12 +13,12 @@ func TestUpdateJSONKeys(t *testing.T) {
 	at := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	upd := Update{
 		Pulls: []Pull{{
-			Key: 41, CardType: "ruby", Name: "Ruby Rose", Rarity: 4,
+			Key: "a41", CardType: "ruby", Name: "Ruby Rose", Rarity: 4,
 			Grimm: false, IV: 92.31, At: at,
 		}},
 		Stats: Stats{
 			Today: 1284, Week: 8120, ByRarity: [6]int{702, 340, 160, 71, 9, 2},
-			BestToday:     &Pull{Key: 12, CardType: "weiss", Name: "Weiss Schnee", Rarity: 3, IV: 99.1, At: at},
+			BestToday:     &Pull{Key: "a12", CardType: "weiss", Name: "Weiss Schnee", Rarity: 3, IV: 99.1, At: at},
 			LastCollector: nil,
 		},
 	}
@@ -65,7 +65,7 @@ func TestUpdateJSONKeys(t *testing.T) {
 	if err := json.Unmarshal(b, &back); err != nil {
 		t.Fatal(err)
 	}
-	if back.Pulls[0].Key != 41 || back.Pulls[0].CardType != "ruby" || back.Pulls[0].IV != 92.31 {
+	if back.Pulls[0].Key != "a41" || back.Pulls[0].CardType != "ruby" || back.Pulls[0].IV != 92.31 {
 		t.Errorf("pull round-trip = %+v", back.Pulls[0])
 	}
 	if back.Stats.ByRarity[4] != 9 || back.Stats.Week != 8120 {

@@ -100,8 +100,8 @@ func TestPublishReleasesWholeOpenAfterDelay(t *testing.T) {
 		if m.Pulls[0].CardType != "test-ruby" || m.Pulls[1].CardType != "beowolf" {
 			t.Fatalf("pulls out of opening order: %+v", m.Pulls)
 		}
-		if m.Pulls[0].Key != 1 || m.Pulls[1].Key != 2 {
-			t.Fatalf("keys %d and %d, want 1 and 2", m.Pulls[0].Key, m.Pulls[1].Key)
+		if m.Pulls[0].Key == "" || m.Pulls[0].Key == m.Pulls[1].Key {
+			t.Fatalf("keys %q and %q, want two different ones", m.Pulls[0].Key, m.Pulls[1].Key)
 		}
 		if m.Pulls[0].Name != "Ruby Rose" {
 			t.Errorf("name %q, want the library's", m.Pulls[0].Name)
@@ -234,10 +234,10 @@ func TestLatestKeptAt24(t *testing.T) {
 			t.Fatalf("%d pulls kept, want 24", len(snap.Pulls))
 		}
 		// Newest first: the last publish (iv 25) leads, keys run 3..26.
-		if snap.Pulls[0].IV != 25 || snap.Pulls[0].Key != 26 {
+		if snap.Pulls[0].IV != 25 {
 			t.Errorf("newest pull = %+v, want iv 25 key 26", snap.Pulls[0])
 		}
-		if snap.Pulls[23].IV != 2 || snap.Pulls[23].Key != 3 {
+		if snap.Pulls[23].IV != 2 {
 			t.Errorf("oldest kept pull = %+v, want iv 2 key 3", snap.Pulls[23])
 		}
 		if snap.Stats.Today != 26 || snap.Stats.Week != 26 {
@@ -534,8 +534,8 @@ func TestReleaseChunksLargeOpens(t *testing.T) {
 		if len(m1.Pulls) != 24 {
 			t.Fatalf("first message holds %d pulls, want 24", len(m1.Pulls))
 		}
-		if m1.Pulls[0].Key != 1 || m1.Pulls[23].Key != 24 {
-			t.Fatalf("first message keys %d..%d, want 1..24", m1.Pulls[0].Key, m1.Pulls[23].Key)
+		if m1.Pulls[0].IV != opened[0].IndividualValue || m1.Pulls[23].IV != opened[23].IndividualValue {
+			t.Fatalf("first message ivs %v..%v, want the first 24 cards", m1.Pulls[0].IV, m1.Pulls[23].IV)
 		}
 		if m1.Stats.Today != 24 {
 			t.Errorf("first message today = %d, want 24", m1.Stats.Today)
@@ -545,8 +545,8 @@ func TestReleaseChunksLargeOpens(t *testing.T) {
 		if len(m2.Pulls) != 6 {
 			t.Fatalf("second message holds %d pulls, want 6", len(m2.Pulls))
 		}
-		if m2.Pulls[0].Key != 25 || m2.Pulls[5].Key != 30 {
-			t.Fatalf("second message keys %d..%d, want 25..30", m2.Pulls[0].Key, m2.Pulls[5].Key)
+		if m2.Pulls[0].IV != opened[24].IndividualValue || m2.Pulls[5].IV != opened[29].IndividualValue {
+			t.Fatalf("second message ivs %v..%v, want the last 6 cards", m2.Pulls[0].IV, m2.Pulls[5].IV)
 		}
 		if m2.Stats.Today != 30 || m2.Stats.Week != 30 {
 			t.Errorf("second message today %d week %d, want 30", m2.Stats.Today, m2.Stats.Week)

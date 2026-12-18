@@ -10,9 +10,9 @@ import "time"
 
 // Pull is one released pull on the wall.
 type Pull struct {
-	// Key counts this process's releases: unique on the page, meaningless
-	// outside, and it restarts with the bot.
-	Key      uint64    `json:"key"`
+	// Key names the pull on the page, the same one live and in the older
+	// pages. It is the card id encrypted, so it says nothing about the card.
+	Key      string    `json:"key"`
 	CardType string    `json:"cardType"`
 	Name     string    `json:"name"`
 	Rarity   int       `json:"rarity"`

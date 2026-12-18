@@ -2,9 +2,9 @@
 // docs/superpowers/specs/2026-12-18-public-stats-design.md; the Go half speaks
 // exactly this shape.
 
-/** One pull. `key` counts this bot run only and restarts with it. */
+/** One pull. `key` is the same live and in the older pages. */
 export type FeedPull = {
-	key: number;
+	key: string;
 	cardType: string;
 	name: string;
 	rarity: number;
@@ -31,6 +31,12 @@ export type FeedStats = {
 export type FeedMessage = {
 	pulls: FeedPull[];
 	stats: FeedStats;
+};
+
+/** One page of GET /apis/stats/pulls?before=<key>, newest first. */
+export type OlderPage = {
+	pulls: FeedPull[];
+	more: boolean;
 };
 
 export type FeedEventKind = 'snapshot' | 'pulls';

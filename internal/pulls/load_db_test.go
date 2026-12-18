@@ -8,6 +8,7 @@ import (
 	"os"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -91,7 +92,9 @@ func seedPull(t *testing.T, ctx context.Context, db *models.DB, at time.Time, da
 	if data == nil {
 		data = map[string]any{}
 	}
+	cardID := uuid.New()
 	row := &models.Event{
+		CardID:   &cardID,
 		At:       at,
 		Kind:     "card.created",
 		Source:   "lootbox",
@@ -104,11 +107,10 @@ func seedPull(t *testing.T, ctx context.Context, db *models.DB, at time.Time, da
 }
 
 // TestLoadFromLedger: the feed's startup read counts the last 7 UTC days by
-// rarity, keys the latest 24 pulls oldest first, picks today's best IV with
+// rarity, keeps the latest 24 pulls newest first, picks today's best IV with
 // the earliest of a tie, and keeps the last rarity 5. A pull the ledger
 // wrote but whose data has no keys is counted, not fatal. Public at is the
-// ledger time plus the loaded slack, and the next release continues the key
-// counter.
+// ledger time plus the loaded slack.
 func TestLoadFromLedger(t *testing.T) {
 	useTestLibrary(t)
 	db := testDB(t)
@@ -124,7 +126,7 @@ func TestLoadFromLedger(t *testing.T) {
 	seedPull(t, ctx, db, time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC),
 		map[string]any{"type": "test-ruby", "rarity": 1, "iv": 2})
 	for i := 3; i <= 22; i++ {
-		seedPull(t, ctx, db, time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC),
+		seedPull(t, ctx, db, time.Date(2026, 12, 16, 10, 0, i, 0, time.UTC),
 			map[string]any{"type": "test-ruby", "rarity": 2, "iv": float64(i)})
 	}
 	seedPull(t, ctx, db, time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC),
@@ -155,20 +157,20 @@ func TestLoadFromLedger(t *testing.T) {
 	}
 	// Newest first: the odd row leads, the oldest kept pull is iv 4.
 	newest := snap.Pulls[0]
-	if newest.Key != 24 || newest.CardType != "" || newest.IV != 0 {
-		t.Errorf("newest pull = %+v, want the odd row with key 24", newest)
+	if newest.CardType != "" || newest.IV != 0 {
+		t.Errorf("newest pull = %+v, want the odd row", newest)
 	}
 	if want := time.Date(2026, 12, 18, 9, 45, 0, 0, time.UTC); newest.At != want {
 		t.Errorf("odd row at %v, want the ledger time plus 15s, to the minute (%v)", newest.At, want)
 	}
 	oldest := snap.Pulls[23]
-	if oldest.Key != 1 || oldest.IV != 4 {
-		t.Errorf("oldest kept pull = %+v, want iv 4 with key 1", oldest)
+	if oldest.IV != 4 {
+		t.Errorf("oldest kept pull = %+v, want iv 4", oldest)
 	}
 	// The collector among the loaded pulls carries its library name and
 	// its wall key.
-	if c := snap.Pulls[3]; c.Key != 21 || c.CardType != "test-ruby" || c.Name != "Ruby Rose" || c.Rarity != 5 || c.IV != 12 {
-		t.Errorf("fourth newest pull = %+v, want the rarity 5 ruby with key 21", c)
+	if c := snap.Pulls[3]; c.CardType != "test-ruby" || c.Name != "Ruby Rose" || c.Rarity != 5 || c.IV != 12 {
+		t.Errorf("fourth newest pull = %+v, want the rarity 5 ruby", c)
 	}
 
 	s := snap.Stats
@@ -181,16 +183,15 @@ func TestLoadFromLedger(t *testing.T) {
 	if s.BestToday == nil || s.BestToday.IV != 77.5 || s.BestToday.CardType != "beowolf" || !s.BestToday.Grimm {
 		t.Errorf("bestToday = %+v, want the earlier beowolf tie", s.BestToday)
 	}
-	if s.LastCollector == nil || s.LastCollector.IV != 12 || s.LastCollector.Grimm || s.LastCollector.Key != 21 {
+	if s.LastCollector == nil || s.LastCollector.IV != 12 || s.LastCollector.Grimm || s.LastCollector.Key != snap.Pulls[3].Key {
 		t.Errorf("lastCollector = %+v, want the rarity 5 ruby with its wall key", s.LastCollector)
 	}
 
-	// The next release continues the key counter.
 	f.Publish([]*models.Card{{CardType: "test-ruby", Rarity: 0, IndividualValue: 1}})
 	select {
 	case m := <-ch:
-		if len(m.Pulls) != 1 || m.Pulls[0].Key != 25 {
-			t.Errorf("first release after Load = %+v, want key 25", m.Pulls)
+		if len(m.Pulls) != 1 || m.Pulls[0].Key == "" {
+			t.Errorf("first release after Load = %+v, want one pull with a key", m.Pulls)
 		}
 		if m.Stats.Today != 5 || m.Stats.Week != 27 {
 			t.Errorf("after the release: today %d week %d, want 5 and 27", m.Stats.Today, m.Stats.Week)
@@ -202,7 +203,7 @@ func TestLoadFromLedger(t *testing.T) {
 
 // TestLoadKeysSidePanelPulls: a best or collector pull older than the
 // latest 24 is not on the wall, but still carries its own key, so no two
-// pulls on the page share one and the next release continues after them.
+// pulls on the page share one.
 func TestLoadKeysSidePanelPulls(t *testing.T) {
 	useTestLibrary(t)
 	db := testDB(t)
@@ -227,7 +228,7 @@ func TestLoadKeysSidePanelPulls(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	snap, ch, cancel, err := f.Subscribe()
+	snap, _, cancel, err := f.Subscribe()
 	if err != nil {
 		t.Fatalf("Subscribe: %v", err)
 	}
@@ -237,30 +238,19 @@ func TestLoadKeysSidePanelPulls(t *testing.T) {
 		t.Fatalf("the wall holds %d pulls, want 24", len(snap.Pulls))
 	}
 	s := snap.Stats
-	if s.LastCollector == nil || s.LastCollector.Key == 0 {
+	if s.LastCollector == nil || s.LastCollector.Key == "" {
 		t.Errorf("lastCollector = %+v, want a real key", s.LastCollector)
 	}
-	if s.BestToday == nil || s.BestToday.Key == 0 {
+	if s.BestToday == nil || s.BestToday.Key == "" {
 		t.Errorf("bestToday = %+v, want a real key", s.BestToday)
 	}
 	if s.LastCollector.Key == s.BestToday.Key {
-		t.Errorf("bestToday and lastCollector share key %d", s.LastCollector.Key)
+		t.Errorf("bestToday and lastCollector share key %s", s.LastCollector.Key)
 	}
 	for _, p := range snap.Pulls {
 		if p.Key == s.LastCollector.Key || p.Key == s.BestToday.Key {
-			t.Errorf("a wall pull shares key %d with a side panel pull", p.Key)
+			t.Errorf("a wall pull shares key %s with a side panel pull", p.Key)
 		}
-	}
-
-	// The next release continues after every loaded key.
-	f.Publish([]*models.Card{{CardType: "test-ruby", Rarity: 0, IndividualValue: 1}})
-	select {
-	case m := <-ch:
-		if len(m.Pulls) != 1 || m.Pulls[0].Key != 27 {
-			t.Errorf("first release after Load = %+v, want key 27", m.Pulls)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("no release after Load")
 	}
 }
 

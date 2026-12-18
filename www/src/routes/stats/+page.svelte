@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { gsap } from 'gsap';
 	import {
+		Button,
 		EASE_OUT,
 		GameCard,
 		Panel,
@@ -12,7 +13,7 @@
 		tierToken
 	} from '@rwby/design-core';
 	import { formatIv, getCardIconUri } from '#lib/card.js';
-	import { createStatsFeed } from '#lib/stats/client.js';
+	import { createStatsFeed, fetchOlder } from '#lib/stats/client.js';
 	import { formatRelative } from '#lib/stats/relativeTime.js';
 	import { StatsWall, type StatsShown } from '#lib/stats/queue.js';
 	import type { FeedEventKind, FeedMessage, FeedPull } from '#lib/stats/types.js';
@@ -22,22 +23,38 @@
 
 	// The pure wall holds the state; these runes mirror it for the template.
 	const wall = new StatsWall();
-	let cards = $state<FeedPull[]>([]);
+	let cards = $state.raw<FeedPull[]>([]);
 	let shown = $state<StatsShown | null>(null);
-	let connected = $state(false);
-	let everConnected = $state(false);
 	let pulsing = $state(false);
 	let now = $state(Date.now());
 	let reducedMotion = $state(false);
+
+	// Older pulls load when the end of the list comes near.
+	let complete = $state(false);
+	let olderFailed = $state(false);
+	let loadingOlder = false;
+	let listHead = $state<HTMLElement>();
+	let listEnd = $state<HTMLElement>();
+	let endObserver: IntersectionObserver | undefined;
+
+	// New pulls that wait while the visitor reads further down.
+	let waitingAbove = $state(0);
 
 	let tickTimer: ReturnType<typeof setTimeout> | undefined;
 	let pulseTimer: ReturnType<typeof setTimeout> | undefined;
 
 	// The cards that landed live: only those play an entrance. A snapshot or a
 	// catch-up just shows its cards, or every rare would flash at once.
-	const landed = new Set<number>();
+	const landed = new Set<string>();
 
 	const count = new Intl.NumberFormat('en-US');
+
+	function refresh() {
+		cards = wall.wall;
+		shown = wall.shown;
+		complete = wall.complete;
+		waitingAbove = wall.heldCount;
+	}
 
 	// Lands one card (or catches up when the tab is hidden) and books the next.
 	// The timer runs even when nothing waits, so a card that arrives right
@@ -56,21 +73,62 @@
 				pulseTimer = setTimeout(() => (pulsing = false), 1000);
 			}
 		}
-		cards = wall.wall;
-		shown = wall.shown;
+		refresh();
 		tickTimer = setTimeout(pump, landing.delayMs);
 	}
 
 	function onEvent(kind: FeedEventKind, message: FeedMessage) {
-		if (kind === 'snapshot') {
-			landed.clear();
-			wall.snapshot(message);
-		} else {
-			wall.enqueue(message, document.hidden);
+		if (kind === 'snapshot') landed.clear();
+		wall.receive(kind, message, document.hidden);
+		refresh();
+		if (!tickTimer) pump();
+	}
+
+	async function loadOlder() {
+		const before = wall.cursor;
+		if (loadingOlder || before === null || wall.complete) return;
+		loadingOlder = true;
+		olderFailed = false;
+		const epoch = wall.epoch;
+		try {
+			wall.append(await fetchOlder(before), epoch);
+			refresh();
+		} catch {
+			olderFailed = true;
 		}
-		cards = wall.wall;
-		shown = wall.shown;
-		if (!tickTimer && wall.waiting > 0) pump();
+		loadingOlder = false;
+
+		// The observer only speaks when the end comes into reach. Watching it
+		// anew asks again, for when one page did not push it out.
+		await tick();
+		if (!olderFailed) watchEnd();
+	}
+
+	function watchEnd() {
+		endObserver?.disconnect();
+		if (listEnd) endObserver?.observe(listEnd);
+	}
+	$effect(watchEnd);
+
+	// Above the list new pulls land; past its start they wait.
+	$effect(() => {
+		if (!listHead) return;
+		const observer = new IntersectionObserver(([entry]) => {
+			if (!entry.isIntersecting && entry.boundingClientRect.top < 0) {
+				wall.hold();
+				refresh();
+			} else {
+				wall.release(document.hidden);
+				refresh();
+				if (!tickTimer) pump();
+			}
+		});
+		observer.observe(listHead);
+		return () => observer.disconnect();
+	});
+
+	function showNewest() {
+		listHead?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
 	}
 
 	onMount(() => {
@@ -79,6 +137,14 @@
 		const onMotionChange = (event: MediaQueryListEvent) => (reducedMotion = event.matches);
 		motionQuery.addEventListener('change', onMotionChange);
 
+		endObserver = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) loadOlder();
+			},
+			{ rootMargin: '800px' }
+		);
+		watchEnd();
+
 		const clock = setInterval(() => (now = Date.now()), 1000);
 
 		// Hiding the tab throttles timers, so whatever waits lands at once.
@@ -86,13 +152,7 @@
 			if (document.hidden && wall.waiting > 0) pump();
 		};
 
-		const feed = createStatsFeed({
-			onEvent,
-			onConnected: (value) => {
-				connected = value;
-				everConnected ||= value;
-			}
-		});
+		const feed = createStatsFeed(onEvent);
 		document.addEventListener('visibilitychange', onVisibility);
 
 		// Same quiet settle as the landing page, skipped for reduced motion.
@@ -102,6 +162,7 @@
 
 		return () => {
 			feed.close();
+			endObserver?.disconnect();
 			clearInterval(clock);
 			clearTimeout(tickTimer);
 			clearTimeout(pulseTimer);
@@ -146,17 +207,9 @@
 
 			<div class="mt-8 grid items-end gap-8 lg:grid-cols-2 lg:gap-12">
 				<div>
-					<div class="flex items-center gap-4">
-						<p class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-							Cards pulled today
-						</p>
-						<span class="flex items-center gap-2">
-							<span class="live-dot {connected ? '' : 'live-dot-off'}" aria-hidden="true"></span>
-							<span class="text-ink-lo text-sm">
-								{connected ? 'Live' : everConnected ? 'Reconnecting' : 'Connecting'}
-							</span>
-						</span>
-					</div>
+					<p class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+						Cards pulled today
+					</p>
 					{#if shown}
 						<span
 							class="text-ink-hi mt-2 inline-block origin-bottom-left font-mono text-7xl leading-none font-bold tabular-nums sm:text-8xl {pulsing
@@ -217,57 +270,10 @@
 			</div>
 		</section>
 
-		<section class="mt-12">
-			<h2 class="font-display text-ink-hi text-xl font-bold tracking-tight">Recent pulls</h2>
-			{#if shown === null}
-				<div
-					class="mt-6 grid grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
-				>
-					{#each Array.from({ length: 6 }) as _, index (index)}
-						<Skeleton variant="card" class="w-36" />
-					{/each}
-				</div>
-			{:else if cards.length === 0}
-				<p class="text-ink-lo mt-6">No pulls yet.</p>
-			{:else}
-				<ol
-					class="mt-6 grid list-none grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
-				>
-					{#each cards as pull, index (pull.key)}
-						<!-- flip stays on the li with an explicit duration; the entrance
-						     animates the inner element, so the two never fight. -->
-						<li
-							class={index >= 12 ? 'hidden sm:block' : ''}
-							animate:flip={{ duration: reducedMotion ? 0 : 350 }}
-						>
-							<div
-								class={landed.has(pull.key) ? (pull.rarity >= 4 ? 'land land-big' : 'land') : ''}
-								style="--tier: var({tierToken(pull.rarity, pull.grimm)})"
-							>
-								<GameCard
-									icon={getCardIconUri(pull.cardType)}
-									name={pull.name}
-									rarity={pull.rarity}
-									grimm={pull.grimm}
-									iv={pull.iv}
-									size="sm"
-								>
-									{#snippet footer()}
-										<time datetime={pull.at} class="text-ink-lo text-xs">
-											{formatRelative(pull.at, now)}
-										</time>
-									{/snippet}
-								</GameCard>
-							</div>
-						</li>
-					{/each}
-				</ol>
-			{/if}
-		</section>
-
-		<!-- Three facts, no players attached to them. -->
-		<section class="mt-12 grid gap-4 md:grid-cols-3">
-			<Panel>
+		<!-- Three facts, no players attached to them. Above the
+		     list: nothing below an endless one can be reached. -->
+		<section class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3">
+			<Panel class="col-span-2 md:col-span-1">
 				<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
 					Best IV today
 				</h2>
@@ -333,21 +339,77 @@
 				{/if}
 			</Panel>
 		</section>
+
+		<section class="mt-12">
+			<h2
+				bind:this={listHead}
+				class="font-display text-ink-hi scroll-mt-6 text-xl font-bold tracking-tight"
+			>
+				Recent pulls
+			</h2>
+			{#if shown === null}
+				<div
+					class="mt-6 grid grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
+				>
+					{#each Array.from({ length: 6 }) as _, index (index)}
+						<Skeleton variant="card" class="w-36" />
+					{/each}
+				</div>
+			{:else if cards.length === 0}
+				<p class="text-ink-lo mt-6">No pulls yet.</p>
+			{:else}
+				<ol
+					class="mt-6 grid list-none grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
+				>
+					{#each cards as pull (pull.key)}
+						<!-- flip stays on the li with an explicit duration; the entrance
+						     animates the inner element, so the two never fight. -->
+						<li animate:flip={{ duration: reducedMotion ? 0 : 350 }}>
+							<div
+								class={landed.has(pull.key) ? (pull.rarity >= 4 ? 'land land-big' : 'land') : ''}
+								style="--tier: var({tierToken(pull.rarity, pull.grimm)})"
+							>
+								<GameCard
+									icon={getCardIconUri(pull.cardType)}
+									name={pull.name}
+									rarity={pull.rarity}
+									grimm={pull.grimm}
+									iv={pull.iv}
+									size="sm"
+								>
+									{#snippet footer()}
+										<time datetime={pull.at} class="text-ink-lo text-xs">
+											{formatRelative(pull.at, now)}
+										</time>
+									{/snippet}
+								</GameCard>
+							</div>
+						</li>
+					{/each}
+				</ol>
+				<div bind:this={listEnd} class="text-ink-lo mt-8 flex justify-center text-sm">
+					{#if complete}
+						<p>No older pulls.</p>
+					{:else if olderFailed}
+						<Button variant="ghost" size="sm" onclick={loadOlder}>Load more</Button>
+					{:else}
+						<p>Loading older pulls</p>
+					{/if}
+				</div>
+			{/if}
+		</section>
 	</div>
+
+	{#if waitingAbove > 0}
+		<div class="fixed inset-x-0 top-4 z-10 flex justify-center">
+			<Button size="sm" onclick={showNewest}>
+				{count.format(waitingAbove)} new {waitingAbove === 1 ? 'pull' : 'pulls'}
+			</Button>
+		</div>
+	{/if}
 </main>
 
 <style>
-	/* Live dot: pulsing while connected, still while reconnecting. */
-	.live-dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 9999px;
-		background-color: var(--ra-success);
-	}
-	.live-dot-off {
-		background-color: var(--ra-torch-dim);
-	}
-
 	/* A Legendary or Collector holds the stage: the ring breathes once in the
 	   tier colour while the card settles. Transform and opacity only. */
 	.land {
@@ -368,9 +430,6 @@
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
-		.live-dot:not(.live-dot-off) {
-			animation: dot-pulse 2s var(--ra-ease-out) infinite;
-		}
 		.rarity-segment {
 			transition: width 700ms var(--ra-ease-out);
 		}
@@ -391,15 +450,6 @@
 		}
 	}
 
-	@keyframes dot-pulse {
-		0%,
-		100% {
-			opacity: 1;
-		}
-		50% {
-			opacity: 0.4;
-		}
-	}
 	@keyframes land-quiet {
 		0% {
 			opacity: 0;

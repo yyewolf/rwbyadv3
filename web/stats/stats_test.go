@@ -3,6 +3,7 @@ package stats
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 type fakeFeed struct {
 	snapshot pulls.Update
 	subErr   error
+	olderErr error
 
 	mu       atomic.Bool
 	ch       chan pulls.Message
@@ -36,6 +38,46 @@ func (f *fakeFeed) Subscribe() (pulls.Update, <-chan pulls.Message, func(), erro
 		f.canceled.Store(true)
 		close(f.ch)
 	}, nil
+}
+
+func (f *fakeFeed) Older(_ context.Context, before string) (pulls.Page, error) {
+	if before != "k7" {
+		return pulls.Page{}, pulls.ErrUnknownKey
+	}
+	if f.olderErr != nil {
+		return pulls.Page{}, f.olderErr
+	}
+	return pulls.Page{Pulls: []pulls.Pull{{Key: "k6", CardType: "ruby"}}, More: true}, nil
+}
+
+// TestOlderPages: the page after a pull comes back as JSON, an unknown pull
+// is a 404, and a failed read or a missing feed is a 503.
+func TestOlderPages(t *testing.T) {
+	get := func(f feed, query string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		olderHandler(f)(rec, httptest.NewRequest(http.MethodGet, "/apis/stats/pulls"+query, nil))
+		return rec
+	}
+
+	rec := get(&fakeFeed{}, "?before=k7")
+	var page pulls.Page
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatalf("body %q: %v", rec.Body, err)
+	}
+	if rec.Code != http.StatusOK || !page.More || len(page.Pulls) != 1 || page.Pulls[0].Key != "k6" {
+		t.Errorf("got %d %+v, want the page after k7", rec.Code, page)
+	}
+	for _, query := range []string{"", "?before=nope"} {
+		if rec := get(&fakeFeed{}, query); rec.Code != http.StatusNotFound {
+			t.Errorf("query %q: got %d, want 404", query, rec.Code)
+		}
+	}
+	if rec := get(&fakeFeed{olderErr: errors.New("down")}, "?before=k7"); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("failed read: got %d, want 503", rec.Code)
+	}
+	if rec := get(nil, "?before=k7"); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("no feed: got %d, want 503", rec.Code)
+	}
 }
 
 // readEvent reads one SSE event, skipping comment lines. It fails the test
@@ -88,7 +130,7 @@ func readEvent(t *testing.T, r io.Reader) (name string, data string) {
 func TestStreamSnapshotThenPulls(t *testing.T) {
 	at := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	ff := &fakeFeed{snapshot: pulls.Update{
-		Pulls: []pulls.Pull{{Key: 7, CardType: "ruby", Name: "Ruby Rose", Rarity: 4, IV: 92.31, At: at}},
+		Pulls: []pulls.Pull{{Key: "k7", CardType: "ruby", Name: "Ruby Rose", Rarity: 4, IV: 92.31, At: at}},
 		Stats: pulls.Stats{Today: 1, Week: 1},
 	}}
 
@@ -129,14 +171,14 @@ func TestStreamSnapshotThenPulls(t *testing.T) {
 	}
 
 	ff.ch <- pulls.Message{Kind: pulls.KindPulls, Update: pulls.Update{
-		Pulls: []pulls.Pull{{Key: 8, CardType: "weiss", Name: "Weiss Schnee", Rarity: 3, IV: 50}},
+		Pulls: []pulls.Pull{{Key: "k8", CardType: "weiss", Name: "Weiss Schnee", Rarity: 3, IV: 50}},
 		Stats: pulls.Stats{Today: 2, Week: 2},
 	}}
 	name, data = readEvent(t, resp.Body)
 	if name != "pulls" {
 		t.Fatalf("second event %q, want pulls", name)
 	}
-	if !strings.Contains(data, `"key":8`) || !strings.Contains(data, `"today":2`) {
+	if !strings.Contains(data, `"key":"k8"`) || !strings.Contains(data, `"today":2`) {
 		t.Errorf("pulls data %q", data)
 	}
 

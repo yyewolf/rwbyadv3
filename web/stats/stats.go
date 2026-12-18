@@ -1,10 +1,14 @@
 // Package stats serves the public stats stream: the pull wall and its
-// numbers as server-sent events on GET /apis/stats/sse. No login: the page
-// is public, and nothing on it says who pulled.
+// numbers as server-sent events on GET /apis/stats/sse, and the pulls older
+// than the wall on GET /apis/stats/pulls. No login: the page is public, and
+// nothing on it says who pulled.
 package stats
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -23,11 +27,16 @@ const writeTimeout = 10 * time.Second
 // feed is what the stream needs from the pull feed.
 type feed interface {
 	Subscribe() (pulls.Update, <-chan pulls.Message, func(), error)
+	Older(ctx context.Context, before string) (pulls.Page, error)
 }
 
-// NewHandler mounts the stream on the mux.
+// olderTimeout bounds one page of older pulls, its wait for a slot included.
+const olderTimeout = 5 * time.Second
+
+// NewHandler mounts the stream and the older pages on the mux.
 func NewHandler(deps *deps.Deps, mux *http.ServeMux) {
 	mux.Handle("GET /apis/stats/sse", streamHandler(feedFrom(deps), pingEvery))
+	mux.Handle("GET /apis/stats/pulls", olderHandler(feedFrom(deps)))
 }
 
 // feedFrom narrows the deps to the interface, or nil when there is no feed
@@ -112,5 +121,37 @@ func streamHandler(f feed, pingEvery time.Duration) http.HandlerFunc {
 				return
 			}
 		}
+	}
+}
+
+// olderHandler serves the page of pulls that follows the one whose key is
+// in ?before=.
+func olderHandler(f feed) http.HandlerFunc {
+	return func(rw http.ResponseWriter, r *http.Request) {
+		if f == nil {
+			http.Error(rw, "stats feed unavailable", http.StatusServiceUnavailable)
+			return
+		}
+
+		ctx, cancel := context.WithTimeout(r.Context(), olderTimeout)
+		defer cancel()
+
+		page, err := f.Older(ctx, r.URL.Query().Get("before"))
+		switch {
+		case errors.Is(err, pulls.ErrUnknownKey):
+			http.Error(rw, "unknown pull", http.StatusNotFound)
+			return
+		case err != nil:
+			// A visitor who left is not worth a log line.
+			if r.Context().Err() == nil {
+				slog.Error("could not read older pulls", "err", err)
+			}
+			http.Error(rw, "older pulls unavailable", http.StatusServiceUnavailable)
+			return
+		}
+
+		rw.Header().Set("Content-Type", "application/json")
+		rw.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(rw).Encode(page)
 	}
 }

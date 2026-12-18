@@ -127,7 +127,7 @@ func main() {
 	// The public stats feed reads the ledger once, now that the database
 	// and the card library are ready. A failure is logged and the bot goes
 	// on: the page starts empty instead.
-	pullsFeed := pulls.NewFeed(db)
+	pullsFeed := pulls.NewFeed(db, pulls.WithSecret(appConfig.Discord.Token))
 	if err := pullsFeed.Load(ctx); err != nil {
 		slog.Error("could not load the pull feed", "err", err)
 	}

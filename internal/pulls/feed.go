@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/skudra-go/ant"
 
@@ -60,8 +61,9 @@ type subscriber struct {
 	ch chan Message
 }
 
-// Feed holds the wall and the stats, in memory. Visitors never cause a
-// query: the database is read once at startup, by Load.
+// Feed holds the wall and the stats, in memory, filled once at startup by
+// Load. Only Older, for visitors who scroll past the wall, reads the
+// database after that.
 type Feed struct {
 	db *models.DB
 
@@ -76,7 +78,7 @@ type Feed struct {
 
 	mu      sync.Mutex
 	stopped bool
-	key     uint64
+	keys    *keyer
 	// latest is the wall, newest first, at most latestKept pulls.
 	latest []Pull
 	// day is the current UTC day at midnight; days holds its counts and the
@@ -89,6 +91,9 @@ type Feed struct {
 
 	subs    map[uint64]*subscriber
 	nextSub uint64
+
+	// olderSlots bounds how many Older reads run at once.
+	olderSlots chan struct{}
 }
 
 // Option adjusts a Feed.
@@ -102,6 +107,12 @@ func WithClock(now func() time.Time) Option {
 // WithDelay replaces the random release delay.
 func WithDelay(delay func() time.Duration) Option {
 	return func(f *Feed) { f.delay = delay }
+}
+
+// WithSecret derives the pulls' public keys from a secret, so they stay the
+// same across restarts. Without one they change with every process.
+func WithSecret(secret string) Option {
+	return func(f *Feed) { f.keys = newKeyer(secret) }
 }
 
 // NewFeed builds a feed over the database. The DB may be nil for tests that
@@ -118,9 +129,14 @@ func NewFeed(db *models.DB, opts ...Option) *Feed {
 		days:   map[time.Time]dayCount{},
 		subs:   map[uint64]*subscriber{},
 		day:    utcDay(time.Now()),
+
+		olderSlots: make(chan struct{}, maxOlderReads),
 	}
 	for _, opt := range opts {
 		opt(f)
+	}
+	if f.keys == nil {
+		f.keys = newKeyer("")
 	}
 	f.day = utcDay(f.now())
 
@@ -209,35 +225,27 @@ GROUP BY 1, 2`, start).All(ctx)
 	}
 
 	// The latest 24 pulls, read newest first and keyed oldest first.
-	type eventRow struct {
-		At       time.Time
-		CardType string
-		Rarity   string
-		IV       string
-	}
 	rows, err := ant.Raw[eventRow](f.db, `
-SELECT at,
+SELECT at, card_id,
        COALESCE(data->>'type', '') AS card_type,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
 FROM events
 WHERE kind = 'card.created'
-ORDER BY at DESC
+ORDER BY at DESC, id DESC
 LIMIT $1`, latestKept).All(ctx)
 	if err != nil {
 		return err
 	}
 	for i := len(rows) - 1; i >= 0; i-- {
-		p := f.pullOfRow(rows[i], rows[i].At)
-		f.key++
-		p.Key = f.key
+		p := f.pullOfRow(rows[i])
 		f.rememberLoadedLocked(p, utcDay(rows[i].At))
 	}
 
 	// Today's best IV: highest wins, earliest wins a tie. The regex keeps
 	// rows with no usable iv out of the cast.
 	best, err := ant.Raw[eventRow](f.db, `
-SELECT at,
+SELECT at, card_id,
        COALESCE(data->>'type', '') AS card_type,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
@@ -251,38 +259,31 @@ LIMIT 1`, day, day.Add(24*time.Hour)).First(ctx)
 	case err != nil:
 		return err
 	default:
-		p := f.pullOfRow(*best, best.At)
-		// The same pull may already sit on the wall with its key: an equal
-		// IV keeps it. One the wall does not hold gets a key of its own,
-		// so no two pulls on the page ever share one.
+		p := f.pullOfRow(*best)
+		// The wall may already have set it; an equal IV changes nothing.
 		if f.bestToday == nil || p.IV > f.bestToday.IV {
-			f.key++
-			p.Key = f.key
 			f.bestToday = &p
 		}
 	}
 
 	// The last rarity 5 pull, any day.
 	last, err := ant.Raw[eventRow](f.db, `
-SELECT at,
+SELECT at, card_id,
        COALESCE(data->>'type', '') AS card_type,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
 FROM events
 WHERE kind = 'card.created' AND data->>'rarity' = '5'
-ORDER BY at DESC
+ORDER BY at DESC, id DESC
 LIMIT 1`).First(ctx)
 	switch {
 	case models.IsNotFound(err):
 	case err != nil:
 		return err
 	default:
-		p := f.pullOfRow(*last, last.At)
-		// The same pull may already sit on the wall with its key; only a
-		// newer one replaces it, with a key of its own.
+		p := f.pullOfRow(*last)
+		// The wall may already have set it; only a newer one replaces it.
 		if f.lastCollector == nil || p.At.After(f.lastCollector.At) {
-			f.key++
-			p.Key = f.key
 			f.lastCollector = &p
 		}
 	}
@@ -290,19 +291,29 @@ LIMIT 1`).First(ctx)
 	return nil
 }
 
-// pullOfRow turns one ledger row into a pull, public at the ledger time
-// plus the loaded slack, to the minute. A rarity or iv the row does not carry stays 0.
-func (f *Feed) pullOfRow(row struct {
+// eventRow is what the feed reads of one card.created event.
+type eventRow struct {
 	At       time.Time
+	CardID   *uuid.UUID
 	CardType string
 	Rarity   string
 	IV       string
-}, at time.Time) Pull {
+}
+
+// pullOfRow turns one ledger row into a pull, public at the ledger time
+// plus the loaded slack, to the minute. A rarity or iv the row does not
+// carry stays 0.
+func (f *Feed) pullOfRow(row eventRow) Pull {
+	var id uuid.UUID
+	if row.CardID != nil {
+		id = *row.CardID
+	}
 	p := Pull{
+		Key:      f.keys.of(id),
 		CardType: row.CardType,
 		Rarity:   0,
 		IV:       0,
-		At:       at.Add(loadedAtSlack).UTC().Truncate(time.Minute),
+		At:       row.At.Add(loadedAtSlack).UTC().Truncate(time.Minute),
 	}
 	if r, err := strconv.Atoi(row.Rarity); err == nil {
 		p.Rarity = r
@@ -330,6 +341,7 @@ func (f *Feed) Publish(opened []*models.Card) {
 	pulls := make([]Pull, 0, len(opened))
 	for _, c := range opened {
 		p := Pull{
+			Key:      f.keys.of(c.ID),
 			CardType: c.CardType,
 			Rarity:   c.Rarity,
 			IV:       c.IndividualValue,
@@ -377,15 +389,13 @@ func (f *Feed) release(pulls []Pull) {
 	f.rollDayLocked(utcDay(now))
 
 	// An open larger than the wall is split into messages of at most
-	// latestKept pulls, keys continuing in opening order and the stats
+	// latestKept pulls, in opening order and with the stats
 	// taken after each batch, so no message breaks the at-most-24 contract
 	// and the page's numbers still end on the server's.
 	for start := 0; start < len(pulls); start += latestKept {
 		end := min(start+latestKept, len(pulls))
 		upd := Update{Pulls: make([]Pull, 0, end-start)}
 		for _, p := range pulls[start:end] {
-			f.key++
-			p.Key = f.key
 			p.At = now.UTC().Truncate(time.Second)
 			f.rememberLocked(p, f.day)
 			upd.Pulls = append(upd.Pulls, p)
