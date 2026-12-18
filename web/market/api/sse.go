@@ -84,52 +84,36 @@ func (h *MarketApiHandler) SSE(w http.ResponseWriter, r *http.Request) {
 
 	listenerID := uuid.New().String()
 	h.listeners.AddNewListener(listenerID, w)
+	defer h.listeners.RemoveListener(listenerID)
+
+	// Everything is written from this goroutine or by a broadcast, under the
+	// listeners' lock: nothing may touch w once the handler has returned.
+	send := func(evt *sse.Event) bool {
+		return evt == nil || h.listeners.Send(w, evt) == nil
+	}
+	ping := &sse.Event{Data: []byte("ping"), Event: []byte("ping")}
+
+	// Give some time for the client to set up the connection
+	select {
+	case <-time.After(100 * time.Millisecond):
+	case <-r.Context().Done():
+		return
+	}
+	if !send(h.PrepareLatestListings()) || !send(h.PrepareLatestAuctions()) || !send(ping) {
+		return
+	}
 
 	// ping from time to time to keep the connection alive
-	go func() {
-		ping := func() {
-			evt := &sse.Event{
-				Data:  []byte("ping"),
-				Event: []byte("ping"),
-			}
-			if err := evt.MarshalTo(w); err != nil {
-				h.listeners.RemoveListener(listenerID)
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ticker.C:
+			if !send(ping) {
 				return
 			}
-			_ = http.NewResponseController(w).Flush()
+		case <-r.Context().Done():
+			return
 		}
-
-		time.Sleep(100 * time.Millisecond) // Give some time for the client to set up the connection
-		evt := h.PrepareLatestListings()
-		if evt != nil {
-			if err := evt.MarshalTo(w); err != nil {
-				h.listeners.RemoveListener(listenerID)
-				return
-			}
-			_ = http.NewResponseController(w).Flush()
-		}
-		evt = h.PrepareLatestAuctions()
-		if evt != nil {
-			if err := evt.MarshalTo(w); err != nil {
-				h.listeners.RemoveListener(listenerID)
-				return
-			}
-			_ = http.NewResponseController(w).Flush()
-		}
-
-		ping()
-		ticker := time.NewTicker(30 * time.Second)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
-				ping()
-			case <-r.Context().Done():
-				return
-			}
-		}
-	}()
-
-	<-r.Context().Done()
-	h.listeners.RemoveListener(listenerID)
+	}
 }
