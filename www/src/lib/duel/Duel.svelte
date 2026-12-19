@@ -97,7 +97,10 @@
 	let canPick = $derived(
 		mine && !!st && st.status === 'active' && !lockedMine && !revealing && !ended && !closed
 	);
-	// Fleeing waits for no pick, but not while a reveal plays, the fight is over or the socket is gone.
+	// A Grimm fight that ended while the socket was away leaves a stale state
+	// behind its notice: the header stops counting it.
+	let gone = $derived(grimm && closed === 'noDuel');
+	// Fleeing is refused while a reveal plays, once the fight is over or the socket is gone.
 	let fleeDisabled = $derived(revealing || !!ended || !!closed);
 
 	let logText = $derived.by(() => {
@@ -424,8 +427,8 @@
 <div class="ra-backdrop duel" aria-label={grimm ? 'Grimm fight' : 'Duel'}>
 	<div class="wrap">
 		<header class="top">
-			<span class="turn">{st ? `Turn ${st.turn}` : grimm ? 'Grimm fight' : 'Duel'}</span>
-			{#if st && st.status === 'active' && !ended}
+			<span class="turn">{st && !gone ? `Turn ${st.turn}` : grimm ? 'Grimm fight' : 'Duel'}</span>
+			{#if st && st.status === 'active' && !ended && !gone}
 				<span class="clock" class:urgent={remaining <= 5} aria-label="Time left">
 					{@render icon('clock')}
 					{timer}
