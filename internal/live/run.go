@@ -122,7 +122,7 @@ func tileFor(c byte) Tile {
 // then a door where the floor has a neighbour, a cracked wall where the
 // secret room hides behind one — or, once opened, a plain doorway, also on
 // the secret room's own side so the player can walk back out. The grid
-// starts unlocked; the spawn step locks fight and boss rooms.
+// starts unlocked; the spawn step locks fight, dust and boss rooms.
 func (r *Run) roomGrid(i int) *Grid {
 	fr := r.floor.Rooms[i]
 	g := NewGrid(dungeons.RoomW, dungeons.RoomH)
@@ -201,11 +201,12 @@ func (r *Run) enterRoom(i int, d dungeons.Dir) {
 	r.changed = true
 }
 
-// spawnRoomEnemies fills an uncleared fight or boss room: the doors lock
-// and one Grimm spawns on each marker, waiting enemyWake before it acts.
+// spawnRoomEnemies fills an uncleared fight, dust or boss room: the doors
+// lock and one Grimm spawns on each marker, waiting enemyWake before it
+// acts.
 func (r *Run) spawnRoomEnemies(i int) {
 	fr := r.floor.Rooms[i]
-	if role := fr.Role; role != dungeons.RoleFight && role != dungeons.RoleBoss {
+	if role := fr.Role; role != dungeons.RoleFight && role != dungeons.RoleDust && role != dungeons.RoleBoss {
 		return
 	}
 	if r.cleared[i] {
@@ -305,12 +306,12 @@ func (r *Run) killEnemy(e *enemy) {
 	}
 }
 
-// clearRoom marks the current fight or boss room cleared: the doors open,
-// everyone is healed a share of their max health, and the progress is
+// clearRoom marks the current fight, dust or boss room cleared: the doors
+// open, everyone is healed a share of their max health, and the progress is
 // worth saving.
 func (r *Run) clearRoom() {
 	fr := r.floor.Rooms[r.cur]
-	if fr.Role != dungeons.RoleFight && fr.Role != dungeons.RoleBoss {
+	if fr.Role != dungeons.RoleFight && fr.Role != dungeons.RoleDust && fr.Role != dungeons.RoleBoss {
 		return
 	}
 	if r.cleared[r.cur] {

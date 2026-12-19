@@ -236,6 +236,106 @@ func TestRenameGoldStarsKeepsBalances(t *testing.T) {
 	}
 }
 
+// TestDungeonFloorVersionMigration needs the database at exactly migration
+// 00027 — the last one without floor_version. It inserts an active run,
+// applies the remaining migrations, and expects the run to keep floor
+// version 1: a run from before the mine pass rebuilds the floor it started
+// on, never a versioned one.
+func TestDungeonFloorVersionMigration(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+
+	ctx := t.Context()
+
+	scratch := fmt.Sprintf("migration_floorversion_%d", time.Now().UnixNano())
+	admin, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+scratch); err != nil {
+		_ = admin.Close(ctx)
+		t.Fatal(err)
+	}
+	if err := admin.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("parsing TEST_DATABASE_URL: %v", err)
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		t.Fatalf("TEST_DATABASE_URL must be a URL-form DSN to swap the scratch database in, got %q", dsn)
+	}
+	u.Path = "/" + scratch
+	scratchDSN := u.String()
+
+	t.Cleanup(func() {
+		ctx := context.Background()
+		conn, err := pgx.Connect(ctx, dsn)
+		if err != nil {
+			t.Logf("could not drop %s: %v", scratch, err)
+			return
+		}
+		defer func() { _ = conn.Close(ctx) }()
+		if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+scratch+" WITH (FORCE)"); err != nil {
+			t.Logf("could not drop %s: %v", scratch, err)
+		}
+	})
+
+	pool, err := pgxpool.New(ctx, scratchDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	db := stdlib.OpenDBFromPool(pool)
+	defer db.Close()
+
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrationsFS())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The database as it was before the floor version column.
+	if _, err := provider.UpTo(ctx, 27); err != nil {
+		t.Fatalf("migrating to 00027: %v", err)
+	}
+
+	playerID := "migration-floorversion"
+	if _, err := db.ExecContext(ctx, `INSERT INTO players
+		(id, created_at, updated_at, username, liens, liens_in_auction, dust, level, experience_points, experience_points_threshold, backpack_level, backpack_reserved_slots)
+		VALUES ($1, now(), now(), 'migration-floorversion', 0, 0, 0, 1, 0, 30, 1, 0)`,
+		playerID); err != nil {
+		t.Fatal(err)
+	}
+	runID := "00000000-0000-0000-0000-0000000000e7"
+	if _, err := db.ExecContext(ctx, `INSERT INTO dungeons
+		(id, created_at, updated_at, player_id, seed, status, guild_id, channel_id, card_id, room, hp, cleared, opened, taken, last_seen_at)
+		VALUES ($1, now(), now(), $2, 42, 'active', 'g', 'c', '00000000-0000-0000-0000-0000000000e8', 0, 100, '[]', '[]', '[]', now())`,
+		runID, playerID); err != nil {
+		t.Fatal(err)
+	}
+
+	// The new column fills existing runs with version 1, whatever the code
+	// generates for new ones.
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("migrating to head: %v", err)
+	}
+
+	var gotFloorVersion int64
+	if err := db.QueryRowContext(ctx,
+		`SELECT floor_version FROM dungeons WHERE id = $1`, runID,
+	).Scan(&gotFloorVersion); err != nil {
+		t.Fatal(err)
+	}
+	if gotFloorVersion != 1 {
+		t.Errorf("an existing run got floor_version %d, want 1", gotFloorVersion)
+	}
+}
+
 // TestMigrationRemapsBoxes needs the database at exactly migration 00016 —
 // the last one that still knows the six v2 box types — but TEST_DATABASE_URL
 // is shared and other tests in this package migrate it all the way. The test

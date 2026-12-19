@@ -307,6 +307,11 @@ type Dungeon struct {
 	Seed     int64
 	Status   DungeonStatus
 
+	// FloorVersion is the generator version that built the run's floor, so
+	// a rebuild mid-run draws the same rooms. Runs before the versioned
+	// generator hold 1.
+	FloorVersion int
+
 	GuildID   string
 	ChannelID string
 	CardID    uuid.UUID

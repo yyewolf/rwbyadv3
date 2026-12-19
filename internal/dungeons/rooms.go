@@ -22,6 +22,7 @@ const (
 	RoleAmbrosius Role = "ambrosius"
 	RoleBoss      Role = "boss"
 	RoleSecret    Role = "secret"
+	RoleDust      Role = "dust"
 )
 
 // Room template geometry: 15×9 tiles of TileSize (960×576 world).
@@ -49,8 +50,9 @@ var DoorCells = [4][2]int{{7, 0}, {14, 4}, {7, 8}, {0, 4}}
 var inwardDoor = [4][2]int{{7, 1}, {13, 4}, {7, 7}, {1, 4}}
 
 // legend is every byte a template may use; `x` is deliberately absent: cracked
-// walls are placed by the floor generator, never drawn in templates.
-const legend = "#.P~^dgGfB$CAo"
+// walls are placed by the floor generator, never drawn in templates. `*` is
+// the dust crystal a mine room guards.
+const legend = "#.P~^dgGfB$CAo*"
 
 // Room is one parsed room template.
 type Room struct {
@@ -101,7 +103,7 @@ func ParseRoom(name string, data []byte) (*Room, error) {
 
 func validRole(role Role) bool {
 	switch role {
-	case RoleStart, RoleFight, RoleTreasure, RoleAmbrosius, RoleBoss, RoleSecret:
+	case RoleStart, RoleFight, RoleTreasure, RoleAmbrosius, RoleBoss, RoleSecret, RoleDust:
 		return true
 	}
 	return false
@@ -185,6 +187,13 @@ func (r *Room) validateRole(role Role) error {
 	case RoleSecret:
 		if r.count('$') < 2 {
 			return fmt.Errorf("room %s: secret room has %d Liens spots, want at least 2", r.Name, r.count('$'))
+		}
+	case RoleDust:
+		if n := r.count('*'); n != 1 {
+			return fmt.Errorf("room %s: dust room has %d crystals, want exactly 1", r.Name, n)
+		}
+		if r.count('g')+r.count('G')+r.count('f') < 1 {
+			return fmt.Errorf("room %s: dust room has no Grimm spawn", r.Name)
 		}
 	case RoleStart:
 		if n := r.count('g') + r.count('G') + r.count('f') + r.count('B'); n > 0 {

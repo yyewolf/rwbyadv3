@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00027_rename_gold_stars_to_dust",
+  "latest": "00028_add_dungeon_floor_version",
   "tables": [
     {
       "name": "activity_launches",
@@ -871,6 +871,10 @@
           "name": "status",
           "type": "text",
           "default": "'active'"
+        },
+        {
+          "name": "floor_version",
+          "type": "bigint"
         },
         {
           "name": "guild_id",

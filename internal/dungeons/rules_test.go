@@ -21,6 +21,8 @@ func TestRulebook(t *testing.T) {
 	b.Rule("an idle run is abandoned after", AbandonIdleAfter)
 	b.Rule("win bonus liens", BonusLiens)
 	b.Rule("card XP per cleared room", CardXPRoom)
+	b.Rule("floor version", FloorVersion)
+	b.Rule("dust room chance", DustRoomChance)
 	b.Rule("room size", fmt.Sprintf("%dx%d", RoomW, RoomH))
 	b.Rule("template legend", legend)
 
@@ -71,6 +73,32 @@ func TestRulebook(t *testing.T) {
 	b.Rule("floors with a secret room", secret)
 	b.Rule("mean boss depth ×100", bossDepth*100/n)
 
+	// The mine pass: the first seed that rolls one, drawn in full, then the
+	// rate over many seeds. Version 1 floors never run the pass, so the
+	// sections above stay exactly as they were.
+	b.Section("A floor with a dust mine (version 2)")
+	mineSeed := int64(-1)
+	for seed := int64(1); seed <= 1000; seed++ {
+		if GenerateVersion(seed, FloorVersion).Dust >= 0 {
+			mineSeed = seed
+			break
+		}
+	}
+	if mineSeed < 0 {
+		t.Fatal("no floor of seeds 1..1000 rolls a dust mine")
+	}
+	drawFloor(b, GenerateVersion(mineSeed, FloorVersion))
+
+	b.Section(fmt.Sprintf("Dust mines over seeds 1..%d", n))
+	mines := 0
+	for seed := int64(1); seed <= n; seed++ {
+		if GenerateVersion(seed, FloorVersion).Dust >= 0 {
+			mines++
+		}
+	}
+	b.Rule("floors with a dust mine", mines)
+	b.Rule("mine rate ×1000", mines*1000/n)
+
 	rulebook.Check(t, "rules", b)
 }
 
@@ -84,7 +112,7 @@ func boxes(m map[models.LootBoxType]int) string {
 
 // roleMark is a role's mark on a drawn floor.
 var roleMark = map[Role]string{
-	RoleStart: "@", RoleFight: "F", RoleTreasure: "T", RoleAmbrosius: "A", RoleBoss: "B", RoleSecret: "?",
+	RoleStart: "@", RoleFight: "F", RoleTreasure: "T", RoleAmbrosius: "A", RoleBoss: "B", RoleSecret: "?", RoleDust: "D",
 }
 
 // drawFloor draws a floor on its grid: each room by its index and role's

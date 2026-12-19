@@ -157,6 +157,101 @@ func TestGenerateDoorsSymmetric(t *testing.T) {
 	}
 }
 
+// TestGenerateUnchanged pins the versioned generator: version 1 is exactly
+// today's floor, and version 2 is the same floor with at most one fight
+// room swapped for a dust room, its seed and position kept.
+func TestGenerateUnchanged(t *testing.T) {
+	for seed := int64(1); seed <= 500; seed++ {
+		base := Generate(seed)
+		if base.Dust != -1 {
+			t.Fatalf("seed %d: the unversioned floor has a dust room at %d", seed, base.Dust)
+		}
+		if v1 := GenerateVersion(seed, 1); !reflect.DeepEqual(v1, base) {
+			t.Fatalf("seed %d: a version 1 floor differs from Generate", seed)
+		}
+		v2 := GenerateVersion(seed, 2)
+		if len(v2.Rooms) != len(base.Rooms) || v2.Boss != base.Boss || v2.Secret != base.Secret {
+			t.Fatalf("seed %d: a version 2 floor changed the floor's shape", seed)
+		}
+		changed := -1
+		for i := range base.Rooms {
+			a, b := base.Rooms[i], v2.Rooms[i]
+			if a.Pos != b.Pos || a.Seed != b.Seed || a.Doors != b.Doors || a.Cracked != b.Cracked || a.Depth != b.Depth || a.Index != b.Index {
+				t.Fatalf("seed %d: room %d changed beyond its role and template", seed, i)
+			}
+			if a.Role == b.Role && a.Template == b.Template {
+				continue
+			}
+			if changed >= 0 {
+				t.Fatalf("seed %d: rooms %d and %d both changed", seed, changed, i)
+			}
+			changed = i
+			if a.Role != RoleFight || b.Role != RoleDust {
+				t.Fatalf("seed %d: room %d went %q → %q, want fight → dust", seed, i, a.Role, b.Role)
+			}
+			if !b.Template.Has(RoleDust) {
+				t.Fatalf("seed %d: the dust room uses template %q, want a dust one", seed, b.Template.Name)
+			}
+		}
+		if (v2.Dust >= 0) != (changed >= 0) {
+			t.Fatalf("seed %d: f.Dust = %d but the changed room is %d", seed, v2.Dust, changed)
+		}
+		if v2.Dust >= 0 && v2.Dust != changed {
+			t.Fatalf("seed %d: f.Dust = %d, want %d", seed, v2.Dust, changed)
+		}
+	}
+}
+
+// TestDustRoomPlacement checks every mine the version 2 pass can draw: a
+// dead-end fight room, never the start, boss, treasure, Ambrosius or secret
+// room.
+func TestDustRoomPlacement(t *testing.T) {
+	for seed := int64(1); seed <= 500; seed++ {
+		f := GenerateVersion(seed, 2)
+		if f.Dust < 0 {
+			continue
+		}
+		if f.Dust >= len(f.Rooms) || f.Rooms[f.Dust].Role != RoleDust {
+			t.Fatalf("seed %d: f.Dust = %d does not name the dust room", seed, f.Dust)
+		}
+		r := f.Rooms[f.Dust]
+		if n := doorCount(r); n != 1 {
+			t.Fatalf("seed %d: the dust room has %d doors, want exactly 1", seed, n)
+		}
+		if f.Dust == 0 {
+			t.Fatalf("seed %d: the dust room is the start", seed)
+		}
+		if f.Dust == f.Boss {
+			t.Fatalf("seed %d: the dust room is the boss", seed)
+		}
+		if f.Secret == f.Dust {
+			t.Fatalf("seed %d: the dust room is the secret", seed)
+		}
+		for _, taken := range []Role{RoleStart, RoleBoss, RoleTreasure, RoleAmbrosius, RoleSecret} {
+			if r.Template.Has(taken) {
+				t.Fatalf("seed %d: the dust room uses a %q template", seed, taken)
+			}
+		}
+	}
+}
+
+// TestDustRoomRate pins the mine's rarity: over many seeds, the share of
+// version 2 floors with a mine stays near its measured value. DustRoomChance
+// is 0.10 per floor, but only ~70% of floors leave a free dead end to host
+// one, so the realized rate sits near 7%.
+func TestDustRoomRate(t *testing.T) {
+	const seeds = 10000
+	found := 0
+	for seed := int64(1); seed <= seeds; seed++ {
+		if GenerateVersion(seed, 2).Dust >= 0 {
+			found++
+		}
+	}
+	if share := float64(found) / seeds; share < 0.05 || share > 0.09 {
+		t.Fatalf("a mine on %d of %d floors (%.1f%%), want 5..9%%", found, seeds, share*100)
+	}
+}
+
 func TestGenerateConnected(t *testing.T) {
 	for seed := int64(0); seed < 200; seed++ {
 		f := Generate(seed)

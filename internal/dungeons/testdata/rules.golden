@@ -3,8 +3,10 @@ dungeons per reset: 3
 an idle run is abandoned after: 30m0s
 win bonus liens: 500
 card XP per cleared room: 20
+floor version: 2
+dust room chance: 0.1
 room size: 15x9
-template legend: #.P~^dgGfB$CAo
+template legend: #.P~^dgGfB$CAo*
 
 ## Payout of 301 Ⱡ, 3 classic, 1 grimm, 1 rare box
 won true: 801 Ⱡ, boxes {classic=5 rare=1}
@@ -50,6 +52,16 @@ boss-spikes-3 roles=[boss] difficulty=0
   #.............#
   #....^^^^^....#
   #.............#
+  ###############
+dust-mine-1 roles=[dust] difficulty=3
+  ###############
+  #.....d.d.....#
+  #..d.......d..#
+  #.....G.......#
+  #.d....*....d.#
+  #.....g.......#
+  #..d.......d..#
+  #...g.....f...#
   ###############
 fight-ambush-3 roles=[fight] difficulty=3
   ###############
@@ -387,3 +399,24 @@ rooms per floor (count of floors): {10=403 11=424 12=403 13=160 8=212 9=398}
 rooms per role (all floors): {ambrosius=2000 boss=2000 fight=11915 secret=973 start=2000 treasure=2000}
 floors with a secret room: 973
 mean boss depth ×100: 431
+
+## A floor with a dust mine (version 2)
+seed 1: 10 rooms, boss 8, secret 9
+   .   .   .   5T  .   .
+   2D  1F  0@  6F  7F  8B
+   .   9?  3F  .   .   .
+   .   .   4A  .   .   .
+  room 0 start start-empty-1 doors=[false true true true] cracked=[false false false false] depth=0 seed=3337066551442961397
+  room 1 fight fight-ring-1 doors=[false true false true] cracked=[false false true false] depth=1 seed=8121576815539813105
+  room 2 dust dust-mine-1 doors=[false true false false] cracked=[false false false false] depth=2 seed=2740376916591569721
+  room 3 fight fight-ring-1 doors=[true false true false] cracked=[false false false true] depth=1 seed=8249030965139585917
+  room 4 ambrosius ambrosius-offer-1 doors=[true false false false] cracked=[false false false false] depth=2 seed=898860202204764712
+  room 5 treasure treasure-chest-1 doors=[false false true false] cracked=[false false false false] depth=2 seed=9010467728050264449
+  room 6 fight fight-hall-1 doors=[true true false true] cracked=[false false false false] depth=1 seed=685213522303989579
+  room 7 fight fight-ring-1 doors=[false true false true] cracked=[false false false false] depth=2 seed=2050257992909156333
+  room 8 boss boss-pit-2 doors=[false false false true] cracked=[false false false false] depth=3 seed=6281838661429879825
+  room 9 secret secret-hoard-1 doors=[false false false false] cracked=[false false false false] depth=0 seed=2227583514184312746
+
+## Dust mines over seeds 1..2000
+floors with a dust mine: 131
+mine rate ×1000: 65

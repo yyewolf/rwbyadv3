@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 
 	"github.com/skudra-go/ant"
 
@@ -118,12 +119,13 @@ func EnterRun(ctx context.Context, db *models.DB, playerID, guildID, channelID s
 		}
 
 		run = &models.Dungeon{
-			PlayerID:   player.ID,
-			Seed:       rand.Int63(),
-			GuildID:    guildID,
-			ChannelID:  channelID,
-			CardID:     player.SelectedCard.ID,
-			LastSeenAt: time.Now(),
+			PlayerID:     player.ID,
+			Seed:         rand.Int63(),
+			FloorVersion: dungeons.FloorVersion,
+			GuildID:      guildID,
+			ChannelID:    channelID,
+			CardID:       player.SelectedCard.ID,
+			LastSeenAt:   time.Now(),
 		}
 		return tx.Dungeons.Insert(ctx, run)
 	})

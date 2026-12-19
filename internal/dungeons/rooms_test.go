@@ -69,6 +69,67 @@ func TestParseRoomOK(t *testing.T) {
 	}
 }
 
+const openDustRoom = `roles: dust
+difficulty: 3
+###############
+#.....d.d.....#
+#..d.......d..#
+#.....G.......#
+#.d....*....d.#
+#.....g.......#
+#..d.......d..#
+#...g.....f...#
+###############
+`
+
+func TestValidateDustRoom(t *testing.T) {
+	room, err := ParseRoom("test-dust", []byte(openDustRoom))
+	if err != nil {
+		t.Fatalf("ParseRoom: %v", err)
+	}
+	if !room.Has(RoleDust) {
+		t.Error("Has(dust) = false, want true")
+	}
+	if n := room.count('*'); n != 1 {
+		t.Errorf("crystals = %d, want exactly 1", n)
+	}
+	if err := room.Validate(); err != nil {
+		t.Errorf("Validate: %v", err)
+	}
+
+	cases := []struct {
+		name   string
+		mutate func(r *Room)
+	}{
+		{"dust without crystal", func(r *Room) {
+			for y, row := range r.Rows {
+				r.Rows[y] = strings.ReplaceAll(row, "*", ".")
+			}
+		}},
+		{"dust with two crystals", func(r *Room) {
+			r.Rows[1] = setCell(r.Rows[1], 7, '*')
+		}},
+		{"dust without Grimm", func(r *Room) {
+			for y, row := range r.Rows {
+				row = strings.ReplaceAll(row, "g", ".")
+				row = strings.ReplaceAll(row, "G", ".")
+				r.Rows[y] = strings.ReplaceAll(row, "f", ".")
+			}
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			mutated := *room
+			mutated.Roles = append([]Role(nil), room.Roles...)
+			mutated.Rows = append([]string(nil), room.Rows...)
+			tc.mutate(&mutated)
+			if err := mutated.Validate(); err == nil {
+				t.Error("Validate accepted a dust room that should be rejected")
+			}
+		})
+	}
+}
+
 func TestValidateRejects(t *testing.T) {
 	base, err := ParseRoom("base", []byte(openFightRoom))
 	if err != nil {
@@ -164,13 +225,13 @@ func TestEmbeddedRoomsValid(t *testing.T) {
 	if counts[RoleBoss] < 3 {
 		t.Errorf("boss rooms = %d, want at least 3", counts[RoleBoss])
 	}
-	for _, role := range []Role{RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret} {
+	for _, role := range []Role{RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret, RoleDust} {
 		if counts[role] < 1 {
 			t.Errorf("%s rooms = %d, want at least 1", role, counts[role])
 		}
 	}
 
-	for _, role := range []Role{RoleFight, RoleBoss, RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret} {
+	for _, role := range []Role{RoleFight, RoleBoss, RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret, RoleDust} {
 		if len(RoomsFor(role)) != counts[role] {
 			t.Errorf("RoomsFor(%s) = %d rooms, want %d", role, len(RoomsFor(role)), counts[role])
 		}

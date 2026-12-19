@@ -420,7 +420,9 @@ func (h *Hub) getDungeonRoom(playerID string, fighter Fighter) *room {
 		return rm
 	}
 
-	run := NewRun(fighter, dungeons.Generate(time.Now().UnixNano()), nil)
+	// Practice builds a current-version floor, so it shows the new rooms
+	// without a run row to version it.
+	run := NewRun(fighter, dungeons.GenerateVersion(time.Now().UnixNano(), dungeons.FloorVersion), nil)
 	rm := &room{
 		hub:     h,
 		id:      id,
@@ -437,8 +439,8 @@ func (h *Hub) getDungeonRoom(playerID string, fighter Fighter) *room {
 }
 
 // getDungeonRunRoom returns the real run's room, rebuilding the floor from
-// the row's seed and the saved progress on the first connection. A dead
-// room is replaced; nil means the hub is stopped.
+// the row's seed and floor version with the saved progress on the first
+// connection. A dead room is replaced; nil means the hub is stopped.
 func (h *Hub) getDungeonRunRoom(run *models.Dungeon, fighter Fighter) *room {
 	id := "dungeon:" + run.ID.String()
 	h.mu.Lock()
@@ -450,7 +452,7 @@ func (h *Hub) getDungeonRunRoom(run *models.Dungeon, fighter Fighter) *room {
 		return rm
 	}
 
-	r := NewRun(fighter, dungeons.Generate(run.Seed), runStateOf(run))
+	r := NewRun(fighter, dungeons.GenerateVersion(run.Seed, run.FloorVersion), runStateOf(run))
 	rm := &room{
 		hub:     h,
 		id:      id,
