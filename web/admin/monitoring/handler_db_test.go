@@ -1242,6 +1242,65 @@ func TestActivityAndCardsAndMarket(t *testing.T) {
 	}
 }
 
+// TestActivityDustMines: the dungeon section also reports the Dust mines'
+// yield — the runs that took a crystal, the crystals they picked up, what
+// the ledger paid for the dungeon source, and what no one was paid for.
+func TestActivityDustMines(t *testing.T) {
+	e := newEnv(t, "999")
+	e.makePlayer(t, "999", "the-admin", 0, 0)
+
+	now := time.Now().UTC()
+	// The cleanups are registered before the inserts, so a failed run never
+	// leaves rows behind for a later assert to trip over.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = e.db.Dungeons.Where(ant.Eq(&models.Dungeons.PlayerID, "999")).Delete(ctx)
+		_, _ = e.db.Events.Where(ant.Eq(&models.Events.PlayerID, "999")).Delete(ctx)
+	})
+	pickups := func(ps ...models.DungeonPickup) ant.JSON[[]models.DungeonPickup] {
+		return ant.JSON[[]models.DungeonPickup]{V: ps}
+	}
+	if err := e.db.Dungeons.Insert(t.Context(),
+		// A won run that took one crystal: found, taken, and paid.
+		&models.Dungeon{PlayerID: "999", Seed: 1, Status: models.DungeonWon, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now, Taken: pickups(models.DungeonPickup{ID: "m1", Kind: "dust", Amount: 1})},
+		// A lost run that took a doubled crystal: taken, never paid.
+		&models.Dungeon{PlayerID: "999", Seed: 2, Status: models.DungeonLost, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now, Taken: pickups(models.DungeonPickup{ID: "m2", Kind: "dust", Amount: 2})},
+		// A run still in flight that took its crystal: taken, not yet paid.
+		&models.Dungeon{PlayerID: "999", Seed: 3, Status: models.DungeonActive, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now, Taken: pickups(models.DungeonPickup{ID: "m3", Kind: "dust", Amount: 1})},
+		// A won run that found no mine, and one that only took liens:
+		// neither counts anywhere.
+		&models.Dungeon{PlayerID: "999", Seed: 4, Status: models.DungeonWon, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now},
+		&models.Dungeon{PlayerID: "999", Seed: 5, Status: models.DungeonWon, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now, Taken: pickups(models.DungeonPickup{ID: "m4", Kind: "liens", Amount: 100})},
+	); err != nil {
+		t.Fatal(err)
+	}
+	// The won run's crystal was credited: the dungeon's dust.change row.
+	e.seedEvent(t, &models.Event{At: now, Kind: "dust.change", Source: "dungeon", PlayerID: "999", DustDelta: 1})
+	// Noise that must not count as a payout: a dungeon liens drop and a
+	// shop dust spend.
+	e.seedEvent(t, &models.Event{At: now, Kind: "liens.change", Source: "dungeon", PlayerID: "999", LiensDelta: 40})
+	e.seedEvent(t, &models.Event{At: now, Kind: "dust.change", Source: "shop", PlayerID: "999", DustDelta: -5})
+
+	sid := e.login(t, "999")
+	code, body := e.get(t, sid, prefix+"/activity?range=7d")
+	if code != http.StatusOK {
+		t.Fatalf("GET activity: %d %s", code, body)
+	}
+	var activity struct {
+		DustMines struct {
+			MinesFound    int64 `json:"minesFound"`
+			CrystalsTaken int64 `json:"crystalsTaken"`
+			CrystalsPaid  int64 `json:"crystalsPaid"`
+			CrystalsLost  int64 `json:"crystalsLost"`
+		} `json:"dustMines"`
+	}
+	dataOf(t, "activity", body, &activity)
+	m := activity.DustMines
+	if m.MinesFound != 3 || m.CrystalsTaken != 4 || m.CrystalsPaid != 1 || m.CrystalsLost != 3 {
+		t.Errorf("dustMines = %+v, want 3 mines, 4 taken, 1 paid, 3 lost", m)
+	}
+}
+
 // ptr is a small helper for the optional fields the tables carry.
 func ptr[T any](v T) *T { return &v }
 

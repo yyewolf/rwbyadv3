@@ -34,9 +34,75 @@ type activityOutput struct {
 	ActivePlayers    []countPoint `json:"activePlayers"`
 	NewPlayers       []countPoint `json:"newPlayers"`
 	Dungeon          gameStats    `json:"dungeon"`
+	DustMines        dustMines    `json:"dustMines"`
 	Duel             gameStats    `json:"duel"`
 	Arena            gameStats    `json:"arena"`
 	Pve              gameStats    `json:"pve"`
+}
+
+// dustMines are the Dust mines' yield over the range. A mine only shows up
+// in the data once its crystal is taken — the floor never records the rooms
+// it rolled — so minesFound counts the runs whose taken pickups include a
+// crystal: a lower bound on the mines players met, counted in runs. The
+// crystals are what those runs picked up (one per mine, two when the room's
+// double roll hit), split into the ones a wallet received — the ledger's
+// dust.change rows with the dungeon source; a run pays only on a win — and
+// the ones nobody was paid for yet: runs that ended without the win, or are
+// still in flight.
+type dustMines struct {
+	MinesFound    int64 `json:"minesFound"`
+	CrystalsTaken int64 `json:"crystalsTaken"`
+	CrystalsPaid  int64 `json:"crystalsPaid"`
+	CrystalsLost  int64 `json:"crystalsLost"`
+}
+
+// dustMines reads the window's mine numbers: the crystals the runs took
+// from the dungeons table's taken jsonb, and the payouts the events ledger
+// recorded for the dungeon source.
+func (h *Handler) dustMines(ctx context.Context, start time.Time) (dustMines, error) {
+	var out dustMines
+
+	// One row per window run with its dust total, so a run with several
+	// pickups — or none — counts once for found and once per crystal for
+	// taken; a non-won status keeps the crystal in the lost column until
+	// the run pays out. A taken column that is not an array (a run
+	// saved before the mine shipped) reads as empty.
+	runs, err := ant.Raw[struct {
+		MinesFound    int64
+		CrystalsTaken int64
+		CrystalsLost  int64
+	}](h.deps.DB, `
+	SELECT
+		COUNT(*) FILTER (WHERE r.dust > 0)::bigint AS mines_found,
+		COALESCE(SUM(r.dust), 0)::bigint AS crystals_taken,
+		COALESCE(SUM(r.dust) FILTER (WHERE r.status <> 'won'), 0)::bigint AS crystals_lost
+	FROM (
+		SELECT status,
+			(SELECT COALESCE(SUM((p->>'amount')::bigint), 0)
+			 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(taken) = 'array' THEN taken ELSE '[]'::jsonb END) p
+			 WHERE p->>'kind' = 'dust') AS dust
+		FROM dungeons
+		WHERE created_at >= $1
+	) r`,
+		start,
+	).First(ctx)
+	if err != nil {
+		return out, handleErr("could not count the dust mine pickups", err)
+	}
+	out.MinesFound = runs.MinesFound
+	out.CrystalsTaken = runs.CrystalsTaken
+	out.CrystalsLost = runs.CrystalsLost
+
+	paid, err := ant.Raw[struct{ N int64 }](h.deps.DB,
+		`SELECT COALESCE(SUM(dust_delta), 0)::bigint AS n FROM events
+		 WHERE kind = 'dust.change' AND source = 'dungeon' AND at >= $1`,
+		start,
+	).First(ctx)
+	if err != nil {
+		return out, handleErr("could not sum the dungeon dust payouts", err)
+	}
+	out.CrystalsPaid = paid.N
+	return out, nil
 }
 
 // activity reads the range's usage from the daily rollups and each game
@@ -102,6 +168,9 @@ func (h *Handler) activity(ctx context.Context, in *rangeInput) (*api.Output[act
 	})
 
 	if out.Dungeon, err = h.tableStats(ctx, start, "dungeons", "status", string(models.DungeonWon)); err != nil {
+		return nil, err
+	}
+	if out.DustMines, err = h.dustMines(ctx, start); err != nil {
 		return nil, err
 	}
 	if out.Arena, err = h.tableStats(ctx, start, "arenas", "status", string(models.ArenaWon)); err != nil {

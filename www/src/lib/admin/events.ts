@@ -31,6 +31,7 @@ export const EVENT_KINDS: readonly string[] = [
 	'dust.change',
 	'liens.opening',
 	'dust.opening',
+	'card.buffed',
 	'card.created',
 	'card.moved',
 	'card.released',
@@ -103,6 +104,12 @@ export function formatEvent(e: EventItem): string {
 		case 'dust.opening':
 			text = `opening balance ${delta(e.dustDelta, 'dust')}`;
 			break;
+		case 'card.buffed': {
+			const before = num(e.data, 'buffs_before');
+			const after = num(e.data, 'buffs_after');
+			text = `buffed a card ${before} → ${after} for ${num(e.data, 'price')} ✨`;
+			break;
+		}
 		case 'card.created':
 			text = `card created (${tierName(num(e.data, 'rarity'))}, iv ${Math.round(num(e.data, 'iv'))}%)`;
 			break;

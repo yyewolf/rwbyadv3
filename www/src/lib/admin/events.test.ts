@@ -69,6 +69,18 @@ describe('formatEvent', () => {
 		).toBe('upgrade missed (ev 12 → 12) · upgrade');
 	});
 
+	it('shows a buff with its buff counts and its Dust price', () => {
+		expect(
+			formatEvent(
+				ev({
+					kind: 'card.buffed',
+					source: 'buff',
+					data: { buffs_before: 1, buffs_after: 2, price: 6 }
+				})
+			)
+		).toBe('buffed a card 1 → 2 for 6 ✨ · buff');
+	});
+
 	it('describes an escrow move by the wallet delta', () => {
 		expect(
 			formatEvent(

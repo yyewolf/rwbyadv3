@@ -99,6 +99,7 @@ export const KNOWN_SOURCES: readonly string[] = [
 	'market',
 	'auction',
 	'upgrade',
+	'buff',
 	'veteran',
 	'admin',
 	'preprod',
@@ -425,6 +426,23 @@ export type CommandUse = { name: string; count: number };
 /** One game mode's counts and win rate over the range. */
 export type GameStats = { games: number; wins: number; winRate: number };
 
+/**
+ * The Dust mines' yield over the range. A mine only shows up once its
+ * crystal is taken — the floor never records the rooms it rolled — so
+ * minesFound counts the runs whose taken pickups include a crystal: a
+ * lower bound on the mines players met, counted in runs.
+ */
+export type DustMines = {
+	/** Runs that took a crystal from a mine. */
+	minesFound: number;
+	/** Crystals those runs picked up: one per mine, two when the room's double roll hit. */
+	crystalsTaken: number;
+	/** Crystals a wallet received: the dungeon's dust.change rows; a run pays only on a win. */
+	crystalsPaid: number;
+	/** Crystals nobody was paid for yet: runs that ended without the win, or are still in flight. */
+	crystalsLost: number;
+};
+
 /** GET /activity: the activity page's data over the asked range. */
 export type Activity = {
 	commands: CommandUse[];
@@ -432,6 +450,7 @@ export type Activity = {
 	activePlayers: CountPoint[];
 	newPlayers: CountPoint[];
 	dungeon: GameStats;
+	dustMines: DustMines;
 	duel: GameStats;
 	arena: GameStats;
 	pve: GameStats;

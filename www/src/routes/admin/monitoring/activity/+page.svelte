@@ -66,6 +66,18 @@
 	</div>
 {/snippet}
 
+{#snippet mineTile(label: string, value: number, note: string)}
+	<div class="ra-panel-stone rounded-[var(--ra-radius-lg)] p-4">
+		<div class="font-display text-ink-lo text-[11px] font-semibold tracking-wider uppercase">
+			{label}
+		</div>
+		<div class="text-ink-hi mt-1 font-mono text-lg font-semibold tabular-nums">
+			{fmtCompact.format(value)}
+		</div>
+		<div class="text-ink-faint mt-0.5 text-xs">{note}</div>
+	</div>
+{/snippet}
+
 <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
 	<div>
 		<h1 class="font-display text-ink-hi text-xl font-bold">Activity</h1>
@@ -98,6 +110,17 @@
 		{@render modeTile('Duel', data.duel)}
 		{@render modeTile('Arena', data.arena)}
 		{@render modeTile('PvE', data.pve)}
+	</div>
+
+	<div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+		{@render mineTile('Mines found', data.dustMines.minesFound, 'runs that took a crystal')}
+		{@render mineTile('Crystals taken', data.dustMines.crystalsTaken, 'picked from the mines')}
+		{@render mineTile('Crystals paid', data.dustMines.crystalsPaid, 'credited on won runs')}
+		{@render mineTile(
+			'Crystals lost',
+			data.dustMines.crystalsLost,
+			'taken on runs without the win'
+		)}
 	</div>
 
 	<div class="mt-4 grid gap-4 xl:grid-cols-2">

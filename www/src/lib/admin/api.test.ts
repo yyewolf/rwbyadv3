@@ -104,7 +104,8 @@ describe('colorSlot', () => {
 		// sit in their declared order, the unknown one is hashed.
 		expect(colorSlot('daily', COUNT)).toBe(0);
 		expect(colorSlot('market', COUNT)).toBe(9);
-		expect(colorSlot('opening', COUNT)).toBe(19);
+		expect(colorSlot('buff', COUNT)).toBe(12);
+		expect(colorSlot('opening', COUNT)).toBe(20);
 	});
 
 	it('sends an unknown source to a stable hashed slot', () => {
