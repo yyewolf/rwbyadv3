@@ -82,17 +82,19 @@ func GenerateVersion(seed int64, version int) *Floor {
 	return f
 }
 
-// addDustMine is the version 2 post pass: on about one floor in ten it turns
-// a fight room in a dead end — never the start or a special room — into a
-// dust mine, keeping the room's seed and position so its Grimm and loot
-// redraw exactly as before the swap. With no free dead end the floor has no
-// mine. The roll uses its own generator, so the layout's rolls are untouched.
+// addDustMine is the version 2 post pass: on one floor in ten it turns a
+// fight room into a dust mine, keeping the room's seed and position so its
+// Grimm and loot redraw exactly as before the swap. A dead end is preferred,
+// so the mine feels tucked away; a floor whose dead ends are all taken by
+// the boss and the special rooms falls back to any other fight room, so the
+// mine keeps its one in ten rate. The roll uses its own generator, so the
+// layout's rolls are untouched.
 func addDustMine(f *Floor) {
 	rng := rand.New(rand.NewSource(f.Seed ^ dustSeed))
 	if rng.Float64() >= DustRoomChance {
 		return
 	}
-	var cands []int
+	var deadEnds, others []int
 	for i, r := range f.Rooms {
 		if i == 0 || i == f.Boss || r.Role != RoleFight {
 			continue
@@ -104,8 +106,14 @@ func addDustMine(f *Floor) {
 			}
 		}
 		if doors == 1 {
-			cands = append(cands, i)
+			deadEnds = append(deadEnds, i)
+		} else {
+			others = append(others, i)
 		}
+	}
+	cands := deadEnds
+	if len(cands) == 0 {
+		cands = others
 	}
 	if len(cands) == 0 {
 		return

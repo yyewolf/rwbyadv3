@@ -203,8 +203,8 @@ func TestGenerateUnchanged(t *testing.T) {
 }
 
 // TestDustRoomPlacement checks every mine the version 2 pass can draw: a
-// dead-end fight room, never the start, boss, treasure, Ambrosius or secret
-// room.
+// fight room, never the start, boss, treasure, Ambrosius or secret room, and
+// a dead end whenever the floor had a dead end fight room to offer.
 func TestDustRoomPlacement(t *testing.T) {
 	for seed := int64(1); seed <= 500; seed++ {
 		f := GenerateVersion(seed, 2)
@@ -215,8 +215,14 @@ func TestDustRoomPlacement(t *testing.T) {
 			t.Fatalf("seed %d: f.Dust = %d does not name the dust room", seed, f.Dust)
 		}
 		r := f.Rooms[f.Dust]
-		if n := doorCount(r); n != 1 {
-			t.Fatalf("seed %d: the dust room has %d doors, want exactly 1", seed, n)
+		deadEndFree := false
+		for i, b := range Generate(seed).Rooms {
+			if i != 0 && b.Role == RoleFight && doorCount(b) == 1 {
+				deadEndFree = true
+			}
+		}
+		if n := doorCount(r); deadEndFree && n != 1 {
+			t.Fatalf("seed %d: the dust room has %d doors although a dead end was free", seed, n)
 		}
 		if f.Dust == 0 {
 			t.Fatalf("seed %d: the dust room is the start", seed)
@@ -236,9 +242,7 @@ func TestDustRoomPlacement(t *testing.T) {
 }
 
 // TestDustRoomRate pins the mine's rarity: over many seeds, the share of
-// version 2 floors with a mine stays near its measured value. DustRoomChance
-// is 0.10 per floor, but only ~70% of floors leave a free dead end to host
-// one, so the realized rate sits near 7%.
+// version 2 floors with a mine stays near DustRoomChance, one in ten.
 func TestDustRoomRate(t *testing.T) {
 	const seeds = 10000
 	found := 0
@@ -247,8 +251,8 @@ func TestDustRoomRate(t *testing.T) {
 			found++
 		}
 	}
-	if share := float64(found) / seeds; share < 0.05 || share > 0.09 {
-		t.Fatalf("a mine on %d of %d floors (%.1f%%), want 5..9%%", found, seeds, share*100)
+	if share := float64(found) / seeds; share < 0.08 || share > 0.12 {
+		t.Fatalf("a mine on %d of %d floors (%.1f%%), want 8..12%%", found, seeds, share*100)
 	}
 }
 
