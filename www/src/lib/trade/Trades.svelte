@@ -4,6 +4,7 @@
 	import { newBadgeLine } from '../badges';
 	import type { BadgeView } from '../badges';
 	import { createOffer, counterOffer, getInbox, getOffer } from './api';
+	import { startPoll } from './poll';
 	import { counterDraft, expiresIn } from './offer';
 	import OfferViewScreen from './OfferView.svelte';
 	import TradeEditor from './TradeEditor.svelte';
@@ -16,9 +17,11 @@
 		targetId?: string;
 		/** The target's name, for the editor's header. */
 		targetName?: string;
+		/** The inbox poll interval in ms; the dev preview shortens it. */
+		pollMs?: number;
 		onLeave: () => void;
 	};
-	let { tradeId, targetId, targetName, onLeave }: Props = $props();
+	let { tradeId, targetId, targetName, pollMs = 30_000, onLeave }: Props = $props();
 
 	type Screen =
 		| { kind: 'inbox' }
@@ -44,17 +47,43 @@
 		} else error = res.error;
 	}
 
-	onMount(async () => {
-		if (tradeId) {
-			const res = await getOffer(tradeId);
-			if (res.ok) showOffer(res.data);
-			else {
-				error = res.error;
-				fromInbox = true;
+	// The background refresh never reports errors and drops answers for a
+	// screen the user has left: the old list is better than a wrong one.
+	async function pollInbox() {
+		const res = await getInbox();
+		if (!res.ok || screen.kind !== 'inbox') return;
+		inbox = res.data;
+		liens = res.data.liens;
+	}
+
+	onMount(() => {
+		void (async () => {
+			if (tradeId) {
+				const res = await getOffer(tradeId);
+				if (res.ok) showOffer(res.data);
+				else {
+					error = res.error;
+					fromInbox = true;
+				}
 			}
-		}
-		// The inbox also carries the Liens the editors check against.
-		await loadInbox();
+			// The inbox also carries the Liens the editors check against.
+			await loadInbox();
+		})();
+
+		// While the inbox is on screen it refreshes itself: a quiet poll, one
+		// more when the tab comes back, nothing on the other screens.
+		const poll = startPoll(pollInbox, {
+			intervalMs: pollMs,
+			active: () => screen.kind === 'inbox'
+		});
+		const onVisible = () => {
+			if (!document.hidden) poll.wake();
+		};
+		document.addEventListener('visibilitychange', onVisible);
+		return () => {
+			poll.stop();
+			document.removeEventListener('visibilitychange', onVisible);
+		};
 	});
 
 	async function toInbox() {
