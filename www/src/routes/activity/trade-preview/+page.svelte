@@ -1,13 +1,15 @@
 <script lang="ts">
 	// Dev-only: the trade screens over a canned /apis/trades, so they can be seen
 	// and screenshotted without a bot, a database or Discord. Renders nothing in
-	// a production build. ?s=inbox | offer | sent | closed | editor | counter
+	// a production build. ?s=inbox | live | offer | sent | closed | editor | counter
 	import { page } from '$app/state';
 	import Trades from '../../../lib/trade/Trades.svelte';
 	import type { OfferView, PickerCard, TradeCard } from '../../../lib/trade/types';
 
 	const dev = import.meta.env.DEV;
 	const scenario = page.url.searchParams.get('s') ?? 'inbox';
+	// Wall clock at setup: the live scene's extra offer arrives after 5 s.
+	const started = Date.now();
 
 	const NAMES = [
 		'Ruby Rose',
@@ -73,7 +75,14 @@
 			actions: [],
 			failReason: 'Weiss no longer has one of the cards.'
 		}),
-		h3: offer('h3', { status: 'expired', actions: [], you: 'sender' })
+		h3: offer('h3', { status: 'expired', actions: [], you: 'sender' }),
+		// Only the live scene's inbox answers with it, after a few seconds.
+		r3: offer('r3', {
+			other: { id: '44', name: 'Yang' },
+			give: [plain(mine[7])],
+			get: [plain(theirs[5])],
+			getLiens: 80
+		})
 	};
 
 	const json = (data: unknown, status = 200) =>
@@ -100,7 +109,10 @@
 			await new Promise((r) => setTimeout(r, 120));
 			if (path === 'inbox')
 				return json({
-					received: [offers.r1, offers.r2],
+					received:
+						scenario === 'live' && Date.now() - started > 5000
+							? [offers.r3, offers.r1, offers.r2]
+							: [offers.r1, offers.r2],
 					sent: [offers.s1],
 					history: [offers.h1, offers.h2, offers.h3],
 					liens: 5000
@@ -137,8 +149,12 @@
 		};
 	}
 
-	const props: Record<string, { tradeId?: string; targetId?: string; targetName?: string }> = {
+	const props: Record<
+		string,
+		{ tradeId?: string; targetId?: string; targetName?: string; pollMs?: number }
+	> = {
 		inbox: {},
+		live: { pollMs: 1500 },
 		offer: { tradeId: 'r1' },
 		sent: { tradeId: 's1' },
 		closed: { tradeId: 'h2' },
