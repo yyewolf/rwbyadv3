@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"time"
 
@@ -162,6 +163,13 @@ func (s *grimmSource) pickError(err error) error {
 func (s *grimmSource) rememberNotes(id uuid.UUID, lines []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// The engine writes these lines in Discord markdown; the Activity shows
+	// plain text, so the bold markers go.
+	plain := make([]string, len(lines))
+	for i, l := range lines {
+		plain[i] = strings.ReplaceAll(l, "**", "")
+	}
+	lines = plain
 	now := time.Now()
 	for fightID, n := range s.notes {
 		if now.Sub(n.at) > 10*time.Minute {

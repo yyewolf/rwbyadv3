@@ -316,7 +316,7 @@
 						t: 'end',
 						winner: 0,
 						reason: 'win',
-						notes: ['Your card +**120** XP and **230** Ⱡ.'],
+						notes: ['Your card +120 XP and 230 Ⱡ.'],
 						recap: {
 							clashes: [1, 0],
 							damage: [280, 34],
