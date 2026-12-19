@@ -20,4 +20,5 @@ the private `media/sfx` submodule, never in this repo.
 | [VSCO-2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | CC0 |
 | [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) | Karoryfer Samples / DSmolken | CC0 |
 | [FSBS Distorted Electric Guitar #2](https://freepats.zenvoid.org/ElectricGuitar/distorted-electric-guitar.html) | FSBS, via FreePats | CC0 |
+| [FSBS Electric Guitar Direct](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html) | FSBS, via FreePats | CC0 |
 | Monsters SFX Vol.1 | Riria / Ririsaurus | Use OK (commercial too), credit optional, **do not redistribute** |

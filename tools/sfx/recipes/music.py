@@ -13,8 +13,8 @@ way they would from a live looper.
 import glob
 import os
 
-from .kit import (SR, Mix, Recipe, amp, detune, drum, guitar, load, lowpass, np, pitch, rng,
-                  src_dir, vibrato, vsco)
+from . import rig
+from .kit import SR, Mix, Recipe, drum, guitar, load, lowpass, np, rng, src_dir, vsco
 
 ROLLS = os.path.join(src_dir(), 'vsco', 'Percussion', 'Timpani', 'Rolls')
 
@@ -23,16 +23,25 @@ def perform(bars, bpm, wet, decay, plan, seed):
     """Turns a note plan into one seamless loop period.
 
     Plan entries are (instrument, beat, midi, gain, pan, lowpass) for notes —
-    lowpass in Hz, or 0 for none — and (None, beat, clip, gain, pan, 0) for
-    ready-made clips such as timpani swells.
+    lowpass in Hz, or 0 for none — (None, beat, clip, gain, pan, 0) for
+    ready-made clips such as timpani swells, and ('guitar', beat, Strike,
+    gain, pan, 0) for the electric guitar parts, which rig.play() performs
+    and amplifies as whole takes, each exactly one period long.
+
+    Written notes outside a bank are skipped, never fatal; their count is
+    left in perform.dropped so renders can be checked for it.
     """
     spb = 60.0 / bpm
     period = bars * 4 * spb
     r = rng(seed, 11)
-    laid = []
+    laid, strikes, dropped = [], [], 0
     for inst, beat, what, gain, pan, lp in plan:
+        if inst == 'guitar':
+            strikes.append((beat, what, gain, pan))
+            continue
         x = what if inst is None else inst.note(what, r.uniform(0.82, 1.06), r)
         if x is None:  # a written note outside the bank: skip, never fail
+            dropped += 1
             continue
         if lp:
             x = lowpass(x, lp)
@@ -44,6 +53,14 @@ def perform(bars, bpm, wet, decay, plan, seed):
     for x, t, gain, pan in laid:
         m.add(x, t, gain, pan)
         m.add(x, t + period, gain, pan)
+    if strikes:
+        # Guitar takes are already circular: one copy per period, no jitter.
+        takes, lost = rig.play(strikes, bpm, period, seed)
+        dropped += lost
+        for x, pan in takes:
+            m.add(x, 0.0, 1.0, pan)
+            m.add(x, period, 1.0, pan)
+    perform.dropped = dropped
     m.room(wet, decay)
     return m.buf[int(round(period * SR)): int(round(2 * period * SR))].copy()
 
@@ -236,52 +253,31 @@ def arena_march(seed):
 # a real drum kit and a distorted electric guitar (both CC0) with the existing
 # orchestral layers, still at music loudness so fights read over them.
 
-def pluck(x, decay, hold=0.0):
-    """A plucked-string shape on top of the bank's flat sustain: the sample's
-    own pick attack, then an exponential fall over `decay` seconds (after
-    `hold`), so notes bloom and die like playing instead of droning."""
-    n = int((hold + 3 * decay) * SR)
-    x = x[:n].copy()
-    t = np.arange(len(x)) / SR
-    g = np.exp(-4.6 * np.maximum(0.0, t - hold) / max(decay, 1e-3))
-    return (x * g[:, None]).astype(np.float32)
+def chug(inst, beat, n, gain, pan, r, fifth=False):
+    """A palm-muted stroke on the root (and its fifth when the part digs in).
+    rig.py damps the string under the hand, lets the next stroke choke it and
+    has two players double every stroke, hard left and right."""
+    notes = (n, n + 7) if fifth else (n,)
+    return ('guitar', beat, rig.Strike(inst, 'chug', notes), gain, pan, 0)
 
 
-def chug(inst, beat, n, gain, pan, r):
-    """A palm-muted hit: the DI through a cranked amp, cabinet-darkened,
-    falling fast. Each hit's decay varies — a hand never mutes twice the same."""
-    x = inst.note(n, 0.5, r)[:int(0.4 * SR)]
-    decay = 0.09 + 0.04 * float(r.uniform(0, 1))
-    return (None, beat, pluck(amp(x, 14, 60, 3000), decay, 0.02), gain, pan, 0)
+def chord(inst, beat, notes, gain, pan, decay, r, take=0):
+    """A power chord, strummed low to high and let ring for about `decay`
+    seconds before the hand mutes it; `take` names which of the two rhythm
+    players strums it."""
+    return [('guitar', beat, rig.Strike(inst, 'chord', tuple(notes), ring=decay, take=take), gain, pan, 0)]
 
 
-def chord(inst, beat, notes, gain, pan, decay, r, cents=0.0):
-    """A power chord: root, fifth and octave strummed low to high like a hand,
-    through a medium-drive amp, decaying over `decay` seconds. `cents`
-    detunes the take, so a second take a few cents away doubles it into one
-    wide guitar."""
-    out = []
-    for i, n in enumerate(notes):
-        x = inst.note(n, 0.8, r)
-        if cents:
-            x = detune(x, cents)
-        out.append((None, beat + i * 0.012, pluck(amp(x, 7, 60, 4500), decay, 0.12), gain, pan, 0))
-    return out
-
-
-def bass(inst, beat, n, gain, pan, r):
-    """The bass voice: the same DI an octave down through a low-drive amp.
-    The bank stops at C2, so sample an octave up and pull it down."""
-    x = pitch(inst.note(n + 12, 0.6, r), -12)[:int(1.3 * SR)]
-    return (None, beat, pluck(amp(x, 4, 40, 1400), 0.7, 0.25), gain, pan, 0)
+def bass(inst, beat, n, gain, pan, r, beats=0.0):
+    """The bass voice: the guitar DI an octave down, barely driven, held for
+    `beats` (0: until the next note)."""
+    return ('guitar', beat, rig.Strike(inst, 'bass', (n,), beats=beats), gain, pan, 0)
 
 
 def lead(inst, beat, n, beats, spb, gain, pan, r):
-    """A lead-guitar note: cranked amp, cabinet open enough to sing, vibrato
-    that eases in, ringing for `beats` then falling."""
-    x = inst.note(n, 0.85, r)[:int((beats * spb + 1.0) * SR)]
-    hold = max(0.06, beats * spb - 0.22)
-    return (None, beat, pluck(vibrato(amp(x, 10, 70, 4800)), 0.3, hold), gain, pan, 0)
+    """A lead-guitar note of `beats` length. rig.py plays the line as one
+    string: picks, hammer ons, slides, bends and vibrato are its choices."""
+    return ('guitar', beat, rig.Strike(inst, 'lead', (n,), beats=beats), gain, pan, 0)
 
 
 def arp(harp, beat, notes, gain, pan, lp):
@@ -307,12 +303,13 @@ def chugs(plan, inst, r, bar, n, loud=0.3):
     gain jittered — the grid should feel pushed, not sequenced."""
     for k in range(8):
         g = loud + 0.06 if k == 0 else (loud if k % 2 == 0 else loud * 0.83)
-        plan.append(chug(inst, 4 * bar + k * 0.5, n, g * float(r.uniform(0.92, 1.08)), 0.0, r))
+        plan.append(chug(inst, 4 * bar + k * 0.5, n, g * float(r.uniform(0.92, 1.08)), 0.0, r,
+                         fifth=loud >= 0.3))
 
 
 def bass_bar(plan, inst, r, bar, n, gain, pattern=((0, 1), (1.5, 0.5), (2.5, 1), (3.5, 0.5))):
-    for off, _beats in pattern:
-        plan.append(bass(inst, 4 * bar + off, n, gain, 0.0, r))
+    for off, beats in pattern:
+        plan.append(bass(inst, 4 * bar + off, n, gain, 0.0, r, beats))
 
 
 def fill(plan, r, beat, kinds, step=0.25, g0=0.45, g1=0.85):
@@ -323,11 +320,10 @@ def fill(plan, r, beat, kinds, step=0.25, g0=0.45, g1=0.85):
 
 
 def wide(plan, inst, r, beat, notes, gain, pan, decay):
-    """A doubled power chord: two takes a couple of cents apart and 9 ms out
-    of step, like two players — detuned copies of one take phase like a
-    flanger, and no real wall of guitars is ever that locked."""
-    plan += chord(inst, beat, notes, gain, pan - 0.14, decay, r, cents=-2.5)
-    plan += chord(inst, beat + 0.009, notes, gain * 0.92, pan + 0.14, decay, r, cents=2.5)
+    """A doubled power chord: two players, each their own take, panned wide
+    by rig.py; the second is a hair late, as no two players are locked."""
+    plan += chord(inst, beat, notes, gain, pan, decay, r, take=0)
+    plan += chord(inst, beat + 0.02, notes, gain * 0.92, pan, decay, r, take=1)
 
 
 # ------------------------------------------------------------------ arena ---
@@ -381,7 +377,7 @@ def arena_rock(seed):
             drums(plan, r, bb, [(0, 0.95), (1.5, 0.75), (2.5, 0.85), (3.5, 0.5)],
                   [(1, 0.85), (3, 0.85)], hats='hat', hg=0.28)
         for off, n, beats in hook[root]:
-            plan.append(lead(gtr, 8 * bar + off, n, beats, spb, 0.34, 0.12, r))
+            plan.append(lead(gtr, 4 * bar + off, n, beats, spb, 0.34, 0.12, r))
         plan.append((horn, 4 * bar + 2, hook[root][3][1], 0.22, -0.1, 0))
     plan.append((None, 24, drum('crash', r), 0.5, 0.1, 0))
     plan.append((None, 40, drum('crash', r), 0.5, 0.1, 0))
@@ -451,8 +447,8 @@ def arena_anthem(seed):
             bass_bar(plan, gtr, r, bb, c[2], 0.46)
             drums(plan, r, bb, [(0, 1.0), (2.5, 0.8)], [(2, 0.9)], hats='hat-soft', hg=0.22)
         for off, n, beats in anthem[root]:
-            plan.append((horn, 8 * bar + off, n, 0.28, -0.12, 0))
-            plan.append(lead(gtr, 8 * bar + off, n, beats, spb, 0.3, 0.12, r))
+            plan.append((horn, 4 * bar + off, n, 0.28, -0.12, 0))
+            plan.append(lead(gtr, 4 * bar + off, n, beats, spb, 0.3, 0.12, r))
     plan.append((None, 24, drum('crash', r), 0.5, 0.1, 0))
     plan.append((None, 40, drum('crash', r), 0.5, 0.1, 0))
     fill(plan, r, 54.5, ('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo'), step=0.45)

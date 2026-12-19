@@ -66,7 +66,9 @@ class SfzInstrument:
                 for k, v in re.findall(r'(\w+)=("[^"]*"|\S+)', s):
                     target[k] = v.strip('"')
 
-    def note(self, n, vel=1.0, rng=None):
+    def region(self, n, vel=1.0, rng=None):
+        """The raw sample for a written note and its keycenter, unpitched:
+        (stereo clip, keycenter), or None when the note is outside the bank."""
         rng = rng or np.random.default_rng()
         v = int(24 + max(0.0, min(1.0, vel)) * 103)
         cand = [r for r in self.regions
@@ -78,7 +80,13 @@ class SfzInstrument:
         same = [r for r in cand if float(r.get('lorand', 0)) <= u < float(r.get('hirand', 1))]
         r = (same or cand)[rng.integers(len(same or cand))]
         x = load(os.path.join(self.dir, r['sample']))
-        center = int(r.get('pitch_keycenter', r.get('lokey', n)))
+        return x, int(r.get('pitch_keycenter', r.get('lokey', n)))
+
+    def note(self, n, vel=1.0, rng=None):
+        got = self.region(n, vel, rng)
+        if got is None:
+            return None
+        x, center = got
         return pitch(x, n - center) * vel
 
 
@@ -102,39 +110,18 @@ def drum(kind, rng):
     return _drum_cache[kind][rng.integers(len(_drum_cache[kind]))]
 
 
+_guitar = {}
+
+
 def guitar():
     """A Fender electric guitar recorded direct (FSBS Direct, CC0): the raw
-    pickup signal, note-level. Run it through kit.amp() for the rock sound —
-    drive and cabinet live there, so the tone can be tuned per part."""
-    return SfzInstrument(os.path.join(src_dir(), 'eguitar-fsbs-direct', '_x',
-                                      'EGuitarFSBS-direct SFZ+FLAC-20220911',
-                                      'EGuitarFSBS-direct bridge 20220911.sfz'))
-
-
-def amp(x, drive=8.0, low=60.0, high=4200.0):
-    """A guitar amp for the clean DI bank: 4x oversampled asymmetric drive
-    (the asymmetry adds the even harmonics a real amp has), DC block, then
-    the cabinet band. The scale is a fixed reference, never a per-clip
-    normalise — normalising every hit to the same peak is what made the
-    guitar read as fake."""
-    up = np.zeros((len(x) * 4, x.shape[1]), np.float32)
-    up[::4] = x
-    up = lowpass(up, 0.45 * SR, order=6)
-    y = np.tanh(drive * up) + 0.22 * np.tanh(2.0 * drive * up)
-    y = lowpass(y, 0.45 * SR, order=6)
-    y = y[::4].copy()
-    y = highpass(highpass(y, 20.0), low, 3)
-    y = lowpass(y, high, 4)
-    ref = np.tanh(drive) + 0.22 * np.tanh(2.0 * drive)
-    return (y * (0.5 / ref)).astype(np.float32)
-
-
-def vibrato(x, rate=5.5, depth=0.007, attack=0.25):
-    """A singing pitch wobble that eases in over `attack` seconds, like a
-    hand — full-depth vibrato from the first sample reads as a synthesiser."""
-    t = np.arange(len(x)) / SR
-    d = depth * np.minimum(1.0, t / attack)
-    return x * (1.0 + d * np.sin(2 * np.pi * rate * t))[:, None]
+    pickup signal, note-level. It is played and amplified as whole parts by
+    recipes/rig.py — never note by note — so the amp sees a performance."""
+    if 'bridge' not in _guitar:
+        _guitar['bridge'] = SfzInstrument(os.path.join(src_dir(), 'eguitar-fsbs-direct', '_x',
+                                                       'EGuitarFSBS-direct SFZ+FLAC-20220911',
+                                                       'EGuitarFSBS-direct bridge 20220911.sfz'))
+    return _guitar['bridge']
 
 
 def growl(name, start=0.0, length=None, semis=0.0):

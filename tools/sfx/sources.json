@@ -185,6 +185,17 @@
      "url": "https://github.com/freepats/electric-guitar-FSBS-dist2/releases/download/2022-09-11/EGuitarFSBS-dist2-SFZ+FLAC-20220911.7z"
     }
    ]
+  },
+  {
+   "slug": "eguitar-fsbs-direct",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html",
+   "license": "CC0",
+   "files": [
+    {
+     "name": "EGuitarFSBS-direct-SFZ+FLAC-20220911.7z",
+     "url": "https://github.com/freepats/electric-guitar-FSBS-direct/releases/download/2022-09-11/EGuitarFSBS-direct-SFZ+FLAC-20220911.7z"
+    }
+   ]
   }
  ],
  "vsco": {
