@@ -88,7 +88,11 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 
 		// Every 10 levels
 		if (level-i+1)%10 == 0 {
-			// 17.5% chance
+			// One dust crystal is guaranteed at each crossing; the roll
+			// below only ever adds one more on top of it.
+			rewards.Dust++
+
+			// 17.5% chance of one more crystal
 			if stats.HasChance(17.5) {
 				rewards.Dust++
 			}
