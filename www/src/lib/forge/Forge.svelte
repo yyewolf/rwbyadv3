@@ -475,15 +475,18 @@
 	.hammer.strike {
 		animation: strike 0.5s cubic-bezier(0.6, 0, 0.9, 0.4);
 	}
+	/* The pivot is the handle's end at the upper right and the head hangs left of
+   it, so positive angles raise the head and negative ones bring it down:
+   wind up above the card, hit the anvil at 80% (LAND_MS), recoil to rest. */
 	@keyframes strike {
 		0% {
 			transform: rotate(-35deg);
 		}
 		55% {
-			transform: rotate(-70deg);
+			transform: rotate(22deg);
 		}
 		80% {
-			transform: rotate(22deg);
+			transform: rotate(-70deg);
 		}
 		100% {
 			transform: rotate(-35deg);
