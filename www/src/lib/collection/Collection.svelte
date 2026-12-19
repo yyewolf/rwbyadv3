@@ -84,13 +84,15 @@
 
 	const refusal = $derived(open && pick ? pick.refuse(open, selectedId) : null);
 
-	// EV reads as part of the IV line and is hidden until the card has some.
-	// Built as a string so its separator survives the template's whitespace
+	// EV reads as part of the IV line and is hidden until the card has some;
+	// a buffed card adds its Dust count, like the forge's panel shows them.
+	// Built as a string so its separators survive the template's whitespace
 	// trimming.
-	function evLabel(ev: number): string {
-		return ev > 0 ? ` · EV +${formatEv(ev)}` : '';
+	function evLabel(ev: number, buffs: number): string {
+		const evPart = ev > 0 ? ` · EV +${formatEv(ev)}` : '';
+		const dustPart = buffs > 0 ? ` · ✨${buffs}` : '';
+		return evPart + dustPart;
 	}
-
 </script>
 
 <Screen title={pick ? pick.title : 'Collection'} onBack={open ? () => (open = null) : onLeave}>
@@ -115,7 +117,7 @@
 				<p class="line">
 					<span>Level {c.level}</span>
 					<span class="muted">{c.xp.toLocaleString()} / {c.xpNext.toLocaleString()} XP</span>
-					<span>IV {formatIv(c.iv)}%{evLabel(c.ev)}</span>
+					<span>IV {formatIv(c.iv)}%{evLabel(c.ev, c.buffs)}</span>
 				</p>
 				{#if c.categories.length}
 					<p class="muted small">{c.categories.join(', ')}</p>

@@ -4,9 +4,11 @@
 	// in a production build. ?scene=fresh|session|maxed|other|tutorial picks
 	// the state: a fresh card, an open session on it, a maxed card, a session
 	// open on another card, or the fresh card with the tutorial forced on (the
-	// seen flag is cleared) for screenshots.
+	// seen flag is cleared) for screenshots. ?scene=buff|buffshort|buffmax
+	// set the Dust panel up: a buffed card with Dust to spare, one short of
+	// the price, and one at the buff cap.
 	import Forge from '../../../lib/forge/Forge.svelte';
-	import { COACH_KEY } from '#lib/forge/coach.js';
+	import { COACH_KEY, markSeen } from '#lib/forge/coach.js';
 
 	const dev = import.meta.env.DEV;
 	const scene = dev ? (new URLSearchParams(location.search).get('scene') ?? '') : '';
@@ -16,6 +18,10 @@
 		} catch {
 			// Blocked storage: the tutorial shows on its own then anyway.
 		}
+	} else {
+		// The other scenes are for checking the screen, not the tutorial: keep
+		// the coach from covering the panel on a fresh device.
+		markSeen();
 	}
 
 	type Stats = {
@@ -40,9 +46,23 @@
 	};
 
 	const stats: Stats = { health: 412, aura: 100, armor: 50, damage: 88, healing: 10, speed: 60 };
-	const banked: Stats = { ...stats, health: 421, damage: 90 };
 
-	const cardOf = (id: string, ev: number, name = 'Ruby Rose') => ({
+	// The buffs rulebook's multipliers, roughly: health and damage scale by
+	// 3^(b/7), aura, healing and armor slower, so the panel's promise reads
+	// like the server's.
+	const BUFF_COSTS = [3, 6, 10];
+	function buffedStats(s: Stats, buffs: number): Stats {
+		return {
+			health: Math.round(s.health * Math.pow(3, buffs / 7)),
+			damage: Math.round(s.damage * Math.pow(3, buffs / 7)),
+			aura: Math.round(s.aura * Math.pow(3, buffs / 9)),
+			healing: Math.round(s.healing * Math.pow(3, buffs / 10)),
+			armor: Math.round(s.armor * Math.pow(3, buffs / 14)),
+			speed: s.speed
+		};
+	}
+
+	const cardOf = (id: string, ev: number, name = 'Ruby Rose', buffs = 0) => ({
 		id,
 		number: 1,
 		cardType: 'ruby',
@@ -53,23 +73,30 @@
 		xpNext: 2000,
 		iv: 76.2,
 		ev,
-		buffs: 0,
+		buffs,
 		grimm: false,
 		favorite: false,
 		categories: ['Team RWBY'],
-		stats
+		stats: buffedStats(stats, buffs)
 	});
 
-	// The fake server's two cards and the one open session.
+	// The fake server's two cards, the one open session and the Dust wallet.
 	const sim: {
 		cards: Record<string, ReturnType<typeof cardOf>>;
 		liens: number;
+		dust: number;
 		session: FakeSession | null;
 	} = {
 		cards: {
-			c1: cardOf('c1', scene === 'fresh' || scene === 'tutorial' ? 0 : scene === 'maxed' ? 15 : 6.2)
+			c1: cardOf(
+				'c1',
+				scene === 'fresh' || scene === 'tutorial' ? 0 : scene === 'maxed' ? 15 : 6.2,
+				'Ruby Rose',
+				scene === 'buff' || scene === 'buffshort' ? 1 : scene === 'buffmax' ? 3 : 0
+			)
 		},
 		liens: 12400,
+		dust: scene === 'buff' ? 10 : scene === 'buffshort' ? 2 : scene === 'buffmax' ? 5 : 7,
 		session: null
 	};
 	if (scene === 'session' || scene === 'other') {
@@ -89,11 +116,13 @@
 	}
 
 	const feeOf = (ev: number) => Math.round((5000 * Math.pow(1.12, ev)) / 10) * 10;
+	const banked: Stats = { ...stats, health: 421, damage: 90 };
 
 	function stateFor(id: string) {
 		const card = sim.cards[id] ?? sim.cards.c1;
 		const own = sim.session?.cardId === id;
 		const fee = feeOf(card.ev);
+		const atCap = card.buffs >= BUFF_COSTS.length;
 		return {
 			card,
 			evCenti: Math.round(card.ev * 100),
@@ -101,13 +130,13 @@
 			fee,
 			firstOdds: 0.55 * Math.max(0.03, 1 - 0.04 * card.ev),
 			liens: sim.liens,
-			refusal:
-				card.ev >= 15
-					? 'This card is maxed.'
-					: sim.liens < fee
-						? 'Not enough liens.'
-						: null,
-			statsNow: stats,
+			refusal: card.ev >= 15 ? 'This card is maxed.' : sim.liens < fee ? 'Not enough liens.' : null,
+			buffs: card.buffs,
+			maxBuffs: BUFF_COSTS.length,
+			buffCost: atCap ? null : BUFF_COSTS[card.buffs],
+			dust: sim.dust,
+			statsBuffed: atCap ? null : buffedStats(stats, card.buffs + 1),
+			statsNow: card.stats,
 			statsBanked: own ? banked : null,
 			session: sim.session
 		};
@@ -194,6 +223,23 @@
 			card.ev = Math.min(15, +(card.ev + bankedPile).toFixed(2));
 			sim.session = null;
 			return json({ banked: bankedPile, state: stateFor(s.cardId) });
+		}
+		if (url.endsWith('/buff')) {
+			// The Dust panel's purchase: same refusals as the real endpoint, in
+			// the same order (cap, then a stale confirm, then the balance).
+			const id = url.split('/')[4] ?? 'c1';
+			const card = sim.cards[id] ?? sim.cards.c1;
+			const body = init?.body ? (JSON.parse(String(init.body)) as { expectedBuffs?: number }) : {};
+			if (card.buffs >= BUFF_COSTS.length) return refuse('This card is fully buffed.');
+			if (body.expectedBuffs !== card.buffs) {
+				return refuse('This card changed, look again before buffing.');
+			}
+			const cost = BUFF_COSTS[card.buffs];
+			if (sim.dust < cost) return refuse("You don't have enough Dust crystals.");
+			sim.dust -= cost;
+			card.buffs++;
+			card.stats = buffedStats(stats, card.buffs);
+			return json(stateFor(id));
 		}
 		const id = url.split('/')[4] ?? 'c1';
 		return json(stateFor(id));

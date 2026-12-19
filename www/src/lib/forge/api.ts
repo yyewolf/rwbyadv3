@@ -47,6 +47,15 @@ export type ForgeState = {
 	liens: number;
 	/** Why Start is impossible, or null when it is not. */
 	refusal: string | null;
+	/** Where the card's Dust buffs stand: the count and the cap, the price
+	 * of the next one in Dust (null at the cap, where none exists) with
+	 * the stats one more buff would give (null there too), and the
+	 * player's Dust balance. */
+	buffs: number;
+	maxBuffs: number;
+	buffCost: number | null;
+	dust: number;
+	statsBuffed: Stats | null;
 	statsNow: Stats;
 	statsBanked: Stats | null;
 	session: ForgeSession | null;
@@ -70,6 +79,11 @@ export const getForgeState = (cardId: string) => run(get<ForgeState>(`${BASE}/${
 
 export const startForge = (cardId: string, evCenti: number) =>
 	run(post<ForgeState>(`${BASE}/${cardId}/start`, { evCenti }, quiet));
+
+/** Buys the card's next Dust buff, as the screen confirmed it: a card that
+ * moved since refuses with the buff rules' sentence. */
+export const buff = (cardId: string, expectedBuffs: number) =>
+	run(post<ForgeState>(`${BASE}/${cardId}/buff`, { expectedBuffs }, quiet));
 
 export const pushForge = (sessionId: string) =>
 	run(post<PushResult>(`${BASE}/session/${sessionId}/push`, {}, quiet));

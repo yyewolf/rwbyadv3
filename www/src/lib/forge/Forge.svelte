@@ -9,8 +9,10 @@
 	import { load, play, unlock, type SoundId } from '../sound';
 	import { seen } from './coach';
 	import ForgeCoach from './ForgeCoach.svelte';
+	import DustPanel from './DustPanel.svelte';
 	import {
 		bankForge,
+		buff,
 		getForgeState,
 		pushForge,
 		startForge,
@@ -53,6 +55,7 @@
 	let fxGlow = $state(false);
 	let fxRed = $state(false);
 	let fxShake = $state(false);
+	let fxShimmer = $state(false);
 
 	let loadSeq = 0;
 	let fxSeq = 0;
@@ -159,6 +162,14 @@
 		setTimeout(() => (fxGlow = false), 500);
 	}
 
+	// The buff's shimmer: a Dust glow washing over the card while its new
+	// pip lights. Off under reduced motion, like the sparks.
+	function shimmerCard(): void {
+		if (reduced) return;
+		fxShimmer = true;
+		setTimeout(() => (fxShimmer = false), 950);
+	}
+
 	function clearCardFx(): void {
 		fxRed = false;
 		fxShake = false;
@@ -262,6 +273,24 @@
 		notice = { text: `Banked +${formatEv(res.data.banked)} EV.`, bad: false };
 		busy = false;
 	}
+
+	async function doBuff(): Promise<void> {
+		const s = forge;
+		if (busy || !s || s.buffCost == null || s.dust < s.buffCost) return;
+		busy = true;
+		notice = null;
+		const res = await buff(s.card.id, s.buffs);
+		if (!res.ok) {
+			notice = { text: res.error, bad: true };
+			await reload(s.card.id);
+			busy = false;
+			return;
+		}
+		if (!reduced) play('jingle');
+		applyState(res.data);
+		shimmerCard();
+		busy = false;
+	}
 </script>
 
 <Screen title="Forge" onBack={onLeave}>
@@ -308,6 +337,7 @@
 					class:glow={fxGlow}
 					class:redglow={fxRed}
 					class:shake={fxShake}
+					class:shimmer={fxShimmer}
 					style="--tier: var({tierToken(forge.card.rarity, forge.card.grimm)})"
 				>
 					<img class="art" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
@@ -364,6 +394,8 @@
 				</Button>
 			{/if}
 		</div>
+
+		<DustPanel {forge} {busy} onBuff={() => doBuff()} />
 
 		{#if notice}
 			<p class="act-notice" class:bad={notice.bad}>{notice.text}</p>
@@ -569,6 +601,28 @@
 	.fcard.shake {
 		animation: card-shake 0.45s;
 	}
+
+	/* The buff's shimmer: a Dust glow washing over the card once. */
+	.fcard.shimmer::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: var(--ra-dust-glow);
+		opacity: 0;
+		pointer-events: none;
+		animation: dust-shimmer 0.95s ease-out;
+	}
+
+	@keyframes dust-shimmer {
+		25% {
+			opacity: 1;
+		}
+
+		100% {
+			opacity: 0;
+		}
+	}
 	@keyframes card-shake {
 		0%,
 		100% {
@@ -645,6 +699,9 @@
 	/* Reduced motion: nothing shakes or flies, things fade in place. */
 	@media (prefers-reduced-motion: reduce) {
 		.fcard.shake {
+			animation: none;
+		}
+		.fcard.shimmer::after {
 			animation: none;
 		}
 		.pip.drop,
