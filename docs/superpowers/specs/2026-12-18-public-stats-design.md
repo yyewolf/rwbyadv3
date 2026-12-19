@@ -1,5 +1,7 @@
 # Public /stats page
 
+Status: implemented on main.
+
 ## Intent
 
 A public page, no login, that is satisfying to watch: card pulls land live,
