@@ -78,6 +78,11 @@ func (e *Engine) StartSolo(ctx context.Context, playerID string) (f *models.PveF
 		Where(ant.Eq(&models.Players.ID, playerID)).
 		IncludeOne(&models.Players.SelectedCard).
 		Single(ctx)
+	// A user who never ran /begin reads as ErrNoPlayer, so Friendly answers
+	// them like every other command does.
+	if models.IsNotFound(err) {
+		return nil, false, models.ErrNoPlayer
+	}
 	if err != nil {
 		return nil, false, err
 	}
