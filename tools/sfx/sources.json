@@ -163,6 +163,28 @@
      "url": "https://opengameart.org/sites/default/files/winjingle.zip"
     }
    ]
+  },
+  {
+   "slug": "big-rusty-drums",
+   "page": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums",
+   "license": "CC0",
+   "files": [
+    {
+     "name": "big-rusty-drums-main.zip",
+     "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums/archive/refs/heads/main.zip"
+    }
+   ]
+  },
+  {
+   "slug": "eguitar-fsbs-dist2",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/distorted-electric-guitar.html",
+   "license": "CC0",
+   "files": [
+    {
+     "name": "EGuitarFSBS-dist2-SFZ+FLAC-20220911.7z",
+     "url": "https://github.com/freepats/electric-guitar-FSBS-dist2/releases/download/2022-09-11/EGuitarFSBS-dist2-SFZ+FLAC-20220911.7z"
+    }
+   ]
   }
  ],
  "vsco": {

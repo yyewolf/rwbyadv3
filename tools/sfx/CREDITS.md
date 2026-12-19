@@ -18,4 +18,6 @@ the private `media/sfx` submodule, never in this repo.
 | [51 UI sound effects (buttons, switches, clicks)](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney | CC0 |
 | [Win jingle](https://opengameart.org/content/win-jingle) | Fupi | CC0 |
 | [VSCO-2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios | CC0 |
+| [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums) | Karoryfer Samples / DSmolken | CC0 |
+| [FSBS Distorted Electric Guitar #2](https://freepats.zenvoid.org/ElectricGuitar/distorted-electric-guitar.html) | FSBS, via FreePats | CC0 |
 | Monsters SFX Vol.1 | Riria / Ririsaurus | Use OK (commercial too), credit optional, **do not redistribute** |

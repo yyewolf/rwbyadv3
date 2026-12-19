@@ -1,5 +1,7 @@
 """What every recipe module shares: pack names, the sampled instruments, small mixing helpers."""
+import glob
 import os
+import re
 import sys
 
 import numpy as np
@@ -38,6 +40,73 @@ def vsco(name):
         }[name]
         _inst[name] = Instrument(spec[0], spec[1], octave_fix=spec[2], prefer=spec[3])
     return _inst[name]
+
+
+class SfzInstrument:
+    """A note instrument from an SFZ bank: key ranges, velocity layers and
+    round robins. The nearest keyed sample is repitched to the written note,
+    and vel (0..1) picks the bank's velocity layer."""
+
+    def __init__(self, sfz):
+        self.dir = os.path.dirname(os.path.abspath(sfz))
+        self.regions = []
+        group, cur = {}, None
+        for line in open(sfz):
+            s = line.split('//')[0].strip()
+            if not s:
+                continue
+            if s.startswith('<group>'):
+                group, cur = {}, None
+            elif s.startswith('<region>'):
+                cur = dict(group)
+                self.regions.append(cur)
+            elif '=' in s:
+                target = cur if cur is not None else group
+                for k, v in re.findall(r'(\w+)=("[^"]*"|\S+)', s):
+                    target[k] = v.strip('"')
+
+    def note(self, n, vel=1.0, rng=None):
+        rng = rng or np.random.default_rng()
+        v = int(24 + max(0.0, min(1.0, vel)) * 103)
+        cand = [r for r in self.regions
+                if int(r.get('lokey', 0)) <= n <= int(r.get('hikey', 127))
+                and int(r.get('lovel', 0)) <= v <= int(r.get('hivel', 127))]
+        if not cand:
+            return None
+        u = rng.uniform(0.0, 1.0)
+        same = [r for r in cand if float(r.get('lorand', 0)) <= u < float(r.get('hirand', 1))]
+        r = (same or cand)[rng.integers(len(same or cand))]
+        x = load(os.path.join(self.dir, r['sample']))
+        center = int(r.get('pitch_keycenter', r.get('lokey', n)))
+        return pitch(x, n - center) * vel
+
+
+# A real rock kit (Big Rusty Drums, CC0): close mics, loud layer, four round robins.
+DRUM_KIT = {
+    'kick': 'kick_24/kick/kick/k_vl14_rr*.flac',
+    'snare': 'snare_14/center/top/sn_center_vl10_rr*.flac',
+    'hat': 'hihat_14/cl/cl/ht_cl_vl6_rr*.flac',
+    'hat-soft': 'hihat_14/cl/cl/ht_cl_vl3_rr*.flac',
+    'crash': 'crash_17/cr/cl/cr_vl5_rr*.flac',
+    'tom-hi': 'tom_15/center/cl/t15_vl7_rr*.flac',
+    'tom-lo': 'tom_18/center/cl/t18_vl8_rr*.flac',
+}
+_drum_cache = {}
+
+
+def drum(kind, rng):
+    """One hit of the rock kit: a random round robin of the close mic."""
+    if kind not in _drum_cache:
+        _drum_cache[kind] = [load(p) for p in sorted(glob.glob(os.path.join(src_dir(), 'big-rusty-drums', '_x', 'karoryfer.big-rusty-drums-main', 'Samples', DRUM_KIT[kind])))]
+    return _drum_cache[kind][rng.integers(len(_drum_cache[kind]))]
+
+
+def guitar():
+    """A distorted electric guitar (FSBS Distorted #2, CC0): real amp-baked
+    Fender samples, note-level, with the bank's own velocity layers."""
+    return SfzInstrument(os.path.join(src_dir(), 'eguitar-fsbs-dist2', '_x',
+                                      'EGuitarFSBS-dist2 SFZ+FLAC-20220911',
+                                      'EGuitarFSBS-dist2 bridge 20220911.sfz'))
 
 
 def growl(name, start=0.0, length=None, semis=0.0):

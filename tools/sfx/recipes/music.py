@@ -13,7 +13,7 @@ way they would from a live looper.
 import glob
 import os
 
-from .kit import SR, Mix, Recipe, load, lowpass, np, rng, src_dir, vsco
+from .kit import SR, Mix, Recipe, cut, drum, guitar, load, lowpass, np, rng, src_dir, vsco
 
 ROLLS = os.path.join(src_dir(), 'vsco', 'Percussion', 'Timpani', 'Rolls')
 
@@ -31,6 +31,8 @@ def perform(bars, bpm, wet, decay, plan, seed):
     laid = []
     for inst, beat, what, gain, pan, lp in plan:
         x = what if inst is None else inst.note(what, r.uniform(0.82, 1.06), r)
+        if x is None:  # a written note outside the bank: skip, never fail
+            continue
         if lp:
             x = lowpass(x, lp)
         # One shared humanized performance: both periods get the same timing,
@@ -228,6 +230,142 @@ def arena_march(seed):
     return perform(18, 112, 0.14, 1.1, plan, seed)
 
 
+# -------------------------------------------------------------------- rock ---
+# The owner's note after hearing the string loops: RWBY leans rock. These mix
+# a real drum kit and a distorted electric guitar (both CC0) with the existing
+# orchestral layers, still at music loudness so fights read over them.
+
+def chug(inst, beat, n, gain, pan, gate, r):
+    """A palm-muted hit: the soft layer, cut short, so the rhythm stays tight."""
+    x = inst.note(n, 0.35, r)
+    return (None, beat, cut(x, 0, gate, fade_in=0.004, fade_out=0.03), gain, pan, 0)
+
+
+def chord(inst, beat, notes, gain, pan, gate, r):
+    """A power chord: root, fifth and octave strummed low to high like a hand,
+    on the loud layer, ringing for gate seconds."""
+    out = []
+    for i, n in enumerate(notes):
+        x = inst.note(n, 0.8, r)
+        out.append((None, beat + i * 0.012, cut(x, 0, gate, fade_out=0.15), gain, pan, 0))
+    return out
+
+
+def groove(bars, plan, r, kick, hats='hat', hg=0.28, sg=0.8, kg=0.95):
+    """The rock drum backbone: kick pattern and snare backbeat per bar, hats
+    on the 8ths with accents on the counts. kick = [(beat, gain), ...]."""
+    for b in range(bars):
+        for beat, g in kick:
+            plan.append((None, 4 * b + beat, drum('kick', r), g * kg, 0.0, 0))
+        plan.append((None, 4 * b + 1, drum('snare', r), sg, 0.05, 0))
+        plan.append((None, 4 * b + 3, drum('snare', r), sg, 0.05, 0))
+        for k in range(8):
+            kind = hats if k % 2 == 0 else 'hat-soft'
+            plan.append((None, 4 * b + k * 0.5, drum(kind, r), hg if k % 2 == 0 else hg * 0.7, -0.15, 0))
+
+
+# ------------------------------------------------------------------ arena ---
+
+def arena_rock(seed):
+    """140 bpm, 20 bars. Driving: chugs on every 8th, power chords with a horn
+    fifth on the chord changes, rock backbeat, tom fills into the seams."""
+    horn, gtr, r = vsco('horn'), guitar(), rng(seed, 11)
+    pairs = [0, 1, 2, 3, 0, 1, 2, 3, 4, 3]  # Am F C E Am F C E Dm E
+    roots = {0: 45, 1: 41, 2: 36, 3: 40, 4: 38}
+    chords = {0: [45, 52, 57], 1: [41, 48, 53], 2: [36, 43, 48], 3: [40, 47, 52], 4: [38, 45, 50]}
+    horns = {0: (72, 76), 1: (65, 72), 2: (72, 76), 3: (71, 76), 4: (62, 74)}
+    plan = []
+    for b in range(20):
+        c = pairs[b // 2]
+        for k in range(8):  # the chug engine, on every 8th
+            plan.append(chug(gtr, 4 * b + k * 0.5, roots[c], 0.3, 0.0, 0.12, r))
+        if b % 2 == 0:  # chord change: power chord + horn fifth on the downbeat
+            plan += chord(gtr, 4 * b, chords[c], 0.45, 0.0, 1.2, r)
+            for n in horns[c]:
+                plan.append((horn, 4 * b, n, 0.3, 0.1, 0))
+    groove(20, plan, r, [(0.0, 1.0), (1.5, 0.8), (3.5, 0.6)])
+    plan.append((None, 0, drum('crash', r), 0.45, 0.1, 0))
+    plan.append((None, 32, drum('crash', r), 0.45, 0.1, 0))
+    for i, kind in enumerate(('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo')):
+        plan.append((None, 62 + i * 0.5, drum(kind, r), 0.5, 0.0, 0))
+    for i, kind in enumerate(('tom-hi', 'tom-lo', 'tom-lo')):
+        plan.append((None, 78 + i * 0.5, drum(kind, r), 0.55, 0.0, 0))
+    plan.append((None, 56, swell(1.5), 0.4, 0.0, 0))
+    plan.append((None, 76, swell(2.2), 0.5, 0.0, 0))
+    return perform(20, 140, 0.1, 0.9, plan, seed)
+
+
+def arena_anthem(seed):
+    """126 bpm, 20 bars. Half-time: pulsing power chords, a horn call over
+    each pair, big backbeat, the show's orchestral-rock shape."""
+    horn, gtr, r = vsco('horn'), guitar(), rng(seed, 11)
+    pairs = [0, 1, 2, 3, 0, 1, 2, 3, 4, 3]  # Am F C E Am F C E Dm E
+    chords = {0: [45, 52, 57], 1: [41, 48, 53], 2: [36, 43, 48], 3: [40, 47, 52], 4: [38, 45, 50]}
+    calls = [[76, 72, 74], [77, 76, 72], [79, 76, 72], [76, 71, 74],
+             [76, 72, 74], [77, 76, 72], [76, 72, 74], [76, 71, 74],
+             [74, 70, 71], [76, 71, 74]]
+    plan = []
+    for b in range(20):
+        c = pairs[b // 2]
+        for half in (0, 2):  # pulsing half notes, not a sustained wall
+            plan += chord(gtr, 4 * b + half, chords[c], 0.42, 0.0, 1.8, r)
+    for k, call in enumerate(calls):
+        plan += run(horn, 8 * k, call, 0.32, -0.1, 1.0)
+    groove(20, plan, r, [(0.0, 1.0), (2.5, 0.7)], hats='hat-soft', hg=0.22)
+    plan.append((None, 0, drum('crash', r), 0.45, 0.1, 0))
+    plan.append((None, 32, drum('crash', r), 0.45, 0.1, 0))
+    plan.append((None, 76, swell(2.2), 0.5, 0.0, 0))
+    return perform(20, 126, 0.12, 1.0, plan, seed)
+
+
+# ---------------------------------------------------------------- dungeon ---
+
+def dungeon_rock(seed):
+    """90 bpm, 14 bars. Dark half-time in D minor with the Bb colour: chugs
+    under long power chords, timpani marking the changes, hats far back."""
+    horn, gtr, r = vsco('horn'), guitar(), rng(seed, 11)
+    pairs = [0, 1, 2, 0, 1, 2, 0]  # Dm Bb C Dm Bb C Dm
+    chords = {0: [38, 45, 50], 1: [46, 53, 58], 2: [36, 43, 48]}
+    horns = {0: 62, 1: 74, 2: 72}
+    plan = []
+    for b in range(14):
+        c = pairs[b // 2]
+        for k in range(8):
+            plan.append(chug(gtr, 4 * b + k * 0.5, chords[c][0], 0.28, 0.0, 0.14, r))
+        if b % 2 == 0:
+            plan += chord(gtr, 4 * b, chords[c], 0.4, 0.0, 1.6, r)
+            plan.append((horn, 4 * b, horns[c], 0.3, 0.0, 2000))
+            plan.append((None, 4 * b, swell(1.0), 0.35, 0.0, 0))
+    groove(14, plan, r, [(0.0, 1.0), (2.5, 0.75)], hats='hat-soft', hg=0.16, sg=0.7)
+    plan.append((None, 0, drum('crash', r), 0.4, 0.1, 0))
+    plan.append((None, 52, swell(2.5), 0.5, 0.0, 0))
+    return perform(14, 90, 0.15, 1.2, plan, seed)
+
+
+def dungeon_doom(seed):
+    """80 bpm, 14 bars. Sludge: kick pushes the one and the and-of-two, long
+    power chords darken to Eb, tom-heavy, a big roll into the seam."""
+    horn, gtr, r = vsco('horn'), guitar(), rng(seed, 11)
+    pairs = [0, 0, 1, 1, 0, 2, 0]  # Dm Dm Eb Eb Dm C Dm
+    chords = {0: [38, 45, 50], 1: [39, 46, 51], 2: [36, 43, 48]}
+    horns = {0: 62, 1: 63, 2: 60}
+    plan = []
+    for b in range(14):
+        c = pairs[b // 2]
+        for k in range(8):
+            plan.append(chug(gtr, 4 * b + k * 0.5, chords[c][0], 0.32, 0.0, 0.16, r))
+        if b % 2 == 0:
+            plan += chord(gtr, 4 * b, chords[c], 0.45, 0.0, 2.2, r)
+            plan.append((horn, 4 * b, horns[c], 0.32, 0.0, 1500))
+    groove(14, plan, r, [(0.0, 1.0), (0.75, 0.7), (2.5, 0.85)], hats='hat-soft', hg=0.15)
+    plan.append((None, 0, drum('crash', r), 0.42, 0.1, 0))
+    plan.append((None, 32, drum('crash', r), 0.42, 0.1, 0))
+    for b in (2, 6, 10):  # a low tom doubling the downbeat of darker bars
+        plan.append((None, 4 * b, drum('tom-lo', r), 0.45, 0.0, 0))
+    plan.append((None, 54.5, swell(2.5), 0.52, 0.0, 0))
+    return perform(14, 80, 0.15, 1.3, plan, seed)
+
+
 RECIPES = [
     Recipe('dungeon-desolate', 'music', 'music', 1, True, dungeon_desolate,
            'MY CALL, dungeon: near empty, a root a bar and far horn calls'),
@@ -241,4 +379,12 @@ RECIPES = [
            'MY CALL, arena: half-time menace, ticks and a ghostly harp'),
     Recipe('arena-march', 'music', 'music', 1, True, arena_march,
            'MY CALL, arena: horn calls lead over a driving ostinato'),
+    Recipe('arena-rock', 'music', 'music', 1, True, arena_rock,
+           'MY CALL, arena, rock: chugs and a backbeat, power chords with horn on the changes'),
+    Recipe('arena-anthem', 'music', 'music', 1, True, arena_anthem,
+           'MY CALL, arena, rock: half-time power chords under a horn call, orchestral-rock'),
+    Recipe('dungeon-rock', 'music', 'music', 1, True, dungeon_rock,
+           'MY CALL, dungeon, rock: dark half-time, chugs under long chords and timpani'),
+    Recipe('dungeon-doom', 'music', 'music', 1, True, dungeon_doom,
+           'MY CALL, dungeon, rock: sludge half-time, long chords darkening to Eb'),
 ]
