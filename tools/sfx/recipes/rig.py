@@ -31,26 +31,30 @@ class Strike:
     """One event of a guitar part. `notes` are sounded together (strummed
     low to high); `beats` is the written length, 0 for "until the next
     strike"; `ring` is how long a chord is let ring before the hand mutes it;
-    `take` picks the player of a doubled part."""
+    `take` picks the player of a doubled part; `open` lifts the palm off a
+    rhythm stroke, so a riff's accents ring until the next stroke."""
     inst: object
     part: str
     notes: tuple
     beats: float = 0.0
     ring: float = 0.0
     take: int = 0
+    open: bool = False
 
 
 # Per part: where the takes sit, how hard and how dark the amp is, how loose
-# the hands are, and an output trim that keeps each part at the RMS it had in
-# the mix the owner already heard (measured on arena-rock stems), so the
-# arrangement's balance against drums, horn and harp is unchanged.
+# the hands are, and an output trim. The trims are set by measured section
+# RMS of the songs' stems: a verse riff on the chugs sits near the bass and
+# a few dB under the drums, chorus chords lead the wall, the clean guitar of
+# a quiet verse sits ~5 dB under a chorus, the harmony lead ~3 dB under the
+# lead.
 # The cabinet is voiced to measured CC0 distorted guitar recordings: 2-4 kHz
 # within ~5 dB of the mids, 4-6 kHz about -14 dB, 6-10 kHz about -21 dB. The
 # old brickwall cab sat 15-25 dB under them up there, which reads as a
 # blanket over the speaker, not a guitar.
 PARTS = {
     # Palm-muted 8ths: double tracked, two players hard left and right.
-    'chug': dict(pans=(-0.62, 0.62), ref=0.3, jitter=0.004, trim=0.089,
+    'chug': dict(pans=(-0.62, 0.62), ref=0.3, jitter=0.004, trim=0.18,
                  amp=dict(drive=26.0, tight=150.0, mid=(720.0, 5.0), scoop=(420.0, -3.0), low=75.0, high=8000.0)),
     # Let-ring power chords: two players, wider than the chugs.
     'chord': dict(pans=(-0.8, 0.8), ref=0.4, jitter=0.006, trim=0.158,
@@ -61,6 +65,15 @@ PARTS = {
     # The bass voice: the DI an octave down, barely driven, dark.
     'bass': dict(pans=(0.0,), ref=0.45, jitter=0.005, trim=0.227,
                  amp=dict(drive=3.0, tight=30.0, mid=(500.0, 0.0), scoop=None, low=40.0, high=1500.0, stages=1)),
+    # The second lead: a harmony player on the other side of the stage, the
+    # twin-guitar sound. Same rig as the lead, its own hands.
+    'lead2': dict(pans=None, ref=0.32, jitter=0.007, trim=0.128,
+                  amp=dict(drive=20.0, tight=230.0, mid=(900.0, 5.0), scoop=None, low=95.0, high=6500.0)),
+    # The clean guitar of a quiet verse: let-ring arpeggios at the edge of
+    # breakup, a delay behind them.
+    'clean': dict(pans=None, ref=0.3, jitter=0.006, trim=0.17,
+                  amp=dict(drive=2.2, tight=90.0, mid=(750.0, 2.0), scoop=(420.0, -2.0), low=85.0, high=7500.0,
+                           stages=1)),
 }
 
 
@@ -198,8 +211,11 @@ def _fader(onsets, gains, p):
 def _chug(pl, s, t0, nxt, g):
     """A palm-muted stroke: the hand on the bridge kills the string's top in
     milliseconds and its body in tens of them; how hard it presses changes
-    every stroke. The next stroke chokes it."""
+    every stroke. The next stroke chokes it. An open stroke (a riff accent)
+    rings full until then, strummed down the strings."""
     r = pl.r
+    if s.open:
+        return _open(pl, s, t0, nxt, g)
     length = min(nxt + 0.006, 0.6)
     n_s = int(length * SR)
     t = np.arange(n_s) / SR
@@ -221,6 +237,50 @@ def _chug(pl, s, t0, nxt, g):
     rel = min(n_s, int(0.006 * SR))
     out[-rel:] *= np.linspace(1, 0, rel)
     _lay(pl.di, out * lvl, int(round(t0 * SR)))
+
+
+def _open(pl, s, t0, nxt, g):
+    """An unmuted rhythm stroke: rings until the next stroke chokes it, or
+    until `ring` seconds when the riff rests."""
+    r = pl.r
+    hold = min(nxt, s.ring or 3.0)
+    rel = 0.008 if hold >= nxt else 0.05
+    n_s = int((hold + rel) * SR)
+    t = np.arange(n_s) / SR
+    lvl = (g / pl.cfg['ref']) ** 0.5 * r.uniform(0.9, 1.04)
+    out = np.zeros(n_s)
+    off, step = 0, r.uniform(0.004, 0.009)
+    for j, n in enumerate(s.notes):
+        got = pl.string(s.inst, n, 0.85)
+        if got is None:
+            continue
+        x, c = got
+        tt = t[:n_s - off]
+        out[off:] += _voice(x, (n - c) + _pick_sharp(tt, 0.1), 0)[:len(tt)] * (1.0 - 0.1 * j)
+        off += int(step * r.uniform(0.7, 1.3) * SR)
+    k = int(rel * SR)
+    out[-k:] *= np.linspace(1, 0, k)
+    _lay(pl.di, out * lvl * 0.8, int(round(t0 * SR)))
+
+
+def _ring(pl, s, t0, nxt, g):
+    """A let-ring note of a clean arpeggio: each note is on its own string,
+    so nothing chokes it; it rings `ring` seconds, then the hand damps it."""
+    r = pl.r
+    ring = s.ring or 1.0
+    rel = r.uniform(0.06, 0.1)
+    n_s = int((ring + rel) * SR)
+    t = np.arange(n_s) / SR
+    out = np.zeros(n_s)
+    for n in s.notes:
+        got = pl.string(s.inst, n, r.uniform(0.35, 0.55))
+        if got is None:
+            continue
+        x, c = got
+        out += _voice(x, (n - c) + _pick_sharp(t, 0.06), 0)
+    k = int(rel * SR)
+    out[-k:] *= np.linspace(1, 0, k) ** 2
+    _lay(pl.di, out * (g / pl.cfg['ref']) ** 0.5 * r.uniform(0.85, 1.05), int(round(t0 * SR)))
 
 
 def _chord(pl, s, t0, nxt, g):
@@ -317,7 +377,7 @@ def _lead(pl, events, onsets, nxt):
         x, c = got
         semis = np.full(n_s, float(n0 - c)) + _pick_sharp(t, 0.12)
         # A bend into a long picked note, from the scale tone below it.
-        if d0 >= 0.35 and len(chain) == 1 and r.uniform() < 0.4:
+        if pl.part == 'lead' and d0 >= 0.35 and len(chain) == 1 and r.uniform() < 0.4:  # the harmony player plays it straight
             b = 2 if (n0 - 2) % 12 in pcs else (1 if (n0 - 1) % 12 in pcs else 0)
             if b:
                 semis -= b * (1 - _smooth((t - 0.012) / r.uniform(0.08, 0.14)))
@@ -387,15 +447,15 @@ def play(strikes, bpm, period, seed):
             r = np.random.default_rng(seed * 7919 + 101 + 13 * k + 1000 * list(PARTS).index(part))
             pl = _Player(part, period, spb, r)
             onsets, events, nxt = _onsets(events, spb, cfg['jitter'], r, period)
-            if part == 'lead':
+            if part in ('lead', 'lead2'):
                 _lead(pl, events, onsets, nxt)
             else:
-                fn = {'chug': _chug, 'chord': _chord, 'bass': _bass}[part]
+                fn = {'chug': _chug, 'chord': _chord, 'bass': _bass, 'clean': _ring}[part]
                 for t0, (_b, s, g), dt in zip(onsets, events, nxt):
                     fn(pl, s, t0, dt, g)
             y = _circular(lambda z: amp(z, **cfg['amp']), pl.di, 2 * SR)
             y = y * _fader(onsets, [g for _b, _s, g in events], pl.p) * cfg['trim']
-            clip = _delay(y, spb, pl.p) if part == 'lead' else np.stack([y, y], 1)
+            clip = _delay(y, spb, pl.p) if part in ('lead', 'lead2', 'clean') else np.stack([y, y], 1)
             out.append((clip.astype(np.float32), pan))
             dropped += pl.dropped
     return out, dropped

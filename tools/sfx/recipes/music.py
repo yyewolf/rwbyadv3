@@ -12,6 +12,7 @@ way they would from a live looper.
 """
 import glob
 import os
+import re
 
 from . import rig
 from .kit import SR, Mix, Recipe, drum, guitar, load, lowpass, np, rng, src_dir, vsco
@@ -19,7 +20,7 @@ from .kit import SR, Mix, Recipe, drum, guitar, load, lowpass, np, rng, src_dir,
 ROLLS = os.path.join(src_dir(), 'vsco', 'Percussion', 'Timpani', 'Rolls')
 
 
-def perform(bars, bpm, wet, decay, plan, seed):
+def perform(bars, bpm, wet, decay, plan, seed, wrap=False):
     """Turns a note plan into one seamless loop period.
 
     Plan entries are (instrument, beat, midi, gain, pan, lowpass) for notes —
@@ -30,6 +31,11 @@ def perform(bars, bpm, wet, decay, plan, seed):
 
     Written notes outside a bank are skipped, never fatal; their count is
     left in perform.dropped so renders can be checked for it.
+
+    wrap: a note humanized to just before beat 0 is laid at the end of the
+    period instead of clamped to its start, so a downbeat hit is whole on
+    both sides of the seam (the rock songs; the string loops keep the old
+    placement so they render unchanged).
     """
     spb = 60.0 / bpm
     period = bars * 4 * spb
@@ -48,18 +54,23 @@ def perform(bars, bpm, wet, decay, plan, seed):
         # One shared humanized performance: both periods get the same timing,
         # velocity and sample, which is what makes the cut period periodic.
         t = beat * spb + r.normal(0.0, 0.01)
-        laid.append((x, t, gain, pan))
+        laid.append((x, t % period if wrap else t, gain, pan))
     m = Mix(period * 2 + 1.5, seed)
     for x, t, gain, pan in laid:
         m.add(x, t, gain, pan)
         m.add(x, t + period, gain, pan)
     if strikes:
-        # Guitar takes are already circular: one copy per period, no jitter.
+        # Guitar takes are already circular: one copy per period, placed on
+        # the exact sample the kept period starts at (Mix.add truncates its
+        # time to a sample, which can land one early and click at the seam).
         takes, lost = rig.play(strikes, bpm, period, seed)
         dropped += lost
+        p = int(round(period * SR))
         for x, pan in takes:
-            m.add(x, 0.0, 1.0, pan)
-            m.add(x, period, 1.0, pan)
+            gl, gr = np.cos((pan + 1) * np.pi / 4) * 1.414, np.sin((pan + 1) * np.pi / 4) * 1.414
+            for i in (0, p):
+                m.buf[i:i + p, 0] += x[:p, 0] * gl
+                m.buf[i:i + p, 1] += x[:p, 1] * gr
     perform.dropped = dropped
     m.room(wet, decay)
     return m.buf[int(round(period * SR)): int(round(2 * period * SR))].copy()
@@ -249,16 +260,142 @@ def arena_march(seed):
 
 
 # -------------------------------------------------------------------- rock ---
-# The owner's note after hearing the string loops: RWBY leans rock. These mix
-# a real drum kit and a distorted electric guitar (both CC0) with the existing
-# orchestral layers, still at music loudness so fights read over them.
+# The owner's note after hearing the string loops: RWBY leans rock. These are
+# songs for a band: a real drum kit, two rhythm guitars, a bass, a lead and a
+# harmony lead (rig.py), with the orchestral palette only as colour (harp,
+# pizzicato, timpani). No horns: the owner does not want them in the rock.
+#
+# Every song is written on a Chart: named sections of bars with their chords.
+# Parts are placed relative to their section's first beat, never at
+# hand-computed absolute beats, and audit() checks the finished plan against
+# the chart: every event inside the loop, long melody notes on chord tones,
+# bass and power chords on the chord, twin leads never a second apart. That
+# is the class of bug where a chorus hook written at 8 * bar wrapped round
+# the loop and sang the chorus over the verse's chords.
 
-def chug(inst, beat, n, gain, pan, r, fifth=False):
-    """A palm-muted stroke on the root (and its fifth when the part digs in).
-    rig.py damps the string under the hand, lets the next stroke choke it and
-    has two players double every stroke, hard left and right."""
-    notes = (n, n + 7) if fifth else (n,)
-    return ('guitar', beat, rig.Strike(inst, 'chug', notes), gain, pan, 0)
+PC = {'C': 0, 'C#': 1, 'Db': 1, 'D': 2, 'D#': 3, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6,
+      'G': 7, 'G#': 8, 'Ab': 8, 'A': 9, 'A#': 10, 'Bb': 10, 'B': 11}
+A_MINOR = {9, 11, 0, 2, 4, 5, 7}
+E_MINOR = {4, 6, 7, 9, 11, 0, 2}
+D_MINOR = {2, 4, 5, 7, 9, 10, 0}
+D_PHRYGIAN = {2, 3, 5, 7, 9, 10, 0}
+
+
+def chord_tones(name):
+    """(root pitch class, chord pitch classes) of a chord name: 'Am', 'F',
+    'B7', or 'D5' for a bare power chord."""
+    m = re.fullmatch(r'([A-G][b#]?)(m|5|7)?', name)
+    root, q = PC[m.group(1)], m.group(2) or ''
+    pcs = {root, (root + 7) % 12}
+    if q == 'm':
+        pcs.add((root + 3) % 12)
+    elif q in ('', '7'):
+        pcs.add((root + 4) % 12)
+    if q == '7':
+        pcs.add((root + 10) % 12)
+    return root, pcs
+
+
+def colours(name):
+    """Pitch classes a held melody note may sit on over this chord: its tones,
+    the 9th and the flat 7th; the 6th and major 7th over a major chord; the
+    4th and minor 3rd over a bare power chord."""
+    root, pcs = chord_tones(name)
+    ok = pcs | {(root + 2) % 12, (root + 10) % 12}
+    if (root + 4) % 12 in pcs:
+        ok |= {(root + 9) % 12, (root + 11) % 12}
+    if len(pcs) == 2:
+        ok |= {(root + 3) % 12, (root + 5) % 12}
+    return ok
+
+
+def low(name):
+    """The chord's root on the low strings, C2..B2: where chugs and power chords live."""
+    return 36 + chord_tones(name)[0]
+
+
+def power(name, octave=True):
+    n = low(name)
+    return (n, n + 7, n + 12) if octave else (n, n + 7)
+
+
+class Section:
+    def __init__(self, name, start, chords):
+        self.name, self.start, self.chords = name, start, chords
+        self.beat = 4 * start
+
+    def __len__(self):
+        return len(self.chords)
+
+    def bars(self):
+        """(index in the section, absolute bar, chord on the bar's downbeat)."""
+        for i, c in enumerate(self.chords):
+            yield i, self.start + i, (c[0] if isinstance(c, tuple) else c)
+
+
+class Chart:
+    """A song's map: sections of bars, one chord per bar or a tuple of chords
+    splitting the bar evenly."""
+
+    def __init__(self, bpm):
+        self.bpm, self.spb, self.bars, self.spans, self.sections = bpm, 60.0 / bpm, 0, [], []
+
+    def section(self, name, chords):
+        start = self.bars
+        for i, c in enumerate(chords):
+            parts = c if isinstance(c, tuple) else (c,)
+            for k, nm in enumerate(parts):
+                b0 = 4 * (start + i) + 4 * k / len(parts)
+                self.spans.append((b0, b0 + 4 / len(parts), nm))
+        self.bars += len(chords)
+        self.sections.append(Section(name, start, list(chords)))
+        return self.sections[-1]
+
+    def at(self, beat):
+        beat %= 4 * self.bars
+        for b0, b1, nm in self.spans:
+            if b0 <= beat < b1:
+                return nm
+
+    def form(self):
+        return ' → '.join(f'{s.name} {len(s)}' for s in self.sections)
+
+
+def audit(plan, chart):
+    """What in the plan disagrees with the chart, as readable lines."""
+    issues, end = [], 4 * chart.bars
+    spans = chart.spans + [(b0 + end, b1 + end, nm) for b0, b1, nm in chart.spans]
+    leads = {}
+    for inst, beat, what, _g, _p, _lp in plan:
+        if not 0 <= beat < end:
+            issues.append(f'event at beat {beat} is outside the loop (0..{end})')
+            continue
+        if inst != 'guitar':
+            continue
+        s, here = what, chart.at(beat)
+        if s.part in ('lead', 'lead2'):
+            n = s.notes[0]
+            leads.setdefault(round(beat * 4) / 4, {})[s.part] = n
+            for b0, b1, nm in spans:
+                if min(b1, beat + s.beats) - max(b0, beat) >= 1.0 and n % 12 not in colours(nm):
+                    issues.append(f'{s.part} {n} held at beat {beat} over {nm}')
+        elif s.part == 'clean' and s.notes[0] % 12 not in colours(here):
+            issues.append(f'clean {s.notes[0]} at beat {beat} over {here}')
+        elif s.part in ('chord', 'bass') and not (s.part == 'bass' and s.take) \
+                and s.notes[0] % 12 not in chord_tones(here)[1]:
+            issues.append(f'{s.part} {s.notes[0]} at beat {beat} over {here}')
+    for beat, pair in leads.items():
+        if len(pair) == 2 and abs(pair['lead'] - pair['lead2']) % 12 in (1, 2, 6, 11):
+            issues.append(f'twin leads {pair["lead"]}/{pair["lead2"]} clash at beat {beat}')
+    return issues
+
+
+def chug(inst, beat, n, gain, pan, r, fifth=False, open=False, octave=False):
+    """A rhythm stroke for the two rhythm players (rig.py doubles every one,
+    hard left and right): palm muted on the root (and its fifth when the part
+    digs in), or open — a riff accent ringing until the next stroke."""
+    notes = (n, n + 7, n + 12) if octave else ((n, n + 7) if fifth or open else (n,))
+    return ('guitar', beat, rig.Strike(inst, 'chug', notes, open=open), gain, pan, 0)
 
 
 def chord(inst, beat, notes, gain, pan, decay, r, take=0):
@@ -268,48 +405,80 @@ def chord(inst, beat, notes, gain, pan, decay, r, take=0):
     return [('guitar', beat, rig.Strike(inst, 'chord', tuple(notes), ring=decay, take=take), gain, pan, 0)]
 
 
-def bass(inst, beat, n, gain, pan, r, beats=0.0):
+def bass(inst, beat, n, gain, pan, r, beats=0.0, riff=False):
     """The bass voice: the guitar DI an octave down, barely driven, held for
-    `beats` (0: until the next note)."""
-    return ('guitar', beat, rig.Strike(inst, 'bass', (n,), beats=beats), gain, pan, 0)
+    `beats` (0: until the next note). A bass doubling a riff (riff=True,
+    marked as take 1 for audit()) is free to leave the chord."""
+    return ('guitar', beat, rig.Strike(inst, 'bass', (n,), beats=beats, take=int(riff)), gain, pan, 0)
 
 
-def lead(inst, beat, n, beats, spb, gain, pan, r):
-    """A lead-guitar note of `beats` length. rig.py plays the line as one
-    string: picks, hammer ons, slides, bends and vibrato are its choices."""
-    return ('guitar', beat, rig.Strike(inst, 'lead', (n,), beats=beats), gain, pan, 0)
+def sing(plan, inst, beat, phrase, gain, part='lead', pan=0.14):
+    """A melody for a lead player: [(offset, midi, beats)] from `beat`.
+    rig.py plays it as one string: picks, hammer ons, slides, bends and
+    vibrato are the player's choices."""
+    for off, n, beats in phrase:
+        plan.append(('guitar', beat + off, rig.Strike(inst, part, (n,), beats=beats), gain, pan, 0))
 
 
-def arp(harp, beat, notes, gain, pan, lp):
-    """A harp arpeggio, one note per 8th: the delicate counter-voice of a verse."""
-    return [(harp, beat + i * 0.5, n, gain, pan, lp) for i, n in enumerate(notes)]
+def harmony(chart, beat, phrase, scale):
+    """The twin lead's line under a melody: on chord tones, the nearest note
+    a third below (else a sixth, else a fourth) that is a chord tone of every
+    chord the note is held over; passing notes take the diatonic third below
+    in the song's scale, so the pair stays in key and in the chord."""
+    out = []
+    for off, n, beats in phrase:
+        t = beat + off
+        held = [chart.at(t + k) for k in np.arange(0.0, max(beats - 0.5, 0.0) + 1e-9, 1.0)]
+        need = set.intersection(*(chord_tones(c)[1] for c in held))
+        h = None
+        if n % 12 in chord_tones(chart.at(t))[1] and beats >= 0.5:
+            h = next((n - gap for gap in (3, 4, 8, 9, 5) if (n - gap) % 12 in need), None)
+        if h is None:
+            h = next((n - gap for gap in (3, 4) if (n - gap) % 12 in scale), n - 3)
+        out.append((off, h, beats))
+    return out
 
 
-def drums(plan, r, bar, kick, snare, hats=None, hg=0.25):
-    """One bar of kit: kick = [(offset, gain)], snare = [(offset, gain)],
-    hats on the 8ths when a kind is given."""
-    for off, g in kick:
-        plan.append((None, 4 * bar + off, drum('kick', r), g, 0.0, 0))
-    for off, g in snare:
-        plan.append((None, 4 * bar + off, drum('snare', r), g, 0.05, 0))
-    if hats:
-        for k in range(8):
-            plan.append((None, 4 * bar + k * 0.5, drum(hats, r),
-                         hg if k % 2 == 0 else hg * 0.7, -0.15, 0))
+def riff(plan, inst, r, beat, cells, gain, bass_gain=0.0, kick=0.0):
+    """A riff for the rhythm players: (offset, midi, 'm' muted | 'M' muted with
+    the fifth | 'o' open power chord). The bass doubles it an octave down and
+    the kick can lock to its open accents, the way a band plays a riff."""
+    for k, (off, n, kind) in enumerate(cells):
+        accent = 1.08 if kind == 'o' else 1.0
+        plan.append(chug(inst, beat + off, n, gain * accent * float(r.uniform(0.93, 1.07)), 0.0, r,
+                         fifth=kind == 'M', open=kind == 'o'))
+        nxt = cells[k + 1][0] if k + 1 < len(cells) else 4.0
+        if bass_gain:
+            plan.append(bass(inst, beat + off, n - 12, bass_gain, 0.0, r, beats=min(nxt - off, 1.0) * 0.9, riff=True))
+        if kick and kind == 'o':
+            plan.append((None, beat + off, drum('kick', r), kick * float(r.uniform(0.93, 1.05)), 0.0, 0))
 
 
-def chugs(plan, inst, r, bar, n, loud=0.3):
-    """One bar of the chug engine on every 8th, accents on the counts, every
-    gain jittered — the grid should feel pushed, not sequenced."""
-    for k in range(8):
-        g = loud + 0.06 if k == 0 else (loud if k % 2 == 0 else loud * 0.83)
-        plan.append(chug(inst, 4 * bar + k * 0.5, n, g * float(r.uniform(0.92, 1.08)), 0.0, r,
-                         fifth=loud >= 0.3))
+def chugs(plan, inst, r, bar, n, loud=0.3, step=0.5, fifth=None, upto=4.0):
+    """The chug engine on an even grid (8ths, or 16ths at step 0.25) up to
+    beat `upto` of the bar, accents on the counts, every gain jittered — the
+    grid should feel pushed, not sequenced."""
+    for k in range(int(round(upto / step))):
+        off = k * step
+        g = loud + 0.06 if k == 0 else (loud if off % 1 == 0 else loud * 0.83)
+        plan.append(chug(inst, 4 * bar + off, n, g * float(r.uniform(0.92, 1.08)), 0.0, r,
+                         fifth=(loud >= 0.3) if fifth is None else fifth))
+
+
+def gallop(plan, inst, r, bar, n, loud=0.3):
+    """The gallop: an 8th and two 16ths on every beat, the first one accented."""
+    for k in range(4):
+        for off, acc in ((0, 1.1), (0.5, 0.85), (0.75, 0.9)):
+            plan.append(chug(inst, 4 * bar + k + off, n, loud * acc * float(r.uniform(0.93, 1.07)), 0.0, r,
+                             fifth=True))
 
 
 def bass_bar(plan, inst, r, bar, n, gain, pattern=((0, 1), (1.5, 0.5), (2.5, 1), (3.5, 0.5))):
     for off, beats in pattern:
         plan.append(bass(inst, 4 * bar + off, n, gain, 0.0, r, beats))
+
+
+EIGHTHS = tuple((k * 0.5, 0.45) for k in range(8))
 
 
 def fill(plan, r, beat, kinds, step=0.25, g0=0.45, g1=0.85):
@@ -319,6 +488,97 @@ def fill(plan, r, beat, kinds, step=0.25, g0=0.45, g1=0.85):
         plan.append((None, beat + i * step, drum(kind, r), g, 0.0, 0))
 
 
+def hit(plan, r, beat, kind, gain, pan=0.0):
+    plan.append((None, beat, drum(kind, r), gain * float(r.uniform(0.93, 1.07)), pan, 0))
+
+
+def groove(plan, r, bar, style, g=1.0):
+    """One bar of the kit in a named feel, scaled by g:
+    pulse (kick and a side stick: barely there), tight (verse restraint),
+    rock (backbeat), four (kick on every beat), drive (chorus on the ride),
+    half (half time, snare on 3), double (double time: kick on the beats,
+    snare on every off beat), blast (double bass 16ths under the off-beat
+    snare), heavy (half-time snare, quarter hats; the riff adds the kick),
+    toms (a floor-tom pulse)."""
+    b = 4 * bar
+
+    def h(kind, off, v, pan=0.0):
+        hit(plan, r, b + off, kind, v * g, pan)
+    if style == 'pulse':
+        h('kick', 0, 0.6)
+        h('rim', 2, 0.4, 0.05)
+    elif style == 'tight':
+        h('kick', 0, 0.7)
+        h('kick', 2.5, 0.5)
+        h('rim', 1, 0.45, 0.05)
+        h('rim', 3, 0.45, 0.05)
+        for k in range(8):
+            h('hat-soft', k * 0.5, 0.12 if k % 2 == 0 else 0.08, -0.15)
+    elif style == 'rock':
+        for off, v in ((0, 0.85), (2, 0.75), (2.5, 0.6)):
+            h('kick', off, v)
+        for off in (1, 3):
+            h('snare', off, 0.75, 0.05)
+        for k in range(8):
+            h('hat', k * 0.5, 0.2 if k % 2 == 0 else 0.13, -0.15)
+    elif style == 'four':
+        for k in range(4):
+            h('kick', k, 0.8)
+        for off in (1, 3):
+            h('snare', off, 0.75, 0.05)
+        for k in range(8):
+            h('hat', k * 0.5, 0.2 if k % 2 == 0 else 0.14, -0.15)
+    elif style == 'drive':
+        for off, v in ((0, 0.95), (1.5, 0.65), (2, 0.85), (2.5, 0.7)):
+            h('kick', off, v)
+        for off in (1, 3):
+            h('snare', off, 0.9, 0.05)
+        for k in range(8):
+            h('ride', k * 0.5, 0.2 if k % 2 == 0 else 0.14, 0.2)
+    elif style == 'half':
+        for off, v in ((0, 1.0), (1.5, 0.55), (2.5, 0.8), (3.5, 0.5)):
+            h('kick', off, v)
+        h('snare', 2, 0.95, 0.05)
+        for k in range(4):
+            h('ride', k, 0.22, 0.2)
+    elif style == 'double':
+        for k in range(4):
+            h('kick', k, 0.85)
+            h('snare', k + 0.5, 0.72, 0.05)
+            h('hat', k, 0.2, -0.15)
+            h('hat', k + 0.5, 0.13, -0.15)
+    elif style == 'blast':
+        for k in range(16):
+            h('kick', k * 0.25, 0.75 if k % 4 == 0 else 0.48)
+        for k in range(4):
+            h('snare', k + 0.5, 0.75, 0.05)
+            h('ride', k, 0.2, 0.2)
+    elif style == 'heavy':
+        h('snare', 2, 0.9, 0.05)
+        for k in range(4):
+            h('hat', k, 0.16, -0.15)
+    elif style == 'toms':
+        h('kick', 0, 0.6)
+        for k in range(4):
+            h('tom-floor', k, 0.42 if k % 2 == 0 else 0.3, -0.1)
+
+
+def swell_into(plan, beat, seconds, spb, gain=0.45, which=0):
+    """A timpani roll that peaks exactly on `beat`."""
+    plan.append((None, beat - seconds / spb, swell(seconds, which), gain, 0.0, 0))
+
+
+def arp(harp, beat, notes, gain, pan, lp):
+    """A harp arpeggio, one note per 8th: the delicate counter-voice of a verse."""
+    return [(harp, beat + i * 0.5, n, gain, pan, lp) for i, n in enumerate(notes)]
+
+
+def picked(plan, inst, beat, notes, gain, ring, step=0.5, pan=-0.3):
+    """A clean let-ring arpeggio, one string per note."""
+    for i, n in enumerate(notes):
+        plan.append(('guitar', beat + i * step, rig.Strike(inst, 'clean', (n,), ring=ring), gain, pan, 0))
+
+
 def wide(plan, inst, r, beat, notes, gain, pan, decay):
     """A doubled power chord: two players, each their own take, panned wide
     by rig.py; the second is a hair late, as no two players are locked."""
@@ -326,277 +586,540 @@ def wide(plan, inst, r, beat, notes, gain, pan, decay):
     plan += chord(inst, beat + 0.02, notes, gain * 0.92, pan, decay, r, take=1)
 
 
+def song(chart, wet, decay, plan, seed):
+    """Render a chart's plan, after checking it against the chart."""
+    perform.issues = audit(plan, chart)
+    perform.form = chart.form()
+    return perform(chart.bars, chart.bpm, wet, decay, plan, seed, wrap=True)
+
+
 # ------------------------------------------------------------------ arena ---
 
 def arena_rock(seed):
-    """140 bpm, 20 bars, A minor. Song form: a restrained verse (bass, dark
-    chugs, harp arps), a building pre-chorus, an explosive chorus where the
-    lead guitar sings the hook over doubled power chords, a retreat, then the
-    bigger final chorus into the seam."""
-    horn, harp, gtr, r = vsco('horn'), vsco('harp'), guitar(), rng(seed, 11)
-    spb = 60 / 140
-    # (power chord, bass root) per chord; the key of each dict is the chug root.
-    AM, F, C, G = (45, [45, 52, 57], 33), (41, [41, 48, 53], 29), (36, [36, 43, 48], 36), (43, [43, 50, 55], 31)
-    # The hook: a two-bar phrase, re-voiced to fit each chorus chord.
-    hook = {
-        45: [(0, 76, 1), (1, 72, .5), (1.5, 74, .5), (2, 76, 1.5), (3.5, 79, .5),
-             (4, 77, 1), (5, 76, .5), (5.5, 74, .5), (6, 76, 1), (7, 72, 1)],
-        41: [(0, 77, 1), (1, 74, .5), (1.5, 76, .5), (2, 77, 1.5), (3.5, 81, .5),
-             (4, 77, 1), (5, 76, .5), (5.5, 74, .5), (6, 76, 1), (7, 74, 1)],
-        36: [(0, 76, 1), (1, 72, .5), (1.5, 74, .5), (2, 76, 1.5), (3.5, 79, .5),
-             (4, 74, 1), (5, 72, .5), (5.5, 71, .5), (6, 72, 1), (7, 72, 1)],
-        43: [(0, 74, 1), (1, 71, .5), (1.5, 74, .5), (2, 76, 1.5), (3.5, 79, .5),
-             (4, 78, 1), (5, 76, .5), (5.5, 74, .5), (6, 71, 1), (7, 74, 1)],
-    }
+    """140 bpm, A minor. Driving and rebellious.
+
+    verse 8 → pre-chorus 4 → chorus 8 → bridge 4 → double time 4 → final
+    chorus 8, then the fill turns it back into the verse.
+
+    The signature is a shout: E E G A —, three 8ths climbing into a held root
+    (5 5 b7 1). The verse riff (A A C A D A C A, its answer snarling on the
+    blue note) carries the verse while the lead teases the shout low, then an
+    octave up. The pre-chorus climbs A B C E in long notes over F G F E and
+    stops dead on the E chord. The chorus is the shout as a hook, four
+    two-bar phrases over Am F C G; the last one leaps to a high C. The bridge
+    drops to a clean guitar and floor toms with the shout slowed down in D
+    minor; double time then sequences it up bar by bar (E E G A, G G A C,
+    A A C D, E E G# B) straight into the final chorus, twin-harmonised."""
+    gtr, r = guitar(), rng(seed, 11)
+    ch = Chart(140)
+    verse = ch.section('verse', ['Am'] * 7 + [('Am', 'Am', 'F', 'G')])
+    pre = ch.section('pre-chorus', ['F', 'G', 'F', 'E'])
+    chorus = ch.section('chorus', ['Am', 'F', 'C', 'G'] * 2)
+    bridge = ch.section('bridge', ['Dm', 'F', 'Dm', 'E'])
+    double = ch.section('double time', ['Am', 'C', 'D5', 'E'])
+    final = ch.section('final chorus', ['Am', 'F', 'C', 'G'] * 2)
+    spb = ch.spb
     plan = []
-    # Verse (bars 0-3): restrained — bass and dark chugs, the harp carries it.
-    for b, root in enumerate((45, 45, 41, 43)):
-        chugs(plan, gtr, r, b, root, loud=0.2)
-        bass_bar(plan, gtr, r, b, {45: 33, 41: 29, 43: 31}[root], 0.42)
-        drums(plan, r, b, [(0, 0.75), (2.5, 0.6)], [(3, 0.5)], hats='hat-soft', hg=0.13)
-    plan += arp(harp, 0, [57, 60, 64, 69, 64, 60, 57, 64], 0.2, -0.25, 2500)
-    plan += arp(harp, 4, [57, 60, 64, 69, 64, 60, 57, 64], 0.2, -0.25, 2500)
-    plan += arp(harp, 8, [53, 57, 60, 65, 60, 57, 53, 60], 0.2, -0.25, 2500)
-    plan += arp(harp, 12, [55, 59, 62, 67, 62, 59, 55, 62], 0.2, -0.25, 2500)
-    # Pre-chorus (bars 4-5): the engine wakes up, a fill and a roll lift it.
-    for b, root in ((4, 41), (5, 43)):
-        chugs(plan, gtr, r, b, root, loud=0.28)
-        bass_bar(plan, gtr, r, b, {41: 29, 43: 31}[root], 0.45)
-        drums(plan, r, b, [(0, 0.8), (1.5, 0.7), (2.5, 0.8)], [(1, 0.7), (3, 0.7)], hats='hat', hg=0.2)
-    fill(plan, r, 22.75, ('snare', 'snare', 'tom-hi', 'tom-lo', 'tom-lo'))
-    plan.append((None, 20, swell(1.2), 0.4, 0.0, 0))
-    # Chorus (bars 6-13): doubled power chords, the lead sings the hook,
-    # the horn doubles its long notes, full kit, crashes on the turns.
-    for bar, root in ((6, 45), (8, 41), (10, 36), (12, 43)):
-        c = {45: AM, 41: F, 36: C, 43: G}[root]
-        wide(plan, gtr, r, 4 * bar, c[1], 0.42, 0.0, 0.55)
-        wide(plan, gtr, r, 4 * bar + 2, c[1], 0.34, 0.0, 0.4)
-        for bb in (bar, bar + 1):
-            chugs(plan, gtr, r, bb, root, loud=0.34)
-            bass_bar(plan, gtr, r, bb, c[2], 0.48)
-            drums(plan, r, bb, [(0, 0.95), (1.5, 0.75), (2.5, 0.85), (3.5, 0.5)],
-                  [(1, 0.85), (3, 0.85)], hats='hat', hg=0.28)
-        for off, n, beats in hook[root]:
-            plan.append(lead(gtr, 4 * bar + off, n, beats, spb, 0.34, 0.12, r))
-        plan.append((horn, 4 * bar + 2, hook[root][3][1], 0.22, -0.1, 0))
-    plan.append((None, 24, drum('crash', r), 0.5, 0.1, 0))
-    plan.append((None, 40, drum('crash', r), 0.5, 0.1, 0))
-    fill(plan, r, 54.5, ('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo'), step=0.4)
-    # Verse 2 (bars 14-17): the full reprise — the loop breathes here.
-    for b, root in ((14, 45), (15, 41), (16, 36), (17, 43)):
-        chugs(plan, gtr, r, b, root, loud=0.18)
-        bass_bar(plan, gtr, r, b, {45: 33, 41: 29, 36: 36, 43: 31}[root], 0.4)
-        drums(plan, r, b, [(0, 0.65), (2.5, 0.5)], [(3, 0.45)], hats='hat-soft', hg=0.11)
-    plan += arp(harp, 56, [57, 60, 64, 69, 64, 60, 57, 64], 0.16, -0.25, 2500)
-    plan += arp(harp, 60, [53, 57, 60, 65, 60, 57, 53, 60], 0.16, -0.25, 2500)
-    plan += arp(harp, 64, [60, 64, 67, 72, 67, 64, 60, 67], 0.16, -0.25, 2500)
-    plan += arp(harp, 68, [55, 59, 62, 67, 62, 59, 55, 62], 0.16, -0.25, 2500)
-    # Pre-chorus 2 (bars 18-19): it builds and hands off — the fill wraps
-    # into the verse downbeat, so the loop turns instead of ending.
-    for b, root in ((18, 41), (19, 43)):
-        chugs(plan, gtr, r, b, root, loud=0.28)
-        bass_bar(plan, gtr, r, b, {41: 29, 43: 31}[root], 0.45)
-        drums(plan, r, b, [(0, 0.8), (1.5, 0.7), (2.5, 0.8)], [(1, 0.7), (3, 0.7)], hats='hat', hg=0.2)
-    fill(plan, r, 78.75, ('snare', 'snare', 'tom-hi', 'tom-lo', 'tom-lo'))
-    plan.append((None, 77, swell(2.2), 0.5, 0.0, 0))
-    return perform(20, 140, 0.1, 0.9, plan, seed)
+
+    # The riff, and its answers: one snarls on the blue note, one pushes to F G.
+    RA = [(0, 45, 'm'), (.5, 45, 'm'), (1, 48, 'o'), (1.5, 45, 'm'), (2, 50, 'o'), (2.5, 45, 'm'), (3, 48, 'o'), (3.5, 45, 'm')]
+    RB = [(0, 45, 'm'), (.5, 45, 'm'), (1, 48, 'o'), (1.5, 45, 'm'), (2, 50, 'o'), (2.5, 51, 'o'), (3, 50, 'o'), (3.5, 43, 'o')]
+    RC = [(0, 45, 'm'), (.5, 45, 'm'), (1, 48, 'o'), (1.5, 45, 'm'), (2, 41, 'o'), (2.5, 41, 'm'), (3, 43, 'o'), (3.5, 43, 'm')]
+    SHOUT = [(0, 64, .5), (.5, 64, .5), (1, 67, .5), (1.5, 69, 2.5)]
+    # Verse: four bars of riff on a side stick, then the backbeat lands; the
+    # lead answers the riff with the shout, low, then an octave up.
+    for i, bar, _ in verse.bars():
+        cells = RC if i == 7 else (RB if i % 2 else RA)
+        riff(plan, gtr, r, 4 * bar, cells, 0.2 if i < 4 else 0.26, bass_gain=0.0 if i < 2 else 0.4)
+        groove(plan, r, bar, 'tight' if i < 4 else 'rock', 0.9)
+    sing(plan, gtr, verse.beat + 6, SHOUT, 0.24)
+    sing(plan, gtr, verse.beat + 14, SHOUT, 0.26)
+    sing(plan, gtr, verse.beat + 22, [(o, n + 12, b) for o, n, b in SHOUT], 0.3)
+    fill(plan, r, verse.beat + 31, ('snare', 'snare', 'tom-hi', 'tom-lo'))
+
+    # Pre-chorus: every 8th accented, rising; the lead climbs A B C E; the
+    # E chord hits and everything stops but a snare roll and the timpani.
+    for i, bar, c in pre.bars():
+        if i < 3:
+            chugs(plan, gtr, r, bar, low(c), loud=0.25 + 0.03 * i, fifth=True)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.44, EIGHTHS)
+            groove(plan, r, bar, 'four', 0.9 + 0.05 * i)
+            if i == 2:
+                for k in range(8):
+                    hit(plan, r, 4 * bar + k * 0.5, 'snare', 0.3 + 0.04 * k, 0.05)
+        else:
+            wide(plan, gtr, r, 4 * bar, power(c), 0.42, 0.0, 0.9)
+            plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.46, 0.0, r, beats=1.5))
+            hit(plan, r, 4 * bar, 'kick', 0.95)
+            hit(plan, r, 4 * bar, 'crash', 0.55, 0.1)
+            for k in range(8):
+                hit(plan, r, 4 * bar + 2 + k * 0.25, 'snare', 0.3 + 0.07 * k, 0.05)
+    sing(plan, gtr, pre.beat, [(0, 69, 4), (4, 71, 4), (8, 72, 4), (12, 76, 3)], 0.27)
+    swell_into(plan, chorus.beat, 2.2, spb, 0.45)
+
+    # The hook: the shout as a chorus, four two-bar phrases.
+    H1 = [(0, 76, .5), (.5, 76, .5), (1, 79, .5), (1.5, 81, 1.5), (3, 79, .5), (3.5, 76, .5),
+          (4, 77, 1.5), (5.5, 76, .5), (6, 72, 2)]
+    H2 = [(0, 76, .5), (.5, 76, .5), (1, 79, .5), (1.5, 79, 1.5), (3, 76, .5), (3.5, 74, .5),
+          (4, 74, 1.5), (5.5, 71, .5), (6, 74, 2)]
+    H3 = [(0, 76, .5), (.5, 76, .5), (1, 79, .5), (1.5, 84, 1.5), (3, 83, .5), (3.5, 81, .5),
+          (4, 79, 1.5), (5.5, 81, .5), (6, 83, 2)]
+
+    def full_chorus(sec, last, big):
+        for i, bar, c in sec.bars():
+            stop = big and i == len(sec) - 1  # the turnaround bar: hit, then the fill
+            wide(plan, gtr, r, 4 * bar, power(c), 0.42 if big else 0.38, 0.0, 0.9 if stop else 1.1)
+            chugs(plan, gtr, r, bar, low(c), loud=0.33 if big else 0.3, upto=2.0 if stop else 4.0)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.46, EIGHTHS[:4] if stop else EIGHTHS)
+            if stop:
+                hit(plan, r, 4 * bar, 'kick', 1.0)
+                hit(plan, r, 4 * bar + 1, 'snare', 0.9, 0.05)
+                hit(plan, r, 4 * bar + 1.5, 'kick', 0.7)
+            else:
+                groove(plan, r, bar, 'drive', 1.05 if big else 1.0)
+            if big or i % 2 == 0:
+                hit(plan, r, 4 * bar, 'crash', 0.5 if i % 2 == 0 else 0.38, 0.15)
+        for k, ph in enumerate((H1, H2, H1, last)):
+            sing(plan, gtr, sec.beat + 8 * k, ph, 0.34)
+            if big:
+                sing(plan, gtr, sec.beat + 8 * k, harmony(ch, sec.beat + 8 * k, ph, A_MINOR), 0.26, 'lead2', -0.2)
+
+    full_chorus(chorus, H2, False)
+    fill(plan, r, chorus.beat + 31, ('tom-hi', 'tom-lo', 'tom-floor', 'tom-floor'), g0=0.5, g1=0.75)
+
+    # Bridge: the band drops out. A clean guitar rings, floor toms pulse, and
+    # the lead sings the shout slowed down in D minor, rising to the E chord.
+    voicing = {'Dm': [50, 57, 62, 65, 69, 65, 62, 57], 'F': [53, 60, 65, 69, 72, 69, 65, 60],
+               'E': [52, 59, 64, 68, 71, 68, 64, 59]}
+    for i, bar, c in bridge.bars():
+        picked(plan, gtr, 4 * bar, voicing[c], 0.3, 1.3)
+        plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.38, 0.0, r, beats=3.8))
+        if i < 3:
+            groove(plan, r, bar, 'toms', 0.9)
+        else:
+            hit(plan, r, 4 * bar, 'kick', 0.7)
+            for k in range(8):
+                hit(plan, r, 4 * bar + k * 0.5, 'snare', 0.25 + 0.07 * k, 0.05)
+    sing(plan, gtr, bridge.beat, [(0, 69, 1), (1, 69, 1), (2, 72, 1), (3, 74, 3), (6, 72, 1), (7, 69, 1),
+                                  (8, 69, 1), (9, 69, 1), (10, 72, 1), (11, 76, 3), (14, 80, 2)], 0.26)
+    swell_into(plan, double.beat, 1.6, spb, 0.4, 1)
+
+    # Double time: 16th chugs, kick on the beats and snare on every off-beat;
+    # the twin leads sequence the shout up a step each bar into the chorus.
+    for i, bar, c in double.bars():
+        wide(plan, gtr, r, 4 * bar, power(c), 0.36, 0.0, 0.6)
+        chugs(plan, gtr, r, bar, low(c), loud=0.27, step=0.25, fifth=True)
+        bass_bar(plan, gtr, r, bar, low(c) - 12, 0.46, EIGHTHS)
+        groove(plan, r, bar, 'double', 1.0)
+        hit(plan, r, 4 * bar, 'crash', 0.45, -0.15)
+    climb = [(4 * k + o, n, .5) for k, cell in enumerate(([76, 76, 79, 81], [79, 79, 81, 84], [81, 81, 84, 86]))
+             for o, n in zip((0, .5, 1, 1.5, 2, 2.5, 3, 3.5), cell * 2)]
+    climb += [(12, 76, .5), (12.5, 76, .5), (13, 80, .5), (13.5, 83, 2.5)]
+    sing(plan, gtr, double.beat, climb, 0.32)
+    sing(plan, gtr, double.beat, harmony(ch, double.beat, climb, A_MINOR), 0.24, 'lead2', -0.2)
+    fill(plan, r, double.beat + 15, ('snare', 'snare', 'tom-hi', 'tom-lo'), g0=0.6, g1=0.95)
+
+    # Final chorus: twin-harmonised, a crash on every bar, the high C, then
+    # the turnaround: the G chord hits and the fill hands back to the verse.
+    full_chorus(final, H3, True)
+    fill(plan, r, final.beat + 30, ('snare', 'snare', 'tom-hi', 'tom-hi', 'tom-lo', 'tom-lo', 'tom-floor', 'tom-floor'),
+         g0=0.5, g1=0.9)
+    return song(ch, 0.1, 0.9, plan, seed)
 
 
 def arena_anthem(seed):
-    """126 bpm, 20 bars, A minor. Symphonic power: an elegant verse of harp
-    and horn, marimba ticks building the pre-chorus, then a half-time chorus
-    where horn and lead guitar cry the anthem in unison over pulsing chords."""
-    horn, harp, marc, gtr, r = vsco('horn'), vsco('harp'), vsco('marimba'), guitar(), rng(seed, 11)
-    spb = 60 / 126
-    AM, F, C, G = (45, [45, 52, 57], 33), (41, [41, 48, 53], 29), (36, [36, 43, 48], 36), (43, [43, 50, 55], 31)
-    E = (40, [40, 47, 52], 28)
-    # The anthem: a two-bar horn phrase per chorus chord, lead in unison.
-    anthem = {
-        45: [(0, 76, 1.5), (1.5, 72, .5), (2, 74, 1.5), (3.5, 76, .5), (4, 79, 1.5), (5.5, 76, .5), (6, 74, 2)],
-        41: [(0, 77, 1.5), (1.5, 76, .5), (2, 74, 1.5), (3.5, 77, .5), (4, 81, 2), (6, 79, 2)],
-        36: [(0, 79, 1), (1, 76, 1), (2, 72, 1.5), (3.5, 76, .5), (4, 79, 1.5), (5.5, 76, .5), (6, 74, 2)],
-        43: [(0, 74, 1.5), (1.5, 71, .5), (2, 74, 1.5), (3.5, 78, .5), (4, 79, 2), (6, 74, 2)],
-    }
+    """126 bpm, E minor. Elegant symphonic power, horn free: the guitars are
+    the orchestra.
+
+    verse 8 → pre-chorus 4 → chorus 8 → bridge 4 → gallop 4 → final chorus 8,
+    then the B chord resolves into the verse.
+
+    The signature is a heroic rise: B . E — F# G, a fourth up, then two steps
+    climbing to a held note. The verse sings it softly on a clean guitar over
+    harp arpeggios and plucked cello (Em C Am B), and pizzicato violins join
+    halfway. The pre-chorus swells with wide chords and rising 8ths and
+    stops on the B chord. The chorus is half time: the lead plays the rise
+    from B, answers it from D, plays it again from B, then climbs to its peak
+    from E (to a high C over Am) and falls through the leading tone
+    D# back to E. The bridge goes quiet (harp, floor toms, long lead notes),
+    then a double-time gallop plays the rise in 8ths, sequenced up and
+    twin-harmonised. The final chorus has twin leads throughout."""
+    harp, cello, pizz, gtr, r = vsco('harp'), vsco('cello'), vsco('pizz'), guitar(), rng(seed, 11)
+    ch = Chart(126)
+    verse = ch.section('verse', ['Em', 'C', 'Am', 'B'] * 2)
+    pre = ch.section('pre-chorus', ['C', 'D', 'C', 'B'])
+    chorus = ch.section('chorus', ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B'])
+    bridge = ch.section('bridge', ['Am', 'Em', 'C', 'B'])
+    gallop_ = ch.section('gallop', ['Em', 'C', 'D', 'B'])
+    final = ch.section('final chorus', ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B'])
+    spb = ch.spb
     plan = []
-    # Verse (bars 0-3): harp arps, low horn stabs, light kit, no guitar yet.
-    for b, c in enumerate((AM, F, C, E)):
-        bass_bar(plan, gtr, r, b, c[2], 0.4, pattern=((0, 2), (2.5, 1)))
-        drums(plan, r, b, [(0, 0.7), (2.5, 0.55)], [(3, 0.45)], hats='hat-soft', hg=0.12)
-        plan.append((horn, 4 * b, {45: 57, 41: 65, 36: 60, 40: 64}[c[0]], 0.24, 0.1, 2400))
-    plan += arp(harp, 0, [57, 60, 64, 69, 64, 60, 57, 64], 0.24, -0.2, 2500)
-    plan += arp(harp, 4, [53, 57, 60, 65, 60, 57, 53, 60], 0.24, -0.2, 2500)
-    plan += arp(harp, 8, [60, 64, 67, 72, 67, 64, 60, 67], 0.24, -0.2, 2500)
-    plan += arp(harp, 12, [64, 68, 71, 76, 71, 68, 64, 71], 0.24, -0.2, 2500)
-    # Pre-chorus (bars 4-5): marimba ticks and the chug engine enter.
-    for b, c in ((4, F), (5, G)):
-        chugs(plan, gtr, r, b, c[0], loud=0.22)
-        bass_bar(plan, gtr, r, b, c[2], 0.44)
-        drums(plan, r, b, [(0, 0.8), (1.5, 0.7), (2.5, 0.8)], [(1, 0.65), (3, 0.65)], hats='hat', hg=0.18)
-        marc_n = c[0] + 12
+    HARP = {'Em': [52, 59, 64, 67, 71, 67, 64, 59], 'C': [48, 55, 60, 64, 67, 64, 60, 55],
+            'Am': [45, 52, 57, 60, 64, 60, 57, 52], 'B': [47, 54, 59, 63, 66, 63, 59, 54]}
+    PIZZ = {'Em': [64, 67, 71, 67], 'C': [64, 67, 72, 67], 'Am': [64, 69, 72, 69], 'B': [63, 66, 71, 66],
+            'G': [62, 67, 71, 67], 'D': [62, 66, 69, 66]}
+    CELLO = {'Em': 40, 'C': 36, 'Am': 45, 'B': 47, 'G': 43, 'D': 38}
+
+    def strings(bar, c, gain):
+        """The pizzicato section: violins on 8ths through the chord, cellos on the beats."""
         for k in range(8):
-            plan.append((marc, 4 * b + k * 0.5, marc_n if k % 2 == 0 else marc_n + 7, 0.2, 0.2, 0))
-    fill(plan, r, 22.75, ('snare', 'snare', 'tom-hi', 'tom-lo', 'tom-lo'))
-    plan.append((None, 18, swell(1.4), 0.42, 0.0, 0))
-    # Chorus (bars 6-13): half-time power, horn and lead cry in unison.
-    for bar, root in ((6, 45), (8, 41), (10, 36), (12, 43)):
-        c = {45: AM, 41: F, 36: C, 43: G}[root]
-        for half in (0, 2):
-            wide(plan, gtr, r, 4 * bar + half, c[1], 0.4, 0.0, 0.8)
-        for bb in (bar, bar + 1):
-            chugs(plan, gtr, r, bb, root, loud=0.28)
-            bass_bar(plan, gtr, r, bb, c[2], 0.46)
-            drums(plan, r, bb, [(0, 1.0), (2.5, 0.8)], [(2, 0.9)], hats='hat-soft', hg=0.22)
-        for off, n, beats in anthem[root]:
-            plan.append((horn, 4 * bar + off, n, 0.28, -0.12, 0))
-            plan.append(lead(gtr, 4 * bar + off, n, beats, spb, 0.3, 0.12, r))
-    plan.append((None, 24, drum('crash', r), 0.5, 0.1, 0))
-    plan.append((None, 40, drum('crash', r), 0.5, 0.1, 0))
-    fill(plan, r, 54.5, ('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo'), step=0.45)
-    # Verse 2 (bars 14-17): the full elegant reprise.
-    for b, c in ((14, AM), (15, F), (16, C), (17, E)):
-        bass_bar(plan, gtr, r, b, c[2], 0.38, pattern=((0, 2), (2.5, 1)))
-        drums(plan, r, b, [(0, 0.6), (2.5, 0.45)], [(3, 0.4)], hats='hat-soft', hg=0.1)
-        plan.append((horn, 4 * b, {45: 57, 41: 65, 36: 60, 40: 64}[c[0]], 0.22, 0.1, 2400))
-    plan += arp(harp, 56, [57, 60, 64, 69, 64, 60, 57, 64], 0.2, -0.2, 2500)
-    plan += arp(harp, 60, [53, 57, 60, 65, 60, 57, 53, 60], 0.2, -0.2, 2500)
-    plan += arp(harp, 64, [60, 64, 67, 72, 67, 64, 60, 67], 0.2, -0.2, 2500)
-    plan += arp(harp, 68, [64, 68, 71, 76, 71, 68, 64, 71], 0.2, -0.2, 2500)
-    # Pre-chorus 2 (bars 18-19): it builds and hands off to the verse — the
-    # fill and the roll wrap the loop instead of ending the song.
-    for b, c in ((18, F), (19, G)):
-        chugs(plan, gtr, r, b, c[0], loud=0.22)
-        bass_bar(plan, gtr, r, b, c[2], 0.44)
-        drums(plan, r, b, [(0, 0.8), (1.5, 0.7), (2.5, 0.8)], [(1, 0.65), (3, 0.65)], hats='hat', hg=0.18)
-        marc_n = c[0] + 12
-        for k in range(8):
-            plan.append((marc, 4 * b + k * 0.5, marc_n if k % 2 == 0 else marc_n + 7, 0.18, 0.2, 0))
-    fill(plan, r, 78.75, ('snare', 'snare', 'tom-hi', 'tom-lo', 'tom-lo'))
-    plan.append((None, 77, swell(2.4), 0.5, 0.0, 0))
-    return perform(20, 126, 0.12, 1.0, plan, seed)
+            plan.append((pizz, 4 * bar + k * 0.5, PIZZ[c][k % 4], 2.5 * (gain if k % 2 == 0 else gain * 0.8), 0.3, 0))
+        for k in (0, 2):
+            plan.append((cello, 4 * bar + k, CELLO[c], gain * 2.6, -0.25, 0))
+
+    # Verse: harp arpeggios and plucked cello; the clean guitar sings the
+    # rise and its answer; the pizzicato violins and a soft backbeat join
+    # for the second half.
+    for i, bar, c in verse.bars():
+        plan += arp(harp, 4 * bar, HARP[c], 0.36, -0.2, 2600)
+        plan.append((cello, 4 * bar, CELLO[c], 0.4, -0.25, 0))
+        if i >= 4:
+            plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.38, 0.0, r, beats=3.6))
+            for k in range(8):
+                plan.append((pizz, 4 * bar + k * 0.5, PIZZ[c][k % 4], 0.3 if k % 2 == 0 else 0.24, 0.3, 0))
+        groove(plan, r, bar, 'pulse' if i < 4 else 'tight', 0.9)
+    tune = [(0, 59, 1), (1, 64, 1.5), (2.5, 66, .5), (3, 67, 5),
+            (8, 64, 1), (9, 69, 1.5), (10.5, 71, .5), (11, 72, 1), (12, 71, 2), (14, 66, 1), (15, 63, 1)]
+    for o in (0, 16):
+        for off, n, beats in tune:
+            plan.append(('guitar', verse.beat + o + off, rig.Strike(gtr, 'clean', (n,), ring=beats * spb + 0.15),
+                         0.34, -0.1, 0))
+    fill(plan, r, verse.beat + 31, ('tom-hi', 'tom-lo', 'tom-lo', 'tom-floor'), g0=0.35, g1=0.6)
+
+    # Pre-chorus: wide chords ring, the chugs and the strings rise under
+    # them; the B chord hits and stops; a snare roll and the timpani lift.
+    for i, bar, c in pre.bars():
+        if i < 3:
+            wide(plan, gtr, r, 4 * bar, power(c), 0.3 + 0.03 * i, 0.0, 1.6)
+            chugs(plan, gtr, r, bar, low(c), loud=0.2 + 0.04 * i, fifth=True)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.42, EIGHTHS)
+            strings(bar, c, 0.15 + 0.02 * i)
+            groove(plan, r, bar, 'four', 0.85 + 0.05 * i)
+        else:
+            wide(plan, gtr, r, 4 * bar, power(c), 0.42, 0.0, 1.0)
+            plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.46, 0.0, r, beats=1.5))
+            plan.append((cello, 4 * bar, CELLO[c], 0.3, -0.25, 0))
+            hit(plan, r, 4 * bar, 'kick', 0.95)
+            hit(plan, r, 4 * bar, 'crash', 0.55, 0.1)
+            for k in range(8):
+                hit(plan, r, 4 * bar + 2 + k * 0.25, 'snare', 0.3 + 0.07 * k, 0.05)
+    sing(plan, gtr, pre.beat, [(0, 67, 4), (4, 69, 4), (8, 72, 4), (12, 78, 3)], 0.26)
+    swell_into(plan, chorus.beat, 2.4, spb, 0.5)
+
+    # The anthem: the rise from B, its answer from D, the rise again, then
+    # the peak from E falling through D# home.
+    Q = [(0, 71, 1), (1, 76, 1.5), (2.5, 78, .5), (3, 79, 5)]
+    A = [(0, 74, 1), (1, 79, 1.5), (2.5, 81, .5), (3, 83, 3), (6, 81, 1), (7, 78, 1)]
+    PEAK = [(0, 76, 1), (1, 81, 1.5), (2.5, 83, .5), (3, 84, 1), (4, 83, 2), (6, 78, 1), (7, 75, 1)]
+
+    def anthem(sec, big):
+        for i, bar, c in sec.bars():
+            stop = big and i == len(sec) - 1
+            for half in ((0,) if stop else (0, 2)):
+                wide(plan, gtr, r, 4 * bar + half, power(c), 0.38 if big else 0.36, 0.0, 1.0)
+            chugs(plan, gtr, r, bar, low(c), loud=0.28 if big else 0.25, upto=2.0 if stop else 4.0)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.46, ((0, 2), (2.5, 1), (3.5, 0.5)))
+            strings(bar, c, 0.18 if big else 0.16)
+            if stop:
+                hit(plan, r, 4 * bar, 'kick', 1.0)
+                hit(plan, r, 4 * bar + 1, 'snare', 0.8, 0.05)
+            else:
+                groove(plan, r, bar, 'half', 1.05 if big else 1.0)
+            if big and i % 2 == 0:  # double-kick bursts under the phrase heads
+                for k in range(4):
+                    hit(plan, r, 4 * bar + k * 0.25, 'kick', 0.8 - 0.08 * k)
+            if big or i % 2 == 0:
+                hit(plan, r, 4 * bar, 'crash', 0.5 if i % 2 == 0 else 0.36, 0.15)
+        for k, ph in enumerate((Q, A, Q, PEAK)):
+            sing(plan, gtr, sec.beat + 8 * k, ph, 0.33)
+            if big or k == 3:
+                sing(plan, gtr, sec.beat + 8 * k, harmony(ch, sec.beat + 8 * k, ph, E_MINOR), 0.25, 'lead2', -0.2)
+
+    anthem(chorus, False)
+    fill(plan, r, chorus.beat + 31, ('tom-hi', 'tom-lo', 'tom-floor', 'tom-floor'), g0=0.45, g1=0.7)
+
+    # Bridge: the band falls away to harp, plucked strings and floor toms;
+    # the lead holds the rise in long notes, E A | B | C . B | F#.
+    for i, bar, c in bridge.bars():
+        plan += arp(harp, 4 * bar, HARP[c], 0.34, -0.2, 2600)
+        plan.append((cello, 4 * bar, CELLO[c], 0.42, -0.25, 0))
+        plan.append((cello, 4 * bar + 2, CELLO[c], 0.34, -0.25, 0))
+        plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.38, 0.0, r, beats=3.8))
+        if i < 3:
+            groove(plan, r, bar, 'toms', 0.85)
+        else:
+            hit(plan, r, 4 * bar, 'kick', 0.7)
+            for k in range(8):
+                hit(plan, r, 4 * bar + k * 0.5, 'snare', 0.25 + 0.07 * k, 0.05)
+    sing(plan, gtr, bridge.beat, [(0, 76, 2), (2, 81, 2), (4, 83, 4), (8, 84, 3), (11, 83, 1), (12, 78, 4)], 0.24)
+    swell_into(plan, gallop_.beat, 1.8, spb, 0.42, 1)
+
+    # Gallop: double time on the kit, the rhythm guitars gallop, and the twin
+    # leads play the rise in 8ths, a step higher every bar.
+    for i, bar, c in gallop_.bars():
+        wide(plan, gtr, r, 4 * bar, power(c), 0.34, 0.0, 0.6)
+        gallop(plan, gtr, r, bar, low(c), 0.27)
+        bass_bar(plan, gtr, r, bar, low(c) - 12, 0.44, EIGHTHS)
+        strings(bar, c, 0.17)
+        groove(plan, r, bar, 'double', 1.0)
+        hit(plan, r, 4 * bar, 'crash', 0.45, -0.15)
+    run_ = [(4 * k + 0.5 * j, n, .5) for k, cell in enumerate(([71, 76, 78, 79, 78, 76, 78, 79],
+                                                               [72, 76, 79, 81, 79, 76, 79, 81],
+                                                               [74, 78, 81, 83, 81, 78, 81, 83]))
+            for j, n in enumerate(cell)]
+    run_ += [(12, 75, .5), (12.5, 78, .5), (13, 81, .5), (13.5, 83, 2.5)]
+    sing(plan, gtr, gallop_.beat, run_, 0.31)
+    sing(plan, gtr, gallop_.beat, harmony(ch, gallop_.beat, run_, E_MINOR), 0.24, 'lead2', -0.2)
+    fill(plan, r, gallop_.beat + 15, ('snare', 'snare', 'tom-hi', 'tom-lo'), g0=0.6, g1=0.95)
+
+    # Final chorus, twin leads throughout; the B chord hits, the fill falls
+    # away and the D# resolves into the verse's E minor.
+    anthem(final, True)
+    fill(plan, r, final.beat + 30, ('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo', 'tom-floor', 'tom-floor'),
+         step=0.33, g0=0.6, g1=0.4)
+    return song(ch, 0.12, 1.0, plan, seed)
 
 
 # ---------------------------------------------------------------- dungeon ---
 
 def dungeon_rock(seed):
-    """90 bpm, 14 bars, D minor. Dark alternative: a sparse verse with a
-    melancholic lead over low horns, toms building the pre-chorus, then a
-    half-time chorus where the lead sings the sad hook over big chords."""
-    horn, gtr, r = vsco('horn'), guitar(), rng(seed, 11)
-    spb = 60 / 90
-    DM, BB, C = (38, [38, 45, 50], 26), (46, [46, 53, 58], 34), (36, [36, 43, 48], 36)
+    """90 bpm, D minor. Dark, melancholic alternative rock: quiet verses,
+    loud choruses.
+
+    verse 8 → pre-chorus 2 → chorus 8 → bridge 4 → final chorus 4, and the
+    A chord turns back into the verse's D minor.
+
+    The signature is a sigh: a minor sixth up, then a half step down (D Bb
+    A, or A F E, or C# A G#). The verse is a clean let-ring arpeggio (Dm Bb
+    Gm A, then Dm F Gm A); the lead sings the sigh softly over it, first from
+    D, then from A. The pre-chorus switches to distortion over Gm and A and
+    stops. The chorus lands on Bb instead of D minor, a deceptive cadence, so
+    it feels bittersweet: big half-time chords, and the lead sings the sigh
+    from D, then from E to a high C, then from D again, then from D with a
+    climb to a high C#. The bridge goes quiet (clean guitar, plucked cellos
+    playing the sigh, a side stick). The final chorus is the first and last
+    phrases with a harmony lead, ending on the A chord that resolves into
+    the verse."""
+    cello, gtr, r = vsco('cello'), guitar(), rng(seed, 11)
+    ch = Chart(90)
+    verse = ch.section('verse', ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'F', 'Gm', 'A'])
+    pre = ch.section('pre-chorus', ['Gm', 'A'])
+    chorus = ch.section('chorus', ['Bb', 'F', 'C', 'Dm', 'Bb', 'F', 'Gm', 'A'])
+    bridge = ch.section('bridge', ['Gm', 'Dm', 'Bb', 'A'])
+    final = ch.section('final chorus', ['Bb', 'F', 'Gm', 'A'])
+    spb = ch.spb
     plan = []
-    # Verse (bars 0-3): sparse and dark — bass, quiet chugs, low horns, no hats.
-    for b, c in enumerate((DM, DM, BB, C)):
-        chugs(plan, gtr, r, b, c[0], loud=0.2)
-        bass_bar(plan, gtr, r, b, c[2], 0.42, pattern=((0, 2), (2.5, 1)))
-        drums(plan, r, b, [(0, 0.9), (2.5, 0.7)], [(2, 0.5)])
-        plan.append((horn, 4 * b, {38: 50, 46: 58, 36: 48}[c[0]], 0.26, 0.0, 1800))
-    plan.append(lead(gtr, 5, 62, 1.5, spb, 0.3, 0.1, r))
-    plan.append(lead(gtr, 6.5, 65, 1, spb, 0.3, 0.1, r))
-    plan.append(lead(gtr, 7, 64, 1, spb, 0.3, 0.1, r))
-    plan.append(lead(gtr, 13, 60, 1.5, spb, 0.3, 0.1, r))
-    plan.append(lead(gtr, 14.5, 62, 1, spb, 0.3, 0.1, r))
-    plan.append(lead(gtr, 15, 65, 1, spb, 0.3, 0.1, r))
-    # Pre-chorus (bars 4-5): toms take over, a fill and a roll lift it.
-    for b, c in ((4, DM), (5, C)):
-        chugs(plan, gtr, r, b, c[0], loud=0.28)
-        bass_bar(plan, gtr, r, b, c[2], 0.45)
-        drums(plan, r, b, [(0, 0.85), (1.5, 0.7), (2.5, 0.85)], [(1, 0.6), (3, 0.6)])
-    for k in range(8):
-        plan.append((None, 16 + k * 0.5, drum('tom-lo', r), 0.4, 0.0, 0))
-    fill(plan, r, 22.75, ('snare', 'snare', 'tom-hi', 'tom-lo', 'tom-lo'))
-    plan.append((None, 20, swell(1.2), 0.4, 0.0, 0))
-    # Chorus (bars 6-11): the sad hook sings over half-time weight, three
-    # phrases, one per chord.
-    for bar, c in ((6, DM), (8, BB), (10, C)):
-        wide(plan, gtr, r, 4 * bar, c[1], 0.4, 0.0, 1.8)
-        wide(plan, gtr, r, 4 * bar + 2, c[1], 0.34, 0.0, 0.9)
-        for bb in (bar, bar + 1):
-            chugs(plan, gtr, r, bb, c[0], loud=0.3)
-            bass_bar(plan, gtr, r, bb, c[2], 0.45, pattern=((0, 2), (2.5, 1)))
-            drums(plan, r, bb, [(0, 1.0), (2.5, 0.8)], [(2, 0.9)], hats='hat-soft', hg=0.14)
-    hook = ((24, 74, 1), (25, 77, 1), (26, 76, 1.5), (27.5, 74, .5), (28, 72, 1), (29, 74, 1), (30, 70, 2),
-            (32, 70, 1), (33, 74, 1), (34, 77, 1.5), (35.5, 74, .5), (36, 70, 1), (37, 74, 1), (38, 77, 2),
-            (40, 76, 1.5), (41.5, 72, 1), (42.5, 74, .5), (44, 76, 1.5), (45.5, 72, 1), (46.5, 74, .5), (47, 76, 1))
-    for b, n, beats in hook:
-        plan.append(lead(gtr, b, n, beats, spb, 0.32, 0.1, r))
-    for b, n in ((30, 70), (38, 77)):
-        plan.append((horn, b, n, 0.24, -0.1, 2400))
-    plan.append((None, 24, drum('crash', r), 0.45, 0.1, 0))
-    # Turnaround (bars 12-13): the energy pulls back and the fill wraps into
-    # the verse downbeat — the loop turns instead of ending.
-    for b in (12, 13):
-        chugs(plan, gtr, r, b, DM[0], loud=0.16)
-        bass_bar(plan, gtr, r, b, 26, 0.4, pattern=((0, 2), (2.5, 1)))
-        drums(plan, r, b, [(0, 0.7)], [(2, 0.45)])
-    plan.append((horn, 48, 50, 0.24, 0.0, 1800))
-    plan.append(lead(gtr, 49, 62, 1.5, spb, 0.28, 0.1, r))
-    plan.append(lead(gtr, 50.5, 65, 1, spb, 0.28, 0.1, r))
-    plan.append(lead(gtr, 51.5, 64, 1, spb, 0.28, 0.1, r))
-    fill(plan, r, 54.5, ('tom-hi', 'tom-lo', 'tom-lo'), step=0.4)
-    plan.append((None, 53, swell(2.4), 0.5, 0.0, 0))
-    return perform(14, 90, 0.15, 1.2, plan, seed)
+    CLEAN = {'Dm': [50, 57, 64, 65, 69, 65, 64, 57], 'Bb': [46, 53, 60, 62, 65, 62, 60, 53],
+             'Gm': [43, 50, 57, 58, 62, 58, 57, 50], 'A': [45, 52, 57, 61, 64, 61, 57, 52],
+             'F': [41, 48, 55, 57, 60, 57, 55, 48]}
+
+    # Verse: the clean arpeggio rings; bass from the third bar; the side
+    # stick becomes a backbeat halfway; the lead sighs over it.
+    for i, bar, c in verse.bars():
+        picked(plan, gtr, 4 * bar, CLEAN[c], 0.3, 1.5)
+        if i >= 2:
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.38, ((0, 2), (2, 1.5), (3.5, 0.5)))
+        groove(plan, r, bar, 'pulse' if i < 4 else 'tight', 0.9)
+    sing(plan, gtr, verse.beat, [(4, 62, 1), (5, 70, 2), (7, 69, 1), (8, 67, 2), (10, 65, 1), (11, 62, 1),
+                                 (12, 64, 3), (15, 61, 1),
+                                 (20, 69, 1), (21, 77, 2), (23, 76, 1), (24, 74, 2), (26, 70, 1), (27, 67, 1),
+                                 (28, 69, 2), (30, 73, 1), (31, 76, 1)], 0.25)
+
+    # Pre-chorus: distortion kicks in; chugs and toms rise; the A chord hits
+    # and stops; a roll and the timpani lift into the chorus.
+    for i, bar, c in pre.bars():
+        if i == 0:
+            chugs(plan, gtr, r, bar, low(c), loud=0.24, fifth=True)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.44, EIGHTHS)
+            for k in range(4):
+                hit(plan, r, 4 * bar + k, 'kick', 0.8)
+            for k in range(8):
+                hit(plan, r, 4 * bar + k * 0.5, 'tom-floor' if k < 4 else 'tom-lo', 0.35 + 0.05 * k)
+        else:
+            wide(plan, gtr, r, 4 * bar, power(c), 0.4, 0.0, 1.3)
+            chugs(plan, gtr, r, bar, low(c), loud=0.3, fifth=True, upto=1.0)
+            plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.46, 0.0, r, beats=1.5))
+            hit(plan, r, 4 * bar, 'kick', 0.95)
+            hit(plan, r, 4 * bar, 'crash', 0.5, 0.1)
+            for k in range(8):
+                hit(plan, r, 4 * bar + 2 + k * 0.25, 'snare', 0.3 + 0.07 * k, 0.05)
+    sing(plan, gtr, pre.beat, [(0, 74, 4), (4, 73, 3)], 0.28)
+    swell_into(plan, chorus.beat, 2.2, spb, 0.45)
+
+    # The sighs of the chorus.
+    C1 = [(0, 74, 1), (1, 82, 2), (3, 81, 3), (6, 77, 1), (7, 79, 1)]
+    C2 = [(0, 76, 1), (1, 84, 2), (3, 82, 1), (4, 81, 4)]
+    C3 = [(0, 74, 1), (1, 82, 2), (3, 81, 1), (4, 85, 2), (6, 81, 2)]
+
+    def chorus_(sec, phrases, big):
+        for i, bar, c in sec.bars():
+            stop = big and i == len(sec) - 1
+            wide(plan, gtr, r, 4 * bar, power(c), 0.42 if big else 0.4, 0.0, 1.6 if stop else 2.0)
+            if not stop:
+                wide(plan, gtr, r, 4 * bar + 2, power(c), 0.32, 0.0, 1.0)
+            chugs(plan, gtr, r, bar, low(c), loud=0.31 if big else 0.29, upto=2.0 if stop else 4.0)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.46, ((0, 2), (2.5, 1), (3.5, 0.5)))
+            if stop:
+                hit(plan, r, 4 * bar, 'kick', 1.0)
+                hit(plan, r, 4 * bar + 2, 'snare', 0.85, 0.05)
+            else:
+                groove(plan, r, bar, 'half', 1.05 if big else 1.0)
+            if big or i % 4 == 0:
+                hit(plan, r, 4 * bar, 'crash', 0.5 if i % 2 == 0 else 0.36, 0.15)
+        for k, ph in enumerate(phrases):
+            sing(plan, gtr, sec.beat + 8 * k, ph, 0.33)
+            if big:
+                sing(plan, gtr, sec.beat + 8 * k, harmony(ch, sec.beat + 8 * k, ph, D_MINOR), 0.25, 'lead2', -0.2)
+
+    chorus_(chorus, (C1, C2, C1, C3), False)
+    fill(plan, r, chorus.beat + 31, ('tom-hi', 'tom-lo', 'tom-floor', 'tom-floor'), g0=0.5, g1=0.7)
+
+    # Bridge: back to the clean guitar; the cellos pluck the sigh on every
+    # chord; the toms and the timpani build in the last bar.
+    sighs = {'Gm': (50, 58, 57), 'Dm': (57, 65, 64), 'Bb': (50, 58, 57), 'A': (49, 57, 56)}
+    for i, bar, c in bridge.bars():
+        picked(plan, gtr, 4 * bar, CLEAN[c], 0.3, 1.5)
+        plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.36, 0.0, r, beats=3.8))
+        for off, n in zip((0, 1, 3), sighs[c]):
+            plan.append((cello, 4 * bar + off, n, 0.7, -0.2, 0))
+        if i < 3:
+            groove(plan, r, bar, 'pulse', 0.9)
+        else:
+            for k in range(8):
+                hit(plan, r, 4 * bar + k * 0.5, 'tom-floor' if k < 4 else 'tom-lo', 0.3 + 0.06 * k)
+            fill(plan, r, 4 * bar + 3, ('snare', 'snare', 'snare', 'snare'), g0=0.5, g1=0.85)
+    swell_into(plan, final.beat, 2.4, spb, 0.45, 1)
+
+    # Final chorus: the first and last sighs, harmonised; the A chord rings
+    # and the fill turns it into the verse's D minor.
+    chorus_(final, (C1, C3), True)
+    fill(plan, r, final.beat + 14, ('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo', 'tom-floor', 'tom-floor'),
+         step=0.33, g0=0.6, g1=0.4)
+    return song(ch, 0.15, 1.2, plan, seed)
 
 
 def dungeon_doom(seed):
-    """80 bpm, 14 bars, D minor phrygian. Aggressive: an oppressive chug verse,
-    a snare build, then a chorus of punchy riffs and double-kick bursts over
-    chords that darken to Eb, ending on one big chord and a roll."""
-    horn, gtr, r = vsco('horn'), guitar(), rng(seed, 11)
-    spb = 60 / 80
-    DM, EB, C = (38, [38, 45, 50], 26), (39, [39, 46, 51], 39), (36, [36, 43, 48], 36)
+    """80 bpm, D phrygian. Explosive, aggressive metal.
+
+    verse 8 → pre-chorus 2 → chorus 8 (double time) → breakdown 2 → final
+    chorus 4 (double time), and the A chord slams back into the riff.
+
+    The signature is the riff: an open D, a gallop of muted 16ths, open Eb,
+    F, then a chromatic E Eb D drop; its answer jumps to the tritone, Ab G
+    F. The lead's motif is a phrygian wail, A Bb A (a half step up and
+    back). The verse is the riff alone with the kick locked to its accents,
+    then with a backbeat and the wail answering it. The pre-chorus rings
+    Bb, then C and A, under a snare roll, and stops. The chorus is double
+    time (double bass 16ths, snare on every off-beat, 16th tremolo chugs):
+    the wail is sequenced down through Dm Bb C A, then Eb, peaking on a
+    high C# over A. The breakdown halves everything: syncopated open hits
+    with space, a china, a chromatic climb to A. The final chorus is twin
+    harmonised."""
+    gtr, r = guitar(), rng(seed, 11)
+    ch = Chart(80)
+    verse = ch.section('verse', ['D5'] * 3 + [('D5', 'D5', 'Ab', 'G')] + ['D5'] * 3 + [('D5', 'D5', 'Ab', 'G')])
+    pre = ch.section('pre-chorus', ['Bb', ('C', 'A')])
+    chorus = ch.section('chorus', ['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'Eb', 'A'])
+    breakdown = ch.section('breakdown', ['D5', ('D5', 'D5', 'D5', 'A')])
+    final = ch.section('final chorus', ['Dm', 'Bb', 'Eb', 'A'])
+    spb = ch.spb
     plan = []
-    # Verse (bars 0-3): oppressive — heavy chugs, pushy kick, low horns.
-    for b, c in enumerate((DM, DM, EB, DM)):
-        chugs(plan, gtr, r, b, c[0], loud=0.3)
-        bass_bar(plan, gtr, r, b, c[2], 0.45)
-        drums(plan, r, b, [(0, 1.0), (0.75, 0.7), (2.5, 0.9)], [(2, 0.8)], hats='hat-soft', hg=0.14)
-        plan.append((horn, 4 * b, {38: 50, 39: 51}[c[0]], 0.24, 0.0, 1600))
-    # Pre-chorus (bars 4-5): the snare builds 16ths into the drop.
-    for b, c in ((4, DM), (5, EB)):
-        chugs(plan, gtr, r, b, c[0], loud=0.32)
-        bass_bar(plan, gtr, r, b, c[2], 0.46)
-        drums(plan, r, b, [(0, 1.0), (0.75, 0.7), (2.5, 0.9)], [(2, 0.85)], hats='hat-soft', hg=0.15)
-    for k in range(8):
-        plan.append((None, 22 + k * 0.25, drum('snare', r), 0.3 + 0.06 * k, 0.05, 0))
-    plan.append((None, 23, drum('tom-hi', r), 0.6, 0.0, 0))
-    plan.append((None, 23.5, drum('tom-lo', r), 0.7, 0.0, 0))
-    plan.append((None, 21, swell(1.6), 0.45, 0.0, 0))
-    # Chorus (bars 6-11): punchy riffs, chords darkening to Eb, kick bursts.
-    chorus = ((6, DM, 1.4), (7, DM, 0.9), (8, EB, 1.4), (9, EB, 0.9), (10, DM, 1.0), (11, C, 1.0))
-    for bar, c, decay in chorus:
-        wide(plan, gtr, r, 4 * bar, c[1], 0.42, 0.0, decay)
-        chugs(plan, gtr, r, bar, c[0], loud=0.34)
-        bass_bar(plan, gtr, r, bar, c[2], 0.48)
-        if bar in (6, 8, 10):  # double-kick burst on the darker bars' heads
-            for k, g in enumerate((0.9, 0.75, 0.6, 0.5)):
-                plan.append((None, 4 * bar + k * 0.25, drum('kick', r), g, 0.0, 0))
-            drums(plan, r, bar, [(2.5, 0.9)], [(2, 0.9)], hats='hat-soft', hg=0.16)
+    R1 = [(0, 38, 'o'), (.5, 38, 'm'), (.75, 38, 'm'), (1, 39, 'o'), (1.5, 38, 'm'), (1.75, 38, 'm'),
+          (2, 41, 'o'), (2.5, 38, 'm'), (2.75, 38, 'm'), (3, 40, 'o'), (3.25, 39, 'o'), (3.5, 38, 'm'), (3.75, 38, 'm')]
+    R2 = [(0, 38, 'o'), (.5, 38, 'm'), (.75, 38, 'm'), (1, 39, 'o'), (1.5, 38, 'm'), (1.75, 38, 'm'),
+          (2, 44, 'o'), (2.75, 43, 'o'), (3.5, 41, 'o')]
+
+    # Verse: the riff, the kick locked to its accents; halfway the backbeat
+    # and the ride come in and the lead wails back at it.
+    for i, bar, _ in verse.bars():
+        loud = i >= 4
+        riff(plan, gtr, r, 4 * bar, R2 if i % 4 == 3 else R1, 0.32 if loud else 0.27,
+             bass_gain=0.42, kick=0.9 if loud else 0.8)
+        groove(plan, r, bar, 'heavy', 1.0 if loud else 0.85)
+        if loud:
+            hit(plan, r, 4 * bar, 'snare' if i % 2 else 'crash', 0.5, 0.1)
+    WAIL = [(0, 81, .5), (.5, 82, .5), (1, 81, 2.5)]
+    sing(plan, gtr, verse.beat + 16 + 2, WAIL, 0.3)
+    sing(plan, gtr, verse.beat + 24 + 2, [(0, 81, .5), (.5, 82, .5), (1, 81, 1), (2, 77, .5), (2.5, 76, 1.5)], 0.31)
+
+    # Pre-chorus: Bb rings under a tremolo that rises; C, then the A chord
+    # hits and stops under a snare roll and the timpani.
+    for i, bar, c in pre.bars():
+        if i == 0:
+            wide(plan, gtr, r, 4 * bar, power(c), 0.4, 0.0, 2.6)
+            for k in range(16):
+                plan.append(chug(gtr, 4 * bar + k * 0.25, low(c), 0.16 + 0.011 * k, 0.0, r, fifth=True))
+            plan.append(bass(gtr, 4 * bar, low(c) - 12, 0.44, 0.0, r, beats=3.9))
+            for k in range(4):
+                hit(plan, r, 4 * bar + k, 'kick', 0.85)
+            for k in range(8):
+                hit(plan, r, 4 * bar + k * 0.5, 'snare', 0.25 + 0.05 * k, 0.05)
         else:
-            drums(plan, r, bar, [(0, 1.0), (0.75, 0.7), (2.5, 0.9)], [(2, 0.9)], hats='hat-soft', hg=0.16)
-    for b, n, beats in ((24, 74, .5), (24.5, 74, .5), (25, 75, .5), (25.5, 74, .5), (26, 72, .5), (26.5, 74, .5), (27, 77, 1),
-                        (28, 74, .5), (28.5, 74, .5), (29, 75, .5), (29.5, 74, .5), (30, 70, .5), (30.5, 72, .5), (31, 74, 1),
-                        (32, 75, .5), (32.5, 75, .5), (33, 74, .5), (33.5, 75, .5), (34, 79, .5), (34.5, 75, .5), (35, 74, 1),
-                        (36, 75, .5), (36.5, 75, .5), (37, 74, .5), (37.5, 75, .5), (38, 79, 2),
-                        (40, 74, .5), (40.5, 74, .5), (41, 75, .5), (41.5, 74, .5), (42, 72, .5), (42.5, 74, .5), (43, 77, 1),
-                        (44, 72, .5), (44.5, 74, .5), (45, 76, .5), (45.5, 74, .5), (46, 72, 1), (47, 71, 1)):
-        plan.append(lead(gtr, b, n, beats, spb, 0.34, 0.1, r))
-    for b in (24, 32, 40):
-        plan.append((None, b, drum('crash', r), 0.5, 0.1, 0))
-    fill(plan, r, 46.5, ('tom-hi', 'tom-hi', 'tom-lo', 'tom-lo'), step=0.3)
-    # Turnaround (bars 12-13): one heavy hit, then it pulls back and the fill
-    # wraps into the verse downbeat — the loop turns instead of ending.
-    wide(plan, gtr, r, 48, DM[1], 0.46, 0.0, 1.6)
-    plan.append((horn, 48, 50, 0.26, 0.0, 1800))
-    chugs(plan, gtr, r, 12, DM[0], loud=0.24)
-    bass_bar(plan, gtr, r, 12, 26, 0.44, pattern=((0, 2), (2.5, 1)))
-    drums(plan, r, 12, [(0, 0.9), (2.5, 0.7)], [(2, 0.6)], hats='hat-soft', hg=0.12)
-    chugs(plan, gtr, r, 13, DM[0], loud=0.2)
-    bass_bar(plan, gtr, r, 13, 26, 0.42, pattern=((0, 2), (2.5, 1)))
-    drums(plan, r, 13, [(0, 0.75)], [(2, 0.5)])
-    fill(plan, r, 54.75, ('snare', 'snare', 'tom-hi', 'tom-lo', 'tom-lo'))
-    plan.append((None, 53, swell(2.6), 0.5, 0.0, 0))
-    return perform(14, 80, 0.15, 1.3, plan, seed)
+            wide(plan, gtr, r, 4 * bar, power('C'), 0.42, 0.0, 1.2)
+            wide(plan, gtr, r, 4 * bar + 2, power('A'), 0.44, 0.0, 1.3)
+            plan.append(bass(gtr, 4 * bar, low('C') - 12, 0.46, 0.0, r, beats=1.9))
+            plan.append(bass(gtr, 4 * bar + 2, low('A') - 12, 0.46, 0.0, r, beats=1.5))
+            for off in (0, 2):
+                hit(plan, r, 4 * bar + off, 'kick', 1.0)
+                hit(plan, r, 4 * bar + off, 'china', 0.5, 0.15)
+            for k in range(6):
+                hit(plan, r, 4 * bar + 2.5 + k * 0.25, 'snare', 0.4 + 0.08 * k, 0.05)
+    sing(plan, gtr, pre.beat, [(0, 74, 4), (4, 76, 3.5)], 0.3)
+    swell_into(plan, chorus.beat, 2.6, spb, 0.5)
+
+    # The wail, sequenced through the chorus chords.
+    K = {'Dm': [(0, 81, .5), (.5, 82, .5), (1, 81, 1.5), (2.5, 77, .5), (3, 76, 1)],
+         'Bb': [(0, 77, .5), (.5, 79, .5), (1, 77, 1.5), (2.5, 74, .5), (3, 74, 1)],
+         'C': [(0, 79, .5), (.5, 81, .5), (1, 79, 1.5), (2.5, 76, .5), (3, 72, 1)],
+         'A': [(0, 76, .5), (.5, 77, .5), (1, 76, 1.5), (2.5, 73, .5), (3, 76, 1)],
+         'Eb': [(0, 82, .5), (.5, 84, .5), (1, 82, 1.5), (2.5, 79, .5), (3, 79, 1)]}
+    PEAK = [(0, 81, .5), (.5, 82, .5), (1, 81, 1), (2, 85, 2)]
+
+    def blast(sec, big):
+        for i, bar, c in sec.bars():
+            last = i == len(sec) - 1
+            stop = big and last
+            wide(plan, gtr, r, 4 * bar, power(c), 0.42, 0.0, 1.8 if stop else 1.0)
+            chugs(plan, gtr, r, bar, low(c), loud=0.3 if big else 0.28, step=0.25, fifth=True,
+                  upto=2.0 if stop else 4.0)
+            bass_bar(plan, gtr, r, bar, low(c) - 12, 0.46, EIGHTHS[:4] if stop else EIGHTHS)
+            if stop:
+                hit(plan, r, 4 * bar, 'kick', 1.0)
+                hit(plan, r, 4 * bar + 0.5, 'snare', 0.85, 0.05)
+                hit(plan, r, 4 * bar + 1.5, 'snare', 0.85, 0.05)
+            else:
+                groove(plan, r, bar, 'blast', 1.05 if big else 1.0)
+            hit(plan, r, 4 * bar, 'crash' if i % 2 == 0 else 'china', 0.5, 0.15 if i % 2 == 0 else -0.15)
+            ph = PEAK if (last and c == 'A') else K[c]
+            sing(plan, gtr, 4 * bar, ph, 0.34)
+            if big:
+                sing(plan, gtr, 4 * bar, harmony(ch, 4 * bar, ph, D_PHRYGIAN), 0.26, 'lead2', -0.2)
+
+    blast(chorus, False)
+    fill(plan, r, chorus.beat + 31, ('snare', 'snare', 'tom-lo', 'tom-floor'), g0=0.7, g1=0.95)
+
+    # Breakdown: half of everything — open hits with air between them, the
+    # kick in unison, a china on 1 and 3; the second bar climbs to A.
+    BD1 = [(0, 38, 'o'), (.75, 38, 'M'), (1.5, 38, 'o'), (2.5, 38, 'M'), (2.75, 38, 'M'), (3, 38, 'o')]
+    BD2 = [(0, 38, 'o'), (.75, 38, 'M'), (1.5, 38, 'o'), (2, 39, 'o'), (2.5, 41, 'o'), (3, 44, 'o'), (3.5, 45, 'o')]
+    for i, bar, _ in breakdown.bars():
+        cells = BD1 if i == 0 else BD2
+        for off, n, kind in cells:
+            plan.append(chug(gtr, 4 * bar + off, n, 0.36 if kind == 'o' else 0.3, 0.0, r,
+                             fifth=kind == 'M', open=kind == 'o'))
+            plan.append(bass(gtr, 4 * bar + off, n - 12, 0.46, 0.0, r, beats=0.5, riff=True))
+            hit(plan, r, 4 * bar + off, 'kick', 0.95)
+        hit(plan, r, 4 * bar + 2, 'snare', 0.95, 0.05)
+        for off in (0, 2):
+            hit(plan, r, 4 * bar + off, 'china', 0.45, -0.15)
+    swell_into(plan, final.beat, 2.4, spb, 0.5, 1)
+
+    # Final chorus, twin harmonised; the A chord rings, the fill slams back
+    # into the riff.
+    blast(final, True)
+    fill(plan, r, final.beat + 14, ('snare', 'snare', 'snare', 'tom-hi', 'tom-hi', 'tom-lo', 'tom-lo', 'tom-floor'),
+         g0=0.6, g1=1.0)
+    return song(ch, 0.15, 1.3, plan, seed)
 
 
 RECIPES = [
@@ -613,11 +1136,11 @@ RECIPES = [
     Recipe('arena-march', 'music', 'music', 1, True, arena_march,
            'MY CALL, arena: horn calls lead over a driving ostinato'),
     Recipe('arena-rock', 'music', 'music', 1, True, arena_rock,
-           'MY CALL, arena, rock: verse to explosive chorus, the lead sings the hook'),
+           'MY CALL, arena, rock: driving and rebellious, a shouted hook, double time into the last chorus'),
     Recipe('arena-anthem', 'music', 'music', 1, True, arena_anthem,
-           'MY CALL, arena, rock: symphonic half-time, horn and lead cry in unison'),
+           'MY CALL, arena, rock: symphonic power without horns, twin guitars sing the anthem'),
     Recipe('dungeon-rock', 'music', 'music', 1, True, dungeon_rock,
-           'MY CALL, dungeon, rock: dark verse, a melancholic lead over the chorus'),
+           'MY CALL, dungeon, rock: quiet clean verses, loud bittersweet choruses in D minor'),
     Recipe('dungeon-doom', 'music', 'music', 1, True, dungeon_doom,
-           'MY CALL, dungeon, rock: aggressive riffing, kick bursts, a big ending'),
+           'MY CALL, dungeon, rock: a phrygian metal riff, double-time choruses, a breakdown'),
 ]

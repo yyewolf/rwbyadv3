@@ -65,6 +65,13 @@ class SfzInstrument:
                 target = cur if cur is not None else group
                 for k, v in re.findall(r'(\w+)=("[^"]*"|\S+)', s):
                     target[k] = v.strip('"')
+        # SFZ shorthand: key=N is lokey=hikey=pitch_keycenter=N. Without
+        # this, a key= group (the FSBS bank's C5) has no range, matches every
+        # note and plays unpitched: half of all guitar notes came out as C5.
+        for r in self.regions:
+            if 'key' in r:
+                for k in ('lokey', 'hikey', 'pitch_keycenter'):
+                    r.setdefault(k, r['key'])
 
     def region(self, n, vel=1.0, rng=None):
         """The raw sample for a written note and its keycenter, unpitched:
@@ -99,6 +106,14 @@ DRUM_KIT = {
     'crash': 'crash_17/cr/cl/cr_vl5_rr*.flac',
     'tom-hi': 'tom_15/center/cl/t15_vl7_rr*.flac',
     'tom-lo': 'tom_18/center/cl/t18_vl8_rr*.flac',
+    'tom-floor': 'tom_22/center/cl/t22_vl6_rr*.flac',
+    'ride': 'ride_22/rd/cl/rd_vl7_rr*.flac',
+    'ride-bell': 'ride_22/bl/cl/rd_bl_vl3_rr*.flac',
+    'hat-open': 'hihat_14/ho/cl/ht_ho_vl3_rr*.flac',
+    'china': 'china_18/cn/cl/cn_vl4_rr*.flac',
+    'rim': 'snare_14/sidestick/top/sn_ss_vl3_rr*.flac',
+    'ghost': 'snare_14/center/top/sn_center_vl4_rr*.flac',
+    'rimshot': 'snare_14/rimshot/top/sn_rims_vl5_rr*.flac',
 }
 _drum_cache = {}
 
