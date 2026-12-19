@@ -4,6 +4,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	buffcmd "github.com/yyewolf/rwbyadv3/internal/commands/inventory/buff"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	upgradecmd "github.com/yyewolf/rwbyadv3/internal/commands/inventory/upgrade"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
@@ -95,11 +96,12 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 		message = message.WithComponents(component)
 	}
 
-	// The Upgrade button launches the Activity's Forge on the card; only
-	// the card's owner gets it.
+	// The Upgrade button launches the Activity's Forge on the card and the
+	// Buff button opens the buff view; only the card's owner gets them.
 	if infoCard.PlayerID == currentPlayer.ID {
 		message = message.AddActionRow(
 			discord.NewPrimaryButton("Upgrade", upgradecmd.LaunchButtonID(infoCard.ID)),
+			discord.NewPrimaryButton("Buff", buffcmd.ViewButtonID(infoCard.ID)),
 		)
 	}
 
