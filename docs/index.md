@@ -54,8 +54,9 @@ Trades have no tax.
 
 ## Grimm fights and arenas
 
-`/grimm fight` sends your selected card against a random Grimm close to its level. It plays like a
-duel, but the Grimm answers at once, so every move resolves a full turn. A win gives XP and Liens,
+`/grimm fight` opens the Activity and sends your selected card against a random Grimm close to its
+level; Home starts one too. It plays on the duel screen, but the Grimm answers at once, so every
+move resolves a full turn. A win gives XP and Liens,
 shrinking within the day like duel rewards. `/grimm flee` gives up; two missed turns count as fleeing.
 
 Now and then a boss Grimm appears in an active server: an **arena**. Press **Join** to fight your

@@ -227,26 +227,6 @@ func (e *Engine) Load(ctx context.Context, id uuid.UUID) (*models.PveFight, erro
 // Library is the compiled card library the fight cache builds over.
 func (e *Engine) Library() *duel.Library { return e.deps.DuelLib }
 
-// SideChoices is a fight's legal choices for its player this turn.
-func (e *Engine) SideChoices(ctx context.Context, fightID uuid.UUID, userID string) (*models.PveFight, []duel.Choice, error) {
-	f, err := e.deps.DB.PveFights.Find(ctx, fightID)
-	if err != nil {
-		return nil, nil, err
-	}
-	if f.PlayerID != userID {
-		return nil, nil, ErrWrongPlayer
-	}
-	if f.Status != models.PveActive {
-		return nil, nil, errors.New("pve: the fight is over")
-	}
-
-	fight, err := e.cache.Get(f)
-	if err != nil {
-		return nil, nil, err
-	}
-	return f, fight.Choices(duel.SideA), nil
-}
-
 // SetMessage records the public message a fight lives in.
 func (e *Engine) SetMessage(ctx context.Context, fightID uuid.UUID, channelID, messageID string) error {
 	_, err := e.deps.DB.PveFights.
