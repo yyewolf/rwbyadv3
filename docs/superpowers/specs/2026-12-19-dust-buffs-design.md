@@ -1,6 +1,6 @@
 # Dust buffs: spend Dust to buff cards (#139)
 
-Date: 2026-12-19 · Status: draft design, owner review 1 applied (✨ icon, Activity in scope, Dust room in dungeons)
+Date: 2026-12-19 · Status: draft design, owner review 2 applied (✨ icon, Activity in scope, Dust mine room, Dust only on a won run)
 
 ## Why
 
@@ -180,11 +180,13 @@ rare new room holds a Dust crystal lying on the floor, guarded by Grimm.
   `r<room>-d`), amount 1, or 2 on a 25% roll from the room's loot seed. Like
   the other pickups, it is only taken by walking over it, and is recorded in
   the run's Taken list.
-- **Payout.** `dungeons.Payout` gains `Reward.Dust`. Dust taken is paid **in
-  full even on a knockout or an abandoned run**, unlike Liens and boxes, which
-  are halved: finding the mine is the achievement, and halving would delete a
-  lone crystal. It is credited with `ledger.Dust(..., SourceDungeon)` in
-  `finishActiveTx` and listed in the result message and the announcement.
+- **Payout.** `dungeons.Payout` gains `Reward.Dust`. Dust taken is paid
+  **only on a won run** (owner's choice): a knockout, an idle abandon or a
+  player's abandon pays no Dust at all, while Liens and boxes keep their
+  halved payout. The crystal is a reason to finish the run. It is credited
+  with `ledger.Dust(..., SourceDungeon)` in `finishActiveTx` and listed in the
+  result message and the announcement; a lost run's result says the crystal
+  was lost.
 - **Client.** `drawRoom.ts` draws the crystal pickup and the veins,
   `Dungeon.svelte` labels the pickup `✨ 1` and plays the pickup sound, and
   `minimap.ts` gets a `dust` icon. A dev-only dungeon preview with a fixed
@@ -215,7 +217,7 @@ were taken.
 - Dungeons: room validation for `dust` templates; floor golden (a seed with a
   mine, a seed without one unchanged, version 1 floors never get one); a
   simulation over 10,000 seeds pinning the mine rate near 10%; payout tests
-  for Dust on a win, a knockout and an abandon; `run_loot` test for the
+  for Dust paid on a win and zero on a knockout and an abandon; `run_loot` test for the
   crystal's amount and id.
 - www: vitest for the panel's states and the crystal pickup label,
   `npm run check`, prettier, and the `forge-preview` and dungeon preview
