@@ -359,7 +359,7 @@ type launchOutput struct {
 	}
 }
 
-// launch says which game a dungeon, duel or arena launch of this instance
+// launch says which game a dungeon, duel, arena or grimm launch of this instance
 // opens, once: the Activity opens that game ahead of the order it uses
 // without a launch. It answers null when no game launch is pending.
 func (h *Handler) launch(ctx context.Context, in *launchInput) (*launchOutput, error) {

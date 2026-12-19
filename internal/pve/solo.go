@@ -23,7 +23,11 @@ func Friendly(err error) string {
 	case errors.Is(err, ErrWrongPlayer):
 		return "This fight is not yours."
 	case errors.Is(err, ErrNotOpen):
-		return "A Grimm fight is already in progress."
+		// StartSolo resumes a solo fight, so this only reaches a player who
+		// is fighting an arena boss.
+		return "Finish your arena fight first."
+	case errors.Is(err, ErrNoGrimm):
+		return "No Grimm to fight right now."
 	case errors.Is(err, ErrNoSelectedCard):
 		return "Select a card with /select first."
 	case errors.Is(err, ErrCardUnavailable):
