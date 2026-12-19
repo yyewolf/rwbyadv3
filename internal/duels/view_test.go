@@ -217,3 +217,43 @@ func TestEndMessage(t *testing.T) {
 		t.Errorf("draw winner = %d (%v)", m.Winner, err)
 	}
 }
+
+// TestStateMessageBytesStable pins the exact state bytes the duel view sends
+// today, for a fighter and a spectator, so generalising the builders onto
+// ViewInput cannot change them by accident.
+func TestStateMessageBytesStable(t *testing.T) {
+	d, f := viewDuel(t)
+	got := string(StateMessage(d, f, "alice", 2))
+	want := `{"t":"duel","turn":1,"deadline":1700000000000,"status":"active","side":0,"fighters":[{"name":"Ruby Rose","card":"ruby","rarity":0,"level":10,"hp":265,"mhp":265,"aura":140,"maxa":140,"statuses":[],"resources":{},"moves":[{"id":"scythe_sweep","name":"Scythe Sweep","clash":"melee"},{"id":"petal_dash","name":"Petal Dash","clash":"dash"},{"id":"take_cover","name":"Take Cover","clash":"none"},{"id":"sniper_shot","name":"Sniper Shot","clash":"ranged"},{"id":"semblance","name":"Petal Burst","clash":"none"}]},{"name":"Blake Belladonna","card":"blake-belladonna","rarity":0,"level":10,"hp":240,"mhp":240,"aura":125,"maxa":125,"statuses":[],"resources":{},"moves":[{"id":"dash_attack","name":"Dash attack","clash":"dash"},{"id":"from_behind","name":"From behind","clash":"melee"},{"id":"leap_dive","name":"Leap Dive","clash":"dash"},{"id":"nova_burst","name":"Nova Burst","clash":"melee"},{"id":"semblance","name":"Blake's Semblance","clash":"none"}]}],"locked":[false,false],"choices":[{"id":"scythe_sweep","name":"Scythe Sweep","clash":"melee","power":85,"cd":0,"cost":0,"legal":true,"reason":""},{"id":"petal_dash","name":"Petal Dash","clash":"dash","power":45,"cd":0,"cost":0,"legal":true,"reason":""},{"id":"take_cover","name":"Take Cover","clash":"none","power":0,"cd":0,"cost":0,"legal":true,"reason":""},{"id":"sniper_shot","name":"Sniper Shot","clash":"ranged","power":95,"cd":0,"cost":20,"legal":true,"reason":""},{"id":"semblance","name":"Petal Burst","clash":"none","power":0,"cd":0,"cost":30,"legal":true,"reason":""}],"watching":2,"clashBonus":10}`
+	if got != want {
+		t.Errorf("fighter state bytes changed:\ngot:  %s\nwant: %s", got, want)
+	}
+
+	d, f = viewDuel(t)
+	got = string(StateMessage(d, f, "carol", 1))
+	want = `{"t":"duel","turn":1,"deadline":1700000000000,"status":"active","side":-1,"fighters":[{"name":"Ruby Rose","card":"ruby","rarity":0,"level":10,"hp":265,"mhp":265,"aura":140,"maxa":140,"statuses":[],"resources":{},"moves":[{"id":"scythe_sweep","name":"Scythe Sweep","clash":"melee"},{"id":"petal_dash","name":"Petal Dash","clash":"dash"},{"id":"take_cover","name":"Take Cover","clash":"none"},{"id":"sniper_shot","name":"Sniper Shot","clash":"ranged"},{"id":"semblance","name":"Petal Burst","clash":"none"}]},{"name":"Blake Belladonna","card":"blake-belladonna","rarity":0,"level":10,"hp":240,"mhp":240,"aura":125,"maxa":125,"statuses":[],"resources":{},"moves":[{"id":"dash_attack","name":"Dash attack","clash":"dash"},{"id":"from_behind","name":"From behind","clash":"melee"},{"id":"leap_dive","name":"Leap Dive","clash":"dash"},{"id":"nova_burst","name":"Nova Burst","clash":"melee"},{"id":"semblance","name":"Blake's Semblance","clash":"none"}]}],"locked":[false,false],"choices":[],"watching":1,"clashBonus":10}`
+	if got != want {
+		t.Errorf("spectator state bytes changed:\ngot:  %s\nwant: %s", got, want)
+	}
+}
+
+// TestEndMessageBytesStable pins the exact end bytes of a finished duel with
+// notes, for the same reason.
+func TestEndMessageBytesStable(t *testing.T) {
+	d, _ := viewDuel(t)
+	winner := "alice"
+	reason := models.DuelEndKnockout
+	d.WinnerID, d.EndReason = &winner, &reason
+	var r Recap
+	r.ClashesWon = [2]int{2, 1}
+	r.Damage = [2]int{120, 84}
+	r.Turns = 3
+	r.BiggestHit.Side, r.BiggestHit.Attack, r.BiggestHit.Amount = 0, "nova_burst", 45
+	notes := []string{"alice wins the clash", "bob is knocked out"}
+
+	got := string(EndMessage(d, notes, r))
+	want := `{"t":"end","winner":0,"reason":"knockout","notes":["alice wins the clash","bob is knocked out"],"recap":{"clashes":[2,1],"damage":[120,84],"biggest":{"side":0,"attack":"nova_burst","amount":45},"turns":3}}`
+	if got != want {
+		t.Errorf("end bytes changed:\ngot:  %s\nwant: %s", got, want)
+	}
+}

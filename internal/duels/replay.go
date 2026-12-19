@@ -12,14 +12,21 @@ type TurnLog struct {
 	Fight *duel.Fight
 }
 
-// Replay rebuilds a duel's fight from its fighters, seed and choices like
-// BuildFight, keeping every turn's events.
-func Replay(lib *duel.Library, d *models.Duel) (*TurnLog, error) {
-	f, turns, err := replayFight(lib, d.Fighters.V, d.Seed, d.Choices.V, true)
+// ReplayFighters rebuilds a fight from fighter snapshots, a seed and the
+// resolved choices, keeping every turn's events. It is Replay without the
+// duel row, so a source that is not a duel can replay too.
+func ReplayFighters(lib *duel.Library, fighters []models.DuelFighter, seed int64, choices []models.DuelChoices) (*TurnLog, error) {
+	f, turns, err := replayFight(lib, fighters, seed, choices, true)
 	if err != nil {
 		return nil, err
 	}
 	return &TurnLog{Turns: turns, Fight: f}, nil
+}
+
+// Replay rebuilds a duel's fight from its row like BuildFight, keeping every
+// turn's events.
+func Replay(lib *duel.Library, d *models.Duel) (*TurnLog, error) {
+	return ReplayFighters(lib, d.Fighters.V, d.Seed, d.Choices.V)
 }
 
 // Recap sums up a finished duel for its end screen.

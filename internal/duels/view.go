@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
@@ -119,31 +120,58 @@ func DuelVersion(d *models.Duel) string {
 	return fmt.Sprintf("%d:%t:%t:%s", len(d.Choices.V), d.PendingA.V != nil, d.PendingB.V != nil, d.Status)
 }
 
-// StateMessage is the `state` message for a viewer. Only a fighter gets its
-// own choices; the other side's pending pick is only ever a locked flag.
-func StateMessage(d *models.Duel, f *duel.Fight, viewer string, watching int) []byte {
-	side := DuelSide(d, viewer)
+// ViewInput is everything the `state` message needs besides the fight
+// itself, so a source other than a duel row can build one: any two fighter
+// snapshots, where the viewer sits and what the fight is doing. Side is the
+// viewer's side, 0 or 1 for a fighter and -1 for a spectator.
+type ViewInput struct {
+	Fighters []models.DuelFighter
+	Turn     int
+	Deadline time.Time
+	Status   string
+	Side     int
+	Locked   [2]bool
+	Watching int
+}
+
+// StateMessageOf is the `state` message for a ViewInput. Only a fighter of
+// an active fight gets its own choices; the other side's pending pick is
+// only ever a locked flag.
+func StateMessageOf(in ViewInput, f *duel.Fight) []byte {
 	msg := stateJSON{
 		T:          "duel",
-		Turn:       len(d.Choices.V) + 1,
-		Deadline:   d.TurnDeadline.UnixMilli(),
-		Status:     string(d.Status),
-		Side:       side,
-		Locked:     [2]bool{d.PendingA.V != nil, d.PendingB.V != nil},
+		Turn:       in.Turn,
+		Deadline:   in.Deadline.UnixMilli(),
+		Status:     in.Status,
+		Side:       in.Side,
+		Locked:     in.Locked,
 		Choices:    []choiceJSON{},
-		Watching:   watching,
+		Watching:   in.Watching,
 		ClashBonus: f.ClashBonusPct(),
 	}
 	for i := 0; i < 2; i++ {
-		msg.Fighters[i] = fighterOf(d, f, duel.Side(i))
+		msg.Fighters[i] = fighterOf(in.Fighters, f, duel.Side(i))
 	}
-	if side >= 0 && d.Status == models.DuelActive {
-		msg.Choices = choicesOf(f, duel.Side(side), d.Fighters.V[side].CardType)
+	if in.Side >= 0 && in.Status == "active" && in.Side < len(in.Fighters) {
+		msg.Choices = choicesOf(f, duel.Side(in.Side), in.Fighters[in.Side].CardType)
 	}
 	return mustJSON(msg)
 }
 
-func fighterOf(d *models.Duel, f *duel.Fight, s duel.Side) fighterJSON {
+// StateMessage is the `state` message for a duel row's viewer.
+func StateMessage(d *models.Duel, f *duel.Fight, viewer string, watching int) []byte {
+	return StateMessageOf(ViewInput{
+		Fighters: d.Fighters.V,
+		Turn:     len(d.Choices.V) + 1,
+		Deadline: d.TurnDeadline,
+		Status:   string(d.Status),
+		Side:     DuelSide(d, viewer),
+		Locked:   [2]bool{d.PendingA.V != nil, d.PendingB.V != nil},
+		Watching: watching,
+	}, f)
+}
+
+func fighterOf(fighters []models.DuelFighter, f *duel.Fight, s duel.Side) fighterJSON {
 	view := f.Snapshot(s)
 	out := fighterJSON{
 		HP: view.Health, MHP: view.MaxHealth, Aura: view.Aura, MaxA: view.MaxAura,
@@ -151,8 +179,8 @@ func fighterOf(d *models.Duel, f *duel.Fight, s duel.Side) fighterJSON {
 		Resources: view.Resources,
 	}
 	out.Moves = []moveJSON{}
-	if int(s) < len(d.Fighters.V) {
-		snap := d.Fighters.V[s]
+	if int(s) < len(fighters) {
+		snap := fighters[s]
 		out.Moves = movesOf(snap.CardType)
 		out.Name = fighterName(snap)
 		out.Card = snap.CardType
@@ -233,16 +261,9 @@ func TurnMessage(n int, events []duel.Event) []byte {
 	return mustJSON(msg)
 }
 
-// EndMessage is the `end` message of a finished duel.
-func EndMessage(d *models.Duel, notes []string, r Recap) []byte {
-	winner := -1
-	if d.WinnerID != nil {
-		winner = DuelSide(d, *d.WinnerID)
-	}
-	reason := ""
-	if d.EndReason != nil {
-		reason = string(*d.EndReason)
-	}
+// EndMessageOf is the `end` message of a finished fight from its outcome and
+// recap, so a duel row is not needed to build one.
+func EndMessageOf(winner int, reason string, notes []string, r Recap) []byte {
 	if notes == nil {
 		notes = []string{}
 	}
@@ -253,6 +274,19 @@ func EndMessage(d *models.Duel, notes []string, r Recap) []byte {
 			Biggest: bigHitJSON{Side: r.BiggestHit.Side, Attack: r.BiggestHit.Attack, Amount: r.BiggestHit.Amount},
 		},
 	})
+}
+
+// EndMessage is the `end` message of a finished duel row.
+func EndMessage(d *models.Duel, notes []string, r Recap) []byte {
+	winner := -1
+	if d.WinnerID != nil {
+		winner = DuelSide(d, *d.WinnerID)
+	}
+	reason := ""
+	if d.EndReason != nil {
+		reason = string(*d.EndReason)
+	}
+	return EndMessageOf(winner, reason, notes, r)
 }
 
 func mustJSON(v any) []byte {
