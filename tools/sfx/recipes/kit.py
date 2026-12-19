@@ -37,6 +37,7 @@ def vsco(name):
             'pizz': (v + 'Strings/Violin Section/Pizz/*.wav', r'_([A-G][#b]?\d)_', 1, r'_v2_'),
             'harp': (v + 'Strings/Harp/*.wav', r'_([A-G][#b]?\d)_', 0, None),
             'marimba': (v + 'Percussion/Marimba/*.wav', r'_([A-G][#b]?\d)_', 1, None),
+            'glock': (v + 'Percussion/Glock/*.wav', r'medium_([A-G][#b]?\d)', 1, None),
         }[name]
         _inst[name] = Instrument(spec[0], spec[1], octave_fix=spec[2], prefer=spec[3])
     return _inst[name]
@@ -102,11 +103,33 @@ def drum(kind, rng):
 
 
 def guitar():
-    """A distorted electric guitar (FSBS Distorted #2, CC0): real amp-baked
-    Fender samples, note-level, with the bank's own velocity layers."""
-    return SfzInstrument(os.path.join(src_dir(), 'eguitar-fsbs-dist2', '_x',
-                                      'EGuitarFSBS-dist2 SFZ+FLAC-20220911',
-                                      'EGuitarFSBS-dist2 bridge 20220911.sfz'))
+    """A Fender electric guitar recorded direct (FSBS Direct, CC0): the raw
+    pickup signal, note-level. Run it through kit.amp() for the rock sound —
+    drive and cabinet live there, so the tone can be tuned per part."""
+    return SfzInstrument(os.path.join(src_dir(), 'eguitar-fsbs-direct', '_x',
+                                      'EGuitarFSBS-direct SFZ+FLAC-20220911',
+                                      'EGuitarFSBS-direct bridge 20220911.sfz'))
+
+
+def amp(x, drive=8.0, low=60.0, high=4200.0, peak=0.55):
+    """A guitar amp for the clean DI bank: 4x oversampled soft-clip drive, DC
+    block, then the cabinet band. Distorting the rack-processed bank is what
+    made the guitar beep and drone; the amp belongs on the clean signal."""
+    up = np.zeros((len(x) * 4, x.shape[1]), np.float32)
+    up[::4] = x
+    up = lowpass(up, 0.45 * SR, order=6)
+    up = np.tanh(drive * up)
+    up = lowpass(up, 0.45 * SR, order=6)
+    y = up[::4].copy()
+    y = highpass(highpass(y, 20.0), low, 3)
+    y = lowpass(y, high, 4)
+    return (y * (peak / max(float(np.abs(y).max()), 1e-6))).astype(np.float32)
+
+
+def vibrato(x, rate=5.5, depth=0.007):
+    """A subtle pitch wobble so lead notes sing instead of droning."""
+    t = np.arange(len(x)) / SR
+    return x * (1.0 + depth * np.sin(2 * np.pi * rate * t))[:, None]
 
 
 def growl(name, start=0.0, length=None, semis=0.0):
