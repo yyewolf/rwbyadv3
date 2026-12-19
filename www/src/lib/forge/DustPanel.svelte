@@ -14,9 +14,10 @@
 
 	const label = $derived(buffLabel(forge));
 	const row = $derived(pips(forge.buffs, forge.maxBuffs));
-	// The promise: only the stats one more buff would change.
-	const buffedLine = $derived(
-		forge.statsBuffed ? statLine(forge.statsNow, forge.statsBuffed).join(' · ') : ''
+	// The promise: only the stats one more buff would change, one pair per
+	// item so a narrow screen wraps between stats, never inside one.
+	const buffedStats = $derived(
+		forge.statsBuffed ? statLine(forge.statsNow, forge.statsBuffed) : []
 	);
 
 	// A fresh buff pops its pip once. A plain snapshot decides, seeded on the
@@ -54,15 +55,15 @@
 			</span>
 		{/each}
 	</div>
-	{#if buffedLine}
-		<p class="buffed">{buffedLine}</p>
+	{#if buffedStats.length}
+		<ul class="buffed" aria-label="Stats with one more buff">
+			{#each buffedStats as stat (stat)}
+				<li>{stat}</li>
+			{/each}
+		</ul>
 	{/if}
-	<div class="buy">
-		{#if forge.buffCost != null}
-			<span class="price">Next buff <b>{forge.buffCost} ✨</b></span>
-		{/if}
-		<Button disabled={busy || label.disabled} onclick={onBuff}>{label.text}</Button>
-	</div>
+	<!-- The button carries the price, so the panel needs no separate price line. -->
+	<Button disabled={busy || label.disabled} onclick={onBuff}>{label.text}</Button>
 </section>
 
 <style>
@@ -87,7 +88,7 @@
 	.label {
 		font-size: 12px;
 		letter-spacing: 0.08em;
-		color: var(--ra-ink-lo);
+		color: var(--ra-ink);
 		text-transform: uppercase;
 	}
 
@@ -131,31 +132,19 @@
 	}
 
 	.buffed {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 14px;
 		margin: 0;
+		padding: 0;
+		list-style: none;
 		font-family: var(--ra-font-mono);
 		font-size: 12px;
 		color: var(--ra-ink-hi);
 	}
 
-	.buy {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-
-	.buy :global(.ra-btn) {
-		flex: 1;
-	}
-
-	.price {
-		font-family: var(--ra-font-mono);
-		font-size: 12px;
-		color: var(--ra-ink-lo);
+	.buffed li {
 		white-space: nowrap;
-	}
-
-	.price b {
-		color: var(--ra-dust-bright);
 	}
 
 	/* Reduced motion: the new pip still lights, it just doesn't pop. */
