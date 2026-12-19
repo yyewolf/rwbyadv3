@@ -27,6 +27,9 @@ type Source string
 //   - dust.change: no required keys.
 //   - liens.opening, dust.opening: no keys; written by the 00025 migration
 //     for the balances players already had.
+//   - card.buffed: buffs_before, buffs_after (the card's buff counts
+//     around the change) and price (the Dust it cost). The money is the
+//     dust.change row the buff's spend wrote.
 //   - card.created: type (card type id), rarity (the rarity level int),
 //     iv (the card's IV percentage) and box_type (the box it was rolled
 //     from). Cards only come from boxes, so box_type is always there.
@@ -78,6 +81,7 @@ const (
 	KindDustOpening  Kind = "dust.opening"
 
 	// Cards.
+	KindCardBuffed   Kind = "card.buffed"
 	KindCardCreated  Kind = "card.created"
 	KindCardMoved    Kind = "card.moved"
 	KindCardReleased Kind = "card.released"
@@ -121,6 +125,7 @@ const (
 	SourceMarket  Source = "market"
 	SourceAuction Source = "auction"
 	SourceUpgrade Source = "upgrade"
+	SourceBuff    Source = "buff"
 	SourceVeteran Source = "veteran"
 	SourceAdmin   Source = "admin"
 	SourcePreprod Source = "preprod"

@@ -1,0 +1,24 @@
+## Constants
+rules.go MaxBuffs = 3
+costs: [3 6 10]
+
+## Cost of the next buff
+from 0 buffs: 3
+from 1 buffs: 6
+from 2 buffs: 10
+total to max: 19
+cost at the cap: none
+
+## Stat multipliers per buff
+buffs health damage aura healing armor
+0 1.00 1.00 1.00 1.00 1.00
+1 1.17 1.17 1.13 1.12 1.08
+2 1.37 1.37 1.28 1.25 1.17
+3 1.60 1.60 1.44 1.39 1.27
+
+## Sample card: level 50, IV 80, rarity 2
+buffs health aura armor damage healing speed
+0 1153 583 379 536 523 5
+1 1318 649 409 619 582 5
+2 1512 723 441 716 649 5
+3 1738 806 475 829 723 5
