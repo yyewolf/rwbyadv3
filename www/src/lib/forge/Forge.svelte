@@ -57,6 +57,17 @@
 	let fxShake = $state(false);
 	let fxShimmer = $state(false);
 
+	// Where the buff's sparkles rise from on the card, as a share of its
+	// width, and how they differ, so the burst reads as scattered crystals
+	// rather than a row.
+	const DUST_SPARKLES = [
+		{ x: 22, delay: 80, size: 14, rise: 90 },
+		{ x: 48, delay: 0, size: 20, rise: 120 },
+		{ x: 74, delay: 140, size: 12, rise: 80 },
+		{ x: 34, delay: 260, size: 10, rise: 105 },
+		{ x: 62, delay: 330, size: 16, rise: 95 }
+	];
+
 	let loadSeq = 0;
 	let fxSeq = 0;
 	// Spark batches clear as wholes; their own counter, apart from the element ids.
@@ -167,7 +178,7 @@
 	function shimmerCard(): void {
 		if (reduced) return;
 		fxShimmer = true;
-		setTimeout(() => (fxShimmer = false), 950);
+		setTimeout(() => (fxShimmer = false), 1500);
 	}
 
 	function clearCardFx(): void {
@@ -350,6 +361,21 @@
 				{#each floats as f (f.id)}
 					<span class="float {f.kind}">{f.text}</span>
 				{/each}
+				{#if fxShimmer}
+					<!-- The buff's sparkles: a few Dust crystals rising off the card. -->
+					<div class="dustfx">
+						{#each DUST_SPARKLES as s, i (i)}
+							<svg
+								viewBox="0 0 24 24"
+								style="--x:{s.x}%; --d:{s.delay}ms; --s:{s.size}px; --rise:{s.rise}px"
+							>
+								<path
+									d="M12 1.5 C12.9 7.6 16.4 11.1 22.5 12 16.4 12.9 12.9 16.4 12 22.5 11.1 16.4 7.6 12.9 1.5 12 7.6 11.1 11.1 7.6 12 1.5 Z"
+								/>
+							</svg>
+						{/each}
+					</div>
+				{/if}
 			</div>
 			{#key coachKey}
 				{#if coaching}
@@ -602,24 +628,100 @@
 		animation: card-shake 0.45s;
 	}
 
-	/* The buff's shimmer: a Dust glow washing over the card once. */
+	/* The buff: the card swells in a Dust glow while a band of light sweeps
+	   across it, and a few crystals rise off it (.dustfx below). */
+	.fcard.shimmer {
+		animation: dust-pulse 1.2s ease-out;
+	}
+
 	.fcard.shimmer::after {
 		content: '';
 		position: absolute;
 		inset: 0;
 		border-radius: inherit;
-		box-shadow: var(--ra-dust-glow);
-		opacity: 0;
+		background: linear-gradient(
+			115deg,
+			transparent 35%,
+			color-mix(in srgb, var(--ra-dust-bright) 75%, transparent) 50%,
+			transparent 65%
+		);
+		background-size: 300% 100%;
+		mix-blend-mode: screen;
 		pointer-events: none;
-		animation: dust-shimmer 0.95s ease-out;
+		animation: dust-sweep 0.9s ease-in-out 0.1s both;
 	}
 
-	@keyframes dust-shimmer {
+	@keyframes dust-pulse {
+		0% {
+			transform: translateX(-50%) scale(1);
+			box-shadow: none;
+		}
+
+		30% {
+			transform: translateX(-50%) scale(1.06);
+			border-color: var(--ra-dust-bright);
+			box-shadow:
+				var(--ra-dust-glow),
+				0 0 40px var(--ra-dust);
+		}
+
+		100% {
+			transform: translateX(-50%) scale(1);
+			box-shadow: none;
+		}
+	}
+
+	@keyframes dust-sweep {
+		0% {
+			background-position: 100% 0;
+			opacity: 1;
+		}
+
+		85% {
+			opacity: 1;
+		}
+
+		100% {
+			background-position: 0% 0;
+			opacity: 0;
+		}
+	}
+
+	/* Sits over the card's box, so the sparkles start on the card. */
+	.dustfx {
+		position: absolute;
+		left: 50%;
+		bottom: 72px;
+		width: 110px;
+		height: 150px;
+		transform: translateX(-50%);
+		pointer-events: none;
+	}
+
+	.dustfx svg {
+		position: absolute;
+		left: var(--x);
+		top: 55%;
+		width: var(--s);
+		height: var(--s);
+		fill: var(--ra-dust-bright);
+		filter: drop-shadow(0 0 4px var(--ra-dust));
+		opacity: 0;
+		animation: dust-rise 1.1s ease-out var(--d) both;
+	}
+
+	@keyframes dust-rise {
+		0% {
+			transform: translate(-50%, 0) scale(0.3) rotate(0deg);
+			opacity: 0;
+		}
+
 		25% {
 			opacity: 1;
 		}
 
 		100% {
+			transform: translate(-50%, calc(-1 * var(--rise))) scale(1) rotate(90deg);
 			opacity: 0;
 		}
 	}
@@ -701,7 +803,9 @@
 		.fcard.shake {
 			animation: none;
 		}
-		.fcard.shimmer::after {
+		.fcard.shimmer,
+		.fcard.shimmer::after,
+		.dustfx svg {
 			animation: none;
 		}
 		.pip.drop,
