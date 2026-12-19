@@ -1,6 +1,6 @@
 # Loot box redesign
 
-Date: 2026-12-14 · Status: approved design, not yet planned
+Date: 2026-12-14 · Status: implemented on main.
 
 ## Why
 
