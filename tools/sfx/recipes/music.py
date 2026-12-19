@@ -13,7 +13,8 @@ way they would from a live looper.
 import glob
 import os
 
-from .kit import SR, Mix, Recipe, cut, drum, guitar, load, lowpass, np, rng, src_dir, vsco
+from .kit import (SR, Mix, Recipe, detune, drum, guitar, load, lowpass, np, rng, src_dir,
+                  vsco)
 
 ROLLS = os.path.join(src_dir(), 'vsco', 'Percussion', 'Timpani', 'Rolls')
 
@@ -235,19 +236,33 @@ def arena_march(seed):
 # a real drum kit and a distorted electric guitar (both CC0) with the existing
 # orchestral layers, still at music loudness so fights read over them.
 
-def chug(inst, beat, n, gain, pan, gate, r):
-    """A palm-muted hit: the soft layer, cut short, so the rhythm stays tight."""
+def pluck(x, decay, hold=0.0):
+    """A plucked-string shape on top of the bank's flat sustain: the sample's
+    own pick attack, then an exponential fall over `decay` seconds (after
+    `hold`), so notes bloom and die like playing instead of droning."""
+    n = int((hold + 3 * decay) * SR)
+    x = x[:n].copy()
+    t = np.arange(len(x)) / SR
+    g = np.exp(-4.6 * np.maximum(0.0, t - hold) / max(decay, 1e-3))
+    return (x * g[:, None]).astype(np.float32)
+
+
+def chug(inst, beat, n, gain, pan, r):
+    """A palm-muted hit: the soft layer, darkened and fallen over ~90 ms."""
     x = inst.note(n, 0.35, r)
-    return (None, beat, cut(x, 0, gate, fade_in=0.004, fade_out=0.03), gain, pan, 0)
+    return (None, beat, pluck(lowpass(x, 2400), 0.09, 0.02), gain, pan, 0)
 
 
-def chord(inst, beat, notes, gain, pan, gate, r):
+def chord(inst, beat, notes, gain, pan, decay, r, cents=0.0):
     """A power chord: root, fifth and octave strummed low to high like a hand,
-    on the loud layer, ringing for gate seconds."""
+    on the loud layer, decaying over `decay` seconds. `cents` detunes the take,
+    so a second take a few cents away doubles it into one wide guitar."""
     out = []
     for i, n in enumerate(notes):
         x = inst.note(n, 0.8, r)
-        out.append((None, beat + i * 0.012, cut(x, 0, gate, fade_out=0.15), gain, pan, 0))
+        if cents:
+            x = detune(x, cents)
+        out.append((None, beat + i * 0.012, pluck(lowpass(x, 5500), decay, 0.15), gain, pan, 0))
     return out
 
 
@@ -278,9 +293,10 @@ def arena_rock(seed):
     for b in range(20):
         c = pairs[b // 2]
         for k in range(8):  # the chug engine, on every 8th
-            plan.append(chug(gtr, 4 * b + k * 0.5, roots[c], 0.3, 0.0, 0.12, r))
-        if b % 2 == 0:  # chord change: power chord + horn fifth on the downbeat
-            plan += chord(gtr, 4 * b, chords[c], 0.45, 0.0, 1.2, r)
+            plan.append(chug(gtr, 4 * b + k * 0.5, roots[c], 0.3, 0.0, r))
+        if b % 2 == 0:  # chord change: a doubled power chord + horn fifth
+            plan += chord(gtr, 4 * b, chords[c], 0.32, -0.15, 0.5, r, cents=-4)
+            plan += chord(gtr, 4 * b, chords[c], 0.32, 0.15, 0.5, r, cents=4)
             for n in horns[c]:
                 plan.append((horn, 4 * b, n, 0.3, 0.1, 0))
     groove(20, plan, r, [(0.0, 1.0), (1.5, 0.8), (3.5, 0.6)])
@@ -308,7 +324,8 @@ def arena_anthem(seed):
     for b in range(20):
         c = pairs[b // 2]
         for half in (0, 2):  # pulsing half notes, not a sustained wall
-            plan += chord(gtr, 4 * b + half, chords[c], 0.42, 0.0, 1.8, r)
+            plan += chord(gtr, 4 * b + half, chords[c], 0.36, -0.12, 0.7, r, cents=-4)
+            plan += chord(gtr, 4 * b + half, chords[c], 0.36, 0.12, 0.7, r, cents=4)
     for k, call in enumerate(calls):
         plan += run(horn, 8 * k, call, 0.32, -0.1, 1.0)
     groove(20, plan, r, [(0.0, 1.0), (2.5, 0.7)], hats='hat-soft', hg=0.22)
@@ -331,9 +348,10 @@ def dungeon_rock(seed):
     for b in range(14):
         c = pairs[b // 2]
         for k in range(8):
-            plan.append(chug(gtr, 4 * b + k * 0.5, chords[c][0], 0.28, 0.0, 0.14, r))
+            plan.append(chug(gtr, 4 * b + k * 0.5, chords[c][0], 0.28, 0.0, r))
         if b % 2 == 0:
-            plan += chord(gtr, 4 * b, chords[c], 0.4, 0.0, 1.6, r)
+            plan += chord(gtr, 4 * b, chords[c], 0.3, -0.12, 0.8, r, cents=-4)
+            plan += chord(gtr, 4 * b, chords[c], 0.3, 0.12, 0.8, r, cents=4)
             plan.append((horn, 4 * b, horns[c], 0.3, 0.0, 2000))
             plan.append((None, 4 * b, swell(1.0), 0.35, 0.0, 0))
     groove(14, plan, r, [(0.0, 1.0), (2.5, 0.75)], hats='hat-soft', hg=0.16, sg=0.7)
@@ -353,9 +371,10 @@ def dungeon_doom(seed):
     for b in range(14):
         c = pairs[b // 2]
         for k in range(8):
-            plan.append(chug(gtr, 4 * b + k * 0.5, chords[c][0], 0.32, 0.0, 0.16, r))
+            plan.append(chug(gtr, 4 * b + k * 0.5, chords[c][0], 0.32, 0.0, r))
         if b % 2 == 0:
-            plan += chord(gtr, 4 * b, chords[c], 0.45, 0.0, 2.2, r)
+            plan += chord(gtr, 4 * b, chords[c], 0.34, -0.12, 1.1, r, cents=-4)
+            plan += chord(gtr, 4 * b, chords[c], 0.34, 0.12, 1.1, r, cents=4)
             plan.append((horn, 4 * b, horns[c], 0.32, 0.0, 1500))
     groove(14, plan, r, [(0.0, 1.0), (0.75, 0.7), (2.5, 0.85)], hats='hat-soft', hg=0.15)
     plan.append((None, 0, drum('crash', r), 0.42, 0.1, 0))
