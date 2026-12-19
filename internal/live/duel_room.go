@@ -12,7 +12,8 @@ import (
 	"uuid"
 )
 
-// duelRoom relays one duel to its fighters and spectators. It has no
+// duelRoom relays one turn-based fight, a duel or a solo Grimm fight, to
+// its fighters and spectators. It has no
 // simulation and no tick: the engine owns the duel, the room polls its
 // version every DuelPoll and, when it moved, sends every client the new
 // turn and their own view of the state. A fighter's pick goes straight to
@@ -381,13 +382,24 @@ func (rm *duelRoom) leave(c *client) {
 	})
 }
 
-// input plays a fighter's pick. Spectators and garbage are ignored; a
-// refused pick tells the sender why.
+// input applies the client's messages: a fighter's pick, or a Grimm
+// fighter's flee. Spectators and garbage are ignored; a refused action
+// tells the sender why.
 func (rm *duelRoom) input(c *client, data []byte) {
 	var in duelPick
-	if json.Unmarshal(data, &in) != nil || in.T != "pick" {
+	if json.Unmarshal(data, &in) != nil {
 		return
 	}
+	switch in.T {
+	case "pick":
+		rm.pick(c, in.C)
+	case "flee":
+		rm.flee(c)
+	}
+}
+
+// pick plays a fighter's move and polls, so the resolution follows at once.
+func (rm *duelRoom) pick(c *client, choice string) {
 	rm.mu.Lock()
 	side, ok := rm.sides[c.player]
 	rm.mu.Unlock()
@@ -396,13 +408,38 @@ func (rm *duelRoom) input(c *client, data []byte) {
 	}
 
 	ctx, cancel := sourceCtx()
-	err := rm.src.Pick(ctx, rm.duelID, c.player, in.C)
+	err := rm.src.Pick(ctx, rm.duelID, c.player, choice)
 	cancel()
 	if err != nil {
 		c.push(mustJSON(map[string]any{"t": "err", "m": err.Error()}))
 		return
 	}
 	// A false poll means the room closed itself: nothing left to tell.
+	_ = rm.poll()
+}
+
+// flee ends a Grimm fight as fled and polls, so the end screen follows.
+// Only the fight's player may flee, and only a Grimm room knows the
+// message at all: in a duel room it is ignored.
+func (rm *duelRoom) flee(c *client) {
+	gs, ok := rm.src.(GrimmSource)
+	if !ok {
+		return
+	}
+	rm.mu.Lock()
+	side, ok := rm.sides[c.player]
+	rm.mu.Unlock()
+	if !ok || side != 0 {
+		return
+	}
+
+	ctx, cancel := sourceCtx()
+	err := gs.Flee(ctx, rm.duelID, c.player)
+	cancel()
+	if err != nil {
+		c.push(mustJSON(map[string]any{"t": "err", "m": err.Error()}))
+		return
+	}
 	_ = rm.poll()
 }
 

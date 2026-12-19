@@ -137,6 +137,177 @@ func (f *fakeDuels) pickLog() []string {
 	return append([]string(nil), f.picks...)
 }
 
+// fakeGrimm is an in-memory GrimmSource: one solo fight owned by player a.
+// Its pick errors are user-facing like the real adapter's, its state names
+// the viewer and version, and picks and flees are logged.
+type fakeGrimm struct {
+	mu       sync.Mutex
+	id       uuid.UUID
+	missing  bool // Find answers ErrNoDuel: the player has no fight
+	finished bool // the fight ended: the end screen is set
+	version  int
+	turn     []byte
+	end      []byte
+	picks    []string
+	flees    []string
+	rewards  map[string]int
+}
+
+func newFakeGrimm() *fakeGrimm {
+	return &fakeGrimm{id: uuid.New(), rewards: map[string]int{}}
+}
+
+func (f *fakeGrimm) Find(ctx context.Context, playerID, duelID string) (uuid.UUID, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	// The duelID means nothing here: a grimm fight is the caller's own.
+	if f.missing || playerID != "a" {
+		return uuid.Nil(), ErrNoDuel
+	}
+	return f.id, nil
+}
+
+func (f *fakeGrimm) Version(ctx context.Context, id uuid.UUID) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return fmt.Sprint(f.version), nil
+}
+
+func (f *fakeGrimm) Side(ctx context.Context, id uuid.UUID, playerID string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if playerID == "a" {
+		return 0, nil
+	}
+	return -1, nil
+}
+
+func (f *fakeGrimm) Messages(ctx context.Context, id uuid.UUID, viewer string, watching int) (state, turn, end []byte, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	side := -1
+	if viewer == "a" {
+		side = 0
+	}
+	status := "active"
+	if f.finished {
+		status = "finished"
+	}
+	state = []byte(fmt.Sprintf(`{"t":"state","for":%q,"v":%d,"side":%d,"watching":%d,"status":%q}`, viewer, f.version, side, watching, status))
+	return state, f.turn, f.end, nil
+}
+
+func (f *fakeGrimm) Pick(ctx context.Context, id uuid.UUID, playerID, choice string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.finished {
+		// The real adapter maps the engine's refusal through pve.Friendly;
+		// the db test pins that mapping.
+		return errors.New("This fight is over.")
+	}
+	f.picks = append(f.picks, id.String()+"/"+playerID+"/"+choice)
+	f.version++
+	f.turn = []byte(fmt.Sprintf(`{"t":"turn","n":%d}`, f.version))
+	return nil
+}
+
+func (f *fakeGrimm) Flee(ctx context.Context, id uuid.UUID, playerID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.flees = append(f.flees, playerID)
+	if f.finished {
+		return nil // already over: the real adapter no-ops here too
+	}
+	f.finished = true
+	f.version++
+	f.end = grimmEndJSON(-1, "fled", nil)
+	return nil
+}
+
+func (f *fakeGrimm) ChannelDuels(ctx context.Context, channelID string) ([]ChannelDuel, error) {
+	return nil, nil
+}
+
+func (f *fakeGrimm) RewardsLeft(ctx context.Context, playerID string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if left, ok := f.rewards[playerID]; ok {
+		return left, nil
+	}
+	return 10, nil
+}
+
+// set mutates the fake under its lock.
+func (f *fakeGrimm) set(fn func()) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	fn()
+}
+
+// finish ends the fight from outside the room, as a timeout would.
+func (f *fakeGrimm) finish(notes ...string) {
+	f.set(func() {
+		f.finished = true
+		f.version++
+		f.end = grimmEndJSON(0, "win", notes)
+	})
+}
+
+func (f *fakeGrimm) setRewards(rewards map[string]int) {
+	f.set(func() { f.rewards = rewards })
+}
+
+func (f *fakeGrimm) pickLog() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.picks...)
+}
+
+func (f *fakeGrimm) fleeLog() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.flees...)
+}
+
+// grimmEndJSON builds an end screen like the duels view builders do.
+func grimmEndJSON(winner int, reason string, notes []string) []byte {
+	b, _ := json.Marshal(map[string]any{"t": "end", "winner": winner, "reason": reason, "notes": notes})
+	return b
+}
+
+// TestDuelRoomIgnoresFlee: a duel room has no flee, the message changes
+// nothing and the socket keeps working.
+func TestDuelRoomIgnoresFlee(t *testing.T) {
+	ht, fd := duelHub(t, HubOptions{})
+	conn := ht.dialDuel(t, "sa", "")
+	wantDuel(t, conn, "welcome")
+	wantDuel(t, conn, "state")
+
+	if err := conn.WriteJSON(map[string]string{"t": "flee"}); err != nil {
+		t.Fatal(err)
+	}
+	// Nothing answers a flee and the version does not move: silence.
+	conn.SetReadDeadline(time.Now().Add(300 * time.Millisecond))
+	var m duelMsg
+	if err := conn.ReadJSON(&m); err == nil {
+		t.Errorf("flee got %+v, want silence", m)
+	}
+
+	// The room is still alive and the fighter can still pick.
+	if err := conn.WriteJSON(map[string]string{"t": "pick", "c": "dash"}); err != nil {
+		t.Fatal(err)
+	}
+	want := fd.id.String() + "/a/dash"
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if got := fd.pickLog(); len(got) == 1 && got[0] == want {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatalf("picks = %v, want [%s]", fd.pickLog(), want)
+}
+
 func (ht *hubTest) duelURL(session, duel string) string {
 	u := "ws" + strings.TrimPrefix(ht.server.URL, "http") + "/apis/arena/ws?mode=duel&session=" + session
 	if duel != "" {

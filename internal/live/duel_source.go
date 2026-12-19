@@ -37,6 +37,17 @@ type ChannelDuel struct {
 	Turn  int       `json:"turn"`
 }
 
+// GrimmSource is a DuelSource over solo Grimm fights, plus the two calls
+// only a Grimm fight has: fleeing it and reading how many of today's fights
+// can still pay rewards.
+type GrimmSource interface {
+	DuelSource
+	// Flee ends the fight as fled; a fight that already ended stays ended.
+	Flee(ctx context.Context, id uuid.UUID, playerID string) error
+	// RewardsLeft is how many of today's Grimm fights can still pay rewards.
+	RewardsLeft(ctx context.Context, playerID string) (int, error)
+}
+
 // NewDuelSource adapts the duel engine to the DuelSource the hub uses.
 func NewDuelSource(e *duels.Engine) DuelSource { return &engineSource{e: e} }
 

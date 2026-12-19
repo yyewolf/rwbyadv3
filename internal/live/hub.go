@@ -72,12 +72,15 @@ const (
 // FlushEvery is how often an arena room saves its damage to the arena row,
 // and EndScreen how long an arena fight's end screen stays up before the
 // room closes. Duels is the duel engine's view for duel rooms (nil closes
-// mode=duel with 4013) and DuelPoll how often a duel room looks for changes.
+// mode=duel with 4013), Grimm the PvE engine's view for grimm rooms (nil
+// closes mode=grimm the same way) and DuelPoll how often a duel room looks
+// for changes.
 type HubOptions struct {
 	IdleStop   time.Duration
 	FlushEvery time.Duration
 	EndScreen  time.Duration
 	Duels      DuelSource
+	Grimm      GrimmSource
 	DuelPoll   time.Duration
 	Logger     *slog.Logger
 }
@@ -91,6 +94,7 @@ type Hub struct {
 	flushEvery time.Duration
 	endScreen  time.Duration
 	duels      DuelSource
+	grimm      GrimmSource
 	duelPoll   time.Duration
 	log        *slog.Logger
 
@@ -127,6 +131,7 @@ func NewHub(store Store, opts HubOptions) *Hub {
 		flushEvery: opts.FlushEvery,
 		endScreen:  opts.EndScreen,
 		duels:      opts.Duels,
+		grimm:      opts.Grimm,
 		duelPoll:   opts.DuelPoll,
 		log:        opts.Logger,
 		rooms:      map[string]*room{},
@@ -208,6 +213,13 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A solo Grimm fight: the player's own active fight, played on the
+	// same room code as a duel.
+	if r.URL.Query().Get("mode") == "grimm" {
+		h.serveGrimm(c, r, playerID)
+		return
+	}
+
 	// A real dungeon run: it fights with the card recorded on the run row,
 	// so the player's current selection does not matter here.
 	if r.URL.Query().Get("mode") == "dungeon" {
@@ -277,7 +289,7 @@ func (h *Hub) serveDuel(c *client, r *http.Request, playerID string) {
 	c.player = playerID
 
 	for {
-		rm := h.getDuelRoom(id)
+		rm := h.getDuelRoom("duel:"+id.String(), id, h.duels)
 		if rm == nil {
 			c.closeWith(websocket.CloseGoingAway, "server stopping")
 			return
@@ -290,10 +302,47 @@ func (h *Hub) serveDuel(c *client, r *http.Request, playerID string) {
 	}
 }
 
-// getDuelRoom returns the duel's room, starting it on the first connection.
-// A dead room is replaced; nil means the hub is stopped.
-func (h *Hub) getDuelRoom(id uuid.UUID) *duelRoom {
-	key := "duel:" + id.String()
+// serveGrimm joins the player's own active solo Grimm fight. There is no
+// fight id to name: the fight is whichever solo fight the player has, and
+// nobody without one is admitted.
+func (h *Hub) serveGrimm(c *client, r *http.Request, playerID string) {
+	if h.grimm == nil {
+		c.closeWith(closeNoDuel, "no_duel")
+		return
+	}
+	ctx, cancel := sourceCtx()
+	id, err := h.grimm.Find(ctx, playerID, "")
+	cancel()
+	if err != nil {
+		if errors.Is(err, ErrNoDuel) {
+			c.closeWith(closeNoDuel, "no_duel")
+			return
+		}
+		h.log.Error("grimm hub could not find the fight", "err", err, "player", playerID)
+		c.closeWith(websocket.CloseInternalServerErr, "internal")
+		return
+	}
+	c.player = playerID
+
+	for {
+		rm := h.getDuelRoom("grimm:"+id.String(), id, h.grimm)
+		if rm == nil {
+			c.closeWith(websocket.CloseGoingAway, "server stopping")
+			return
+		}
+		if rm.addClient(c) {
+			return
+		}
+		// The room ended (or idled out) while joining: it is already
+		// replaced by a fresh one, join that instead.
+	}
+}
+
+// getDuelRoom returns the fight's room under the given key, starting it on
+// the first connection. A dead room is replaced; nil means the hub is
+// stopped. Duel and grimm fights share the room code: they differ only in
+// the source the room reads.
+func (h *Hub) getDuelRoom(key string, id uuid.UUID, src DuelSource) *duelRoom {
 	h.mu.Lock()
 	if h.stopped {
 		h.mu.Unlock()
@@ -318,7 +367,7 @@ func (h *Hub) getDuelRoom(id uuid.UUID) *duelRoom {
 		hub:       h,
 		id:        key,
 		duelID:    id,
-		src:       h.duels,
+		src:       src,
 		clients:   map[string]*client{},
 		sides:     map[string]int{},
 		seen:      map[*client]int{},
@@ -1225,6 +1274,12 @@ type stateResponse struct {
 	DungeonsLeft int `json:"dungeonsLeft"`
 	// Duel is the player's open active duel, null when they have none.
 	Duel *stateDuel `json:"duel"`
+	// Grimm is the player's active solo Grimm fight, null when they have
+	// none.
+	Grimm *stateDuel `json:"grimm"`
+	// GrimmRewardsLeft is how many of today's Grimm fights can still pay
+	// rewards, for the Home screen's badge.
+	GrimmRewardsLeft int `json:"grimmRewardsLeft"`
 	// ChannelDuels are the active duels of the channel the page asked
 	// about, for a spectator to pick from.
 	ChannelDuels []ChannelDuel `json:"channelDuels"`
@@ -1345,6 +1400,26 @@ func (h *Hub) serveState(rw http.ResponseWriter, r *http.Request) {
 				resp.ChannelDuels = list
 			}
 		}
+	}
+
+	if h.grimm != nil {
+		id, err := h.grimm.Find(r.Context(), playerID, "")
+		switch {
+		case err == nil:
+			resp.Grimm = &stateDuel{ID: id.String()}
+		case errors.Is(err, ErrNoDuel):
+		default:
+			h.log.Error("arena state could not read the player's grimm fight", "err", err, "player", playerID)
+			writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+			return
+		}
+		left, err := h.grimm.RewardsLeft(r.Context(), playerID)
+		if err != nil {
+			h.log.Error("arena state could not read the grimm rewards left", "err", err, "player", playerID)
+			writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
+			return
+		}
+		resp.GrimmRewardsLeft = left
 	}
 
 	writeStateJSON(rw, http.StatusOK, resp)

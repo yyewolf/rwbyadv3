@@ -194,6 +194,21 @@ func New(options ...Option) *App {
 		if app.duelEngine != nil {
 			hubOptions.Duels = live.NewDuelSource(app.duelEngine)
 		}
+		// The grimm room needs the pve engine the same way: the bot module
+		// registers its engine at startup, so Current finds it, and the
+		// game module alone builds one here.
+		grimmEngine := pve.Current()
+		if grimmEngine == nil && app.deps.DuelLib != nil {
+			engine, err := pve.NewEngine(app.deps)
+			if err != nil {
+				slog.Error("could not build the grimm engine", "error", err)
+				os.Exit(1)
+			}
+			grimmEngine = engine
+		}
+		if grimmEngine != nil {
+			hubOptions.Grimm = live.NewGrimmSource(grimmEngine)
+		}
 		app.hub = live.NewHub(store, hubOptions)
 	}
 
