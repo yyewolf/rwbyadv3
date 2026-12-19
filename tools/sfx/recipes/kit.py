@@ -111,25 +111,30 @@ def guitar():
                                       'EGuitarFSBS-direct bridge 20220911.sfz'))
 
 
-def amp(x, drive=8.0, low=60.0, high=4200.0, peak=0.55):
-    """A guitar amp for the clean DI bank: 4x oversampled soft-clip drive, DC
-    block, then the cabinet band. Distorting the rack-processed bank is what
-    made the guitar beep and drone; the amp belongs on the clean signal."""
+def amp(x, drive=8.0, low=60.0, high=4200.0):
+    """A guitar amp for the clean DI bank: 4x oversampled asymmetric drive
+    (the asymmetry adds the even harmonics a real amp has), DC block, then
+    the cabinet band. The scale is a fixed reference, never a per-clip
+    normalise — normalising every hit to the same peak is what made the
+    guitar read as fake."""
     up = np.zeros((len(x) * 4, x.shape[1]), np.float32)
     up[::4] = x
     up = lowpass(up, 0.45 * SR, order=6)
-    up = np.tanh(drive * up)
-    up = lowpass(up, 0.45 * SR, order=6)
-    y = up[::4].copy()
+    y = np.tanh(drive * up) + 0.22 * np.tanh(2.0 * drive * up)
+    y = lowpass(y, 0.45 * SR, order=6)
+    y = y[::4].copy()
     y = highpass(highpass(y, 20.0), low, 3)
     y = lowpass(y, high, 4)
-    return (y * (peak / max(float(np.abs(y).max()), 1e-6))).astype(np.float32)
+    ref = np.tanh(drive) + 0.22 * np.tanh(2.0 * drive)
+    return (y * (0.5 / ref)).astype(np.float32)
 
 
-def vibrato(x, rate=5.5, depth=0.007):
-    """A subtle pitch wobble so lead notes sing instead of droning."""
+def vibrato(x, rate=5.5, depth=0.007, attack=0.25):
+    """A singing pitch wobble that eases in over `attack` seconds, like a
+    hand — full-depth vibrato from the first sample reads as a synthesiser."""
     t = np.arange(len(x)) / SR
-    return x * (1.0 + depth * np.sin(2 * np.pi * rate * t))[:, None]
+    d = depth * np.minimum(1.0, t / attack)
+    return x * (1.0 + d * np.sin(2 * np.pi * rate * t))[:, None]
 
 
 def growl(name, start=0.0, length=None, semis=0.0):
