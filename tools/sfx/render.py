@@ -24,7 +24,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from sampler import SR, cache_dir  # noqa: E402
 
 # Loudness by kind, in LUFS (spec: Pipeline). True peak is capped at TP for all.
-TARGET = {'ui': -24, 'combat': -20, 'grimm': -21, 'jingle': -17, 'accent': -19, 'loop': -32}
+# Music sits well under the combat one-shots so fights read over it, above the
+# fire ambience so it is actually there.
+TARGET = {'ui': -24, 'combat': -20, 'grimm': -21, 'jingle': -17, 'accent': -19, 'loop': -32,
+          'music': -26}
 TP = -1.5
 
 
@@ -97,7 +100,7 @@ def finish(x, kind, stereo, out_mp3):
         if tp > TP - 0.3:  # the limiter gave up (over 6 dB): trade loudness for the peak
             x = x * 10 ** ((TP - 0.3 - tp) / 20)
             _write_wav(wav, x)
-        bitrate = '160k' if stereo else '96k'
+        bitrate = {'music': '128k'}.get(kind, '160k' if stereo else '96k')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-c:a', 'libmp3lame', '-b:a', bitrate,
                         '-ar', str(SR), '-ac', '2' if stereo else '1', '-map_metadata', '-1',
                         '-write_xing', '1', out_mp3], check=True)

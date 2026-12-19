@@ -33,6 +33,8 @@ def vsco(name):
             'horn': (v + 'Brass/F Horn/stac/*.wav', r'_([A-G][#b]?\d)_', 1, r'_v2_'),
             'cello': (v + 'Strings/Cello Section/pizzT/*.wav', r'_([A-G][#b]?\d)_', 1, r'_v2_'),
             'pizz': (v + 'Strings/Violin Section/Pizz/*.wav', r'_([A-G][#b]?\d)_', 1, r'_v2_'),
+            'harp': (v + 'Strings/Harp/*.wav', r'_([A-G][#b]?\d)_', 0, None),
+            'marimba': (v + 'Percussion/Marimba/*.wav', r'_([A-G][#b]?\d)_', 1, None),
         }[name]
         _inst[name] = Instrument(spec[0], spec[1], octave_fix=spec[2], prefer=spec[3])
     return _inst[name]

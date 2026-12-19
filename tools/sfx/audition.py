@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from render import stage_dir  # noqa: E402
 
 GROUPS = [('boxes', 'Pack opening'), ('ui', 'Interface and duel'), ('combat', 'Combat: dungeon, arena, duel'),
-          ('dungeon', 'Dungeon only')]
+          ('dungeon', 'Dungeon only'), ('music', 'Background music')]
 
 
 def build():
@@ -80,7 +80,7 @@ Space stops everything.</p>
 const KEY='rwby.sfx-audition.v1';const st=JSON.parse(localStorage.getItem(KEY)||'{"v":{},"note":""}');
 let live=[];
 function stopAll(){live.forEach(a=>{a.pause()});live=[];document.querySelectorAll('.playing').forEach(l=>l.classList.remove('playing'))}
-function snd(f,at=0,li=null){const t=setTimeout(()=>{const a=new Audio(f);a.playbackRate=1+(Math.random()*2-1)*.03;a.preservesPitch=false;a.play();live.push(a);
+function snd(f,at=0,li=null){const t=setTimeout(()=>{const a=new Audio(f);const music=f.startsWith('music/');if(music)a.loop=true;else{a.playbackRate=1+(Math.random()*2-1)*.03;a.preservesPitch=false}a.play();live.push(a);
  if(li){li.classList.add('playing');a.onended=()=>li.classList.remove('playing')}},at);live.push({pause:()=>clearTimeout(t)})}
 function files(id){return [...document.querySelectorAll(`li[data-id="${id}"] .p`)].map(b=>b.dataset.f)}
 function any(id){const f=files(id);return f.length?f[Math.floor(Math.random()*f.length)]:null}
