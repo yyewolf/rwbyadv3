@@ -137,6 +137,7 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	h.registerShop(g, authed)
 	h.registerMissions(g, authed)
 	h.registerDungeon(g, authed)
+	h.registerGrimm(g, authed)
 	h.registerUpgrade(g, authed)
 }
 
