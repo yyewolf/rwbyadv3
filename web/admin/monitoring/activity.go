@@ -47,8 +47,8 @@ type activityOutput struct {
 // crystals are what those runs picked up (one per mine, two when the room's
 // double roll hit), split into the ones a wallet received — the ledger's
 // dust.change rows with the dungeon source; a run pays only on a win — and
-// the ones nobody was paid for yet: runs that ended without the win, or are
-// still in flight.
+// the ones lost with a run that ended without the win. A run still in
+// flight counts as taken but neither paid nor lost yet.
 type dustMines struct {
 	MinesFound    int64 `json:"minesFound"`
 	CrystalsTaken int64 `json:"crystalsTaken"`
@@ -64,8 +64,8 @@ func (h *Handler) dustMines(ctx context.Context, start time.Time) (dustMines, er
 
 	// One row per window run with its dust total, so a run with several
 	// pickups — or none — counts once for found and once per crystal for
-	// taken; a non-won status keeps the crystal in the lost column until
-	// the run pays out. A taken column that is not an array (a run
+	// taken; only a run that ended lost puts its crystal in the lost
+	// column. A taken column that is not an array (a run
 	// saved before the mine shipped) reads as empty.
 	runs, err := ant.Raw[struct {
 		MinesFound    int64
@@ -75,7 +75,7 @@ func (h *Handler) dustMines(ctx context.Context, start time.Time) (dustMines, er
 	SELECT
 		COUNT(*) FILTER (WHERE r.dust > 0)::bigint AS mines_found,
 		COALESCE(SUM(r.dust), 0)::bigint AS crystals_taken,
-		COALESCE(SUM(r.dust) FILTER (WHERE r.status <> 'won'), 0)::bigint AS crystals_lost
+		COALESCE(SUM(r.dust) FILTER (WHERE r.status = 'lost'), 0)::bigint AS crystals_lost
 	FROM (
 		SELECT status,
 			(SELECT COALESCE(SUM((p->>'amount')::bigint), 0)

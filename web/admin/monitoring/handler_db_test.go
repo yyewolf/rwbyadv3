@@ -1296,8 +1296,8 @@ func TestActivityDustMines(t *testing.T) {
 	}
 	dataOf(t, "activity", body, &activity)
 	m := activity.DustMines
-	if m.MinesFound != 3 || m.CrystalsTaken != 4 || m.CrystalsPaid != 1 || m.CrystalsLost != 3 {
-		t.Errorf("dustMines = %+v, want 3 mines, 4 taken, 1 paid, 3 lost", m)
+	if m.MinesFound != 3 || m.CrystalsTaken != 4 || m.CrystalsPaid != 1 || m.CrystalsLost != 2 {
+		t.Errorf("dustMines = %+v, want 3 mines, 4 taken, 1 paid, 2 lost", m)
 	}
 }
 
