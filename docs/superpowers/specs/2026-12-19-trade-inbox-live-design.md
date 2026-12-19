@@ -29,7 +29,11 @@ The server does not change.
   again. Only explicit loads (mount, back to the inbox) may show an error.
 - A poll answer that lands after the user left the inbox is dropped.
 - New offers just appear: the list and the tab counts update in place. No
-  toast, no sound, no badge on Home.
+  badge on Home.
+- A change a background poll caught also nudges: one quiet line per change
+  above the list ("New offer from Yang.", "Weiss accepted your offer.") and a
+  soft paper rustle, at reduced gain. Changes the user caused themselves stay
+  silent. The lines clear on the next quiet poll or when the user navigates.
 
 ## Non-goals
 

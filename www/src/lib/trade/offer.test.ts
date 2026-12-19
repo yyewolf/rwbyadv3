@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	counterDraft,
 	expiresIn,
+	inboxChangeLines,
 	landingTarget,
 	offerActions,
 	toggleCard,
 	validateDraft
 } from './offer';
-import type { Draft, OfferView, TradeCard } from './types';
+import type { Draft, Inbox, OfferView, TradeCard } from './types';
 
 const card = (id: string): TradeCard => ({
 	id,
@@ -151,5 +152,51 @@ describe('expiresIn', () => {
 	});
 	it('says expired once past', () => {
 		expect(expiresIn('2026-12-13T00:00:00Z', now)).toBe('expired');
+	});
+});
+
+describe('inboxChangeLines', () => {
+	const inbox = (o: Partial<Inbox> = {}): Inbox => ({
+		received: [],
+		sent: [],
+		history: [],
+		liens: 0,
+		...o
+	});
+
+	it('announces a new offer', () => {
+		const after = inbox({ received: [offer({ other: { id: '2', name: 'Yang' } })] });
+		expect(inboxChangeLines(inbox(), after)).toEqual(['New offer from Yang.']);
+	});
+	it('announces the other side answering a sent offer', () => {
+		const mine = offer({ id: 's1', you: 'sender' });
+		const after = inbox({ history: [{ ...mine, status: 'accepted' }] });
+		expect(inboxChangeLines(inbox({ sent: [mine] }), after)).toEqual([
+			'Weiss accepted your offer.'
+		]);
+	});
+	it('announces a withdrawn offer', () => {
+		const theirs = offer({ id: 'r1' });
+		const after = inbox({ history: [{ ...theirs, status: 'cancelled' }] });
+		expect(inboxChangeLines(inbox({ received: [theirs] }), after)).toEqual([
+			'Weiss took their offer back.'
+		]);
+	});
+	it('stays quiet about your own answers', () => {
+		const theirs = offer({ id: 'r1' });
+		const after = inbox({ received: [{ ...theirs, status: 'accepted' }] });
+		expect(inboxChangeLines(inbox({ received: [theirs] }), after)).toEqual([]);
+	});
+	it('caps at three lines', () => {
+		const after = inbox({
+			received: [1, 2, 3, 4].map((n) =>
+				offer({ id: `r${n}`, other: { id: String(n), name: `P${n}` } })
+			)
+		});
+		expect(inboxChangeLines(inbox(), after)).toHaveLength(3);
+	});
+	it('is empty when nothing moved', () => {
+		const one = inbox({ received: [offer()] });
+		expect(inboxChangeLines(one, one)).toEqual([]);
 	});
 });

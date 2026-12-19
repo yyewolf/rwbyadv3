@@ -1,6 +1,6 @@
 // Pure helpers of the trade screens: what an offer allows, how a draft is
 // built and checked, where the Activity lands.
-import type { Action, Draft, Intent, OfferView } from './types';
+import type { Action, Draft, Inbox, Intent, OfferView } from './types';
 
 export const MAX_CARDS = 25;
 
@@ -62,4 +62,36 @@ export function expiresIn(iso: string, now = Date.now()): string {
 
 export function cardName(c: { card_type: string; edges?: { type?: { name: string } } }): string {
 	return c.edges?.type?.name ?? c.card_type;
+}
+
+/**
+ * What moved between two inbox loads, one quiet line per change, capped at
+ * three. Only the other side's moves speak: your own answers, and offers you
+ * cancelled, never announce themselves.
+ */
+export function inboxChangeLines(before: Inbox, after: Inbox): string[] {
+	const seen = new Map<string, OfferView>();
+	for (const o of [...before.received, ...before.sent, ...before.history]) seen.set(o.id, o);
+	const now = new Map<string, OfferView>();
+	for (const o of [...after.received, ...after.sent, ...after.history]) now.set(o.id, o);
+
+	const lines: string[] = [];
+	for (const o of after.received) {
+		if (o.status === 'pending' && !seen.has(o.id)) lines.push(`New offer from ${o.other.name}.`);
+	}
+	for (const [id, was] of seen) {
+		const o = now.get(id);
+		if (!o || o.status === was.status) continue;
+		const who = o.other.name;
+		if (o.you === 'sender') {
+			if (o.status === 'accepted') lines.push(`${who} accepted your offer.`);
+			else if (o.status === 'declined') lines.push(`${who} declined your offer.`);
+			else if (o.status === 'countered') lines.push(`${who} countered your offer.`);
+			else if (o.status === 'failed') lines.push(`Your offer to ${who} failed.`);
+			else if (o.status === 'expired') lines.push(`Your offer to ${who} expired.`);
+		} else if (o.status === 'cancelled') lines.push(`${who} took their offer back.`);
+		else if (o.status === 'expired') lines.push(`${who}'s offer expired.`);
+		else if (o.status === 'failed') lines.push(`${who}'s offer failed.`);
+	}
+	return lines.slice(0, 3);
 }

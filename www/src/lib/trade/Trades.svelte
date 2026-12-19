@@ -5,7 +5,8 @@
 	import type { BadgeView } from '../badges';
 	import { createOffer, counterOffer, getInbox, getOffer } from './api';
 	import { startPoll } from './poll';
-	import { counterDraft, expiresIn } from './offer';
+	import { counterDraft, expiresIn, inboxChangeLines } from './offer';
+	import { load, play, unlock } from '../sound';
 	import OfferViewScreen from './OfferView.svelte';
 	import TradeEditor from './TradeEditor.svelte';
 	import type { Draft, Inbox, OfferView } from './types';
@@ -36,6 +37,8 @@
 	let liens = $state<number | undefined>(undefined);
 	let tab = $state('received');
 	let error = $state('');
+	// What a background poll just moved, one line per change; gone once read.
+	let nudges = $state<string[]>([]);
 	// svelte-ignore state_referenced_locally
 	let fromInbox = $state(!tradeId && !targetId);
 
@@ -50,10 +53,14 @@
 	// The background refresh never reports errors and drops answers for a
 	// screen the user has left: the old list is better than a wrong one.
 	async function pollInbox() {
+		const before = inbox;
 		const res = await getInbox();
 		if (!res.ok || screen.kind !== 'inbox') return;
 		inbox = res.data;
 		liens = res.data.liens;
+		// Only what the other side did nudges; changes the user caused stay quiet.
+		nudges = before ? inboxChangeLines(before, res.data) : [];
+		if (nudges.length) play('paper-rustle', { gain: 0.6 });
 	}
 
 	onMount(() => {
@@ -70,6 +77,12 @@
 			await loadInbox();
 		})();
 
+		void load('boxes');
+		// Browsers only let a page make sound after a gesture.
+		const wake = () => unlock();
+		window.addEventListener('pointerdown', wake);
+		window.addEventListener('keydown', wake);
+
 		// While the inbox is on screen it refreshes itself: a quiet poll, one
 		// more when the tab comes back, nothing on the other screens.
 		const poll = startPoll(pollInbox, {
@@ -83,12 +96,15 @@
 		return () => {
 			poll.stop();
 			document.removeEventListener('visibilitychange', onVisible);
+			window.removeEventListener('pointerdown', wake);
+			window.removeEventListener('keydown', wake);
 		};
 	});
 
 	async function toInbox() {
 		screen = { kind: 'inbox' };
 		fromInbox = true;
+		nudges = [];
 		await loadInbox();
 	}
 
@@ -99,6 +115,7 @@
 	function showOffer(o: OfferView) {
 		screen = { kind: 'offer', offer: o };
 		newBadges = [];
+		nudges = [];
 	}
 
 	// A changed offer is the one already open: an accept may carry badges.
@@ -150,6 +167,11 @@
 			<Button variant="ghost" size="sm" onclick={onLeave}>Back</Button>
 		</header>
 		{#if error}<p class="err" role="alert">{error}</p>{/if}
+		{#if nudges.length}
+			<div class="nudges" role="status">
+				{#each nudges as n (n)}<p>{n}</p>{/each}
+			</div>
+		{/if}
 		<Tabs {items} bind:value={tab} />
 		<div class="list">
 			{#if !inbox && !error}
@@ -257,6 +279,17 @@
 	h2 {
 		margin: 0;
 		font-size: 22px;
+		color: var(--ra-ink-hi);
+	}
+	/* One quiet line per change a poll caught, gone once read. */
+	.nudges {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.nudges p {
+		margin: 0;
+		font-size: 14px;
 		color: var(--ra-ink-hi);
 	}
 	.list {
