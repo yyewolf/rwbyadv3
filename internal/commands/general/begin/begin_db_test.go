@@ -59,7 +59,9 @@ func beginTestCards() map[string]*cards.Card {
 }
 
 // beginTestPlayer removes everything a creation left behind when the test
-// ends, including the events the creation records.
+// ends, including the events the creation records. The daily, the github
+// star and the limits rows reference the player with a plain foreign key,
+// so they have to go before the player row does.
 func beginTestPlayer(t *testing.T, db *models.DB, id string) {
 	t.Helper()
 	t.Cleanup(func() {
@@ -67,6 +69,9 @@ func beginTestPlayer(t *testing.T, db *models.DB, id string) {
 		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, id)).Delete(ctx)
 		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, id)).Delete(ctx)
 		_, _ = db.PlayerBadges.Where(ant.Eq(&models.PlayerBadges.PlayerID, id)).Delete(ctx)
+		_, _ = db.Dailies.Where(ant.Eq(&models.Dailies.PlayerID, id)).Delete(ctx)
+		_, _ = db.GithubStars.Where(ant.Eq(&models.GithubStars.PlayerID, id)).Delete(ctx)
+		_, _ = db.PlayerLimits.Where(ant.Eq(&models.PlayerLimits.PlayerID, id)).Delete(ctx)
 		_, _ = db.Players.Where(ant.Eq(&models.Players.ID, id)).Delete(ctx)
 	})
 }

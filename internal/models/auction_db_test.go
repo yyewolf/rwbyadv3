@@ -27,7 +27,10 @@ func TestAuctionGuildIDRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	// The pool closes in cleanup, after the row cleanup below it: a defer
+	// would close it before the cleanups run and their deletes would all
+	// fail against a closed pool.
+	t.Cleanup(pool.Close)
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
@@ -38,15 +41,18 @@ func TestAuctionGuildIDRoundTrip(t *testing.T) {
 
 	playerID := "auction-guild-test"
 	player := NewPlayer(playerID, "auction-guild-test")
-	if err := db.Players.Insert(ctx, player); err != nil {
-		t.Fatal(err)
-	}
+	// The cleanup is registered before the insert: a leftover from an
+	// earlier run makes the insert fail, and a cleanup registered after a
+	// failing t.Fatal would never be set, keeping the row forever.
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_, _ = db.Auctions.Where(ant.Eq(&Auctions.PlayerID, playerID)).Delete(ctx)
 		_, _ = db.Cards.Where(ant.Eq(&Cards.PlayerID, playerID)).Delete(ctx)
 		_, _ = db.Players.Where(ant.Eq(&Players.ID, playerID)).Delete(ctx)
 	})
+	if err := db.Players.Insert(ctx, player); err != nil {
+		t.Fatal(err)
+	}
 
 	cardType := &CardType{ID: "ruby", Name: "Ruby Rose", SCategories: "team rwby;huntress"}
 	if _, err := db.CardTypes.Upsert(ctx, cardType, ant.OnConflict(&CardTypes.ID)); err != nil {

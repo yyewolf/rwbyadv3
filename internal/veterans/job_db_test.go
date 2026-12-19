@@ -1,6 +1,7 @@
 package veterans
 
 import (
+	"context"
 	"log/slog"
 	"os"
 	"strings"
@@ -91,6 +92,24 @@ func dmJobs(t *testing.T, pool *pgxpool.Pool, playerID string) []string {
 	return args
 }
 
+// clearDMJobs deletes the send_dm jobs queued for a player, at the start of
+// a test that counts them and in its cleanup: the shared test database keeps
+// river rows between runs, and a stale job would be counted as this run's.
+func clearDMJobs(t *testing.T, pool *pgxpool.Pool, playerID string) {
+	t.Helper()
+	if _, err := pool.Exec(t.Context(),
+		`DELETE FROM public.river_job WHERE kind = 'send_dm' AND args->>'player_id' = $1`,
+		playerID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = pool.Exec(ctx,
+			`DELETE FROM public.river_job WHERE kind = 'send_dm' AND args->>'player_id' = $1`,
+			playerID)
+	})
+}
+
 // TestJobClaimsExistingPlayer: the job claims the pack of an unclaimed
 // veteran who already has a v3 player — pack, badge, stamp — and queues the
 // same welcome text /begin shows. A second run claims nothing more.
@@ -100,6 +119,8 @@ func TestJobClaimsExistingPlayer(t *testing.T) {
 	cs := claimTestCards()
 	cards.Cards = cs
 	discordID := "121212121212121212"
+
+	clearDMJobs(t, pool, discordID)
 
 	if (JobArgs{}).Kind() != "veterans" {
 		t.Fatalf("job kind = %q, want veterans", (JobArgs{}).Kind())

@@ -101,6 +101,18 @@ func makePlayer(t *testing.T, db *models.DB, id, username string) {
 	if _, err := db.Players.Upsert(t.Context(), models.NewPlayer(id, username), ant.OnConflict(&models.Players.ID)); err != nil {
 		t.Fatal(err)
 	}
+	// The shared test database keeps rows between runs, and a settings or
+	// session test of a later run must not see this run's leftovers: take
+	// the player and everything the endpoints wrote for them back out.
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, id)).Delete(ctx)
+		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, id)).Delete(ctx)
+		_, _ = db.PlayerSettings.Where(ant.Eq(&models.PlayerSettings.PlayerID, id)).Delete(ctx)
+		_, _ = db.Cards.Where(ant.Eq(&models.Cards.PlayerID, id)).Delete(ctx)
+		_, _ = db.Cookies.Where(ant.Eq(&models.Cookies.PlayerID, id)).Delete(ctx)
+		_, _ = db.Players.Where(ant.Eq(&models.Players.ID, id)).Delete(ctx)
+	})
 }
 
 // giveSelectedCard gives a player a selected Ruby card, like /select does.
