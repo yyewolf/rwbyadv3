@@ -114,6 +114,14 @@ func TestBuffEmbedFullyBuffed(t *testing.T) {
 	if !button.Disabled {
 		t.Error("button is enabled, want disabled")
 	}
+
+	// At the cap there is no next buff, so the stats show no promise.
+	if strings.Contains(shown(t, embed), "→") {
+		t.Errorf("a fully buffed card shows a next buff's stats:\n%s", shown(t, embed))
+	}
+	if want := "You have **10** ✨"; !strings.Contains(shown(t, embed), want) {
+		t.Errorf("view is missing the Dust balance %q, got:\n%s", want, shown(t, embed))
+	}
 }
 
 // TestBuffEmbedNotEnoughDust pins the view when the player cannot pay: the

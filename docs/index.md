@@ -18,7 +18,7 @@ duel other players and fight Grimm.
 | | How you get it | What it buys |
 |---|---|---|
 | **Liens (Ⱡ)** | level-ups, daily, missions, duels, selling cards | shop items, market listings and auctions |
-| **Dust crystals (✨)** | rare level-up reward | special boxes in the shop |
+| **Dust crystals (✨)** | every 10 levels, and the crystal in a dungeon's rare Dust mine (kept only if you win the run) | card buffs (`/buff` or the Activity forge), special boxes in the shop |
 
 ## Cards
 

@@ -170,15 +170,24 @@ func viewMessage(card *models.Card, dust int64) discord.MessageCreate {
 }
 
 // buffView renders the buff screen of a card and the viewer's Dust: the
-// card's rarity with its plusses, the stats the next buff would raise, and
-// the confirm button, disabled with why when the card cannot be buffed.
+// card's rarity with its plusses, the stats the next buff would raise (or
+// the stats it settled at, once fully buffed), the viewer's Dust, and the
+// confirm button, disabled with why when the card cannot be buffed.
 func buffView(card *models.Card, dust int64) (discord.Embed, discord.LayoutComponent) {
 	def := card.Primitive()
 	before := card.ComputedStats()
 
-	after := *card
-	after.Buffs = card.Buffs + 1
-	next := after.ComputedStats()
+	// A card at the cap has no next buff to promise: its stats show as
+	// they are.
+	stats := fmt.Sprintf("Health : %d\nDamage : %d\nAura : %d", before.Health, before.Damage, before.Aura)
+	if _, ok := buffs.Cost(card.Buffs); ok {
+		after := *card
+		after.Buffs = card.Buffs + 1
+		next := after.ComputedStats()
+		stats = fmt.Sprintf("Health : %d → %d\n", before.Health, next.Health) +
+			fmt.Sprintf("Damage : %d → %d\n", before.Damage, next.Damage) +
+			fmt.Sprintf("Aura : %d → %d", before.Aura, next.Aura)
+	}
 
 	embed := discord.NewEmbed().
 		WithTitle(def.Name).
@@ -189,10 +198,12 @@ func buffView(card *models.Card, dust int64) (discord.Embed, discord.LayoutCompo
 				Value: fmt.Sprintf("Rarity : %s\n", card.RarityString()),
 			},
 			discord.EmbedField{
-				Name: "**Stats :**",
-				Value: fmt.Sprintf("Health : %d → %d\n", before.Health, next.Health) +
-					fmt.Sprintf("Damage : %d → %d\n", before.Damage, next.Damage) +
-					fmt.Sprintf("Aura : %d → %d", before.Aura, next.Aura),
+				Name:  "**Stats :**",
+				Value: stats,
+			},
+			discord.EmbedField{
+				Name:  "**Dust :**",
+				Value: fmt.Sprintf("You have **%d** ✨", dust),
 			},
 		)
 
