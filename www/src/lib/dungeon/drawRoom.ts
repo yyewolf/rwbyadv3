@@ -20,6 +20,8 @@ export type RoomLayerOpts = {
 	oy: number;
 	/** The clock in seconds, for Ambrosius's float; 0 holds him still. */
 	t?: number;
+	/** The room is a dust mine: its `d` decoration draws as crystal veins. */
+	dust?: boolean;
 };
 
 const T = TILE / LOW;
@@ -37,6 +39,10 @@ const BONE = mix(palette.ink, palette.torchDim, 0.2);
 const WOOD = mix(palette.torchDim, palette.canvas0, 0.55);
 const WOOD_LID = mix(palette.torchDim, palette.canvas0, 0.35);
 const GOLD = palette.teamYellow;
+// The Dust crystal's colors, the --ra-dust* tokens as plain values.
+const DUST = palette.dust;
+const DUST_DIM = palette.dustDim;
+const DUST_BRIGHT = palette.dustBright;
 
 /** A tile's brightness wiggle, stable per cell so floors do not shimmer. */
 function tileShade(tx: number, ty: number): number {
@@ -221,6 +227,12 @@ function drawTile(
 			// Ambrosius himself is drawn over every tile: he stands taller than his own
 			break;
 		}
+		case 'd':
+			drawFloor(c, x, y, v);
+			// Plain decoration everywhere else; a dust mine's floor wears its
+			// crystal veins instead, stable per cell like the floor's shade.
+			if (o.dust) drawVeins(c, x, y, v);
+			break;
 		default:
 			drawFloor(c, x, y, v);
 	}
@@ -428,14 +440,17 @@ function drawAmbrosius(c: CanvasRenderingContext2D, cx: number, by: number, t: n
 /**
  * One pickup lying in the room, centred on (x, y) in low-resolution pixels:
  * Ambrosius's offers on a pedestal, the chest's boxes as the chest, Liens
- * as a coin and the secret room's rare box as a violet chest.
+ * as a coin, the mine's Dust crystal as a glowing cluster, and the secret
+ * room's rare box as a violet chest. t is the clock in seconds for the
+ * crystal's glint; 0 draws it still (reduced motion).
  */
 export function drawPickup(
 	c: CanvasRenderingContext2D,
 	id: string,
 	kind: string,
 	x: number,
-	y: number
+	y: number,
+	t = 0
 ) {
 	x = Math.round(x);
 	y = Math.round(y);
@@ -455,6 +470,10 @@ export function drawPickup(
 		c.fillRect(x - 6, y + 7, 12, 1);
 		y -= 9;
 	}
+	if (kind === 'dust') {
+		drawCrystal(c, x, y, t);
+		return;
+	}
 	if (kind === 'liens') {
 		c.fillStyle = GOLD;
 		c.beginPath();
@@ -473,6 +492,95 @@ export function drawPickup(
 	c.fillRect(x - w / 2, y - h / 2, w, Math.round(h / 3));
 	c.fillStyle = GOLD;
 	c.fillRect(x - 2, y - h / 2, 4, h);
+}
+
+/** Seconds between two sweeps of the crystal's glint. */
+const GLINT = 4;
+
+/**
+ * The mine's Dust crystal: a cluster of faceted shards on a rock base,
+ * breathing a soft glow, one bright glint sweeping down the centre shard
+ * every few seconds. t=0 holds both still, the way reduced motion sees it.
+ */
+function drawCrystal(c: CanvasRenderingContext2D, x: number, y: number, t: number) {
+	// the light it throws on the floor, and the aura around the cluster
+	c.fillStyle = alpha(DUST, 0.16);
+	c.beginPath();
+	c.ellipse(x, y + 8, 11, 4, 0, 0, Math.PI * 2);
+	c.fill();
+	c.fillStyle = alpha(DUST, 0.1 + 0.05 * Math.sin(t * 1.6));
+	c.beginPath();
+	c.ellipse(x, y + 2, 7, 9, 0, 0, Math.PI * 2);
+	c.fill();
+	// the rock the shards grow from
+	c.fillStyle = palette.canvas3;
+	c.fillRect(x - 5, y + 5, 10, 3);
+	c.fillRect(x - 3, y + 3, 6, 2);
+	shard(c, x, y + 4, 3, 10);
+	shard(c, x - 4, y + 6, 2, 5);
+	shard(c, x + 4, y + 5, 2, 7);
+	// the glint: a short bright streak riding down the centre shard
+	const p = (t % GLINT) / GLINT;
+	if (p < 0.3) {
+		const gy = Math.round(y - 6 + (p / 0.3) * 13);
+		c.fillStyle = alpha(DUST_BRIGHT, 0.9 * Math.sin((p / 0.3) * Math.PI));
+		c.fillRect(x - 2, gy, 4, 1.5);
+	}
+}
+
+/** One faceted shard: a lit left face against a shaded right edge. */
+function shard(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+	c.fillStyle = DUST;
+	c.beginPath();
+	c.moveTo(x, y - h);
+	c.lineTo(x + w, y);
+	c.lineTo(x, y + 2);
+	c.lineTo(x - w, y);
+	c.closePath();
+	c.fill();
+	c.fillStyle = DUST_BRIGHT;
+	c.beginPath();
+	c.moveTo(x, y - h);
+	c.lineTo(x - w, y);
+	c.lineTo(x, y + 2);
+	c.closePath();
+	c.fill();
+	c.strokeStyle = DUST_DIM;
+	c.lineWidth = 1;
+	c.beginPath();
+	c.moveTo(x, y - h);
+	c.lineTo(x + w, y);
+	c.stroke();
+}
+
+/**
+ * A dust mine tile's crystal veins: dim seams crossing the floor with a few
+ * bright gems set in them, laid out from the tile's stable shade so the
+ * floor never shimmers.
+ */
+function drawVeins(c: CanvasRenderingContext2D, x: number, y: number, v: number) {
+	c.strokeStyle = alpha(DUST, 0.5);
+	c.lineWidth = 1;
+	c.beginPath();
+	c.moveTo(x + 3, y + T - 5 - (v % 3) * 3);
+	c.lineTo(x + T / 2, y + T / 2);
+	c.lineTo(x + T - 4, y + 4 + (v % 2) * 5);
+	c.stroke();
+	c.beginPath();
+	if (v % 2 === 0) {
+		c.moveTo(x + 5, y + 6);
+		c.lineTo(x + 12, y + 13);
+	} else {
+		c.moveTo(x + T - 6, y + T - 7);
+		c.lineTo(x + T - 14, y + T - 15);
+	}
+	c.stroke();
+	for (let k = 0; k < 3; k++) {
+		const gx = x + 5 + ((v * 7 + k * 9) % (T - 10));
+		const gy = y + 5 + ((v * 5 + k * 13) % (T - 10));
+		c.fillStyle = k === 0 ? DUST_BRIGHT : alpha(DUST, 0.75);
+		c.fillRect(gx, gy, 2, 2);
+	}
 }
 
 function drawFloor(c: CanvasRenderingContext2D, x: number, y: number, v: number) {

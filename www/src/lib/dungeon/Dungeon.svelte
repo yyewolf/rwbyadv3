@@ -26,6 +26,7 @@
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup, ambrosiusAt } from './drawRoom';
 	import { drawMinimap } from './minimap';
+	import { addTaken, boxLabel, endRows, isOfferId, pickupLabel, type EndRow } from './loot';
 	import { load, loop, play, stopGroup, unlock } from '../sound';
 	import { NewIds, eventSound } from '../sound/combat';
 	import SkillBar from '../arena/SkillBar.svelte';
@@ -73,17 +74,21 @@
 		dl: number;
 		down: boolean;
 	};
-	type LootRow = { label: string; n: number; liens?: boolean };
+
+	// Read once at open: animations degrade per visit, not mid-run. The
+	// crystal's glint is the only thing it turns off here.
+	const reduced =
+		typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	let hud = $state({
 		joined: false,
 		locked: false,
-		loot: { liens: 0, boxes: {} as Record<string, number> } as Loot,
+		loot: { liens: 0, dust: 0, boxes: {} as Record<string, number> } as Loot,
 		me: null as MeHud | null,
 		party: [] as PartyEntry[],
 		endTitle: '',
 		endText: '',
-		rows: [] as LootRow[]
+		rows: [] as EndRow[]
 	});
 	let skills = $state<Skill[]>([]);
 	let overlay = $state<{ title: string; body: string; back?: boolean } | null>({
@@ -95,8 +100,6 @@
 	let ended = $state(false);
 	let runOver = $state(false);
 	const coach = new Coach('dungeon');
-
-	const boxLabel = (kind: string) => kind.replaceAll('_', ' ');
 
 	let boxEntries = $derived(Object.entries(hud.loot.boxes).filter(([, n]) => n > 0));
 
@@ -136,6 +139,9 @@
 	const announced = new Set<string>();
 	let lastStep = 0;
 	let curRoom: RoomSnap | null = null;
+	// The room's role from the minimap: a dust mine veins its floor, and the
+	// role rides along with the room that slides out.
+	let curRole = '';
 	// The camera works in absolute coordinates: a room at floor position
 	// (rx, ry) occupies [rx*960, …) × [ry*576, …), and the player's absolute
 	// position is the room's origin plus their position inside it.
@@ -144,6 +150,7 @@
 		rows: string[];
 		locked: boolean;
 		spk: boolean;
+		dust: boolean;
 		off: { x: number; y: number };
 	} | null = null;
 	let slide: { t: number; fromX: number; fromY: number } | null = null;
@@ -174,7 +181,7 @@
 	const texts: FloatText[] = [];
 	// The loot the HUD shows: counted from the pickups that left the room's
 	// pickup list (the server records the take itself).
-	const loot: Loot = { liens: 0, boxes: {} };
+	const loot: Loot = { liens: 0, dust: 0, boxes: {} };
 	let lastPk = new Map<string, PickupSnap>();
 
 	let facing: [number, number] = [0, -1];
@@ -417,6 +424,7 @@
 				rows: curRoom.rows,
 				locked: curRoom.locked,
 				spk: curRoom.spk,
+				dust: curRole === 'dust',
 				off: { ...curOff }
 			};
 		} else {
@@ -444,6 +452,9 @@
 		phase = m.ph;
 		const roomChanged = onRoomChange(m.room, m.map);
 		curRoom = m.room;
+		// The room's role drives its drawing; read it before anything that
+		// relies on the fresh room.
+		curRole = m.map.find((r) => r.s === 'here')?.r ?? '';
 		hud.locked = m.room.locked;
 		// The secret room joins the minimap only once its cracked wall is
 		// open: the first sight of it is the doors creaking.
@@ -525,16 +536,11 @@
 		const cur = new Map((pk ?? []).map((p) => [p.id, p]));
 		for (const [id, p] of lastPk) {
 			if (cur.has(id)) continue;
-			if (p.k === 'liens') {
-				loot.liens += p.n;
-				play('coins');
-			} else if (p.k.startsWith('box:')) {
-				const kind = p.k.slice(4);
-				loot.boxes[kind] = (loot.boxes[kind] ?? 0) + p.n;
-				play('chips');
-			}
+			addTaken(loot, p);
+			// Liens chime; boxes and the crystal rattle.
+			play(p.k === 'liens' ? 'coins' : 'chips');
 		}
-		hud.loot = { liens: loot.liens, boxes: { ...loot.boxes } };
+		hud.loot = { liens: loot.liens, dust: loot.dust, boxes: { ...loot.boxes } };
 		lastPk = cur;
 	}
 
@@ -623,12 +629,7 @@
 		hud.endText = m.won
 			? 'The boss room is cleared. Loot has been kept.'
 			: 'The run ends here. Half of the loot was kept.';
-		hud.rows = [
-			{ label: 'Ⱡ Liens', n: m.liens, liens: true },
-			...Object.entries(m.boxes)
-				.filter(([, n]) => n > 0)
-				.map(([kind, n]) => ({ label: `× ${boxLabel(kind)} box`, n }))
-		];
+		hud.rows = endRows(m);
 	}
 
 	function updateHud(): void {
@@ -768,19 +769,6 @@
 		return { x: curOff.x - W, y: curOff.y - H };
 	}
 
-	/** An Ambrosius offer's pickup id: r<room>-o<n>, as the server's isOffer. */
-	function isOfferId(id: string): boolean {
-		const i = id.indexOf('-');
-		return i > 0 && id[i + 1] === 'o';
-	}
-
-	function offerLabel(pk: PickupSnap): string {
-		if (pk.k === 'liens') return formatLienCompact(pk.n);
-		const box = pk.k.startsWith('box:') ? pk.k.slice(4) : pk.k;
-		const name = box.charAt(0).toUpperCase() + box.slice(1);
-		return pk.n > 1 ? `${pk.n}× ${name} boxes` : `${name} box`;
-	}
-
 	/** A shop sign: gold text on a dark plate with a gold rim, centred on (X, Y). */
 	function shopTag(
 		g: CanvasRenderingContext2D,
@@ -812,12 +800,16 @@
 		c.fillStyle = palette.canvas0;
 		c.fillRect(0, 0, low.width, low.height);
 
+		// the dust flag rides with the room: a mine veins its floor
+		const isDustRoom = curRole === 'dust';
+
 		// the rooms' tiles, the old one still on screen while the camera slides
 		if (curRoom) {
 			drawRoomLayer(c, curRoom.rows, {
 				locked: curRoom.locked,
 				spk: curRoom.spk,
 				t: now,
+				dust: isDustRoom,
 				ox: (curOff.x - origin.x) / LOW,
 				oy: (curOff.y - origin.y) / LOW
 			});
@@ -827,19 +819,22 @@
 				locked: prevRoom.locked,
 				spk: prevRoom.spk,
 				t: now,
+				dust: prevRoom.dust,
 				ox: (prevRoom.off.x - origin.x) / LOW,
 				oy: (prevRoom.off.y - origin.y) / LOW
 			});
 		}
 
-		// the pickups still lying in the current room
+		// the pickups still lying in the current room; the crystal's glint
+		// stops under reduced motion
 		for (const pk of lastPk.values()) {
 			drawPickup(
 				c,
 				pk.id,
 				pk.k,
 				(curOff.x + pk.x - origin.x) / LOW,
-				(curOff.y + pk.y - origin.y) / LOW
+				(curOff.y + pk.y - origin.y) / LOW,
+				reduced ? 0 : now
 			);
 		}
 
@@ -1019,17 +1014,21 @@
 			ctx2.fillText(String(t2.n), X, Y);
 			ctx2.globalAlpha = 1;
 		}
-		// Ambrosius's shop: what each offer holds, and that only one is taken
-		const offers = [...lastPk.values()].filter((pk) => isOfferId(pk.id));
-		if (offers.length > 0 && curRoom) {
+		// the floating signs over labeled pickups: Ambrosius's wares and the
+		// mine's crystal
+		const signs = [...lastPk.values()]
+			.map((pk) => ({ pk, text: pickupLabel(pk) }))
+			.filter((s): s is { pk: PickupSnap; text: string } => s.text !== null);
+		if (signs.length > 0 && curRoom) {
 			ctx2.font = `700 ${Math.round(11 * dpr)}px ${fonts.display}`;
-			for (const pk of offers) {
-				const X = ox + (curOff.x + pk.x) * scale;
-				const Y = oy + (curOff.y + pk.y - 40) * scale;
-				shopTag(ctx2, offerLabel(pk), X, Y, dpr);
+			for (const s of signs) {
+				const X = ox + (curOff.x + s.pk.x) * scale;
+				const Y = oy + (curOff.y + s.pk.y - 40) * scale;
+				shopTag(ctx2, s.text, X, Y, dpr);
 			}
+			const offers = signs.filter((s) => isOfferId(s.pk.id));
 			const at = ambrosiusAt(curRoom.rows);
-			if (at) {
+			if (offers.length > 0 && at) {
 				const X = ox + (curOff.x + at.x) * scale;
 				const Y = oy + (curOff.y + at.y - 128) * scale;
 				ctx2.font = `700 ${Math.round(13 * dpr)}px ${fonts.display}`;
@@ -1198,6 +1197,9 @@
 	<div class="hud">
 		<div class="loot">
 			<span class="liens">{formatLienCompact(hud.loot.liens)}</span>
+			{#if hud.loot.dust > 0}
+				<span class="dust">✨ {hud.loot.dust}</span>
+			{/if}
 			{#each boxEntries as [kind, n] (kind)}
 				<span class="box">×{n} {boxLabel(kind)}</span>
 			{/each}
@@ -1235,12 +1237,16 @@
 						<tbody>
 							{#each hud.rows as row, i (i)}
 								<tr>
-									<td>{row.label}</td>
-									<td class="liens">
-										{#if row.liens}
-											<LienAmount amount={row.n} />
-										{:else}
-											{row.n}
+									<td class:dust={row.dust}>{row.label}</td>
+									<td class="liens" class:dust={row.dust && row.n !== null}>
+										{#if row.n !== null}
+											{#if row.liens}
+												<LienAmount amount={row.n} />
+											{:else if row.dust}
+												✨ {row.n}
+											{:else}
+												{row.n}
+											{/if}
 										{/if}
 									</td>
 								</tr>
@@ -1358,6 +1364,9 @@
 	}
 	.loot .liens {
 		color: var(--ra-team-yellow);
+	}
+	.loot .dust {
+		color: var(--ra-dust);
 	}
 	.loot .box {
 		color: var(--ra-ink);
@@ -1493,6 +1502,9 @@
 	.banner td.liens {
 		text-align: right;
 		color: var(--ra-team-yellow);
+	}
+	.banner td.dust {
+		color: var(--ra-dust-bright);
 	}
 	.back {
 		margin-top: 12px;

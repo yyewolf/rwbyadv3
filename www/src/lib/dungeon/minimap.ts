@@ -91,5 +91,19 @@ function drawRole(c: CanvasRenderingContext2D, role: string, cx: number, cy: num
 			c.textAlign = 'center';
 			c.fillText('?', cx, cy + 3);
 			break;
+		case 'dust': {
+			// the mine's sparkle: a four-pointed star in the Dust color
+			c.fillStyle = palette.dust;
+			c.beginPath();
+			c.moveTo(cx, cy - 4);
+			c.quadraticCurveTo(cx + 0.8, cy - 0.8, cx + 4, cy);
+			c.quadraticCurveTo(cx + 0.8, cy + 0.8, cx, cy + 4);
+			c.quadraticCurveTo(cx - 0.8, cy + 0.8, cx - 4, cy);
+			c.quadraticCurveTo(cx - 0.8, cy - 0.8, cx, cy - 4);
+			c.fill();
+			c.fillStyle = palette.dustBright;
+			c.fillRect(cx - 0.5, cy - 0.5, 1, 1);
+			break;
+		}
 	}
 }

@@ -37,7 +37,7 @@ export type EnemySnap = {
 	fl?: boolean;
 };
 
-/** One room on the minimap: its floor grid position, here/cleared/seen and its role when worth showing. */
+/** One room on the minimap: its floor grid position, here/cleared/seen and its role when worth showing (boss, treasure, ambrosius, secret, dust). */
 export type MapRoom = {
 	x: number;
 	y: number;
@@ -75,12 +75,18 @@ export type DungeonSnapshot = {
 	map: MapRoom[];
 };
 
-/** The run's end screen: the outcome and the loot kept, boxes by their kind without the box: prefix. */
+/**
+ * The run's end screen: the outcome and the loot kept, boxes by their kind
+ * without the box: prefix. dust is what a won run kept (0 on a loss);
+ * dustLost is what a lost run took and then lost (0 on a win).
+ */
 export type DungeonEnd = {
 	t: 'end';
 	mode: 'dungeon';
 	won: boolean;
 	liens: number;
+	dust: number;
+	dustLost: number;
 	boxes: Record<string, number>;
 	practice: boolean;
 };
@@ -90,4 +96,4 @@ export type DungeonRosterMsg = { t: 'roster'; roster: RosterEntry[] };
 export type DungeonMessage = DungeonWelcome | DungeonRosterMsg | DungeonSnapshot | DungeonEnd;
 
 /** The loot the run has picked up so far, for the HUD. */
-export type Loot = { liens: number; boxes: Record<string, number> };
+export type Loot = { liens: number; dust: number; boxes: Record<string, number> };

@@ -1155,10 +1155,13 @@ func (rm *room) endDungeon(won bool, reward *dungeons.Reward) {
 // loot kept. A real run shows what its payout paid; a practice run has
 // nothing banked yet, so its totals are what the run's state has taken.
 // Boxes are keyed by their kind without the box: prefix, the shape the
-// payout reports too.
+// payout reports too. A lost run keeps no Dust: dust is 0 there and
+// dustLost reports the crystal it took and then lost, so the screen can
+// say so.
 func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 	liens := 0
 	dust := 0
+	dustLost := 0
 	boxes := map[string]int{}
 	if reward != nil {
 		liens = int(reward.Liens)
@@ -1180,9 +1183,18 @@ func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 			}
 		}
 	}
+	if !won {
+		dust = 0
+		for _, pk := range rm.dungeon.run.State().Taken {
+			if pk.Kind == kindDust {
+				dustLost += pk.Amount
+			}
+		}
+	}
 	return mustJSON(map[string]any{
 		"t": "end", "mode": "dungeon", "won": won,
-		"liens": liens, "boxes": boxes, "dust": dust, "practice": reward == nil,
+		"liens": liens, "boxes": boxes, "dust": dust, "dustLost": dustLost,
+		"practice": reward == nil,
 	})
 }
 
