@@ -186,19 +186,28 @@ func (s *grimmSource) notesFor(id uuid.UUID) []string {
 // Flee ends the fight as fled. A flee of a fight that already ended is a
 // no-op, so a double flee, or one that races the fight's end, stays
 // harmless; anything else goes through the engine and a refusal surfaces
-// as the room's err message.
+// as the room's err message. Engine failures are logged and the player sees
+// one generic line, never the raw error.
 func (s *grimmSource) Flee(ctx context.Context, id uuid.UUID, playerID string) error {
 	f, err := s.load(ctx, id)
 	if err != nil {
 		if errors.Is(err, ErrNoDuel) {
 			return nil
 		}
-		return err
+		slog.Warn("grimm flee could not load the fight", "err", err)
+		return errors.New("Could not flee right now.")
 	}
 	if f.Status != models.PveActive {
 		return nil
 	}
-	return s.e.Flee(ctx, playerID)
+	if err := s.e.Flee(ctx, playerID); err != nil {
+		if msg := pve.Friendly(err); msg != "" {
+			return errors.New(msg)
+		}
+		slog.Warn("grimm flee failed", "err", err)
+		return errors.New("Could not flee right now.")
+	}
+	return nil
 }
 
 func (s *grimmSource) RewardsLeft(ctx context.Context, playerID string) (int, error) {
