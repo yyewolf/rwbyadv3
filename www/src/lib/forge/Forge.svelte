@@ -529,8 +529,17 @@
 	}
 	.fcard .art {
 		position: absolute;
-		inset: 6px 6px 38px;
+		top: 6px;
+		left: 6px;
+		/* Sized explicitly: an img with auto size ignores the inset box (preflight
+		   clamps the width and derives the height from the art's aspect ratio),
+		   so tall art spilled over the frame. The insets it replaces are the 6px
+		   side/top padding and the 38px the name and EV need below. */
+		width: calc(100% - 12px);
+		height: calc(100% - 44px);
 		object-fit: cover;
+		/* Tall art crops vertically: keep the head, like the box-reveal cards. */
+		object-position: top;
 		border-radius: 4px;
 	}
 	.fcard .fname {
