@@ -70,6 +70,12 @@ const parchment: Record<string, string> = {
   'parchment-ink': '#3A2E1E',
 };
 
+const dust: Record<string, string> = {
+  'dust-dim': '#3FA7B8',
+  dust: '#7FE3F0',
+  'dust-bright': '#C8F7FF',
+};
+
 const motion: Record<string, string> = {
   'duration-fast': '150ms',
   'duration-base': '250ms',
@@ -124,6 +130,13 @@ describe('css/tokens.css', () => {
     for (const [name, value] of Object.entries(parchment)) {
       expect(declares(`ra-${name}`, value), `--ra-${name}: ${value}`).toBe(true);
     }
+  });
+
+  it('defines the Dust crystal tokens (the card buff currency)', () => {
+    for (const [name, value] of Object.entries(dust)) {
+      expect(declares(`ra-${name}`, value), `--ra-${name}: ${value}`).toBe(true);
+    }
+    expect(declares('ra-dust-glow', '0 0 16px 3px rgb(127 227 240 / 45%)')).toBe(true);
   });
 
   it('defines glow and frame treatment vars for every character rarity tier (spec §5.7)', () => {

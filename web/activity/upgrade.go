@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/skudra-go/ant"
 
+	"github.com/yyewolf/rwbyadv3/internal/buffs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/internal/upgrade"
@@ -18,11 +19,13 @@ import (
 )
 
 // registerUpgrade adds the Forge endpoints: the entry state of a card,
-// starting a session over it, and pushing or banking that session, with the
-// same rules and refusals as the minigame's engine.
+// starting a session over it, pushing or banking that session, and buying
+// the card's next Dust buff, with the same rules and refusals as the
+// minigame's engine and the /buff command.
 func (h *Handler) registerUpgrade(g huma.API, requireAuth func(*huma.Operation)) {
 	huma.Get(g, "/upgrade/{card}", h.upgradeState, requireAuth)
 	huma.Post(g, "/upgrade/{card}/start", h.upgradeStart, requireAuth)
+	huma.Post(g, "/upgrade/{card}/buff", h.upgradeBuff, requireAuth)
 	huma.Post(g, "/upgrade/session/{session}/push", h.upgradePush, requireAuth)
 	huma.Post(g, "/upgrade/session/{session}/bank", h.upgradeBank, requireAuth)
 }
@@ -45,7 +48,8 @@ type upgradeSession struct {
 // upgradeState is the Forge's whole answer for one card: the card, what
 // starting costs and its first push's odds, the wallet, why start is
 // refused, the stats the card has now and would have once the open
-// session's pile is banked, and the player's open session on any card.
+// session's pile is banked, the player's open session on any card, and
+// where the card's Dust buffs stand.
 type upgradeState struct {
 	Card activityCard `json:"card"`
 	// EVCenti is the centi-EV this state was built at: the start call
@@ -55,6 +59,15 @@ type upgradeState struct {
 	Fee       int64   `json:"fee"`
 	FirstOdds float64 `json:"firstOdds"`
 	Liens     int64   `json:"liens"`
+	// Buffs is how many buffs the card carries, up to MaxBuffs, with the
+	// price of the next one in Dust and the stats one more buff would
+	// give. BuffCost and StatsBuffed are nil at the cap, where no next
+	// buff exists. Dust is the player's balance.
+	Buffs       int            `json:"buffs"`
+	MaxBuffs    int            `json:"maxBuffs"`
+	BuffCost    *int64         `json:"buffCost"`
+	Dust        int64          `json:"dust"`
+	StatsBuffed *activityStats `json:"statsBuffed"`
 	// Refusal explains why Start is impossible, nil when it is not.
 	Refusal     *string         `json:"refusal"`
 	StatsNow    activityStats   `json:"statsNow"`
@@ -95,6 +108,15 @@ type upgradeStartInput struct {
 
 type upgradeSessionInput struct {
 	Session string `path:"session" format:"uuid"`
+}
+
+type upgradeBuffInput struct {
+	Card string `path:"card" format:"uuid"`
+	Body struct {
+		// ExpectedBuffs is the buff count the Forge drew its price at: a
+		// card that moved since refuses, so nobody pays a stale price.
+		ExpectedBuffs int `json:"expectedBuffs"`
+	}
 }
 
 type upgradeStateOutput struct {
@@ -141,6 +163,54 @@ func (h *Handler) upgradeStart(ctx context.Context, in *upgradeStartInput) (*upg
 		}
 		slog.Error("activity upgrade: the start failed", "err", err, "card", cardID)
 		return nil, api.InternalError("could not start the upgrade")
+	}
+
+	card, err := models.WithCardDetails(h.deps.DB.Cards.Where(ant.Eq(&models.Cards.ID, cardID))).Single(ctx)
+	if err != nil {
+		slog.Error("activity upgrade: could not load the card", "err", err, "card", cardID)
+		return nil, api.InternalError("could not load the card")
+	}
+
+	state, err := h.forgeState(ctx, playerID, card)
+	if err != nil {
+		return nil, err
+	}
+	return &upgradeStateOutput{Body: *state}, nil
+}
+
+// buffRefusal maps a buff refusal to the Activity's error answer: the same
+// statuses the upgrade refusals use for the same situations, with the buff
+// rules' own sentences. Nil when the error is a real failure instead.
+func buffRefusal(err error) error {
+	switch {
+	case errors.Is(err, buffs.ErrStale):
+		return refused(buffs.ErrStale.Error())
+	case errors.Is(err, buffs.ErrNotEnoughDust):
+		return refused(buffs.ErrNotEnoughDust.Error())
+	case errors.Is(err, buffs.ErrMaxBuffs):
+		return refused(buffs.ErrMaxBuffs.Error())
+	case errors.Is(err, buffs.ErrCardUnavailable):
+		return refused(buffs.ErrCardUnavailable.Error())
+	}
+	return nil
+}
+
+// upgradeBuff takes the price of the card's next buff out of the player's
+// Dust, like /buff does, and answers the Forge's state after it.
+func (h *Handler) upgradeBuff(ctx context.Context, in *upgradeBuffInput) (*upgradeStateOutput, error) {
+	playerID := websession.GetSessionFromContext(ctx).PlayerID
+
+	cardID, err := uuid.Parse(in.Card)
+	if err != nil {
+		return nil, api.BadRequest("that is not a card id")
+	}
+
+	if _, err := buffs.Apply(ctx, h.deps.DB, playerID, cardID, in.Body.ExpectedBuffs); err != nil {
+		if e := buffRefusal(err); e != nil {
+			return nil, e
+		}
+		slog.Error("activity upgrade: the buff failed", "err", err, "card", cardID)
+		return nil, api.InternalError("could not buff the card")
 	}
 
 	card, err := models.WithCardDetails(h.deps.DB.Cards.Where(ant.Eq(&models.Cards.ID, cardID))).Single(ctx)
@@ -276,9 +346,22 @@ func (h *Handler) forgeState(ctx context.Context, playerID string, card *models.
 		Fee:       upgrade.Fee(card.EffortValue),
 		FirstOdds: upgrade.HitChance(card.EffortValue, 0),
 		Liens:     player.Liens,
+		Buffs:     card.Buffs,
+		MaxBuffs:  buffs.MaxBuffs,
+		Dust:      player.Dust,
 	}
 	out.Card = cardView(card, 0, false)
 	out.StatsNow = out.Card.Stats
+	// The next buff's price and what one more buff would do to the stats,
+	// computed with the same helpers as the card's current ones. Both stay
+	// nil at the cap, where the card has no next buff to buy.
+	if price, ok := buffs.Cost(card.Buffs); ok {
+		out.BuffCost = &price
+		buffed := *card
+		buffed.Buffs++
+		promised := statsOf(&buffed)
+		out.StatsBuffed = &promised
+	}
 	if session == nil {
 		out.Refusal = h.startRefusal(ctx, player, card)
 	} else {

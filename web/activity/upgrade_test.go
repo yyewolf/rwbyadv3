@@ -11,6 +11,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 
+	"github.com/yyewolf/rwbyadv3/internal/buffs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
@@ -300,5 +301,145 @@ func TestUpgradeStateNotYourCard(t *testing.T) {
 	resp, body := callAs(t, srv, http.MethodGet, "/apis/activity/upgrade/"+card.ID.String(), session, "")
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("got %d %s, want 404", resp.StatusCode, body)
+	}
+}
+
+// giveDust tops a player's Dust up.
+func giveDust(t *testing.T, db *models.DB, playerID string, dust int64) {
+	t.Helper()
+	if _, err := db.Players.Where(ant.Eq(&models.Players.ID, playerID)).
+		Update(t.Context(), ant.Set(&models.Players.Dust, dust)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// dustOf reads a player's Dust balance back from the database.
+func dustOf(t *testing.T, db *models.DB, playerID string) int64 {
+	t.Helper()
+	p, err := db.Players.Find(t.Context(), playerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.Dust
+}
+
+// giveBuffs sets a card's buff count, as an earlier buff would have left it.
+func giveBuffs(t *testing.T, db *models.DB, cardID uuid.UUID, buffs int) {
+	t.Helper()
+	if _, err := db.Cards.Where(ant.Eq(&models.Cards.ID, cardID)).
+		Update(t.Context(), ant.Set(&models.Cards.Buffs, buffs)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestUpgradeStateBuffs: the Forge's state carries the card's buff
+// situation: how many it carries, the next one's price in Dust, the
+// player's balance and what one more buff would do to the stats. At the
+// cap nothing is promised, and buffing is refused.
+func TestUpgradeStateBuffs(t *testing.T) {
+	srv, db, id, session := forgePlayer(t)
+	card := giveCard(t, db, id, "ruby")
+	giveBuffs(t, db, card.ID, 1)
+	giveDust(t, db, id, 10)
+
+	state := call[upgradeState](t, srv, http.MethodGet, "/apis/activity/upgrade/"+card.ID.String(), session, "")
+	if state.Buffs != 1 || state.MaxBuffs != buffs.MaxBuffs {
+		t.Errorf("buffs %d max %d, want 1 and %d", state.Buffs, state.MaxBuffs, buffs.MaxBuffs)
+	}
+	if state.BuffCost == nil || *state.BuffCost != 6 {
+		t.Errorf("buffCost %v, want 6", state.BuffCost)
+	}
+	if state.Dust != 10 {
+		t.Errorf("dust %d, want 10", state.Dust)
+	}
+	if state.StatsBuffed == nil || state.StatsBuffed.Health <= state.StatsNow.Health {
+		t.Errorf("statsBuffed %v over statsNow %v, want more health", state.StatsBuffed, state.StatsNow)
+	}
+
+	giveBuffs(t, db, card.ID, buffs.MaxBuffs)
+	state = call[upgradeState](t, srv, http.MethodGet, "/apis/activity/upgrade/"+card.ID.String(), session, "")
+	if state.BuffCost != nil || state.StatsBuffed != nil {
+		t.Errorf("capped state = %+v, want no next buff at all", state)
+	}
+
+	resp, body := callAs(t, srv, http.MethodPost,
+		"/apis/activity/upgrade/"+card.ID.String()+"/buff", session, `{"expectedBuffs":3}`)
+	if resp.StatusCode != http.StatusConflict {
+		t.Errorf("buff at the cap: got %d %s, want 409", resp.StatusCode, body)
+	}
+	if msg := errorMessage(t, body); msg != "This card is fully buffed." {
+		t.Errorf("message %q", msg)
+	}
+}
+
+// TestUpgradeBuffApplies: a buff takes its price out of the Dust and answers
+// the Forge's state after it.
+func TestUpgradeBuffApplies(t *testing.T) {
+	srv, db, id, session := forgePlayer(t)
+	card := giveCard(t, db, id, "ruby")
+	giveBuffs(t, db, card.ID, 1)
+	giveDust(t, db, id, 10)
+
+	state := call[upgradeState](t, srv, http.MethodPost,
+		"/apis/activity/upgrade/"+card.ID.String()+"/buff", session, `{"expectedBuffs":1}`)
+	if state.Buffs != 2 {
+		t.Errorf("buffs %d after the buff, want 2", state.Buffs)
+	}
+	if state.Dust != 4 {
+		t.Errorf("dust %d after the buff, want 4", state.Dust)
+	}
+	if state.BuffCost == nil || *state.BuffCost != 10 {
+		t.Errorf("buffCost %v, want 10 for the next one", state.BuffCost)
+	}
+	if got := dustOf(t, db, id); got != 4 {
+		t.Errorf("balance %d after the buff, want 4", got)
+	}
+	got, err := db.Cards.Find(t.Context(), card.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Buffs != 2 {
+		t.Errorf("card buffs %d after the buff, want 2", got.Buffs)
+	}
+}
+
+// TestUpgradeBuffStale: a confirm drawn at another buff count charges
+// nothing and asks for a fresh look.
+func TestUpgradeBuffStale(t *testing.T) {
+	srv, db, id, session := forgePlayer(t)
+	card := giveCard(t, db, id, "ruby")
+	giveBuffs(t, db, card.ID, 1)
+	giveDust(t, db, id, 10)
+
+	resp, body := callAs(t, srv, http.MethodPost,
+		"/apis/activity/upgrade/"+card.ID.String()+"/buff", session, `{"expectedBuffs":0}`)
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("got %d %s, want 409", resp.StatusCode, body)
+	}
+	if msg := errorMessage(t, body); msg != "This card changed, look again before buffing." {
+		t.Errorf("message %q", msg)
+	}
+	if got := dustOf(t, db, id); got != 10 {
+		t.Errorf("dust %d after a refused buff, want 10", got)
+	}
+}
+
+// TestUpgradeBuffShortBalance: a player who cannot pay the next buff's
+// price is refused with the wallet's sentence, and nothing changes.
+func TestUpgradeBuffShortBalance(t *testing.T) {
+	srv, db, id, session := forgePlayer(t)
+	card := giveCard(t, db, id, "ruby")
+	giveDust(t, db, id, 2)
+
+	resp, body := callAs(t, srv, http.MethodPost,
+		"/apis/activity/upgrade/"+card.ID.String()+"/buff", session, `{"expectedBuffs":0}`)
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("got %d %s, want 409", resp.StatusCode, body)
+	}
+	if msg := errorMessage(t, body); msg != "You don't have enough Dust crystals." {
+		t.Errorf("message %q", msg)
+	}
+	if got := dustOf(t, db, id); got != 2 {
+		t.Errorf("dust %d after a refused buff, want 2", got)
 	}
 }

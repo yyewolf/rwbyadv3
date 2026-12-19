@@ -100,6 +100,13 @@
   --ra-team-black: #121016;
   --ra-team-yellow: #F5C542;
 
+  /* Dust crystals — the currency that buffs cards, ✨ in the forge and
+     the dungeon UI. */
+  --ra-dust-dim: #3FA7B8;
+  --ra-dust: #7FE3F0;
+  --ra-dust-bright: #C8F7FF;
+  --ra-dust-glow: 0 0 16px 3px rgb(127 227 240 / 45%);
+
   /* Parchment inset (§8 Panel) */
   --ra-parchment: #EDE3CE;
   --ra-parchment-ink: #3A2E1E;

@@ -55,6 +55,12 @@
 		{ token: '--ra-parchment-ink', hex: '#3A2E1E' }
 	];
 
+	const dustTokens = [
+		{ token: '--ra-dust-dim', hex: '#3FA7B8' },
+		{ token: '--ra-dust', hex: '#7FE3F0' },
+		{ token: '--ra-dust-bright', hex: '#C8F7FF' }
+	];
+
 	const semanticTokens = [
 		{ token: '--ra-surface', note: '= var(--ra-canvas-1) — page surfaces' },
 		{ token: '--ra-surface-raised', note: '= var(--ra-canvas-2) — raised UI' },
@@ -166,6 +172,15 @@
 	<div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
 		{#each teamTokens as t (t.token)}
 			{@render swatch(t.token, t.hex, t.role, 'h-16')}
+		{/each}
+	</div>
+</section>
+
+<section class="mt-12">
+	{@render head('Dust crystals', 'The currency that buffs cards, ✨ in the forge and the dungeon. The glow carries the crystal’s shine.')}
+	<div class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
+		{#each dustTokens as t (t.token)}
+			{@render swatch(t.token, t.hex, undefined, 'h-16')}
 		{/each}
 	</div>
 </section>
