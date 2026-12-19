@@ -163,12 +163,12 @@ func createPlayerTx(ctx context.Context, db *models.DB, st starter, cs map[strin
 			PlayerID:   st.player.ID,
 			LiensDelta: st.player.Liens,
 		}}
-		if st.player.GoldStars != 0 {
+		if st.player.Dust != 0 {
 			evs = append(evs, ledger.Event{
 				Kind:      ledger.KindDustChange,
 				Source:    ledger.SourceBegin,
 				PlayerID:  st.player.ID,
-				DustDelta: st.player.GoldStars,
+				DustDelta: st.player.Dust,
 			})
 		}
 		if err := ledger.Record(ctx, tx, evs...); err != nil {

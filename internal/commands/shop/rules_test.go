@@ -12,7 +12,7 @@ import (
 // type, the amount limits, the backpack's price curve and the XP boost.
 func TestRulebook(t *testing.T) {
 	b := rulebook.New()
-	currencies := map[Currency]string{CurrencyLiens: "liens", CurrencyGoldStars: "gold stars", CurrencyNone: "none"}
+	currencies := map[Currency]string{CurrencyLiens: "liens", CurrencyDust: "dust", CurrencyNone: "none"}
 
 	b.Section("Items: currency, price for 1 and 5, boxes per amount, box type")
 	for _, it := range Items {

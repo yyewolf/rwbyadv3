@@ -29,7 +29,7 @@ type activityShopItem struct {
 	Name string `json:"name"`
 	// Price is for one amount: one hour, one pack, one box, one exchange.
 	Price int64 `json:"price"`
-	// Currency is liens, goldStars or none.
+	// Currency is liens, dust or none.
 	Currency string `json:"currency"`
 }
 
@@ -39,8 +39,8 @@ type activityCardType struct {
 }
 
 type activityShop struct {
-	Liens     int64 `json:"liens"`
-	GoldStars int64 `json:"goldStars"`
+	Liens int64 `json:"liens"`
+	Dust  int64 `json:"dust"`
 	// BoostUntil is when the running XP boost ends, in unix seconds; null
 	// without one.
 	BoostUntil *int64             `json:"boostUntil"`
@@ -60,8 +60,8 @@ func currencyName(c shop.Currency) string {
 	switch c {
 	case shop.CurrencyLiens:
 		return "liens"
-	case shop.CurrencyGoldStars:
-		return "goldStars"
+	case shop.CurrencyDust:
+		return "dust"
 	}
 	return "none"
 }
@@ -89,7 +89,7 @@ func (h *Handler) shopState(ctx context.Context, playerID string) (*activityShop
 
 	out := &activityShop{
 		Liens:     p.Liens,
-		GoldStars: p.GoldStars,
+		Dust:      p.Dust,
 		Boxes:     len(p.Lootboxes),
 		BoxSlots:  p.BackpackLevel,
 		MaxAmount: shop.MaxAmount,

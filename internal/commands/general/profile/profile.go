@@ -120,7 +120,7 @@ func (cmd *profileCommand) banner(ctx context.Context, user discord.User, p *mod
 		XPToNext: p.ExperiencePointsThreshold,
 		Tiles: []profilecard.Tile{
 			{Label: "Liens", Value: profilecard.Compact(p.Liens) + " Ⱡ"},
-			{Label: "Gold stars", Value: profilecard.Number(p.GoldStars)},
+			{Label: "Dust", Value: profilecard.Number(p.Dust) + " ✨"},
 			{Label: "In auctions", Value: profilecard.Compact(p.LiensInAuction) + " Ⱡ"},
 			{Label: "Cards", Value: fmt.Sprintf("%d / %d", n.cards, p.MaxSlots(cmd.deps.Config.App.BackpackSize))},
 			{Label: "Boxes", Value: fmt.Sprintf("%d / %d", n.boxes, p.BackpackLevel)},

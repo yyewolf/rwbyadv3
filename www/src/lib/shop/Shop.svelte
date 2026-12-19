@@ -32,8 +32,8 @@
 		const n = counted(item) ? (amounts[item.id] ?? 1) : 1;
 		const total = item.price * n;
 		switch (item.currency) {
-			case 'goldStars':
-				return `${total} gold star${total === 1 ? '' : 's'}`;
+			case 'dust':
+				return `${total} Dust crystal${total === 1 ? '' : 's'}`;
 			default:
 				return 'free';
 		}
@@ -69,8 +69,8 @@
 				<dd><LienAmount amount={shop.liens} /></dd>
 			</div>
 			<div>
-				<dt class="act-label">Gold stars</dt>
-				<dd>{shop.goldStars}</dd>
+				<dt class="act-label">Dust</dt>
+				<dd>{shop.dust}</dd>
 			</div>
 			<div>
 				<dt class="act-label">Boxes</dt>
@@ -98,9 +98,7 @@
 						<span class="act-title">{item.name}</span>
 						<span class="act-sub act-gold">
 							{#if item.currency === 'liens'}
-								<LienAmount
-									amount={item.price * (counted(item) ? (amounts[item.id] ?? 1) : 1)}
-								/>
+								<LienAmount amount={item.price * (counted(item) ? (amounts[item.id] ?? 1) : 1)} />
 							{:else}
 								{priceTag(item)}
 							{/if}

@@ -307,11 +307,13 @@ func TestOpeningBalances(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A raw insert naming gold_stars: at 00024 the balance column still has
+	// its old name, and the current models would write dust.
 	player := NewPlayer("opening-balance-test", "opening-balance-test")
-	player.Liens = 1200
-	player.LiensInAuction = 300
-	player.GoldStars = 4
-	if err := game.Players.Insert(ctx, player); err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO players
+		(id, created_at, updated_at, username, liens, liens_in_auction, gold_stars, level, experience_points, experience_points_threshold, backpack_level, backpack_reserved_slots)
+		VALUES ($1, now(), now(), $2, 1200, 300, 4, 1, 0, 30, 1, 0)`,
+		player.ID, player.Username); err != nil {
 		t.Fatal(err)
 	}
 

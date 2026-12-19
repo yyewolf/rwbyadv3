@@ -67,13 +67,13 @@ func AdminCommand(deps *deps.Deps) builder.Command {
 					},
 				},
 				&discord.ApplicationCommandOptionSubCommand{
-					Name:        "give-gold-stars",
-					Description: "Give gold stars to a player",
+					Name:        "give-dust",
+					Description: "Give Dust crystals to a player",
 					Options: []discord.ApplicationCommandOption{
 						userOption(),
 						discord.ApplicationCommandOptionInt{
 							Name:        "amount",
-							Description: "How many gold stars to give",
+							Description: "How many Dust crystals to give",
 							MinValue:    new(1),
 							Required:    true,
 						},
@@ -143,7 +143,7 @@ func AdminCommand(deps *deps.Deps) builder.Command {
 		},
 		Register: func(r handler.Router) {
 			r.Command("/admin/give-liens", cmd.GiveLiens)
-			r.Command("/admin/give-gold-stars", cmd.GiveGoldStars)
+			r.Command("/admin/give-dust", cmd.GiveDust)
 			r.Command("/admin/give-box", cmd.GiveBox)
 			r.Command("/admin/give-xp", cmd.GiveXP)
 			r.Command("/admin/give-badge", cmd.GiveBadge)
@@ -242,8 +242,8 @@ func (cmd *adminCommand) GiveLiens(event *handler.CommandEvent) error {
 	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d liens to %s.", amount, player.Username)))
 }
 
-// GiveGoldStars handles /admin give-gold-stars.
-func (cmd *adminCommand) GiveGoldStars(event *handler.CommandEvent) error {
+// GiveDust handles /admin give-dust.
+func (cmd *adminCommand) GiveDust(event *handler.CommandEvent) error {
 	adminID := event.User().ID.String()
 	if !cmd.deps.Config.IsAdmin(adminID) {
 		return event.CreateMessage(ui.Ephemeral("You are not allowed to use this command."))
@@ -276,9 +276,9 @@ func (cmd *adminCommand) GiveGoldStars(event *handler.CommandEvent) error {
 		return err
 	}
 
-	logAction(adminID, player.ID, "give_gold_stars", "amount", amount)
+	logAction(adminID, player.ID, "give_dust", "amount", amount)
 
-	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d gold stars to %s.", amount, player.Username)))
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("Added %d Dust crystals to %s.", amount, player.Username)))
 }
 
 // GiveBox handles /admin give-box.

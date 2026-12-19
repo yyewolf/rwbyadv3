@@ -134,6 +134,108 @@ func TestEVHundredthsMigration(t *testing.T) {
 	}
 }
 
+// TestRenameGoldStarsKeepsBalances needs the database at exactly migration
+// 00026 — the last one with the gold_stars column. It inserts a player at
+// gold_stars = 7, applies the remaining migrations, and expects the renamed
+// dust column to hold the same 7, with no gold_stars column left behind.
+func TestRenameGoldStarsKeepsBalances(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+
+	ctx := t.Context()
+
+	scratch := fmt.Sprintf("migration_dust_%d", time.Now().UnixNano())
+	admin, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+scratch); err != nil {
+		_ = admin.Close(ctx)
+		t.Fatal(err)
+	}
+	if err := admin.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatalf("parsing TEST_DATABASE_URL: %v", err)
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		t.Fatalf("TEST_DATABASE_URL must be a URL-form DSN to swap the scratch database in, got %q", dsn)
+	}
+	u.Path = "/" + scratch
+	scratchDSN := u.String()
+
+	t.Cleanup(func() {
+		ctx := context.Background()
+		conn, err := pgx.Connect(ctx, dsn)
+		if err != nil {
+			t.Logf("could not drop %s: %v", scratch, err)
+			return
+		}
+		defer func() { _ = conn.Close(ctx) }()
+		if _, err := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+scratch+" WITH (FORCE)"); err != nil {
+			t.Logf("could not drop %s: %v", scratch, err)
+		}
+	})
+
+	pool, err := pgxpool.New(ctx, scratchDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+
+	db := stdlib.OpenDBFromPool(pool)
+	defer db.Close()
+
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrationsFS())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The database as it was before the rename: gold stars.
+	if _, err := provider.UpTo(ctx, 26); err != nil {
+		t.Fatalf("migrating to 00026: %v", err)
+	}
+
+	playerID := "migration-dust-test"
+	if _, err := db.ExecContext(ctx, `INSERT INTO players
+		(id, created_at, updated_at, username, liens, liens_in_auction, gold_stars, level, experience_points, experience_points_threshold, backpack_level, backpack_reserved_slots)
+		VALUES ($1, now(), now(), 'migration-dust', 0, 0, 7, 1, 0, 30, 1, 0)`,
+		playerID); err != nil {
+		t.Fatal(err)
+	}
+
+	// The rename keeps every balance.
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("migrating to head: %v", err)
+	}
+
+	var gotDust int64
+	if err := db.QueryRowContext(ctx,
+		`SELECT dust FROM players WHERE id = $1`, playerID,
+	).Scan(&gotDust); err != nil {
+		t.Fatal(err)
+	}
+	if gotDust != 7 {
+		t.Errorf("a player at 7 gold stars kept %d Dust, want 7", gotDust)
+	}
+
+	var goldColumns int
+	if err := db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM information_schema.columns
+		 WHERE table_name = 'players' AND column_name = 'gold_stars'`,
+	).Scan(&goldColumns); err != nil {
+		t.Fatal(err)
+	}
+	if goldColumns != 0 {
+		t.Error("the players table still has a gold_stars column")
+	}
+}
+
 // TestMigrationRemapsBoxes needs the database at exactly migration 00016 —
 // the last one that still knows the six v2 box types — but TEST_DATABASE_URL
 // is shared and other tests in this package migrate it all the way. The test

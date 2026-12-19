@@ -55,7 +55,7 @@ func newPlayer(t *testing.T, ctx context.Context, db *models.DB, id string, lien
 	p := models.NewPlayer(id, id)
 	p.Liens = liens
 	p.LiensInAuction = escrow
-	p.GoldStars = dust
+	p.Dust = dust
 	if err := db.Players.Insert(ctx, p); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func balanceOf(t *testing.T, ctx context.Context, db *models.DB, id string) (lie
 	if err != nil {
 		t.Fatal(err)
 	}
-	return p.Liens, p.LiensInAuction, p.GoldStars
+	return p.Liens, p.LiensInAuction, p.Dust
 }
 
 // eventsOf reads every event recorded for one player.

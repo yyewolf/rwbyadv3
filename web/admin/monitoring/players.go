@@ -55,7 +55,7 @@ type playersListRow struct {
 // predicate of the cursor applied before the grouping.
 const playersListSQL = `
 SELECT p.id, p.username, p.level, p.liens, p.liens_in_auction AS escrow,
-       p.gold_stars AS dust, COUNT(c.id)::bigint AS cards, p.created_at
+       p.dust, COUNT(c.id)::bigint AS cards, p.created_at
 FROM players p
 LEFT JOIN cards c ON c.player_id = p.id
 WHERE ($1::text = '' OR p.username ILIKE $1 OR p.id ILIKE $1)
@@ -234,7 +234,7 @@ func (h *Handler) player(ctx context.Context, in *playerInput) (*api.Output[play
 	out.Balances = playerBalances{
 		Liens:  p.Liens,
 		Escrow: p.LiensInAuction,
-		Dust:   p.GoldStars,
+		Dust:   p.Dust,
 	}
 	out.Recon, err = h.recon(ctx, p)
 	if err != nil {
@@ -354,7 +354,7 @@ func (h *Handler) recon(ctx context.Context, p *models.Player) (playerRecon, err
 		DustSum:  row.DustSum,
 	}
 	recon.LiensDrift = (p.Liens + p.LiensInAuction) - row.LiensSum
-	recon.DustDrift = p.GoldStars - row.DustSum
+	recon.DustDrift = p.Dust - row.DustSum
 	recon.Ok = recon.LiensDrift == 0 && recon.DustDrift == 0
 	return recon, nil
 }

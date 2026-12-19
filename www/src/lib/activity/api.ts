@@ -61,12 +61,12 @@ export type ShopItem = {
 	id: string;
 	name: string;
 	price: number;
-	currency: 'liens' | 'goldStars' | 'none';
+	currency: 'liens' | 'dust' | 'none';
 };
 
 export type Shop = {
 	liens: number;
-	goldStars: number;
+	dust: number;
 	boostUntil: number | null;
 	boxes: number;
 	boxSlots: number;

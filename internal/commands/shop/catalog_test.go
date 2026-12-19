@@ -34,7 +34,7 @@ func TestCatalogDrivesTheShop(t *testing.T) {
 }
 
 func TestRefusals(t *testing.T) {
-	for _, err := range []error{errNotEnoughLiens, errNotEnoughStars, errBackpackFull, errNotEnoughBoxes} {
+	for _, err := range []error{errNotEnoughLiens, errNotEnoughDust, errBackpackFull, errNotEnoughBoxes} {
 		if _, ok := Refusal(err); !ok {
 			t.Errorf("%v is not explained to the player", err)
 		}

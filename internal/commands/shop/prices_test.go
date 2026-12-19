@@ -55,7 +55,7 @@ func TestCurrencyOf(t *testing.T) {
 		{ItemBoxes, CurrencyLiens},
 		{ItemRareBoxes, CurrencyLiens},
 		{ItemBackpack, CurrencyLiens},
-		{ItemSpecialBox, CurrencyGoldStars},
+		{ItemSpecialBox, CurrencyDust},
 		{ItemBoxExchange, CurrencyNone},
 	}
 

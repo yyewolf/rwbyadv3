@@ -34,7 +34,7 @@ func TestRulebook(t *testing.T) {
 	}
 	rollIntn, rollInt63n = func(n int) int { return n - 1 }, func(int64) int64 { return 0 }
 
-	b.Section("Per single level-up over 10000 seeded ones: boxes, rare boxes, gold stars, backpacks, special boxes (totals)")
+	b.Section("Per single level-up over 10000 seeded ones: boxes, rare boxes, dust, backpacks, special boxes (totals)")
 	for _, lvl := range []int64{9, 10, 11, 20, 25, 50, 100} {
 		stats.Seed(1)
 		var sum PlayerLevelUpRewards
@@ -43,11 +43,11 @@ func TestRulebook(t *testing.T) {
 			r := rollRewards(lvl, lvl-1, now)
 			sum.Boxes += r.Boxes
 			sum.RareBoxes += r.RareBoxes
-			sum.GoldStars += r.GoldStars
+			sum.Dust += r.Dust
 			sum.Backpacks += r.Backpacks
 			special += len(r.SpecialBoxes)
 		}
-		b.Rule(fmt.Sprint("reaching level ", lvl), fmt.Sprint(sum.Boxes, " ", sum.RareBoxes, " ", sum.GoldStars, " ", sum.Backpacks, " ", special))
+		b.Rule(fmt.Sprint("reaching level ", lvl), fmt.Sprint(sum.Boxes, " ", sum.RareBoxes, " ", sum.Dust, " ", sum.Backpacks, " ", special))
 	}
 	rulebook.Check(t, "rules", b)
 }

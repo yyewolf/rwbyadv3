@@ -13,9 +13,9 @@ import (
 
 // directBalanceWrite matches a direct write to a player balance outside the
 // ledger: an ant.Inc / ant.Dec / ant.Set on Liens, LiensInAuction or
-// GoldStars, or an ant.F naming one in a whole-row save. Read conditions
+// Dust, or an ant.F naming one in a whole-row save. Read conditions
 // such as ant.Gte are allowed: they never change a balance.
-var directBalanceWrite = regexp.MustCompile(`ant\.(Inc|Dec|Set|F)\(&models\.Players\.(Liens|LiensInAuction|GoldStars)\b`)
+var directBalanceWrite = regexp.MustCompile(`ant\.(Inc|Dec|Set|F)\(&models\.Players\.(Liens|LiensInAuction|Dust)\b`)
 
 // TestNoDirectBalanceWrites fails when a non-test Go file outside
 // internal/ledger and internal/models writes a player balance directly

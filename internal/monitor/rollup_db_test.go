@@ -104,7 +104,7 @@ func seedPlayer(t *testing.T, ctx context.Context, db *models.DB, id string, lie
 	p := models.NewPlayer(id, id)
 	p.Liens = liens
 	p.LiensInAuction = escrow
-	p.GoldStars = dust
+	p.Dust = dust
 	if err := db.Players.Insert(ctx, p); err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func TestRollupSums(t *testing.T) {
 		Update(ctx,
 			ant.Set(&models.Players.Liens, int64(1150)),
 			ant.Set(&models.Players.LiensInAuction, int64(400)),
-			ant.Set(&models.Players.GoldStars, int64(160)),
+			ant.Set(&models.Players.Dust, int64(160)),
 		); err != nil {
 		t.Fatal(err)
 	}

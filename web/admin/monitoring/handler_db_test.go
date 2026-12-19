@@ -168,7 +168,7 @@ func (e *testEnv) makePlayer(t *testing.T, id, username string, liens, dust int6
 
 	p := models.NewPlayer(id, username)
 	p.Liens = liens
-	p.GoldStars = dust
+	p.Dust = dust
 	if err := e.db.Players.Insert(t.Context(), p); err != nil {
 		t.Fatal(err)
 	}

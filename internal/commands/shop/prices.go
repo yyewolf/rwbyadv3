@@ -38,7 +38,7 @@ const (
 	BoxesPackPrice      = int64(1750)
 	RareBoxesPackSize   = int64(3)
 	RareBoxesPackPrice  = int64(5000)
-	SpecialBoxPrice     = int64(5)  // gold stars
+	SpecialBoxPrice     = int64(5)  // Dust crystals
 	ExchangeCost        = int64(10) // classic boxes per rare box
 	BackpackPricePer    = int64(12000)
 	BackpackPriceFlat   = int64(5000)
@@ -49,7 +49,7 @@ type Currency int
 
 const (
 	CurrencyLiens Currency = iota
-	CurrencyGoldStars
+	CurrencyDust
 	CurrencyNone
 )
 
@@ -62,7 +62,7 @@ var ErrBadAmount = errors.New("bad amount")
 func CurrencyOf(item Item) Currency {
 	switch item {
 	case ItemSpecialBox:
-		return CurrencyGoldStars
+		return CurrencyDust
 	case ItemBoxExchange:
 		return CurrencyNone
 	case ItemXPBoost, ItemBoxes, ItemRareBoxes, ItemBackpack:
@@ -175,8 +175,8 @@ func PriceTag(item Item, backpackLevel int64) string {
 	switch CurrencyOf(item) {
 	case CurrencyLiens:
 		return "**" + itoa(price) + "**Ⱡ"
-	case CurrencyGoldStars:
-		return "**" + itoa(price) + "** gold stars"
+	case CurrencyDust:
+		return "**" + itoa(price) + "** ✨ Dust"
 	default:
 		return "free"
 	}

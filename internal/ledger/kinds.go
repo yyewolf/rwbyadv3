@@ -5,7 +5,7 @@
 // updates or deletes a recorded event.
 //
 // The supply rule: for every player, SUM(liens_delta) over their events
-// equals liens + liens_in_auction (and the same for dust over GoldStars).
+// equals liens + liens_in_auction (and the same for dust).
 // Escrow moves balance between the wallet and LiensInAuction, so it carries
 // a zero delta; every entry point here keeps the rule exact.
 package ledger

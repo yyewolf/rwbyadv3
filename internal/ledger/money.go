@@ -61,7 +61,7 @@ func SpendLiens(ctx context.Context, tx *models.DB, playerID string, price int64
 	return true, Record(ctx, tx, ev)
 }
 
-// Dust credits or drains the player's GoldStars by delta and records one
+// Dust credits or drains the player's dust balance by delta and records one
 // dust.change event with the same delta. A zero delta does nothing and
 // records nothing.
 func Dust(ctx context.Context, tx *models.DB, playerID string, delta int64, src Source, opts ...Opt) error {
@@ -71,7 +71,7 @@ func Dust(ctx context.Context, tx *models.DB, playerID string, delta int64, src 
 
 	n, err := tx.Players.
 		Where(ant.Eq(&models.Players.ID, playerID)).
-		Update(ctx, ant.Inc(&models.Players.GoldStars, delta))
+		Update(ctx, ant.Inc(&models.Players.Dust, delta))
 	if err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func Dust(ctx context.Context, tx *models.DB, playerID string, delta int64, src 
 	return Record(ctx, tx, ev)
 }
 
-// SpendDust takes price out of the player's GoldStars when they cover the
+// SpendDust takes price out of the player's dust balance when they cover the
 // price, with the same conditional update as SpendLiens. It reports whether
 // the spend happened, and records one dust.change event of -price when it
 // did.
@@ -97,9 +97,9 @@ func SpendDust(ctx context.Context, tx *models.DB, playerID string, price int64,
 	n, err := tx.Players.
 		Where(
 			ant.Eq(&models.Players.ID, playerID),
-			ant.Gte(&models.Players.GoldStars, price),
+			ant.Gte(&models.Players.Dust, price),
 		).
-		Update(ctx, ant.Dec(&models.Players.GoldStars, price))
+		Update(ctx, ant.Dec(&models.Players.Dust, price))
 	if err != nil {
 		return false, err
 	}

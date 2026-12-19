@@ -116,7 +116,7 @@ GROUP BY kind, CASE WHEN kind = 'command' THEN name ELSE '' END`
 // (the wallet plus what bids hold in escrow) and the dust supply.
 const liveSupplySQL = `
 SELECT COALESCE(SUM(liens + liens_in_auction), 0)::double precision AS liens,
-       COALESCE(SUM(gold_stars), 0)::double precision AS dust
+       COALESCE(SUM(dust), 0)::double precision AS dust
 FROM players`
 
 // netSQL reads the day's net balance change over every event: opening rows
@@ -156,11 +156,11 @@ WITH sums AS (
 SELECT
     COUNT(*)::double precision AS mismatched,
     COALESCE(SUM(ABS(COALESCE(s.liens_sum, 0) - (p.liens + p.liens_in_auction))), 0)::double precision AS drift_liens,
-    COALESCE(SUM(ABS(COALESCE(s.dust_sum, 0) - p.gold_stars)), 0)::double precision AS drift_dust
+    COALESCE(SUM(ABS(COALESCE(s.dust_sum, 0) - p.dust)), 0)::double precision AS drift_dust
 FROM players p
 LEFT JOIN sums s ON s.player_id = p.id
 WHERE COALESCE(s.liens_sum, 0) <> (p.liens + p.liens_in_auction)
-   OR COALESCE(s.dust_sum, 0) <> p.gold_stars`
+   OR COALESCE(s.dust_sum, 0) <> p.dust`
 
 // cardsAliveSQL snapshots the cards table by rarity, one row per rarity with
 // at least one alive card.

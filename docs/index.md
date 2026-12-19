@@ -18,7 +18,7 @@ duel other players and fight Grimm.
 | | How you get it | What it buys |
 |---|---|---|
 | **Liens (Ⱡ)** | level-ups, daily, missions, duels, selling cards | shop items, market listings and auctions |
-| **Gold stars** | rare level-up reward | special boxes in the shop |
+| **Dust crystals (✨)** | rare level-up reward | special boxes in the shop |
 
 ## Cards
 

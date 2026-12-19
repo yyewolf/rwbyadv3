@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00026_add_monitoring",
+  "latest": "00027_rename_gold_stars_to_dust",
   "tables": [
     {
       "name": "activity_launches",
@@ -1772,7 +1772,7 @@
           "type": "bigint"
         },
         {
-          "name": "gold_stars",
+          "name": "dust",
           "type": "bigint"
         },
         {

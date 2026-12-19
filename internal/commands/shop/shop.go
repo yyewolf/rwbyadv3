@@ -24,7 +24,7 @@ import (
 
 const (
 	commandName        = "shop"
-	commandDescription = "Spend your liens and gold stars"
+	commandDescription = "Spend your liens and Dust crystals"
 )
 
 const MaxAmount = 100
@@ -50,7 +50,7 @@ var refusals = []struct {
 	msg string
 }{
 	{errNotEnoughLiens, "You don't have enough liens..."},
-	{errNotEnoughStars, "You don't have enough gold stars..."},
+	{errNotEnoughDust, "You don't have enough Dust crystals..."},
 	{errBackpackFull, "You already have too many loot boxes: open some, or buy a backpack extension."},
 	{errNotEnoughBoxes, "You don't have enough classic boxes..."},
 }
@@ -67,7 +67,7 @@ func Refusal(err error) (string, bool) {
 
 var (
 	errNotEnoughLiens = errors.New("not enough liens")
-	errNotEnoughStars = errors.New("not enough gold stars")
+	errNotEnoughDust  = errors.New("not enough dust")
 	errBackpackFull   = errors.New("not enough box slots")
 	errNotEnoughBoxes = errors.New("not enough classic boxes")
 )
@@ -158,7 +158,7 @@ func (cmd *shopCommand) view(ctx context.Context, playerID string) (discord.Embe
 		"Your wallet :",
 		utils.Joinln(
 			fmt.Sprintf("Liens : **%d**Ⱡ", currentPlayer.Liens),
-			fmt.Sprintf("Gold stars : **%d**", currentPlayer.GoldStars),
+			fmt.Sprintf("Dust : **%d** ✨", currentPlayer.Dust),
 			boostLine,
 			fmt.Sprintf("Boxes : **%d**/**%d** (%d classic, %d rare, %d special)",
 				len(currentPlayer.Lootboxes), currentPlayer.BackpackLevel,
@@ -552,13 +552,13 @@ func pay(tx *models.DB, ctx context.Context, playerID string, item Item, price i
 		if !ok {
 			return errNotEnoughLiens
 		}
-	case CurrencyGoldStars:
+	case CurrencyDust:
 		ok, err := ledger.SpendDust(ctx, tx, playerID, price, ledger.SourceShop)
 		if err != nil {
 			return err
 		}
 		if !ok {
-			return errNotEnoughStars
+			return errNotEnoughDust
 		}
 	}
 

@@ -18,7 +18,7 @@ func sample(card *Card) Profile {
 		Card:     card,
 		Tiles: []Tile{
 			{"Liens", Number(125400) + " Ⱡ"},
-			{"Gold stars", "14"},
+			{"Dust", "14"},
 			{"Locked", Number(3000) + " Ⱡ"},
 			{"Cards", "48 / 60"},
 			{"Boxes", "3 / 5"},

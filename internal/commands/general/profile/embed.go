@@ -72,7 +72,7 @@ func (cmd *profileCommand) numbersText(p *models.Player, n numbers) string {
 	return utils.Joinln(
 		fmt.Sprintf("Level : **%d** (%d/%d XP)", p.Level, p.ExperiencePoints, p.ExperiencePointsThreshold),
 		fmt.Sprintf("Liens : **%d**Ⱡ (**%d** in auctions)", p.Liens, p.LiensInAuction),
-		fmt.Sprintf("Gold stars : **%d**", p.GoldStars),
+		fmt.Sprintf("Dust : **%d** ✨", p.Dust),
 		fmt.Sprintf("Cards : **%d**/**%d**", n.cards, p.MaxSlots(cmd.deps.Config.App.BackpackSize)),
 		fmt.Sprintf("Boxes : **%d**/**%d**", n.boxes, p.BackpackLevel),
 	)

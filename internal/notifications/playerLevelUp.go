@@ -46,7 +46,7 @@ type PlayerLevelUpRewards struct {
 	Boxes        int
 	RareBoxes    int
 	Liens        int64
-	GoldStars    int
+	Dust         int
 	Backpacks    int
 	SpecialBoxes []string
 }
@@ -90,7 +90,7 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 		if (level-i+1)%10 == 0 {
 			// 17.5% chance
 			if stats.HasChance(17.5) {
-				rewards.GoldStars++
+				rewards.Dust++
 			}
 
 			// 10% chance
@@ -155,7 +155,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 		if err := ledger.Liens(ctx, tx, job.Args.PlayerID, rewards.Liens, ledger.SourceLevelup); err != nil {
 			return err
 		}
-		if err := ledger.Dust(ctx, tx, job.Args.PlayerID, int64(rewards.GoldStars), ledger.SourceLevelup); err != nil {
+		if err := ledger.Dust(ctx, tx, job.Args.PlayerID, int64(rewards.Dust), ledger.SourceLevelup); err != nil {
 			return err
 		}
 		if err := ledger.Record(ctx, tx, ledger.Event{
@@ -206,7 +206,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 						"%d Special Box(es)",
 						"%d Ⱡ (Liens)",
 						"%d Backpack(s)",
-						"%d Gold Star(s)",
+						"%d Dust crystal(s)",
 					),
 					job.Args.PlayerID,
 					player.Level,
@@ -216,7 +216,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 					len(rewards.SpecialBoxes),
 					rewards.Liens,
 					rewards.Backpacks,
-					rewards.GoldStars,
+					rewards.Dust,
 				).
 				WithColor(w.n.deps.Config.App.BotColor),
 		),
