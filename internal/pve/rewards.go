@@ -130,3 +130,25 @@ func dispatchLevelUps(deps *deps.Deps, levels levelUps) {
 		notifications.DispatchCardLevelUp(deps, levels.player, levels.card)
 	}
 }
+
+// RewardsLeft is how many solo fights can still pay rewards today: the
+// daily cap minus the fights already rewarded, floored at 0. A player
+// without a limits row has never been rewarded, so the cap is untouched.
+// No lock: a stale count only misleads a badge for a moment.
+func (e *Engine) RewardsLeft(ctx context.Context, playerID string) (int, error) {
+	limit, err := e.deps.DB.PlayerLimits.
+		Where(ant.Eq(&models.PlayerLimits.PlayerID, playerID)).
+		Single(ctx)
+	if models.IsNotFound(err) {
+		return MaxRewardsPerDay, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+
+	left := MaxRewardsPerDay - limit.GrimmRewardedToday
+	if left < 0 {
+		left = 0
+	}
+	return left, nil
+}

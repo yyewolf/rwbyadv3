@@ -1,7 +1,6 @@
 ## Constants
 engine.go TurnTimeout = 2 * time.Minute
 engine.go MaxRewardsPerDay = 10
-render.go maxEventLines = 12
 rewards.go grimmCardXPMultiplier = 5
 rewards.go liensBase = 30
 rewards.go liensPerGrimmLevel = 5

@@ -41,16 +41,6 @@ var (
 	ErrCardUnavailable = errors.New("pve: your selected card is not available")
 )
 
-// Renderer refreshes a fight's public message after a change. The command
-// package provides it, so this package never imports Discord handlers.
-type Renderer interface {
-	// UpdateMessage redraws the fight's message from the row: the fight
-	// state for an active fight, the outcome for a finished one. events are
-	// the last turn's engine events; notes are extra lines such as the
-	// rewards summary.
-	UpdateMessage(ctx context.Context, f *models.PveFight, events []duel.Event, notes []string)
-}
-
 // PickOutcome is what a choice click did.
 type PickOutcome struct {
 	Fight    *models.PveFight
@@ -109,9 +99,8 @@ func (c *FightCache) Forget(id uuid.UUID) {
 // The command handlers and the timeout workers call the same code paths, so
 // a click and a deadline behave identically.
 type Engine struct {
-	deps     *deps.Deps
-	cache    *FightCache
-	renderer Renderer
+	deps  *deps.Deps
+	cache *FightCache
 }
 
 // current is the engine registered at startup; the command package reads it
@@ -131,9 +120,6 @@ func NewEngine(d *deps.Deps) (*Engine, error) {
 	current = e
 	return e, nil
 }
-
-// SetRenderer attaches the public-message renderer.
-func (e *Engine) SetRenderer(r Renderer) { e.renderer = r }
 
 func (e *Engine) log() *slog.Logger { return slog.Default() }
 
@@ -233,6 +219,14 @@ func (e *Engine) OpenFight(ctx context.Context, playerID string) (*models.PveFig
 	return openFightInTx(ctx, e.deps.DB, playerID)
 }
 
+// Load reads a fight's row by id.
+func (e *Engine) Load(ctx context.Context, id uuid.UUID) (*models.PveFight, error) {
+	return e.deps.DB.PveFights.Find(ctx, id)
+}
+
+// Library is the compiled card library the fight cache builds over.
+func (e *Engine) Library() *duel.Library { return e.deps.DuelLib }
+
 // SideChoices is a fight's legal choices for its player this turn.
 func (e *Engine) SideChoices(ctx context.Context, fightID uuid.UUID, userID string) (*models.PveFight, []duel.Choice, error) {
 	f, err := e.deps.DB.PveFights.Find(ctx, fightID)
@@ -262,14 +256,6 @@ func (e *Engine) SetMessage(ctx context.Context, fightID uuid.UUID, channelID, m
 			ant.Set(&models.PveFights.MessageID, messageID),
 		)
 	return err
-}
-
-// update refreshes the public message when a renderer is attached.
-func (e *Engine) update(ctx context.Context, f *models.PveFight, events []duel.Event, notes []string) {
-	if e.renderer == nil {
-		return
-	}
-	e.renderer.UpdateMessage(ctx, f, events, notes)
 }
 
 // Pick plays one turn: the player's choice and the Grimm's greedy answer
@@ -430,12 +416,12 @@ func (e *Engine) endDrawTx(ctx context.Context, tx *models.DB, f *models.PveFigh
 	return nil
 }
 
-// Flee ends the player's active fight as fled. It is a no-op when they have
-// none.
+// Flee ends the player's active solo fight as fled. It is a no-op when they
+// have none: arena fights belong to their arena, which ends them itself.
 func (e *Engine) Flee(ctx context.Context, playerID string) error {
 	var fled *models.PveFight
 	err := e.deps.DB.Tx(ctx, func(tx *models.DB) error {
-		f, err := openFightInTx(ctx, tx, playerID)
+		f, err := openSoloInTx(ctx, tx, playerID)
 		if err != nil {
 			return err
 		}
@@ -458,7 +444,6 @@ func (e *Engine) Flee(ctx context.Context, playerID string) error {
 
 	if fled != nil {
 		e.cache.Forget(fled.ID)
-		e.update(ctx, fled, nil, []string{"You fled the fight."})
 	}
 	return nil
 }
@@ -469,8 +454,6 @@ func (e *Engine) Flee(ctx context.Context, playerID string) error {
 func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) error {
 	var (
 		updated  *models.PveFight
-		events   []duel.Event
-		notes    []string
 		levels   levelUps
 		finished bool
 	)
@@ -490,7 +473,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 
 		fight, err := e.cache.Get(f)
 		if err != nil {
-			if err := e.endDrawTx(ctx, tx, f, &notes); err != nil {
+			if err := e.endDrawTx(ctx, tx, f, nil); err != nil {
 				return err
 			}
 			updated, finished = f, true
@@ -500,7 +483,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 		// The move a player who lets the deadline pass plays.
 		choices := fight.Choices(duel.SideA)
 		if len(choices) == 0 {
-			if err := e.endDrawTx(ctx, tx, f, &notes); err != nil {
+			if err := e.endDrawTx(ctx, tx, f, nil); err != nil {
 				return err
 			}
 			updated, finished = f, true
@@ -508,17 +491,16 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 		}
 
 		state = state.MissedTurn()
-		state, events, err = e.playTurnTx(ctx, tx, f, state, fight, choices[0])
+		state, _, err = e.playTurnTx(ctx, tx, f, state, fight, choices[0])
 		if err != nil {
 			return err
 		}
 
 		if state.Finished && f.Kind == models.PveKindSolo && *state.Result == models.PveResultWin {
-			granted, grantedLevels, err := grantRewardsTx(ctx, tx, f)
+			_, grantedLevels, err := grantRewardsTx(ctx, tx, f)
 			if err != nil {
 				return err
 			}
-			notes = append(notes, granted...)
 			levels = grantedLevels
 		}
 
@@ -538,7 +520,6 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 	if updated == nil {
 		return nil
 	}
-	e.update(ctx, updated, events, notes)
 	dispatchLevelUps(e.deps, levels)
 	if !finished {
 		next := len(updated.Choices.V) + 1

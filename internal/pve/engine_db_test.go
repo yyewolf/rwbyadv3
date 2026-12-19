@@ -193,3 +193,151 @@ func TestPickTwiceSameTurn(t *testing.T) {
 		t.Fatalf("%d turns stored, want exactly 1", len(row.Choices.V))
 	}
 }
+
+// arenaRow writes an active arena and its kind=arena fight row for the
+// player, the way internal/arenas creates them.
+func arenaRow(t *testing.T, db *models.DB, p *models.Player, card *models.Card) *models.PveFight {
+	t.Helper()
+
+	arena := &models.Arena{
+		GuildID:   snowflake.New(time.Now()).String(),
+		BossType:  "beowolf",
+		BossLevel: 10,
+		MaxHealth: 1000,
+		Status:    models.ArenaActive,
+		EndsAt:    time.Now().Add(time.Hour),
+	}
+	if err := db.Arenas.Insert(t.Context(), arena); err != nil {
+		t.Fatal(err)
+	}
+	f := &models.PveFight{
+		PlayerID: p.ID,
+		CardID:   card.ID,
+		Kind:     models.PveKindArena,
+		ArenaID:  &arena.ID,
+		Seed:     1,
+		Status:   models.PveActive,
+	}
+	if err := db.PveFights.Insert(t.Context(), f); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// TestStartSoloStartsAndResumes: the first call starts a fight against a
+// random Grimm, the second returns that fight as resumed.
+func TestStartSoloStartsAndResumes(t *testing.T) {
+	e, db := testEngine(t)
+	p, _ := startPlayer(t, db, true)
+
+	f, resumed, err := e.StartSolo(t.Context(), p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resumed {
+		t.Fatal("first StartSolo resumed an existing fight")
+	}
+	def := cards.Cards[f.Fighters.V[grimmSide].CardType]
+	if def == nil || def.Type != cards.CardTypeGrimm {
+		t.Fatalf("grimm card = %q, want a grimm card", f.Fighters.V[grimmSide].CardType)
+	}
+
+	got, resumed, err := e.StartSolo(t.Context(), p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !resumed {
+		t.Fatal("second StartSolo started a new fight")
+	}
+	if got.ID != f.ID {
+		t.Fatalf("resumed fight = %s, want %s", got.ID, f.ID)
+	}
+}
+
+// TestStartSoloNoCard: a player without a selected card cannot start.
+func TestStartSoloNoCard(t *testing.T) {
+	e, db := testEngine(t)
+	p := models.NewPlayer(snowflake.New(time.Now()).String(), "pve-db-test")
+	if err := db.Players.Insert(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, _, err := e.StartSolo(t.Context(), p.ID); !errors.Is(err, ErrNoSelectedCard) {
+		t.Fatalf("error = %v, want ErrNoSelectedCard", err)
+	}
+}
+
+// TestOpenSoloIgnoresArenaRows: an active arena fight is not a solo fight,
+// so OpenSolo stays empty while only an arena row is open.
+func TestOpenSoloIgnoresArenaRows(t *testing.T) {
+	e, db := testEngine(t)
+	p, card := startPlayer(t, db, true)
+	arenaRow(t, db, p, card)
+
+	got, err := e.OpenSolo(t.Context(), p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != nil {
+		t.Fatalf("OpenSolo = %s, want nil while only an arena row is open", got.ID)
+	}
+}
+
+// TestFleeIgnoresArenaRows: fleeing leaves arena fights to their arena.
+func TestFleeIgnoresArenaRows(t *testing.T) {
+	e, db := testEngine(t)
+	p, card := startPlayer(t, db, true)
+	f := arenaRow(t, db, p, card)
+
+	if err := e.Flee(t.Context(), p.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := db.PveFights.Find(t.Context(), f.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != models.PveActive {
+		t.Fatalf("arena fight status = %q, want still active", got.Status)
+	}
+}
+
+// TestRewardsLeft: the daily cap minus the fights already rewarded, floored
+// at 0. A player without a limits row has the full cap.
+func TestRewardsLeft(t *testing.T) {
+	e, db := testEngine(t)
+	ctx := t.Context()
+
+	none := models.NewPlayer(snowflake.New(time.Now()).String(), "pve-db-test")
+	if err := db.Players.Insert(ctx, none); err != nil {
+		t.Fatal(err)
+	}
+	left, err := e.RewardsLeft(ctx, none.ID)
+	if err != nil || left != MaxRewardsPerDay {
+		t.Fatalf("RewardsLeft with no limits row = %d, %v, want %d", left, err, MaxRewardsPerDay)
+	}
+
+	some := models.NewPlayer(snowflake.New(time.Now()).String(), "pve-db-test")
+	if err := db.Players.Insert(ctx, some); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.PlayerLimits.Insert(ctx, &models.PlayerLimit{PlayerID: some.ID, GrimmRewardedToday: 3}); err != nil {
+		t.Fatal(err)
+	}
+	left, err = e.RewardsLeft(ctx, some.ID)
+	if err != nil || left != 7 {
+		t.Fatalf("RewardsLeft at 3 rewarded = %d, %v, want 7", left, err)
+	}
+
+	all := models.NewPlayer(snowflake.New(time.Now()).String(), "pve-db-test")
+	if err := db.Players.Insert(ctx, all); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.PlayerLimits.Insert(ctx, &models.PlayerLimit{PlayerID: all.ID, GrimmRewardedToday: 12}); err != nil {
+		t.Fatal(err)
+	}
+	left, err = e.RewardsLeft(ctx, all.ID)
+	if err != nil || left != 0 {
+		t.Fatalf("RewardsLeft at 12 rewarded = %d, %v, want 0", left, err)
+	}
+}

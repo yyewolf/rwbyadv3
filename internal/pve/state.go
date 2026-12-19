@@ -175,3 +175,22 @@ func openFightInTx(ctx context.Context, tx *models.DB, playerID string) (*models
 	}
 	return nil, err
 }
+
+// openSoloInTx finds a player's active solo fight, nil when they have none.
+// Arena fights are not solo fights, so they never come back here: their rows
+// belong to the arena, which ends them itself.
+func openSoloInTx(ctx context.Context, tx *models.DB, playerID string) (*models.PveFight, error) {
+	f, err := tx.PveFights.
+		Where(ant.Eq(&models.PveFights.PlayerID, playerID),
+			ant.Eq(&models.PveFights.Kind, models.PveKindSolo),
+			ant.Eq(&models.PveFights.Status, models.PveActive)).
+		ForUpdate().
+		First(ctx)
+	if err == nil {
+		return f, nil
+	}
+	if models.IsNotFound(err) {
+		return nil, nil
+	}
+	return nil, err
+}
