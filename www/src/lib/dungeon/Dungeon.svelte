@@ -27,7 +27,7 @@
 	import { roomCollide, TILE, drawRoomLayer, drawPickup, ambrosiusAt } from './drawRoom';
 	import { drawMinimap } from './minimap';
 	import { addTaken, boxLabel, endRows, isOfferId, pickupLabel, type EndRow } from './loot';
-	import { load, loop, play, stopGroup, unlock } from '../sound';
+	import { load, loop, music, play, stopGroup, unlock } from '../sound';
 	import { NewIds, eventSound } from '../sound/combat';
 	import SkillBar from '../arena/SkillBar.svelte';
 	import MuteButton from '../sound/MuteButton.svelte';
@@ -1108,6 +1108,10 @@
 		// The torches burn for the whole visit: the loop waits for a gesture
 		// and for its file to decode, then fades in.
 		loop('fire-loop');
+		// The dungeon's theme eases in as a bed under the ambience, once the
+		// context is awake, and fades out on the way out.
+		void load('music');
+		music('dungeon-music', true);
 		// Browsers only let a page make sound after a gesture.
 		const wake = () => unlock();
 		window.addEventListener('pointerdown', wake);
@@ -1175,7 +1179,8 @@
 			window.removeEventListener('keydown', wake);
 			cancelAnimationFrame(raf);
 			// Leaving mid-sound stops everything this view started, the
-			// fire loop with a longer fade.
+			// fire loop with a longer fade, the theme longer still.
+			music('dungeon-music', false);
 			stopGroup('dungeon', 400);
 			stopGroup('combat');
 			net?.stop();

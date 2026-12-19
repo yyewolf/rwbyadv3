@@ -2,7 +2,7 @@
 	import { palette, loadCanvasFonts, LienAmount } from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
-	import { load, play, unlock } from '../sound';
+	import { load, music, play, unlock } from '../sound';
 	import { NewIds, eventSound } from '../sound/combat';
 	import SkillBar from './SkillBar.svelte';
 	import MuteButton from '../sound/MuteButton.svelte';
@@ -515,6 +515,10 @@
 
 	onMount(() => {
 		void load('combat', 'ui');
+		// The arena's theme eases in as a bed under the fights, once the
+		// context is awake, and fades out on the way out.
+		void load('music');
+		music('arena-music', true);
 		// Browsers only let a page make sound after a gesture.
 		const wake = () => unlock();
 		window.addEventListener('pointerdown', wake);
@@ -581,6 +585,7 @@
 			window.removeEventListener('pointerdown', wake);
 			window.removeEventListener('keydown', wake);
 			cancelAnimationFrame(raf);
+			music('arena-music', false);
 			net?.stop();
 			net = null;
 			input?.destroy();

@@ -87,3 +87,19 @@ describe('load', () => {
 		}
 	});
 });
+
+describe('music', () => {
+	it('asks for the bed and takes it back without a context, never throwing', async () => {
+		// Views call this on mount; a browser or test env without a working
+		// AudioContext must get silence, not an error.
+		vi.resetModules();
+		try {
+			const mod = await import('./index');
+			expect(() => mod.music('dungeon-music', true)).not.toThrow();
+			expect(() => mod.music('dungeon-music', true)).not.toThrow();
+			expect(() => mod.music('dungeon-music', false)).not.toThrow();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+});

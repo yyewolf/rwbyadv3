@@ -61,7 +61,7 @@ const limiter = new Limiter();
 const voices = new Map<SoundId, Voice[]>();
 // Loops asked for before they could start (no gesture yet, not decoded yet):
 // they start as soon as both are true, unless stopped first.
-const pendingLoops = new Map<SoundId, number>();
+const pendingLoops = new Map<SoundId, { fadeMs: number; gain: number }>();
 
 function readMuted(): boolean {
 	try {
@@ -203,7 +203,7 @@ async function loadGroups(groups: Group[]): Promise<void> {
 }
 
 function flushLoops(): void {
-	for (const [id, fadeMs] of [...pendingLoops]) loop(id, fadeMs);
+	for (const [id, o] of [...pendingLoops]) loop(id, o.fadeMs, { gain: o.gain });
 }
 
 /** Fetches the index once and decodes the listed groups into the cache. Never rejects. */
@@ -271,11 +271,11 @@ export function play(id: SoundId, opts?: { delay?: number; gain?: number }): voi
 /** Starts the id looping, fading in over fadeMs; a second loop of the same id is ignored.
  * Muting doesn't stop a loop (the master gain does), so it's there again on unmute. Asked
  * for before the first gesture or before its group decoded, it starts once both happen. */
-export function loop(id: SoundId, fadeMs = 400): void {
+export function loop(id: SoundId, fadeMs = 400, opts?: { gain?: number }): void {
 	if ((voices.get(id) ?? []).length > 0) return;
 	const list = decoded.get(id);
 	if (!ctx || !master || ctx.state !== 'running' || !list || list.length === 0) {
-		pendingLoops.set(id, fadeMs);
+		pendingLoops.set(id, { fadeMs, gain: opts?.gain ?? 1 });
 		return;
 	}
 	pendingLoops.delete(id);
@@ -285,7 +285,7 @@ export function loop(id: SoundId, fadeMs = 400): void {
 	startVoice(id, list[vi], {
 		at: ctx.currentTime,
 		rate: 1,
-		vol: 1,
+		vol: opts?.gain ?? 1,
 		loop: true,
 		fadeIn: fadeMs / 1000
 	});
@@ -310,4 +310,17 @@ export function stop(id: SoundId, fadeMs = 150): void {
 
 export function stopGroup(g: Group, fadeMs = 150): void {
 	for (const id of IDS[g]) stop(id, fadeMs);
+}
+
+/** The music bed, played by the dungeon and arena views: the themes master at
+ * −26 LUFS against the combat one-shots' −20, and this trim keeps them a bed
+ * rather than a concert — present under the ambience, never pushing it. The
+ * long eases mean the music is simply there when you notice it. */
+const MUSIC_GAIN = 0.6;
+const MUSIC_IN_MS = 2500;
+const MUSIC_OUT_MS = 2000;
+
+export function music(id: SoundId, on: boolean): void {
+	if (on) loop(id, MUSIC_IN_MS, { gain: MUSIC_GAIN });
+	else stop(id, MUSIC_OUT_MS);
 }

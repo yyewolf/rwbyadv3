@@ -1,7 +1,7 @@
 // Every sound id the game plays, and the group each view loads. The ids match
 // the rendered set in media/sfx/index.json (see tools/sfx/).
 
-export type Group = 'boxes' | 'ui' | 'combat' | 'dungeon';
+export type Group = 'boxes' | 'ui' | 'combat' | 'dungeon' | 'music';
 
 export const IDS = {
 	boxes: [
@@ -34,7 +34,8 @@ export const IDS = {
 		'victory',
 		'defeat'
 	],
-	dungeon: ['fire-loop', 'step', 'door', 'latch', 'creak', 'ambrosius']
+	dungeon: ['fire-loop', 'step', 'door', 'latch', 'creak', 'ambrosius'],
+	music: ['dungeon-music', 'arena-music']
 } as const satisfies Record<Group, readonly string[]>;
 
 export type SoundId = (typeof IDS)[Group][number];
