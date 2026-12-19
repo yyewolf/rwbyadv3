@@ -16,10 +16,11 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// DungeonResultArgs announces a finished run in the channel it was launched
-// from. It is queued by the hub's FinishRun once the payout went through,
-// so the bot module — not the game module's websocket loop — owns the
-// Discord traffic.
+// DungeonResultArgs announces a finished run: in the server's announcement
+// channel when it set one, else in the channel the run was launched from.
+// It is queued by the hub's FinishRun once the payout went through, so the
+// bot module — not the game module's websocket loop — owns the Discord
+// traffic.
 type DungeonResultArgs struct {
 	RunID uuid.UUID `json:"run_id"`
 }
@@ -68,9 +69,9 @@ func (w *resultWorker) Work(ctx context.Context, job *river.Job[DungeonResultArg
 	}
 	reward := Payout(run.Taken.V, run.Status == models.DungeonWon)
 
-	ch, err := snowflake.Parse(run.ChannelID)
+	ch, err := destination(ctx, w.d.DB, run)
 	if err != nil {
-		return fmt.Errorf("dungeons: bad run channel %q: %w", run.ChannelID, err)
+		return fmt.Errorf("dungeons: bad channel for a result: %w", err)
 	}
 	msg := fmt.Sprintf("**%s** cleared %d rooms and %s: %d Liens, %s.",
 		player.Username, len(run.Cleared.V), action, reward.Liens, boxList(reward.Boxes))
@@ -78,6 +79,32 @@ func (w *resultWorker) Work(ctx context.Context, job *river.Job[DungeonResultArg
 		slog.Error("could not post the dungeon result", "err", err, "run_id", run.ID)
 	}
 	return nil
+}
+
+// destination is the channel a finished run is announced in: the server's
+// announcement channel when the run has a guild and set one, else where the
+// run was launched. A settings lookup that fails keeps the launch channel —
+// a finished run must still be heard somewhere.
+func destination(ctx context.Context, db *models.DB, run *models.Dungeon) (snowflake.ID, error) {
+	where := run.ChannelID
+	if run.GuildID != "" {
+		if setting, err := db.GuildSettingFor(ctx, run.GuildID); err != nil {
+			slog.Error("could not load the guild settings for a dungeon result", "err", err, "guild_id", run.GuildID)
+		} else {
+			where = channelFor(setting, run.ChannelID)
+		}
+	}
+	return snowflake.Parse(where)
+}
+
+// channelFor is where a server hears of a finished run: its announcement
+// channel when it set one, else where the run was launched. The same rule
+// the box drops follow.
+func channelFor(s *models.GuildSetting, launchChannelID string) string {
+	if s.NotificationChannelID != nil && *s.NotificationChannelID != "" {
+		return *s.NotificationChannelID
+	}
+	return launchChannelID
 }
 
 // boxList renders a payout's boxes as a line: "1 classic box, 2 rare

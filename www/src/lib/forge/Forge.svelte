@@ -1,10 +1,10 @@
 <script lang="ts">
 	// The Forge: the server rolls, the screen animates. The hammer swings as
-	// soon as Push is pressed and lands when the answer arrives — sparks and a
+	// soon as Push is pressed and lands when the answer arrives: sparks and a
 	// floating gain on a hit, a red shake and falling embers on a miss, the
 	// pile sinking into the card on a bank. Reduced motion keeps short fades.
 	import { onMount } from 'svelte';
-	import { Button, formatEv, formatLien, tierToken } from '@rwby/design-core';
+	import { Button, formatEv, tierToken } from '@rwby/design-core';
 	import Screen from '../activity/Screen.svelte';
 	import { load, play, unlock, type SoundId } from '../sound';
 	import { seen } from './coach';
@@ -22,7 +22,7 @@
 	type Props = { cardId: string; onLeave: () => void; onOpenCard: (id: string) => void };
 	let { cardId, onLeave, onOpenCard }: Props = $props();
 
-	/** The swing's keyframes reach the anvil here; the answer lands no earlier. */
+	/** The swing's keyframes land the bonk here; the answer arrives no earlier. */
 	const LAND_MS = 400;
 	// Read once at open: the animations degrade per visit, not mid-strike.
 	const reduced =
@@ -224,30 +224,18 @@
 				await wait(720 + embers.length * 60);
 				clearCardFx();
 				applyState(r.state);
-				notice = {
-					text:
-						r.lost > 0
-							? `Missed — the +${formatEv(r.lost)} pile and the fee are gone.`
-							: 'Missed — the fee is gone.',
-					bad: true
-				};
+				notice = { text: 'Missed!', bad: true };
 				break;
 			case 'capped':
 				sinkEmbers();
 				await wait(520);
 				flashCard();
 				applyState(r.state);
-				notice = {
-					text: `Auto-banked +${formatEv(r.banked)} EV — the card is maxed.`,
-					bad: false
-				};
+				notice = { text: `Maxed! Banked +${formatEv(r.banked)} EV.`, bad: false };
 				break;
 			case 'expired':
 				applyState(r.state);
-				notice = {
-					text: `The pile sat out its ten minutes and banked +${formatEv(r.banked)} EV.`,
-					bad: false
-				};
+				notice = { text: `Time's up. Banked +${formatEv(r.banked)} EV.`, bad: false };
 				break;
 		}
 		busy = false;
@@ -342,12 +330,11 @@
 
 		<p class="readout">
 			{#if session}
-				<span>Unbanked <b class="un">+{formatEv(session.unbanked)}</b></span>
-				<span> · Next push: <b>{oddsPct(session.nextOdds)}</b></span>
-				<span> · auto <b>{countdown(session.expiresAt, new Date(now))}</b></span>
+				<span>Pile <b class="un">+{formatEv(session.unbanked)}</b></span>
+				<span> · Odds <b>{oddsPct(session.nextOdds)}</b></span>
+				<span> · Auto-bank in <b>{countdown(session.expiresAt, new Date(now))}</b></span>
 			{:else}
-				<span>First push: <b>{oddsPct(forge.firstOdds)}</b></span>
-				<span> · entry {formatLien(forge.fee)}</span>
+				<span>Odds <b>{oddsPct(forge.firstOdds)}</b></span>
 			{/if}
 		</p>
 
@@ -355,7 +342,7 @@
 
 		{#if elsewhere}
 			<p class="act-notice">
-				You have an upgrade going on {elsewhere.cardName}.
+				You're upgrading {elsewhere.cardName}.
 				<button type="button" class="act-link" onclick={() => onOpenCard(elsewhere.cardId)}>
 					Go to it
 				</button>
@@ -400,7 +387,7 @@
 	}
 
 	/* The forge floor: embers pile above, the card on the anvil, the hammer
-	   waiting at the upper right. */
+	   cocked at the upper right. */
 	.stage {
 		position: relative;
 		width: min(340px, 100%);
@@ -458,12 +445,16 @@
 
 	.hammer {
 		position: absolute;
-		left: calc(50% + 44px);
-		top: 28px;
+		left: calc(50% + 26px);
+		top: 69px;
 		width: 90px;
 		height: 22px;
-		transform: rotate(-35deg);
-		transform-origin: 90% 50%;
+		z-index: 1;
+		transform: rotate(65deg);
+		/* The origin sits on the handle's butt, giving the head a 75px arm
+		   around a pivot right of the card: cocked above the card's top
+		   corner when idle, sweeping down onto the card for the bonk. */
+		transform-origin: 94px 50%;
 	}
 	.hammer::before {
 		content: '';
@@ -488,18 +479,21 @@
 	.hammer.strike {
 		animation: strike 0.5s cubic-bezier(0.6, 0, 0.9, 0.4);
 	}
+	/* Same pivot sense as the idle pose: positive angles raise the head. The
+	   strike holds the cock, pulls a little further at 55%, and lands the
+	   bonk on the card's top at 80% (LAND_MS) before recoiling. */
 	@keyframes strike {
 		0% {
-			transform: rotate(-35deg);
+			transform: rotate(65deg);
 		}
 		55% {
-			transform: rotate(-70deg);
+			transform: rotate(70deg);
 		}
 		80% {
-			transform: rotate(22deg);
+			transform: rotate(18deg);
 		}
 		100% {
-			transform: rotate(-35deg);
+			transform: rotate(65deg);
 		}
 	}
 

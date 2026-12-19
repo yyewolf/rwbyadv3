@@ -67,6 +67,31 @@ func TestNumber(t *testing.T) {
 	}
 }
 
+// TestCompact pins the banner's minified amounts: below 10,000 they are
+// Number, from 10,000 up three significant figures with a suffix, matching
+// the web's formatLienCompact.
+func TestCompact(t *testing.T) {
+	for n, want := range map[int64]string{
+		0:                 "0",
+		999:               "999",
+		1234:              "1 234",
+		9999:              "9 999",
+		10_000:            "10.0K",
+		10_400:            "10.4K",
+		123_456:           "123K",
+		999_000:           "999K",
+		999_999:           "1.00M",
+		2_345_678:         "2.35M",
+		1_234_567_890:     "1.23B",
+		4_567_000_000_000: "4.57T",
+		-12_400:           "-12.4K",
+	} {
+		if got := Compact(n); got != want {
+			t.Errorf("Compact(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
 // PROFILECARD_OUT=dir writes sample banners there, to look at them.
 func TestWriteSamples(t *testing.T) {
 	dir := os.Getenv("PROFILECARD_OUT")

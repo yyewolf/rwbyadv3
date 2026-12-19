@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { palette, loadCanvasFonts } from '@rwby/design-core';
+	import { palette, loadCanvasFonts, LienAmount } from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
 	import { load, play, unlock } from '../sound';
@@ -639,7 +639,7 @@
 									<td>{row.name}</td>
 									<td>{row.dl}</td>
 									{#if row.liens !== null}
-										<td class="liens">{row.liens} Liens</td>
+										<td class="liens"><LienAmount amount={row.liens} /></td>
 										<td class="star">{row.top ? '★' : ''}</td>
 									{/if}
 								</tr>
@@ -935,6 +935,8 @@
 		background: var(--ra-canvas-1);
 		color: var(--ra-ink-hi);
 		cursor: pointer;
+		/* the HUD swallows pointers; the Back button must take them */
+		pointer-events: auto;
 	}
 	.back:hover {
 		border-color: var(--ra-torch);

@@ -1,0 +1,75 @@
+---
+# Builds the bot image for the commit that triggered the workflow and pushes
+# it under a content tag (sha-<sha>). Releases only retag these images, so
+# nothing is ever rebuilt on the release path and nothing is versioned before
+# CI is green.
+name: Build image
+
+on:
+  workflow_call:
+    secrets:
+      SUBMODULES_TOKEN:
+        description: Read access to the private yyewolf/rwbyadv3-sfx (without it the image is silent)
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    name: Build and push image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+    - uses: actions/checkout@v7
+
+    # Only the public cards: media/sfx is private and the build works without it.
+    - run: git submodule update --init cards
+
+    # The sound set is a private submodule (a source forbids redistribution).
+    # Without the token the image still builds, just silent.
+    - name: Fetch the sound set
+      env:
+        TOKEN: ${{ secrets.SUBMODULES_TOKEN }}
+      run: |
+        if [ -z "$TOKEN" ]; then echo "::warning::SUBMODULES_TOKEN is not set: building without sound"; exit 0; fi
+        git config --global url."https://x-access-token:${TOKEN}@github.com/yyewolf/rwbyadv3-sfx".insteadOf https://github.com/yyewolf/rwbyadv3-sfx
+        git submodule update --init media/sfx
+
+    - uses: docker/setup-buildx-action@v4
+      with:
+        # The default BuildKit image comes from Docker Hub.
+        driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+
+    - uses: docker/login-action@v4
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Image labels
+      id: metadata
+      uses: docker/metadata-action@v6
+      with:
+        images: ${{ env.IMAGE }}
+        tags: type=raw,value=sha-${{ github.sha }}
+
+    - name: Build and push image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        push: true
+        tags: |
+          ${{ env.IMAGE }}:sha-${{ github.sha }}
+        labels: ${{ steps.metadata.outputs.labels }}
+        # Attestation manifests cost time on every build and nothing consumes
+        # them; the image is retagged as-is afterwards anyway.
+        provenance: false
+        cache-from: type=gha,scope=bot
+        cache-to: type=gha,scope=bot,mode=max

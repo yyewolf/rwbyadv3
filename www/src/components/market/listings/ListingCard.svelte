@@ -92,7 +92,7 @@
 			{#snippet footer()}
 				<div class="flex w-full flex-col gap-1">
 					<div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
-						<LienAmount amount={listing.price} size="sm" />
+						<LienAmount amount={listing.price} size="sm" compact />
 						{#if listing.edges.owned_by?.username}
 							<span
 								class="text-ink-faint min-w-0 truncate text-xs"

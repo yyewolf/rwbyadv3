@@ -220,7 +220,7 @@
 			{#snippet footer()}
 				<div class="flex w-full flex-col gap-1">
 					<div class="flex items-baseline justify-between gap-2 whitespace-nowrap">
-						<LienAmount amount={getCurrentPrice(a)} size="sm" />
+						<LienAmount amount={getCurrentPrice(a)} size="sm" compact />
 						<span class="text-ink text-xs font-semibold">
 							{bidCount ? bidCount : 'No'} bid{bidCount !== 1 ? 's' : ''}
 						</span>

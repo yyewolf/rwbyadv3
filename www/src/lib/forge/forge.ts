@@ -2,6 +2,8 @@
 // sounds each server answer plays. No DOM and no calls, so the screen keeps
 // its arithmetic where the tests can pin it.
 
+import { formatLien } from '@rwby/design-core';
+
 import type { SoundId } from '../sound';
 import type { Stats } from './api';
 
@@ -10,8 +12,6 @@ import type { Stats } from './api';
  * session banked itself); a bank is the button. */
 export type SoundStep = 'hit' | 'miss' | 'capped' | 'expired' | 'bank';
 
-const lienFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-
 /** minutes:seconds until an idle session auto-banks, rounded up, clamped at 0:00. */
 export function countdown(expiresAt: string, now: Date): string {
 	const left = Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 1000);
@@ -19,9 +19,9 @@ export function countdown(expiresAt: string, now: Date): string {
 	return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** The entry button: "Start · 7,200 Ⱡ". */
+/** The entry button: "Start · 7,200 Ⱡ", the exact fee. */
 export function startLabel(fee: number): string {
-	return `Start · ${lienFormatter.format(fee)} Ⱡ`;
+	return `Start · ${formatLien(fee)}`;
 }
 
 /** An odds as a whole percent: 0.214 → "21%". */
@@ -51,7 +51,7 @@ const STAT_LABELS: [keyof Stats, string][] = [
 	['speed', 'Speed']
 ];
 
-/** The stats line: every stat now, or — with a banked preview — only the
+/** The stats line: every stat now, or with a banked preview only the
  * stats the pile would change, as "Health 412 → 421". */
 export function statLine(now: Stats, banked?: Stats | null): string[] {
 	const lines = STAT_LABELS.map(([key, label]) =>

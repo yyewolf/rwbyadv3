@@ -19,11 +19,11 @@ WORKDIR /app
 # Disable CGO
 ENV CGO_ENABLED=0
 COPY go.mod go.sum ./
-RUN --mount=type=ssh go mod download && go mod verify
+RUN go mod download && go mod verify
 COPY . .
 COPY --from=web-builder-www /app/www/build /app/www/build
-RUN go build -ldflags "-s -w" -o /app/rwbyadv3 /app/cmd/bot/main.go
-RUN go build -ldflags "-s -w" -o /app/presence /app/cmd/presence/main.go
+RUN go build -ldflags "-s -w" -o /app/rwbyadv3 /app/cmd/bot/main.go && \
+    go build -ldflags "-s -w" -o /app/presence /app/cmd/presence/main.go
 # Install CA certificates for scratch image
 RUN apk --no-cache add ca-certificates && update-ca-certificates
 

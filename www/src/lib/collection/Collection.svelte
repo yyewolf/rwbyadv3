@@ -215,7 +215,9 @@
 						>
 							<img src="/cdn/cards/{c.cardType}/icon.webp" alt="" loading="lazy" />
 							<span class="name"><span>{c.name}</span></span>
-							<span class="lvl">Lv {c.level}</span>
+							<span class="lvl">
+								Lv {c.level} <span class="iv" title="IV">· {formatIv(c.iv)}%</span>
+							</span>
 							{#if c.id === selectedId}<span class="mark sel" title="Selected">●</span>{/if}
 							{#if c.favorite}<span class="mark fav" title="Favourite">★</span>{/if}
 						</button>
@@ -315,6 +317,10 @@
 		font-size: 12px;
 		line-height: 16px;
 		color: var(--ra-team-yellow);
+		white-space: nowrap;
+	}
+	.tile .iv {
+		color: var(--ra-ink-lo);
 	}
 	.mark {
 		position: absolute;

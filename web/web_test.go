@@ -188,6 +188,7 @@ func TestRoutes(t *testing.T) {
 			{"/", http.StatusOK, "", ""},
 			{"/cdn/cards/ruby/", http.StatusOK, "Cache-Control", "public, max-age=31536000"},
 			{"/apis/metrics/", http.StatusNotFound, "", ""},
+			{"/apis/stats/sse", http.StatusServiceUnavailable, "", ""},
 			{"/apis/openapi.json", http.StatusOK, "", ""},
 			{"/apis/docs", http.StatusOK, "", ""},
 		} {

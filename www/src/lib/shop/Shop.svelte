@@ -2,7 +2,7 @@
 	// The shop: the same items, prices and refusals as /shop, with the
 	// player's wallet on top. A box purchase offers to open them right away.
 	import { onMount } from 'svelte';
-	import { Button } from '@rwby/design-core';
+	import { Button, LienAmount } from '@rwby/design-core';
 	import Screen from '../activity/Screen.svelte';
 	import { buy, getShop, type Shop, type ShopItem } from '../activity/api';
 
@@ -32,8 +32,6 @@
 		const n = counted(item) ? (amounts[item.id] ?? 1) : 1;
 		const total = item.price * n;
 		switch (item.currency) {
-			case 'liens':
-				return `${total.toLocaleString()} Ⱡ`;
 			case 'goldStars':
 				return `${total} gold star${total === 1 ? '' : 's'}`;
 			default:
@@ -68,7 +66,7 @@
 		<dl class="wallet" aria-label="Your wallet">
 			<div>
 				<dt class="act-label">Liens</dt>
-				<dd>{shop.liens.toLocaleString()} Ⱡ</dd>
+				<dd><LienAmount amount={shop.liens} /></dd>
 			</div>
 			<div>
 				<dt class="act-label">Gold stars</dt>
@@ -98,7 +96,15 @@
 				<li class="act-row">
 					<span class="act-text">
 						<span class="act-title">{item.name}</span>
-						<span class="act-sub act-gold">{priceTag(item)}</span>
+						<span class="act-sub act-gold">
+							{#if item.currency === 'liens'}
+								<LienAmount
+									amount={item.price * (counted(item) ? (amounts[item.id] ?? 1) : 1)}
+								/>
+							{:else}
+								{priceTag(item)}
+							{/if}
+						</span>
 					</span>
 					<span class="act-controls">
 						{#if item.id === 'special_box'}

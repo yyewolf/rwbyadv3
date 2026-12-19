@@ -4,13 +4,13 @@
 
 export const COACH_KEY = 'rwby.coach.forge.v1';
 
-/** The tutorial, verbatim from the spec. */
+/** The tutorial steps. */
 export function forgeSteps(): string[] {
 	return [
-		'EV is extra Value you forge into a card, up to +15. It can push a card past 100%.',
-		'Pay the entry fee, then Push. Each hit adds EV to your pile — less the stronger the card already is.',
-		'Every push is riskier than the last. Miss, and the pile and the fee are gone.',
-		'Bank to keep the pile. Stronger cards cost more to forge.'
+		'EV adds Value to a card, up to +15, even past 100%.',
+		'Pay the fee, then Push. Each hit adds EV to your pile.',
+		'Each push is riskier. Miss and you lose the pile.',
+		'Bank to keep it. The more EV a card has, the less it gains and the more it costs.'
 	];
 }
 
@@ -23,7 +23,7 @@ export function seen(): boolean {
 	}
 }
 
-/** Marks the tutorial seen; blocked storage is swallowed — it shows again next visit. */
+/** Marks the tutorial seen; with blocked storage it shows again next visit. */
 export function markSeen(): void {
 	try {
 		localStorage.setItem(COACH_KEY, '1');

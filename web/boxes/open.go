@@ -93,6 +93,10 @@ func (h *BoxesApiHandler) Open(ctx context.Context, in *OpenInput) (*api.Output[
 		})
 	}
 
+	// The public stats feed learns of the open now that its transaction
+	// has committed. A nil feed (tests) is a no-op.
+	h.deps.Pulls.Publish(res.Cards)
+
 	h.announcePulls(ctx, in.Body.Instance, me, res.Cards)
 
 	return api.OK(out), nil

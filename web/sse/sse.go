@@ -109,6 +109,17 @@ func (l *Listeners) RemoveListener(id string) {
 	l.Unlock()
 }
 
+// Send writes one event to one listener's response, never at the same time
+// as a broadcast.
+func (l *Listeners) Send(w http.ResponseWriter, e *Event) error {
+	l.Lock()
+	defer l.Unlock()
+	if err := e.MarshalTo(w); err != nil {
+		return err
+	}
+	return http.NewResponseController(w).Flush()
+}
+
 func (l *Listeners) Broadcast(e *Event) {
 	if l.listeners == nil {
 		l.listeners = map[string]*Listener{}

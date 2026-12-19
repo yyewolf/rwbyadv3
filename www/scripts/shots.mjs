@@ -31,6 +31,7 @@ const PAGES = [
 		url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan',
 		migrated: true
 	},
+	{ name: 'stats', url: '/stats/', migrated: true },
 	{ name: 'dungeons', url: '/dungeons/' },
 	{
 		name: 'admin-overview',
@@ -208,6 +209,22 @@ async function routeApi(route, url) {
 			contentType: 'text/event-stream',
 			body: 'retry: 60000\n\n'
 		});
+	}
+	if (pathname === '/apis/stats/sse') {
+		// One snapshot with the full 24-card wall, then quiet: the retry keeps
+		// the page from hammering while the shot settles.
+		const snapshot = await fixture('stats-snapshot.json');
+		return route.fulfill({
+			status: 200,
+			contentType: 'text/event-stream',
+			body: `retry: 60000\n\nevent: snapshot\ndata: ${JSON.stringify(snapshot)}\n\n`
+		});
+	}
+	if (pathname === '/apis/stats/pulls') {
+		// One older page, then the end: the first 12 pulls again, renamed.
+		const { pulls } = await fixture('stats-snapshot.json');
+		const older = pulls.slice(0, 12).map((pull) => ({ ...pull, key: `older-${pull.key}` }));
+		return route.fulfill(json({ pulls: older, more: false }));
 	}
 	if (pathname === '/apis/market/latest/listings') {
 		return route.fulfill(json(await fixture('latest-listings.json')));
@@ -551,6 +568,42 @@ const EXPECTATIONS = {
 			throw new Error(`trade grid too sparse: ${grid.columns} columns`);
 		}
 		if (grid.maxHeight < 500) throw new Error(`trade grid too short: ${grid.maxHeight}px`);
+	},
+	stats: async (page) => {
+		// The 24 pulls of the snapshot, then the older page once the end is near.
+		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+		await page.getByText('No older pulls.').waitFor({ timeout: 5000 });
+		await page.evaluate(() => {
+			for (const img of document.querySelectorAll('.ra-card img')) img.loading = 'eager';
+			window.scrollTo(0, 0);
+		});
+		await page.waitForFunction(() =>
+			[...document.querySelectorAll('.ra-card img')].every((img) => img.complete)
+		);
+		// innerText reflects text-transform, so compare lowercased.
+		const facts = await page.evaluate(() => {
+			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+			const text = document.body.innerText.toLowerCase();
+			return {
+				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
+				cardArt: [...document.querySelectorAll('.ra-card img')]
+					.filter((img) => vis(img))
+					.every((img) => img.complete && img.naturalWidth > 0),
+				facts: ['best iv today', 'last collector', 'pulled this week'].every((f) =>
+					text.includes(f)
+				),
+				tiers: ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'collector'].every((tier) =>
+					text.includes(tier)
+				),
+				today: text.replace(/[\s,]/g, '').includes('1284')
+			};
+		});
+		if (facts.cards !== 36) throw new Error(`expected 24 + 12 pulls, got ${facts.cards}`);
+		if (!facts.cardArt) throw new Error('a pull is missing its art');
+		if (!facts.facts) throw new Error('the three facts are missing');
+		if (!facts.tiers) throw new Error('not all six tiers are listed');
+		if (!facts.today) throw new Error('cards pulled today count missing');
+		// Horizontal overflow is checked by the shared audit below.
 	},
 	'admin-overview': async (page) => {
 		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();

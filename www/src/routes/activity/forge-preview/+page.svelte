@@ -103,9 +103,9 @@
 			liens: sim.liens,
 			refusal:
 				card.ev >= 15
-					? "This card's EV is maxed."
+					? 'This card is maxed.'
 					: sim.liens < fee
-						? "You don't have enough liens..."
+						? 'Not enough liens.'
 						: null,
 			statsNow: stats,
 			statsBanked: own ? banked : null,
@@ -128,10 +128,10 @@
 		if (url.endsWith('/start')) {
 			const id = url.split('/')[4] ?? 'c1';
 			const card = sim.cards[id] ?? sim.cards.c1;
-			if (card.ev >= 15) return refuse("This card's EV is maxed.");
+			if (card.ev >= 15) return refuse('This card is maxed.');
 			if (sim.session) return refuse('Finish your current upgrade first.');
 			const fee = feeOf(card.ev);
-			if (sim.liens < fee) return refuse("You don't have enough liens...");
+			if (sim.liens < fee) return refuse('Not enough liens.');
 			sim.liens -= fee;
 			sim.session = {
 				id: 's9',

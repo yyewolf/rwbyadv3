@@ -21,7 +21,7 @@ import (
 
 const (
 	commandName        = "upgrade"
-	commandDescription = "Raise a card's EV with liens, one lucky push at a time"
+	commandDescription = "Forge extra EV into a card"
 
 	// upgradeCardLaunchId is the Upgrade button's route: it launches the
 	// Activity's Forge on the card.
@@ -94,13 +94,13 @@ func (cmd *upgradeCommand) HandleCommand(event *handler.CommandEvent) error {
 func (cmd *upgradeCommand) HandleLaunchButton(_ discord.ButtonInteractionData, event *handler.ComponentEvent) error {
 	cardID, err := uuid.Parse(event.Vars["card_id"])
 	if err != nil {
-		return event.CreateMessage(ui.Ephemeral("Sorry, this upgrade is no longer valid..."))
+		return event.CreateMessage(ui.Ephemeral("This button no longer works."))
 	}
 
 	card, err := cmd.deps.DB.Cards.Find(event.Ctx, cardID)
 	if err != nil {
 		if models.IsNotFound(err) {
-			return event.CreateMessage(ui.Ephemeral("Sorry, this card is gone..."))
+			return event.CreateMessage(ui.Ephemeral("This card is gone."))
 		}
 		return err
 	}

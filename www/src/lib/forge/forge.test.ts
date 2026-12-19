@@ -23,9 +23,9 @@ describe('countdown', () => {
 });
 
 describe('startLabel', () => {
-	it('names the button with the grouped fee', () => {
+	it('names the button with the exact fee, however big', () => {
 		expect(startLabel(7200)).toBe('Start · 7,200 Ⱡ');
-		expect(startLabel(5000)).toBe('Start · 5,000 Ⱡ');
+		expect(startLabel(24_500)).toBe('Start · 24,500 Ⱡ');
 	});
 });
 
