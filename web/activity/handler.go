@@ -346,8 +346,8 @@ type launchInput struct {
 	Instance string `query:"instance" maxLength:"64"`
 }
 
-// gameLaunch is the game a launch opens: its kind (dungeon, duel or arena)
-// and the run, duel or arena id.
+// gameLaunch is the game a launch opens: its kind (dungeon, duel, grimm or
+// arena) and the run, duel, fight or arena id.
 type gameLaunch struct {
 	Kind string `json:"kind"`
 	ID   string `json:"id"`

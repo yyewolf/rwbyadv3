@@ -6,9 +6,11 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 
+	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/models"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
@@ -77,15 +79,18 @@ func (cmd *grimmCommand) Fight(event *handler.CommandEvent) error {
 		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}
 
-	if _, _, err := e.StartSolo(event.Ctx, event.User().ID.String()); err != nil {
+	f, _, err := e.StartSolo(event.Ctx, event.User().ID.String())
+	if err != nil {
 		if msg := pve.Friendly(err); msg != "" {
 			return event.CreateMessage(ui.Ephemeral(msg))
 		}
 		return err
 	}
 
-	// Temporary until Task 5 replaces this reply with the Activity launch.
-	return event.CreateMessage(ui.Ephemeral("Open the Activity to fight."))
+	// The launch opens the Activity on this fight, ahead of the player's
+	// duel or dungeon run.
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ApplicationCommandInteraction,
+		models.ActivityLaunch{Kind: models.LaunchGrimm, GameID: &f.ID})
 }
 
 // Flee handles /grimm flee.
@@ -128,6 +133,8 @@ func (cmd *grimmCommand) Status(event *handler.CommandEvent) error {
 		return event.CreateMessage(ui.Ephemeral("You have no fight in progress."))
 	}
 
-	// Temporary until Task 5 replaces this reply with the Activity launch.
-	return event.CreateMessage(ui.Ephemeral("Open the Activity to fight."))
+	// The launch opens the Activity on the fight, ahead of the player's
+	// duel or dungeon run.
+	return activities.Launch(event.Ctx, event.Client().Rest, cmd.deps.DB, cmd.deps.Monitor, event.ApplicationCommandInteraction,
+		models.ActivityLaunch{Kind: models.LaunchGrimm, GameID: &open.ID})
 }

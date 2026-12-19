@@ -15,6 +15,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 
@@ -404,5 +405,61 @@ func TestLaunchOpensTheGameOnce(t *testing.T) {
 	// The trade launch was not spent by the game reads.
 	if l, err := db.TakeLaunch(t.Context(), "i-trade", "43", models.LaunchTrade); err != nil || l == nil {
 		t.Fatalf("trade launch after game reads = %+v, %v", l, err)
+	}
+}
+
+// TestLaunchGrimmIsAGameLaunch: a grimm launch of the instance reads back
+// through /launch like the other game launches do.
+func TestLaunchGrimmIsAGameLaunch(t *testing.T) {
+	id := snowflake.New(time.Now()).String()
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: id})
+	makePlayer(t, db, id, "grimmlauncher")
+	t.Cleanup(func() {
+		_, _ = db.ActivityLaunches.Where(ant.Eq(&models.ActivityLaunches.PlayerID, id)).Delete(context.Background())
+	})
+	session, err := websession.CreateSession(t.Context(), db, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	fight := uuid.New()
+	if err := db.RecordLaunch(t.Context(), &models.ActivityLaunch{
+		InstanceID: "i-grimm",
+		PlayerID:   id,
+		Kind:       models.LaunchGrimm,
+		GameID:     &fight,
+		CreatedAt:  time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/apis/activity/launch?instance=i-grimm", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+session)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+	var out struct {
+		Launch *struct {
+			Kind string `json:"kind"`
+			ID   string `json:"id"`
+		} `json:"launch"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("not a launch response: %s", body)
+	}
+	if out.Launch == nil || out.Launch.Kind != models.LaunchGrimm || out.Launch.ID != fight.String() {
+		t.Fatalf("grimm launch = %+v, want kind %q id %s", out.Launch, models.LaunchGrimm, fight)
 	}
 }
