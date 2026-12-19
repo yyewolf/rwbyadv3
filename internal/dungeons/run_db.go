@@ -34,9 +34,10 @@ func Save(ctx context.Context, db *models.DB, id uuid.UUID, room int, hp float64
 
 // Finish ends a run once, in one transaction: the row is locked for update,
 // and only an active one pays. The payout comes from the taken pickups; the
-// Liens and one loot box row per box go to the player, the card gets 20 XP
-// per room cleared, and the row is marked with its status and end time. A
-// row that already ended pays nothing: Finish returns nil, nil.
+// Liens and one loot box row per box go to the player, a won run's Dust
+// crystals are credited to its balance, the card gets 20 XP per room
+// cleared, and the row is marked with its status and end time. A row that
+// already ended pays nothing: Finish returns nil, nil.
 func Finish(ctx context.Context, db *models.DB, id uuid.UUID, won bool) (*Reward, error) {
 	var reward *Reward
 	err := db.Tx(ctx, func(tx *models.DB) error {
@@ -88,6 +89,14 @@ func finishActiveTx(ctx context.Context, tx *models.DB, run *models.Dungeon, won
 
 	if r.Liens > 0 {
 		if err := ledger.Liens(ctx, tx, run.PlayerID, r.Liens, ledger.SourceDungeon, ledger.WithRef(run.ID.String())); err != nil {
+			return nil, err
+		}
+	}
+
+	// The crystal pays only on a won run: Payout already zeroed it
+	// otherwise, and a zero delta records nothing.
+	if r.Dust > 0 {
+		if err := ledger.Dust(ctx, tx, run.PlayerID, r.Dust, ledger.SourceDungeon, ledger.WithRef(run.ID.String())); err != nil {
 			return nil, err
 		}
 	}

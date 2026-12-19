@@ -11,6 +11,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -457,6 +458,90 @@ func TestFinishLostPaysHalf(t *testing.T) {
 	}
 }
 
+// TestFinishWonPaysDust: a won run's taken crystal is credited to the
+// player's Dust balance, with one dust.change row naming the dungeon and
+// the run.
+func TestFinishWonPaysDust(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+
+	p, card := startPlayer(t, db)
+
+	run := insertRun(t, db, p.ID, card.ID)
+	taken := append(append([]models.DungeonPickup(nil), startPickups...),
+		models.DungeonPickup{ID: "r4-d", Kind: "dust", Amount: 2},
+	)
+	if err := Save(ctx, db, run.ID, 4, 80, []int{0, 1, 2}, nil, taken); err != nil {
+		t.Fatal(err)
+	}
+
+	dustBefore := dustOf(t, db, p.ID)
+
+	reward, err := Finish(ctx, db, run.ID, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reward == nil || !reward.Won || reward.Dust != 2 {
+		t.Fatalf("reward = %+v, want won with 2 Dust", reward)
+	}
+	if got := dustOf(t, db, p.ID); got != dustBefore+2 {
+		t.Fatalf("dust = %d, want %d", got, dustBefore+2)
+	}
+
+	evs := dustChangesOf(t, db, p.ID)
+	if len(evs) != 1 {
+		t.Fatalf("%d dust.change rows, want 1", len(evs))
+	}
+	if evs[0].Source != string(ledger.SourceDungeon) || evs[0].DustDelta != 2 {
+		t.Errorf("dust.change = source %q delta %d, want source %q delta 2",
+			evs[0].Source, evs[0].DustDelta, ledger.SourceDungeon)
+	}
+	if evs[0].RefID == nil || *evs[0].RefID != run.ID.String() {
+		t.Errorf("dust.change ref = %v, want the run %s", evs[0].RefID, run.ID)
+	}
+}
+
+// TestFinishLostPaysNoDust: a knocked-out run's crystal pays nothing — the
+// Dust balance and the ledger are untouched, while the Liens keep their
+// half.
+func TestFinishLostPaysNoDust(t *testing.T) {
+	db := testDB(t)
+	ctx := t.Context()
+
+	p, card := startPlayer(t, db)
+
+	run := insertRun(t, db, p.ID, card.ID)
+	taken := append(append([]models.DungeonPickup(nil), startPickups...),
+		models.DungeonPickup{ID: "r4-d", Kind: "dust", Amount: 2},
+	)
+	if err := Save(ctx, db, run.ID, run.Room, run.HP, []int{0, 1, 2}, nil, taken); err != nil {
+		t.Fatal(err)
+	}
+
+	dustBefore := dustOf(t, db, p.ID)
+	liensBefore := liensOf(t, db, p.ID)
+
+	reward, err := Finish(ctx, db, run.ID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reward == nil || reward.Won {
+		t.Fatalf("reward = %+v, want a lost one", reward)
+	}
+	if reward.Dust != 0 {
+		t.Fatalf("reward Dust = %d, want 0", reward.Dust)
+	}
+	if got := dustOf(t, db, p.ID); got != dustBefore {
+		t.Fatalf("dust = %d, want %d: a knockout pays none", got, dustBefore)
+	}
+	if got := liensOf(t, db, p.ID); got != liensBefore+75 {
+		t.Fatalf("liens = %d, want %d: the Liens still pay half", got, liensBefore+75)
+	}
+	if evs := dustChangesOf(t, db, p.ID); len(evs) != 0 {
+		t.Fatalf("%d dust.change rows, want 0", len(evs))
+	}
+}
+
 func liensOf(t *testing.T, db *models.DB, playerID string) int64 {
 	t.Helper()
 
@@ -465,6 +550,30 @@ func liensOf(t *testing.T, db *models.DB, playerID string) int64 {
 		t.Fatal(err)
 	}
 	return p.Liens
+}
+
+func dustOf(t *testing.T, db *models.DB, playerID string) int64 {
+	t.Helper()
+
+	p, err := db.Players.Where(ant.Eq(&models.Players.ID, playerID)).Single(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.Dust
+}
+
+// dustChangesOf lists the player's dust.change ledger rows.
+func dustChangesOf(t *testing.T, db *models.DB, playerID string) []*models.Event {
+	t.Helper()
+
+	evs, err := db.Events.Where(
+		ant.Eq(&models.Events.PlayerID, playerID),
+		ant.Eq(&models.Events.Kind, string(ledger.KindDustChange)),
+	).All(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return evs
 }
 
 func lootBoxesOf(t *testing.T, db *models.DB, playerID string) map[models.LootBoxType]int {

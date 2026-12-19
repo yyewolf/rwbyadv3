@@ -37,6 +37,42 @@ func TestPayoutWin(t *testing.T) {
 	}
 }
 
+// TestPayoutDustWon: a won run pays the Dust it took, on top of the rest.
+func TestPayoutDustWon(t *testing.T) {
+	taken := []models.DungeonPickup{
+		{ID: "r1-s0", Kind: "liens", Amount: 301},
+		{ID: "r2-d", Kind: "dust", Amount: 2},
+	}
+	r := Payout(taken, true)
+
+	if r.Dust != 2 {
+		t.Fatalf("Dust = %d, want 2", r.Dust)
+	}
+	if r.Liens != 301+BonusLiens {
+		t.Fatalf("Liens = %d, want %d", r.Liens, 301+BonusLiens)
+	}
+}
+
+// TestPayoutDustLost: a knockout pays no Dust at all — the crystal is lost
+// with the run — while the Liens keep their half.
+func TestPayoutDustLost(t *testing.T) {
+	taken := []models.DungeonPickup{
+		{ID: "r1-s0", Kind: "liens", Amount: 301},
+		{ID: "r2-d", Kind: "dust", Amount: 2},
+	}
+	r := Payout(taken, false)
+
+	if r.Dust != 0 {
+		t.Fatalf("Dust = %d, want 0: a lost run never pays Dust", r.Dust)
+	}
+	if r.Liens != 150 {
+		t.Fatalf("Liens = %d, want 150", r.Liens)
+	}
+	if got := r.Boxes[models.LootBoxClassic]; got != 0 {
+		t.Fatalf("classic boxes = %d, want 0", got)
+	}
+}
+
 // TestPayoutLegacyGrimmKind: runs saved before the tiers merged record
 // box:classic_grimm pickups, and those still pay as classic boxes.
 func TestPayoutLegacyGrimmKind(t *testing.T) {

@@ -32,6 +32,7 @@ hub.go defaultRoom = "default"
 run_loot.go kindLiens = "liens"
 run_loot.go kindBoxClassic = "box:classic"
 run_loot.go kindBoxRare = "box:rare"
+run_loot.go kindDust = "dust"
 run_tuning.go enemyHPScale = 2.0
 run_tuning.go bossHPScale = 6.0
 run_tuning.go enemyDamageScale = 0.6

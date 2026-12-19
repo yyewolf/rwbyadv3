@@ -14,11 +14,16 @@ const CardXPRoom = 20
 // pickupKindLiens is the kind of a Liens pickup in a run's Taken list.
 const pickupKindLiens = "liens"
 
-// Reward is what a run pays out: Liens, loot boxes per type, and whether
-// the run was won.
+// pickupKindDust is the kind of a Dust crystal pickup in a run's Taken
+// list, the one the mine rooms hold.
+const pickupKindDust = "dust"
+
+// Reward is what a run pays out: Liens, loot boxes per type, the Dust
+// crystals it kept, and whether the run was won.
 type Reward struct {
 	Liens int64
 	Boxes map[models.LootBoxType]int
+	Dust  int64
 	Won   bool
 }
 
@@ -39,13 +44,18 @@ func boxKind(kind string) (models.LootBoxType, bool) {
 // Payout turns a run's taken pickups into what it pays. A won run pays
 // every kind in full, plus the completion bonus in Liens and one classic
 // box. A knockout pays half of each kind, rounded down — a lone box is lost
-// — and no bonus.
+// — no bonus, and no Dust at all: the crystal is a reason to finish the
+// run.
 func Payout(taken []models.DungeonPickup, won bool) Reward {
 	r := Reward{Boxes: make(map[models.LootBoxType]int), Won: won}
 
 	for _, p := range taken {
 		if p.Kind == pickupKindLiens {
 			r.Liens += int64(p.Amount)
+			continue
+		}
+		if p.Kind == pickupKindDust {
+			r.Dust += int64(p.Amount)
 			continue
 		}
 		if kind, ok := boxKind(p.Kind); ok {
@@ -60,6 +70,7 @@ func Payout(taken []models.DungeonPickup, won bool) Reward {
 	}
 
 	r.Liens /= 2
+	r.Dust = 0
 	for kind, n := range r.Boxes {
 		r.Boxes[kind] = n / 2
 	}

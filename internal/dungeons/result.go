@@ -73,8 +73,7 @@ func (w *resultWorker) Work(ctx context.Context, job *river.Job[DungeonResultArg
 	if err != nil {
 		return fmt.Errorf("dungeons: bad channel for a result: %w", err)
 	}
-	msg := fmt.Sprintf("**%s** cleared %d rooms and %s: %d Liens, %s.",
-		player.Username, len(run.Cleared.V), action, reward.Liens, boxList(reward.Boxes))
+	msg := resultLine(player.Username, len(run.Cleared.V), action, reward, takenDust(run.Taken.V))
 	if _, err := w.d.Client.Rest.CreateMessage(ch, discord.NewMessageCreate().WithContent(msg)); err != nil {
 		slog.Error("could not post the dungeon result", "err", err, "run_id", run.ID)
 	}
@@ -105,6 +104,31 @@ func channelFor(s *models.GuildSetting, launchChannelID string) string {
 		return *s.NotificationChannelID
 	}
 	return launchChannelID
+}
+
+// resultLine renders a finished run's announcement: who cleared how many
+// rooms and how it ended, what the payout paid, and the Dust crystal's
+// fate — paid on a win, lost with the run.
+func resultLine(username string, rooms int, action string, reward Reward, dustTaken int) string {
+	var dust string
+	if reward.Won && reward.Dust > 0 {
+		dust = fmt.Sprintf(", %d ✨ Dust", reward.Dust)
+	} else if !reward.Won && dustTaken > 0 {
+		dust = "; the Dust crystal was lost"
+	}
+	return fmt.Sprintf("**%s** cleared %d rooms and %s: %d Liens, %s%s.",
+		username, rooms, action, reward.Liens, boxList(reward.Boxes), dust)
+}
+
+// takenDust totals the Dust crystals a run took, however it ended.
+func takenDust(taken []models.DungeonPickup) int {
+	dust := 0
+	for _, p := range taken {
+		if p.Kind == pickupKindDust {
+			dust += p.Amount
+		}
+	}
+	return dust
 }
 
 // boxList renders a payout's boxes as a line: "1 classic box, 2 rare

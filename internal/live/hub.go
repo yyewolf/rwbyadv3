@@ -1158,9 +1158,11 @@ func (rm *room) endDungeon(won bool, reward *dungeons.Reward) {
 // payout reports too.
 func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 	liens := 0
+	dust := 0
 	boxes := map[string]int{}
 	if reward != nil {
 		liens = int(reward.Liens)
+		dust = int(reward.Dust)
 		for kind, n := range reward.Boxes {
 			if n > 0 {
 				boxes[string(kind)] += n
@@ -1171,6 +1173,8 @@ func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 			switch {
 			case pk.Kind == "liens":
 				liens += pk.Amount
+			case pk.Kind == kindDust:
+				dust += pk.Amount
 			case strings.HasPrefix(pk.Kind, "box:"):
 				boxes[strings.TrimPrefix(pk.Kind, "box:")] += pk.Amount
 			}
@@ -1178,7 +1182,7 @@ func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 	}
 	return mustJSON(map[string]any{
 		"t": "end", "mode": "dungeon", "won": won,
-		"liens": liens, "boxes": boxes, "practice": reward == nil,
+		"liens": liens, "boxes": boxes, "dust": dust, "practice": reward == nil,
 	})
 }
 

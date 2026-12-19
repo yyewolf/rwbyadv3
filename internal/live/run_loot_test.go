@@ -551,3 +551,102 @@ func TestPickupAmountsDeterministic(t *testing.T) {
 		t.Errorf("the same Grimm dropped %v and %v", dropTuples(r1), dropTuples(r2))
 	}
 }
+
+// newRunInDustRoom returns a run standing in a floor's dust mine, trying
+// seeds in order so the helper is deterministic. Only a version 2 floor
+// holds a mine.
+func newRunInDustRoom(t *testing.T) (*Run, int) {
+	t.Helper()
+	loadCards(t)
+	for s := int64(1); s < 300; s++ {
+		floor := dungeons.GenerateVersion(s, dungeons.FloorVersion)
+		if floor.Dust < 0 {
+			continue
+		}
+		r := NewRun(fighter("p", "ruby"), floor, nil)
+		enterRoomByAnyDoor(t, r, floor.Dust)
+		return r, floor.Dust
+	}
+	t.Fatal("no seed has a dust room")
+	return nil, 0
+}
+
+// TestDustRoomCrystal: a mine's crystal lies on its marker as one pickup of
+// the new dust kind, the same amount on every rebuild, and taking it
+// records it in the run's Taken list once.
+func TestDustRoomCrystal(t *testing.T) {
+	r, idx := newRunInDustRoom(t)
+	id := fmt.Sprintf("r%d-d", idx)
+	pk := mustPickup(t, r, id)
+	if pk.Kind != kindDust {
+		t.Errorf("crystal kind %q, want %q", pk.Kind, kindDust)
+	}
+	if pk.Amount != 1 && pk.Amount != 2 {
+		t.Errorf("crystal amount %d, want 1 or 2", pk.Amount)
+	}
+
+	// A rebuilt room offers the same crystal again.
+	r2 := NewRun(fighter("p", "ruby"), r.floor, nil)
+	enterRoomByAnyDoor(t, r2, idx)
+	if pk2 := mustPickup(t, r2, id); pk2.Amount != pk.Amount {
+		t.Errorf("the same mine offered %d and %d crystals", pk.Amount, pk2.Amount)
+	}
+
+	// The Grimm guard it: clear them, then walk over the crystal. Taking it
+	// records it once and removes it from the floor.
+	for _, e := range r.enemies {
+		r.hitEnemy(r.players["p"], e, 1e9)
+	}
+	takePickup(t, r, pk)
+	st := r.State()
+	if len(st.Taken) != 1 || st.Taken[0].ID != id || st.Taken[0].Kind != kindDust || st.Taken[0].Amount != pk.Amount {
+		t.Errorf("taken %+v, want one %s of %d", st.Taken, id, pk.Amount)
+	}
+	if mustPickupOK(r, id) {
+		t.Error("the crystal is still lying there after being taken")
+	}
+}
+
+// TestDustRoomCrystalAmounts pins the double-crystal roll: over 2000 dust
+// rooms the share of crystals worth 2 stays near DustDoubleChance, and no
+// room ever holds more than one.
+func TestDustRoomCrystalAmounts(t *testing.T) {
+	const rooms = 2000
+	doubles, found := 0, 0
+	for s := int64(1); found < rooms && s < 1<<20; s++ {
+		floor := dungeons.GenerateVersion(s, dungeons.FloorVersion)
+		if floor.Dust < 0 {
+			continue
+		}
+		found++
+		// A bare run over the floor is enough to draw a room's loot.
+		r := &Run{floor: floor}
+		pickups, _ := r.roomLoot(floor.Dust)
+		n := 0
+		for _, pk := range pickups {
+			if pk.Kind != kindDust {
+				continue
+			}
+			n++
+			if pk.ID != fmt.Sprintf("r%d-d", floor.Dust) {
+				t.Errorf("crystal id %q, want r%d-d", pk.ID, floor.Dust)
+			}
+			if pk.Amount != 1 && pk.Amount != 2 {
+				t.Errorf("crystal amount %d, want 1 or 2", pk.Amount)
+			}
+			if pk.Amount == 2 {
+				doubles++
+			}
+		}
+		if n != 1 {
+			t.Errorf("seed %d's mine holds %d crystals, want 1", s, n)
+		}
+	}
+	if found < rooms {
+		t.Fatalf("only %d dust rooms over the seeds tried, want %d", found, rooms)
+	}
+	share := float64(doubles) / rooms
+	if share < 0.20 || share > 0.30 {
+		t.Errorf("%.3f of %d crystals were worth 2, want 0.20..0.30", share, rooms)
+	}
+}

@@ -44,6 +44,10 @@ const FloorVersion = 2
 // DustRoomChance is how often a version 2 floor hides a dust mine.
 const DustRoomChance = 0.10
 
+// DustDoubleChance is the chance a mine's crystal is worth two instead of
+// one, rolled from the room's loot seed.
+const DustDoubleChance = 0.25
+
 // dustSeed seeds the mine pass's own generator, kept apart from the layout's
 // rng: adding the pass changed no floor without a mine.
 const dustSeed int64 = 0xd0575eed

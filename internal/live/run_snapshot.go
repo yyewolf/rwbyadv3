@@ -128,7 +128,7 @@ func (r *Run) roomView() roomSnap {
 	// from the pickup list, so a taken one disappears.
 	for y, row := range fr.Template.Rows {
 		rows[y] = strings.Map(func(c rune) rune {
-			if c == '$' || c == 'C' || c == 'o' {
+			if c == '$' || c == 'C' || c == 'o' || c == '*' {
 				return '.'
 			}
 			return c

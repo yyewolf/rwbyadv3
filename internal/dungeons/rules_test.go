@@ -23,20 +23,22 @@ func TestRulebook(t *testing.T) {
 	b.Rule("card XP per cleared room", CardXPRoom)
 	b.Rule("floor version", FloorVersion)
 	b.Rule("dust room chance", DustRoomChance)
+	b.Rule("dust double chance", DustDoubleChance)
 	b.Rule("room size", fmt.Sprintf("%dx%d", RoomW, RoomH))
 	b.Rule("template legend", legend)
 
-	b.Section("Payout of 301 Ⱡ, 3 classic, 1 grimm, 1 rare box")
+	b.Section("Payout of 301 Ⱡ, 2 dust, 3 classic, 1 grimm, 1 rare box")
 	taken := []models.DungeonPickup{
 		{ID: "a", Kind: "liens", Amount: 301},
 		{ID: "b", Kind: "box:classic", Amount: 3},
 		{ID: "c", Kind: "box:classic_grimm", Amount: 1},
 		{ID: "d", Kind: "box:rare", Amount: 1},
 		{ID: "e", Kind: "box:unknown", Amount: 9},
+		{ID: "f", Kind: pickupKindDust, Amount: 2},
 	}
 	for _, won := range []bool{true, false} {
 		r := Payout(taken, won)
-		b.Rule(fmt.Sprint("won ", won), fmt.Sprintf("%d Ⱡ, boxes %s", r.Liens, boxes(r.Boxes)))
+		b.Rule(fmt.Sprint("won ", won), fmt.Sprintf("%d Ⱡ, %d ✨ Dust, boxes %s", r.Liens, r.Dust, boxes(r.Boxes)))
 	}
 
 	b.Section("Room templates")

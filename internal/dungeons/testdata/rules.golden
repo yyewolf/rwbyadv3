@@ -5,12 +5,13 @@ win bonus liens: 500
 card XP per cleared room: 20
 floor version: 2
 dust room chance: 0.1
+dust double chance: 0.25
 room size: 15x9
 template legend: #.P~^dgGfB$CAo*
 
-## Payout of 301 Ⱡ, 3 classic, 1 grimm, 1 rare box
-won true: 801 Ⱡ, boxes {classic=5 rare=1}
-won false: 150 Ⱡ, boxes {classic=2 rare=0}
+## Payout of 301 Ⱡ, 2 dust, 3 classic, 1 grimm, 1 rare box
+won true: 801 Ⱡ, 2 ✨ Dust, boxes {classic=5 rare=1}
+won false: 150 Ⱡ, 0 ✨ Dust, boxes {classic=2 rare=0}
 
 ## Room templates
 ambrosius-offer-1 roles=[ambrosius] difficulty=0

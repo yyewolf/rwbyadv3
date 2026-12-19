@@ -11,13 +11,14 @@ import (
 )
 
 // The kinds a run's pickups are recorded under. The payout maps the box
-// kinds onto real loot boxes; no other kind exists this round. Grimm
-// boxes merged into the classic ones, so a chest's classic pickup
-// carries both counts.
+// kinds onto real loot boxes and pays the dust kind's crystals on a won
+// run. Grimm boxes merged into the classic ones, so a chest's classic
+// pickup carries both counts.
 const (
 	kindLiens      = "liens"
 	kindBoxClassic = "box:classic"
 	kindBoxRare    = "box:rare"
+	kindDust       = "dust"
 )
 
 // pickup is one thing lying in the current room, waiting to be walked over.
@@ -62,7 +63,8 @@ func (r *Run) buildRoom(i int) {
 
 // roomLoot draws one room's loot from its seed: kill-drop amounts keyed by
 // spawn-marker order, and the pickups lying on their markers — Liens spots,
-// the chest's boxes, Ambrosius's offers, the secret room's rare box.
+// the chest's boxes, Ambrosius's offers, the secret room's rare box, the
+// mine room's Dust crystal.
 func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
 	fr := r.floor.Rooms[i]
 	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
@@ -117,6 +119,18 @@ func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
 					p.Kind, p.Amount = kindBoxClassic, 1+rng.Intn(3)
 				}
 				out = append(out, p)
+			case '*':
+				// The mine's crystal: one Dust, or two on the roll. It only
+				// appears in dust templates, so the draw order here moves
+				// no other room's loot.
+				amt := 1
+				if rng.Float64() < dungeons.DustDoubleChance {
+					amt = 2
+				}
+				out = append(out, pickup{
+					ID: fmt.Sprintf("r%d-d", i), Kind: kindDust, Amount: amt,
+					Pos: tileCentre(r, x, y),
+				})
 			}
 		}
 	}

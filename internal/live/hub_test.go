@@ -1327,6 +1327,7 @@ type dungeonEndMsg struct {
 	Won      bool           `json:"won"`
 	Liens    int            `json:"liens"`
 	Boxes    map[string]int `json:"boxes"`
+	Dust     int            `json:"dust"`
 	Practice bool           `json:"practice"`
 }
 
@@ -1373,8 +1374,8 @@ func TestHubDungeonPracticeEnds(t *testing.T) {
 	if end.Mode != "dungeon" || !end.Practice {
 		t.Errorf("end message mode %q practice %v, want dungeon/true", end.Mode, end.Practice)
 	}
-	if end.Liens != 0 || len(end.Boxes) != 0 {
-		t.Errorf("end message loot %d %v, want nothing banked yet", end.Liens, end.Boxes)
+	if end.Liens != 0 || len(end.Boxes) != 0 || end.Dust != 0 {
+		t.Errorf("end message loot %d %v dust %d, want nothing banked yet", end.Liens, end.Boxes, end.Dust)
 	}
 
 	if ce := readClose(t, c); ce.Code != 4011 || ce.Text != "run_over" {
@@ -1436,6 +1437,7 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 	ht.store.setFinishReward(&dungeons.Reward{
 		Liens: 123,
 		Boxes: map[models.LootBoxType]int{models.LootBoxClassic: 1},
+		Dust:  2,
 		Won:   true,
 	})
 
@@ -1494,6 +1496,9 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 	}
 	if end.Liens != 123 {
 		t.Errorf("end message liens = %d, want 123: the payout's", end.Liens)
+	}
+	if end.Dust != 2 {
+		t.Errorf("end message dust = %d, want 2: the payout's", end.Dust)
 	}
 	if end.Boxes["classic"] != 1 || len(end.Boxes) != 1 {
 		t.Errorf("end message boxes = %v, want {classic: 1}", end.Boxes)
