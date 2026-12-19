@@ -87,7 +87,9 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 		}
 
 		// Every 10 levels
-		if (level-i+1)%10 == 0 {
+		// The level gained this step is level-i, the same one the
+		// every-25-levels box above tests.
+		if (level-i)%10 == 0 {
 			// One dust crystal is guaranteed at each crossing; the roll
 			// below only ever adds one more on top of it.
 			rewards.Dust++

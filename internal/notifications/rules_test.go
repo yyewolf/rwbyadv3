@@ -30,11 +30,10 @@ func TestEveryTenLevelsPaysDust(t *testing.T) {
 		levelBefore int64
 		wantDust    int
 	}{
-		// The every-ten branch fires when the gained level is one below a
-		// multiple of ten, so reaching 19 pays a crystal and reaching 20
-		// does not.
-		{name: "reaching 19 crosses", level: 19, levelBefore: 18, wantDust: 1},
-		{name: "reaching 20 does not cross", level: 20, levelBefore: 19, wantDust: 0},
+		// The every-ten branch fires on the gained level itself, so
+		// reaching 20 pays a crystal and reaching 19 does not.
+		{name: "reaching 20 crosses", level: 20, levelBefore: 19, wantDust: 1},
+		{name: "reaching 19 does not cross", level: 19, levelBefore: 18, wantDust: 0},
 		// A jump from 0 to 30 crosses three tenths, one crystal each.
 		{name: "three crossings over a jump", level: 30, levelBefore: 0, wantDust: 3},
 	}
