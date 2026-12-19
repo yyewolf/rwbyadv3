@@ -47,7 +47,9 @@
 	let fleeArmed = $state(false);
 	// The end of the fight: the arena clears ('out'), then the winner takes over the screen ('finale').
 	let phase = $state<'fight' | 'out' | 'finale'>('fight');
-	let finaleCards: HTMLElement[] = [];
+	// Bound per index from the template, so the arrays are state: Svelte only
+	// tracks bind:this into reactive containers.
+	let finaleCards: HTMLElement[] = $state([]);
 	let now = $state(Date.now());
 	let narrow = $state(false);
 
@@ -61,7 +63,7 @@
 	let cur = $state<Beat | null>(null);
 	let clash = $state<Beat | null>(null);
 	let floats = $state<[Float | null, Float | null]>([null, null]);
-	let lungers: HTMLElement[] = [];
+	let lungers: HTMLElement[] = $state([]);
 	let key = 0;
 	const queue: DuelMessage[] = [];
 
