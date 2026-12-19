@@ -111,3 +111,14 @@ export const enterDungeon = (instance: string, channel: string | null) =>
 			quiet
 		)
 	);
+
+/** Starts the player's solo Grimm fight in this instance, or resumes the one
+ * going. A fight belongs to no guild, so the instance is only checked. */
+export const startGrimm = (instance: string) =>
+	run(
+		post<{ id: string; resumed: boolean }>(
+			`${BASE}/grimm?${new URLSearchParams({ instance })}`,
+			{},
+			quiet
+		)
+	);

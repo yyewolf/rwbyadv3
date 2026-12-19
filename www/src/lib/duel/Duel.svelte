@@ -14,6 +14,7 @@
 		DuelMessage,
 		DuelState,
 		DuelTurn,
+		FightKind,
 		TurnEvent
 	} from './types';
 
@@ -21,12 +22,14 @@
 		session: ActivitySession;
 		/** Spectate this duel; without it the player fights their own. */
 		duelId?: string;
+		/** What the screen plays: a duel, or the player's own solo Grimm fight. */
+		kind?: FightKind;
 		onLeave: () => void;
 		/** Where the messages come from: the arena socket unless a preview hands in its own. */
 		source?: DuelFeed;
 	};
 
-	let { session, duelId, onLeave, source }: Props = $props();
+	let { session, duelId, kind = 'duel', onLeave, source }: Props = $props();
 
 	let feed: DuelFeed | null = null;
 	let alive = true;
@@ -348,7 +351,7 @@
 		const wake = () => unlock();
 		window.addEventListener('pointerdown', wake);
 		window.addEventListener('keydown', wake);
-		feed = source ?? netFeed(session, duelId);
+		feed = source ?? netFeed(session, { mode: kind, duelId });
 		const stop = feed.subscribe(handle);
 		return () => {
 			alive = false;

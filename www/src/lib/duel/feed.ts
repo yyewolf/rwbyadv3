@@ -1,16 +1,19 @@
-// The live duel feed: the arena socket in mode=duel.
+// The live fight feed: the arena socket in mode=duel or mode=grimm.
 
 import { ArenaNet } from '../arena/net';
 import type { ActivitySession } from '../activity/discord';
-import type { DuelFeed, DuelMessage } from './types';
+import type { DuelFeed, DuelMessage, FightKind } from './types';
 
 /** A feed over the fight hub: a fighter without duelId, a spectator with one. */
-export function netFeed(session: ActivitySession, duelId?: string): DuelFeed {
+export function netFeed(
+	session: ActivitySession,
+	opts: { mode: FightKind; duelId?: string }
+): DuelFeed {
 	let net: ArenaNet<DuelMessage> | null = null;
 	return {
 		subscribe(on) {
-			const params: Record<string, string> = { mode: 'duel' };
-			if (duelId) params.duel = duelId;
+			const params: Record<string, string> = { mode: opts.mode };
+			if (opts.duelId) params.duel = opts.duelId;
 			net = new ArenaNet<DuelMessage>({
 				session: session.session,
 				params,
@@ -40,6 +43,9 @@ export function netFeed(session: ActivitySession, duelId?: string): DuelFeed {
 		},
 		pick(c) {
 			net?.send({ t: 'pick', c });
+		},
+		flee() {
+			net?.send({ t: 'flee' });
 		}
 	};
 }

@@ -16,7 +16,7 @@
 	import Shop from '../../lib/shop/Shop.svelte';
 	import Missions from '../../lib/missions/Missions.svelte';
 	import Forge from '../../lib/forge/Forge.svelte';
-	import { enterDungeon, getMissions } from '../../lib/activity/api';
+	import { enterDungeon, getMissions, startGrimm } from '../../lib/activity/api';
 	import Home, {
 		type HomeArena,
 		type HomeCard,
@@ -34,13 +34,16 @@
 	// GET /apis/arena/state: the guild's active arena (null when none is
 	// running) and when the next one may appear, in unix seconds — plus the
 	// player's active dungeon run (null when they have none), the dungeon
-	// uses they have left, their own open duel and the channel's duels.
+	// uses they have left, their own open duel, their active solo Grimm fight
+	// with the rewards left for today, and the channel's duels.
 	type ArenaStateResponse = {
 		arena: HomeArena | null;
 		nextAt: number | null;
 		dungeon: { id: string; left: number } | null;
 		dungeonsLeft: number;
 		duel: { id: string } | null;
+		grimm: { id: string } | null;
+		grimmRewardsLeft: number;
 		channelDuels: HomeDuel[];
 	};
 
@@ -52,6 +55,7 @@
 		| 'practice'
 		| 'dungeon'
 		| 'duel'
+		| 'grimm'
 		| 'trades'
 		| 'boxes'
 		| 'settings'
@@ -69,8 +73,8 @@
 	let live = $state<ArenaStateResponse | null>(null);
 	let boxes = $state<number | null>(null);
 	let expeditions = $state<HomeExpedition[]>([]);
-	// Why the last Dungeon run tap did not start one.
-	let runError = $state<string | null>(null);
+	// Why the last start tap (a dungeon run, a Grimm fight) did not start.
+	let startError = $state<string | null>(null);
 	// duelId is the duel to spectate; without it the view is the player's own.
 	let duelId = $state<string | undefined>(undefined);
 	// The offer or player the trades view opens on; none opens the inbox.
@@ -179,6 +183,9 @@
 				dungeonMode = 'dungeon';
 				view = 'dungeon';
 				return;
+			case 'grimm':
+				view = 'grimm';
+				return;
 			case 'arena':
 				view = me?.selectedCard ? 'arena' : 'home';
 				return;
@@ -210,21 +217,33 @@
 	/** Starts the player's real run here, then plays it. */
 	async function startRun(): Promise<void> {
 		if (!session) return;
-		runError = null;
+		startError = null;
 		const res = await enterDungeon(session.instanceId, session.channelId);
 		if (!res.ok) {
-			runError = res.error;
+			startError = res.error;
 			return;
 		}
 		dungeonMode = 'dungeon';
 		view = 'dungeon';
 	}
 
+	/** Starts the player's solo Grimm fight here, then plays it. */
+	async function startGrimmFight(): Promise<void> {
+		if (!session) return;
+		startError = null;
+		const res = await startGrimm(session.instanceId);
+		if (!res.ok) {
+			startError = res.error;
+			return;
+		}
+		view = 'grimm';
+	}
+
 	/** Every screen's Back: Home, refreshed from the server. The player is
 	 * read again too: a first box open selects a card. */
 	async function goHome(): Promise<void> {
 		view = 'home';
-		runError = null;
+		startError = null;
 		duelId = undefined;
 		refreshHome();
 		await loadMe();
@@ -255,8 +274,14 @@
 				duelId = target.id;
 				view = 'duel';
 				return;
+			case 'grimm':
+				view = 'grimm';
+				return;
 			case 'dungeon-run':
 				startRun();
+				return;
+			case 'grimm-start':
+				startGrimmFight();
 				return;
 			case 'trades':
 				openTrades();
@@ -322,6 +347,8 @@
 		<Dungeon {session} mode={dungeonMode} onLeave={goHome} />
 	{:else if view === 'duel'}
 		<Duel {session} {duelId} onLeave={goHome} />
+	{:else if view === 'grimm'}
+		<Duel {session} kind="grimm" onLeave={goHome} />
 	{:else if (view === 'arena' || view === 'practice') && me.selectedCard}
 		<Arena {session} mode={view} onLeave={goHome} />
 	{:else}
@@ -333,11 +360,13 @@
 			nextAt={live?.nextAt ?? null}
 			dungeon={live?.dungeon ?? null}
 			duel={live?.duel ?? null}
+			grimm={live?.grimm ?? null}
+			grimmRewardsLeft={live?.grimmRewardsLeft ?? 0}
 			channelDuels={live?.channelDuels ?? []}
 			{boxes}
 			dungeonsLeft={live?.dungeonsLeft ?? 0}
 			{expeditions}
-			{runError}
+			{startError}
 			onGo={go}
 		/>
 	{/if}

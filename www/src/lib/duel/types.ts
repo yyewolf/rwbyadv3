@@ -97,9 +97,15 @@ export type DuelClosed = {
 
 export type DuelMessage = DuelWelcome | DuelState | DuelTurn | DuelEnd | DuelError | DuelClosed;
 
+/** The two fights the duel screen plays: a duel against another player, or
+ * the player's own solo Grimm fight. */
+export type FightKind = 'duel' | 'grimm';
+
 /** What the screen talks to: the live socket, or a canned feed in the preview. */
 export type DuelFeed = {
 	/** Starts delivering messages; the returned function stops it. */
 	subscribe(on: (m: DuelMessage) => void): () => void;
 	pick(c: string): void;
+	/** Leaves a solo Grimm fight; duel rooms have no use for it. */
+	flee?(): void;
 };

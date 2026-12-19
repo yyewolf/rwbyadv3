@@ -5,6 +5,7 @@
 	export type HomeExpedition = { title: string; name: string; endsAt: number };
 	export type HomeTarget =
 		| { kind: 'arena' | 'practice' | 'dungeon' | 'dungeon-practice' | 'dungeon-run' }
+		| { kind: 'grimm' | 'grimm-start' }
 		| { kind: 'duel'; id?: string }
 		| { kind: 'collection' | 'shop' | 'missions' | 'trades' | 'boxes' | 'settings' };
 </script>
@@ -28,6 +29,10 @@
 		dungeon: { id: string } | null;
 		/** The player's own open duel. */
 		duel: { id: string } | null;
+		/** The player's active solo Grimm fight. */
+		grimm: { id: string } | null;
+		/** Solo Grimm fights left today that still pay rewards. */
+		grimmRewardsLeft: number;
 		channelDuels: HomeDuel[];
 		/** Unopened boxes, or null while unknown. */
 		boxes: number | null;
@@ -35,8 +40,8 @@
 		dungeonsLeft: number;
 		/** The player's cards out on missions and hunts. */
 		expeditions: HomeExpedition[];
-		/** Why a run could not start, shown under Play. */
-		runError?: string | null;
+		/** Why a start tap (a dungeon run, a Grimm fight) could not start, shown under Play. */
+		startError?: string | null;
 		onGo: (target: HomeTarget) => void;
 	};
 	let {
@@ -47,11 +52,13 @@
 		nextAt,
 		dungeon,
 		duel,
+		grimm,
+		grimmRewardsLeft,
 		channelDuels,
 		boxes,
 		dungeonsLeft,
 		expeditions,
-		runError = null,
+		startError = null,
 		onGo
 	}: Props = $props();
 
@@ -73,7 +80,7 @@
 	}
 
 	const live = $derived(
-		!!duel || !!dungeon || !!arena || channelDuels.length > 0 || expeditions.length > 0
+		!!duel || !!dungeon || !!grimm || !!arena || channelDuels.length > 0 || expeditions.length > 0
 	);
 	// Channel duels the player is not fighting in themselves.
 	const watchable = $derived(channelDuels.filter((d) => d.id !== duel?.id));
@@ -115,6 +122,14 @@
 							<span class="act-title">Your dungeon run</span>
 						</span>
 						<Button class="act-action" onclick={() => onGo({ kind: 'dungeon' })}>Continue</Button>
+					</li>
+				{/if}
+				{#if grimm}
+					<li class="act-row hot">
+						<span class="act-text">
+							<span class="act-title">Your Grimm fight</span>
+						</span>
+						<Button class="act-action" onclick={() => onGo({ kind: 'grimm' })}>Resume</Button>
 					</li>
 				{/if}
 				{#if duel}
@@ -184,8 +199,22 @@
 					</span>
 				</button>
 			{/if}
+			{#if loaded && !grimm}
+				<button
+					type="button"
+					class="act-tile"
+					disabled={!card}
+					onclick={() => onGo({ kind: 'grimm-start' })}
+				>
+					<span class="act-title">
+						Fight a Grimm
+						<span class="act-badge">{grimmRewardsLeft}</span>
+					</span>
+					{#if grimmRewardsLeft <= 0}<span class="act-sub">No rewards left today</span>{/if}
+				</button>
+			{/if}
 		</div>
-		{#if runError}<p class="act-note warn">{runError}</p>{/if}
+		{#if startError}<p class="act-note warn">{startError}</p>{/if}
 		{#if loaded && !arena && nextAt !== null}
 			<p class="act-note">The next arena can appear in {relTime(nextAt)}.</p>
 		{/if}

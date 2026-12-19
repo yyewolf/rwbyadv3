@@ -30,6 +30,8 @@
 			nextAt={busy ? null : now + 3900}
 			dungeon={busy ? { id: 'r1' } : null}
 			duel={busy ? { id: 'd1' } : null}
+			grimm={busy ? { id: 'g1' } : null}
+			grimmRewardsLeft={busy ? 3 : 0}
 			channelDuels={busy
 				? [
 						{ id: 'd1', names: ['Ruby', 'Weiss'], turn: 4 },
