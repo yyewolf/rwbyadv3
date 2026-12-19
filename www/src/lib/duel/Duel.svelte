@@ -43,6 +43,8 @@
 	let errMsg = $state('');
 	let closed = $state<'duelOver' | 'noDuel' | 'replaced' | 'retry' | 'other' | null>(null);
 	let ended = $state<DuelEnd | null>(null);
+	// Grimm only: the flee button waits for a second tap before it acts.
+	let fleeArmed = $state(false);
 	// The end of the fight: the arena clears ('out'), then the winner takes over the screen ('finale').
 	let phase = $state<'fight' | 'out' | 'finale'>('fight');
 	let finaleCards: HTMLElement[] = [];
@@ -76,11 +78,18 @@
 	const bonus = $derived(st?.clashBonus ?? 0);
 
 	// Sides in screen order: the viewer's own fighter first (left, or on top when stacked).
+	let grimm = $derived(kind === 'grimm');
 	let first = $derived(mySide === 1 ? 1 : 0);
 	let order = $derived([first, 1 - first] as const);
 	let mine = $derived(mySide >= 0);
+	// Who the finale crowns: a Grimm flee or timeout crowns nobody, both fighters stand like a draw.
+	let crowned = $derived.by(() => {
+		if (!ended) return -1;
+		if (grimm && (ended.reason === 'fled' || ended.reason === 'timeout')) return -1;
+		return ended.winner;
+	});
 	// Who stands in the finale: the winner alone, or both on a draw.
-	let standing = $derived(ended ? (ended.winner >= 0 ? [ended.winner] : [...order]) : []);
+	let standing = $derived(ended ? (crowned >= 0 ? [crowned] : [...order]) : []);
 
 	let lockedMine = $derived(mine && (picked !== null || !!st?.locked[mySide]));
 	let remaining = $derived(st ? Math.max(0, Math.ceil((st.deadline - now) / 1000)) : 0);
@@ -88,19 +97,23 @@
 	let canPick = $derived(
 		mine && !!st && st.status === 'active' && !lockedMine && !revealing && !ended && !closed
 	);
+	// Fleeing waits for no pick, but not while a reveal plays, the fight is over or the socket is gone.
+	let fleeDisabled = $derived(revealing || !!ended || !!closed);
 
 	let logText = $derived.by(() => {
 		if (cur) return cur.kind === 'clash' ? `${fighterName(cur.side)} wins the clash` : cur.text;
 		if (ended) return '';
 		if (closed === 'retry') return 'Connection lost, reconnecting…';
-		if (!st) return 'Entering the duel…';
+		if (!st) return grimm ? 'Entering the fight…' : 'Entering the duel…';
 		if (!mine) return `Turn ${st.turn}: the fighters are choosing`;
-		if (lockedMine) return 'Locked in, waiting for your opponent';
+		// The Grimm fight never waits for an opponent: the server resolves a pick at once.
+		if (lockedMine && !grimm) return 'Locked in, waiting for your opponent';
 		return `Turn ${st.turn}: choose your move`;
 	});
 
 	function setState(s: DuelState): void {
 		picked = pickAfterState(picked, s.side >= 0 && s.locked[s.side]);
+		fleeArmed = false;
 		st = s;
 		mySide = s.side;
 		hp = [s.fighters[0].hp, s.fighters[1].hp];
@@ -298,6 +311,19 @@
 		feed?.pick(c.id);
 	}
 
+	function armFlee(): void {
+		fleeArmed = true;
+	}
+
+	function stayFlee(): void {
+		fleeArmed = false;
+	}
+
+	function confirmFlee(): void {
+		fleeArmed = false;
+		feed?.flee?.();
+	}
+
 	function reason(c: DuelChoice): string {
 		if (c.reason === 'cooldown') return `Cooldown ${c.cd}`;
 		if (c.reason === 'aura') return `Needs ${c.cost} Aura`;
@@ -316,6 +342,14 @@
 	}
 
 	function endTitle(e: DuelEnd): string {
+		// A Grimm fight names its end from the reason; the winner only says win or loss.
+		if (grimm) {
+			if (e.reason === 'win') return 'Victory';
+			if (e.reason === 'loss') return 'Defeat';
+			if (e.reason === 'draw') return 'Draw';
+			if (e.reason === 'fled') return 'Fled';
+			if (e.reason === 'timeout') return 'Timed out';
+		}
 		if (e.winner < 0) return 'Draw';
 		if (!mine) return `${fighterName(e.winner)} wins`;
 		return e.winner === mySide ? 'Victory' : 'Defeat';
@@ -387,46 +421,47 @@
 	</svg>
 {/snippet}
 
-<div class="ra-backdrop duel" aria-label="Duel">
+<div class="ra-backdrop duel" aria-label={grimm ? 'Grimm fight' : 'Duel'}>
 	<div class="wrap">
 		<header class="top">
-			<span class="turn">{st ? `Turn ${st.turn}` : 'Duel'}</span>
+			<span class="turn">{st ? `Turn ${st.turn}` : grimm ? 'Grimm fight' : 'Duel'}</span>
 			{#if st && st.status === 'active' && !ended}
 				<span class="clock" class:urgent={remaining <= 5} aria-label="Time left">
 					{@render icon('clock')}
 					{timer}
 				</span>
 			{/if}
-			{#if st}
+			{#if st && !grimm}
 				<span class="watching">{@render icon('eye')} {st.watching} watching</span>
 			{/if}
 			<MuteButton />
 		</header>
 
 		{#if st && ended && phase === 'finale'}
-			<section class="finale" class:draw={ended.winner < 0} aria-label="Result">
+			<section class="finale" class:draw={crowned < 0} aria-label="Result">
 				<div class="stage">
 					{#each standing as i (i)}
 						{@const f = st.fighters[i]}
-						<div class="fcard" class:glow={ended.winner >= 0} bind:this={finaleCards[i]}>
+						<div class="fcard" class:glow={crowned >= 0} bind:this={finaleCards[i]}>
 							<GameCard
 								icon={getCardIconUri(f.card)}
 								name={f.name}
 								rarity={f.rarity}
 								level={f.level}
-								size={ended.winner < 0 ? (narrow ? 'sm' : 'md') : narrow ? 'md' : 'lg'}
+								size={crowned < 0 ? (narrow ? 'sm' : 'md') : narrow ? 'md' : 'lg'}
 							/>
 						</div>
 					{/each}
 				</div>
 				<Panel
 					variant="stone"
-					rarity={ended.winner >= 0 && ended.winner === mySide ? 4 : undefined}
+					rarity={crowned >= 0 && crowned === mySide ? 4 : undefined}
 					class="endpanel"
 				>
-					<h2 class="endtitle" class:win={ended.winner === mySide}>{endTitle(ended)}</h2>
-					{#if mine && ended.winner >= 0}<p class="winner">{fighterName(ended.winner)} wins</p>{/if}
-					{#if ended.reason}<p class="reason">{prettify(ended.reason)}</p>{/if}
+					<h2 class="endtitle" class:win={crowned === mySide}>{endTitle(ended)}</h2>
+					{#if mine && crowned >= 0}<p class="winner">{fighterName(crowned)} wins</p>{/if}
+					<!-- A Grimm fight's reason is the title itself, so the line would only repeat it. -->
+					{#if ended.reason && !grimm}<p class="reason">{prettify(ended.reason)}</p>{/if}
 					{#if ended.notes.length}
 						<ul class="notes">
 							{#each ended.notes as n (n)}<li>{n}</li>{/each}
@@ -440,7 +475,7 @@
 					<Button onclick={onLeave}>Back</Button>
 				</Panel>
 			</section>
-		{:else if st}
+		{:else if st && !(grimm && closed === 'noDuel')}
 			<section class="arena" class:clearing={phase === 'out'}>
 				{#each order as i, pos (i)}
 					{@const f = st.fighters[i]}
@@ -466,7 +501,8 @@
 									<span class="float {floats[i].kind}" aria-hidden="true">{floats[i].text}</span>
 								{/key}
 							{/if}
-							{#if st.locked[i] && i !== mySide && !ended && !stage}
+							<!-- The Grimm never locks in, so it never wears the marker. -->
+							{#if st.locked[i] && i !== mySide && !ended && !stage && !grimm}
 								<span class="lockedtag">◆ Locked in</span>
 							{/if}
 							{#if i === mySide}
@@ -548,7 +584,7 @@
 
 			{#if mine}
 				<section class="moves" class:clearing={phase === 'out'} aria-label="Your moves">
-					{#if lockedMine && !revealing && !ended}
+					{#if lockedMine && !grimm && !revealing && !ended}
 						<p class="locked">Locked in, waiting</p>
 					{/if}
 					{#if errMsg}<p class="err" role="alert">{errMsg}</p>{/if}
@@ -576,6 +612,18 @@
 							</span>
 						</Button>
 					{/each}
+					{#if grimm}
+						<div class="flee">
+							{#if fleeArmed}
+								<Button variant="ghost" disabled={fleeDisabled} onclick={confirmFlee}>
+									Flee for real?
+								</Button>
+								<Button variant="ghost" disabled={fleeDisabled} onclick={stayFlee}>Stay</Button>
+							{:else}
+								<Button variant="ghost" disabled={fleeDisabled} onclick={armFlee}>Flee</Button>
+							{/if}
+						</div>
+					{/if}
 				</section>
 			{:else}
 				<p class="spectate" class:clearing={phase === 'out'}>
@@ -595,8 +643,13 @@
 			</div>
 		{:else if closed === 'noDuel'}
 			<Panel class="notice">
-				<h2>No duel here</h2>
-				<p>This duel is not running anymore.</p>
+				{#if grimm}
+					<h2>No fight here</h2>
+					<p>This fight has ended.</p>
+				{:else}
+					<h2>No duel here</h2>
+					<p>This duel is not running anymore.</p>
+				{/if}
 				<Button onclick={onLeave}>Back</Button>
 			</Panel>
 		{:else if closed === 'replaced'}
@@ -607,7 +660,13 @@
 			</Panel>
 		{:else}
 			<Panel class="notice">
-				<p>{closed === 'retry' ? 'Reconnecting…' : 'Entering the duel…'}</p>
+				<p>
+					{closed === 'retry'
+						? 'Reconnecting…'
+						: grimm
+							? 'Entering the fight…'
+							: 'Entering the duel…'}
+				</p>
 			</Panel>
 		{/if}
 
@@ -951,6 +1010,13 @@
 	}
 	.moves :global(.move.chosen) {
 		outline: 2px solid var(--ra-torch);
+	}
+	/* The way out of a Grimm fight sits under the moves, quiet until tapped. */
+	.flee {
+		grid-column: 1 / -1;
+		display: flex;
+		justify-content: center;
+		gap: 8px;
 	}
 	.mname {
 		font-family: var(--ra-font-display);

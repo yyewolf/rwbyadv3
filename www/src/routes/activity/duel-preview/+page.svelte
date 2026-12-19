@@ -17,9 +17,11 @@
 
 	const session = { session: 'preview', instanceId: 'preview', channelId: null } as ActivitySession;
 
-	// ?scene=victory|defeat|draw jumps straight to an end state; ?spectator=1 watches.
+	// ?scene=victory|defeat|draw jumps straight to an end state, ?scene=grimm|grimm-fled
+	// plays a canned Grimm fight; ?spectator=1 watches.
 	const params = import.meta.env.DEV ? new URLSearchParams(location.search) : new URLSearchParams();
 	const scene = params.get('scene') ?? '';
+	const grimmScene = scene === 'grimm' || scene === 'grimm-fled';
 	let spectator = $state(params.get('spectator') === '1');
 	let run = $state(0);
 	// Seconds to wait for a pick before the preview plays the turn itself.
@@ -76,6 +78,29 @@
 			{ id: 'glyph_shot', name: 'Glyph Shot', clash: 'ranged' },
 			{ id: 'myrtenaster_thrust', name: 'Myrtenaster Thrust', clash: 'melee' },
 			{ id: 'semblance', name: 'Summoning', clash: 'none' }
+		]
+	});
+
+	const beowolf = (
+		hp: number,
+		aura: number,
+		statuses: DuelFighter['statuses'] = []
+	): DuelFighter => ({
+		name: 'Beowolf',
+		card: 'beowolf',
+		rarity: 2,
+		level: 40,
+		hp,
+		mhp: 280,
+		aura,
+		maxa: 90,
+		statuses,
+		resources: {},
+		moves: [
+			{ id: 'lunge', name: 'Lunge', clash: 'dash' },
+			{ id: 'claws_strike', name: 'Claws Strike', clash: 'melee' },
+			{ id: 'bite', name: 'Bite', clash: 'melee' },
+			{ id: 'leap', name: 'Leap', clash: 'dash' }
 		]
 	});
 
@@ -152,6 +177,22 @@
 		};
 	}
 
+	function grimmState(turn: number, f: [DuelFighter, DuelFighter]): DuelState {
+		return {
+			t: 'duel',
+			turn,
+			deadline: Date.now() + 120_000,
+			status: 'active',
+			side: 0,
+			fighters: f,
+			// Grimm fights never lock a side and nobody watches: the server resolves each pick at once.
+			locked: [false, false],
+			choices: choices(f[0].aura),
+			watching: 0,
+			clashBonus: 10
+		};
+	}
+
 	function endFeed(side: number, winner: number): DuelFeed {
 		return {
 			subscribe(on: (m: DuelMessage) => void) {
@@ -186,10 +227,150 @@
 		};
 	}
 
+	function grimmEndFeed(): DuelFeed {
+		return {
+			subscribe(on: (m: DuelMessage) => void) {
+				const f: [DuelFighter, DuelFighter] = [ruby(180, 60), beowolf(120, 55)];
+				const timers = [
+					setTimeout(
+						() => on({ t: 'welcome', v: 1, mode: 'duel', id: 'preview-grimm', side: 0 }),
+						0
+					),
+					setTimeout(() => on(grimmState(3, f)), 50),
+					setTimeout(
+						() =>
+							on({
+								t: 'end',
+								winner: -1,
+								reason: 'fled',
+								notes: [],
+								recap: {
+									clashes: [2, 1],
+									damage: [88, 45],
+									biggest: { side: 0, attack: 'scythe_sweep', amount: 52 },
+									turns: 3
+								}
+							}),
+						200
+					)
+				];
+				return () => timers.forEach(clearTimeout);
+			},
+			pick() {},
+			flee() {}
+		};
+	}
+
+	// A canned Ruby vs Beowolf fight: each pick resolves into a turn after a moment,
+	// two turns, then the win with the reward line. Fleeing ends the fight at once.
+	function grimmFeed(): DuelFeed {
+		let emit: ((m: DuelMessage) => void) | null = null;
+		let next: () => void = () => {};
+		return {
+			subscribe(on: (m: DuelMessage) => void) {
+				emit = on;
+				const timers: ReturnType<typeof setTimeout>[] = [];
+				const at = (ms: number, m: DuelMessage) => timers.push(setTimeout(() => on(m), ms));
+				let turned = false;
+				const turn1 = () => {
+					if (turned) return;
+					turned = true;
+					at(600, {
+						t: 'turn',
+						n: 1,
+						events: [
+							ev({ k: 'turn' }),
+							ev({ k: 'clash', a: 0, atk: 'sniper_shot', txt: 'claws_strike' }),
+							ev({ k: 'action', a: 0, atk: 'sniper_shot', src: 'attack' }),
+							ev({ k: 'aura', a: 0, tg: 0, src: 'cost', amt: -10 }),
+							ev({ k: 'damage', a: 0, tg: 1, atk: 'sniper_shot', amt: 61, hd: 44, ad: 17 }),
+							ev({ k: 'status', a: 0, tg: 1, st: 'bleed', amt: 2 }),
+							ev({ k: 'stunned', a: 1 }),
+							ev({ k: 'aura', a: 0, tg: 0, src: 'regen', amt: 5 })
+						]
+					});
+					at(
+						600 + 4800,
+						grimmState(2, [
+							ruby(240, 95),
+							beowolf(219, 73, [{ name: 'bleed', strength: 2, turns: 2, stat: 'health' }])
+						])
+					);
+				};
+				const turn2 = () => {
+					at(600, {
+						t: 'turn',
+						n: 2,
+						events: [
+							ev({ k: 'turn' }),
+							ev({ k: 'action', a: 0, atk: 'scythe_sweep' }),
+							ev({ k: 'damage', a: 0, tg: 1, atk: 'scythe_sweep', amt: 96, hd: 66, ad: 30 }),
+							ev({ k: 'action', a: 1, atk: 'lunge' }),
+							ev({ k: 'damage', a: 1, tg: 0, atk: 'lunge', amt: 34, hd: 34, ad: 0 }),
+							ev({ k: 'damage', a: 0, tg: 1, src: 'bleed', amt: 123, hd: 123, ad: 0 }),
+							ev({ k: 'knockout', a: 0, tg: 1 }),
+							ev({ k: 'end' })
+						]
+					});
+					at(600 + 4200, {
+						t: 'end',
+						winner: 0,
+						reason: 'win',
+						notes: ['Your card +**120** XP and **230** Ⱡ.'],
+						recap: {
+							clashes: [1, 0],
+							damage: [280, 34],
+							biggest: { side: 0, attack: 'scythe_sweep', amount: 96 },
+							turns: 2
+						}
+					});
+				};
+				let picks = 0;
+				let auto: ReturnType<typeof setTimeout> | undefined;
+				const step = () => {
+					clearTimeout(auto);
+					if (picks++ === 0) {
+						turn1();
+						auto = setTimeout(step, 6000 + AUTO_PICK_S * 1000);
+					} else turn2();
+				};
+				next = step;
+				at(0, { t: 'welcome', v: 1, mode: 'duel', id: 'preview-grimm', side: 0 });
+				at(100, grimmState(1, [ruby(240, 100), beowolf(280, 90)]));
+				// The preview plays on by itself when nobody picks, like the duel scene.
+				auto = setTimeout(step, AUTO_PICK_S * 1000);
+				timers.push(auto);
+				return () => {
+					timers.forEach(clearTimeout);
+					clearTimeout(auto);
+				};
+			},
+			pick() {
+				next();
+			},
+			flee() {
+				emit?.({
+					t: 'end',
+					winner: -1,
+					reason: 'fled',
+					notes: [],
+					recap: {
+						clashes: [0, 0],
+						damage: [0, 0],
+						biggest: { side: 0, attack: '', amount: 0 },
+						turns: 1
+					}
+				});
+			}
+		};
+	}
+
 	function feed(side: number): DuelFeed {
 		if (scene === 'victory') return endFeed(side, 0);
 		if (scene === 'defeat') return endFeed(side, 1);
 		if (scene === 'draw') return endFeed(side, -1);
+		if (scene === 'grimm') return grimmFeed();
+		if (scene === 'grimm-fled') return grimmEndFeed();
 		let next: () => void = () => {};
 		return {
 			subscribe(on: (m: DuelMessage) => void) {
@@ -297,7 +478,12 @@
 		<button type="button" onclick={() => run++}>Restart</button>
 	</div>
 	{#key run}
-		<Duel {session} source={feed(spectator ? -1 : 0)} onLeave={() => run++} />
+		<Duel
+			{session}
+			kind={grimmScene ? 'grimm' : 'duel'}
+			source={feed(spectator && !grimmScene ? -1 : 0)}
+			onLeave={() => run++}
+		/>
 	{/key}
 {/if}
 
