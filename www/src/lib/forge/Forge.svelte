@@ -22,7 +22,7 @@
 	type Props = { cardId: string; onLeave: () => void; onOpenCard: (id: string) => void };
 	let { cardId, onLeave, onOpenCard }: Props = $props();
 
-	/** The swing's keyframes reach the anvil here; the answer lands no earlier. */
+	/** The swing's keyframes land the bonk here; the answer arrives no earlier. */
 	const LAND_MS = 400;
 	// Read once at open: the animations degrade per visit, not mid-strike.
 	const reduced =
@@ -387,7 +387,7 @@
 	}
 
 	/* The forge floor: embers pile above, the card on the anvil, the hammer
-	   waiting at the upper right. */
+	   cocked at the upper right. */
 	.stage {
 		position: relative;
 		width: min(340px, 100%);
@@ -445,12 +445,16 @@
 
 	.hammer {
 		position: absolute;
-		left: calc(50% + 44px);
-		top: 28px;
+		left: calc(50% + 26px);
+		top: 69px;
 		width: 90px;
 		height: 22px;
-		transform: rotate(-35deg);
-		transform-origin: 90% 50%;
+		z-index: 1;
+		transform: rotate(65deg);
+		/* The origin sits on the handle's butt, giving the head a 75px arm
+		   around a pivot right of the card: cocked above the card's top
+		   corner when idle, sweeping down onto the card for the bonk. */
+		transform-origin: 94px 50%;
 	}
 	.hammer::before {
 		content: '';
@@ -475,21 +479,21 @@
 	.hammer.strike {
 		animation: strike 0.5s cubic-bezier(0.6, 0, 0.9, 0.4);
 	}
-	/* The pivot is the handle's end at the upper right and the head hangs left of
-   it, so positive angles raise the head and negative ones bring it down:
-   wind up above the card, hit the anvil at 80% (LAND_MS), recoil to rest. */
+	/* Same pivot sense as the idle pose: positive angles raise the head. The
+	   strike holds the cock, pulls a little further at 55%, and lands the
+	   bonk on the card's top at 80% (LAND_MS) before recoiling. */
 	@keyframes strike {
 		0% {
-			transform: rotate(-35deg);
+			transform: rotate(65deg);
 		}
 		55% {
-			transform: rotate(22deg);
+			transform: rotate(70deg);
 		}
 		80% {
-			transform: rotate(-70deg);
+			transform: rotate(18deg);
 		}
 		100% {
-			transform: rotate(-35deg);
+			transform: rotate(65deg);
 		}
 	}
 
