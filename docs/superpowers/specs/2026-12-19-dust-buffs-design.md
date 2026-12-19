@@ -1,6 +1,6 @@
 # Dust buffs: spend Dust to buff cards (#139)
 
-Date: 2026-12-19 · Status: draft design, defaults open to owner veto
+Date: 2026-12-19 · Status: draft design, owner review 1 applied (✨ icon, Activity in scope, Dust room in dungeons)
 
 ## Why
 
@@ -40,11 +40,11 @@ that split and renames the currency so it fits the lore.
 
 | Question from #139 | Default | Why |
 |---|---|---|
-| Name | **Dust crystals** (short form "Dust", icon ◆) | Dust is crystals in RWBY. The ledger already says `dust`. |
+| Name | **Dust crystals** (short form "Dust", icon ✨, owner's choice) | Dust is crystals in RWBY. The ledger already says `dust`. |
 | Buff cap per card | **3** | One buff is ×1.17 health and damage, three are ×1.60. Collector over Common is ×2.12, so 3 buffs stay under a rarity jump. v2 capped at 2. |
 | Cost per buff | **Rising: 3, 6, 10** (19 to max) | The first buff is reachable early and the cap is a long goal. |
-| Where | **`/buff <card>` plus a Buff button on `/info`**, then a Dust panel in the Activity forge | Matches how `/upgrade` shipped (command first, Activity second). |
-| Income | **Level-ups: 1 guaranteed every 10 levels, plus the existing 17.5% roll for a second one. Dungeons: a won run has a 20% chance of 1 Dust.** | Today's rate (one per ~57 levels) can't buy a single buff before level 150. |
+| Where | **Both: `/buff <card>` plus a Buff button on `/info`, and a Dust panel in the Activity forge** (owner's choice) | Same rules and the same `buffs.Apply` behind both. |
+| Income | **Level-ups: 1 guaranteed every 10 levels, plus the existing 17.5% roll for a second one. Dungeons: a rare Dust mine room holds a crystal** (owner's choice: found in a room, not won by finishing). | Today's rate (one per ~57 levels) can't buy a single buff before level 150. |
 | Special box | **Stays at 5 Dust** | It gives Dust a second use and a real choice between a box and a buff. |
 
 What a buff does (from the existing `ComputeStats`, scaling only the
@@ -117,7 +117,7 @@ No refunds in any case.
   `/upgrade`. A **Buff** button joins **Upgrade** on the `/info` view.
 - The screen shows the card, its rarity with buff marks (`♡ Rare ++`), the
   stat line before and after (health, damage, aura), the price, the player's
-  Dust, and a **Buff (6 ◆)** button. The button carries the expected buff
+  Dust, and a **Buff (6 ✨)** button. The button carries the expected buff
   count (step 4 above). At the cap, or when the player can't afford it, the
   button is disabled and the reason is shown.
 - Confirming edits the message into a result: new buff count and new stats.
@@ -125,57 +125,113 @@ No refunds in any case.
 
 ### 5. Activity: Dust panel in the forge
 
-- `POST /apis/activity/buff` `{cardId, expectedBuffs}` → the card's new view
-  and the player's Dust. `GET` on the forge's existing card payload gains
-  `buffs`, `buffCost` and `maxBuffs`.
-- The forge screen gets a Dust panel under the EV controls: buff pips (filled
-  ◆ per buff, empty to the cap), the price and one Buff button. The design
-  system gets a `--ra-dust` token (a cyan in the Dust palette) if it lacks
-  one, before the panel uses it. A short crystal shimmer on success, off under
-  `prefers-reduced-motion`.
-- `forge-preview` gains `?scene=buff` and `?scene=buffmax` so the panel can
-  be checked without the bot; served on a Tailscale-reachable dev port.
+The Activity ships with the command, in the same milestone, on the same
+`buffs.Apply`.
+
+- `POST /apis/activity/buff` `{cardId, expectedBuffs}` returns the card's new
+  view and the player's Dust. It maps `ErrMaxBuffs`, `ErrNotEnoughDust`,
+  `ErrStale` and `ErrCardUnavailable` to the same error shape the upgrade
+  endpoints use. The forge's existing card payload gains `buffs`, `buffCost`
+  (null at the cap) and `maxBuffs`, and its player payload gains `dust`.
+- The forge screen gets a Dust panel under the EV controls: one pip per buff
+  slot (a lit ✨ per buff, a dim one up to the cap), the stat line before and
+  after, the price, the player's Dust and one **Buff** button. At the cap the
+  button gives way to a "Fully buffed" label; when the player is short, it is
+  disabled with the amount missing.
+- Success plays a short crystal shimmer on the card and lights the new pip,
+  with a sound from the existing game sound set. Both are off under
+  `prefers-reduced-motion` (the pip still lights).
+- Design system first: if `@rwby/design-core` has no Dust color, add a
+  `--ra-dust` token (and its glow) there, then use it in the panel, the shop's
+  Dust price and the dungeon crystal.
+- The Activity card list and the card detail show the buff count next to EV
+  (`EV +6 · ✨2`), only when the card has buffs.
+- `forge-preview` gains `?scene=buff` (affordable), `?scene=buffshort` (not
+  enough Dust) and `?scene=buffmax` (at the cap), so the panel can be checked
+  without the bot, on a Tailscale-reachable dev port.
 
 ### 6. Income
 
-- `rollRewards` (level-ups): every 10 levels, 1 Dust guaranteed, plus the
-  existing 17.5% chance of one more. The notifications golden shows it.
-- Dungeons: a won run has a 20% chance (`DustChance` in `internal/dungeons`)
-  to add 1 Dust to the reward, credited with `ledger.Dust(...,
-  SourceDungeon)` in `finishActiveTx`, and listed in the finish message and
-  the announcement. A lost run pays no Dust.
+**Level-ups.** In `rollRewards`, every 10 levels pays 1 Dust guaranteed, plus
+the existing 17.5% chance of one more. The notifications golden shows it.
 
-Rough pace, to check against the monitoring data after a week: a player who
-levels 10 times a week and wins 5 dungeon runs earns about 2.2 Dust a week,
-so their first buff takes 1 to 2 weeks and one card at the cap takes about 2
-months. The constants are in the golden, so retuning is a visible diff.
+**Dungeons: the Dust mine room.** Finishing a run pays no Dust. Instead, a
+rare new room holds a Dust crystal lying on the floor, guarded by Grimm.
+
+- New role `dust` in `internal/dungeons/rooms.go` and a new template marker
+  `*` (a crystal) in the legend. A `dust` template has exactly one `*` and at
+  least one Grimm spawn; validation enforces both. The first template,
+  `dust-mine-1.txt`, is a cave of crystal veins (decoration) around the
+  crystal, with a difficulty 3 guard whatever the room's depth.
+- **Rarity: 1 floor in 10** (`DustRoomChance = 0.10`). The room takes the
+  place of a fight room in a dead end (one door), never the start, boss,
+  treasure, Ambrosius or secret room. With no free dead end, the floor has no
+  mine. It shows on the minimap like other rooms once seen, with a ✨ icon.
+- **Determinism.** `Generate(seed)` must keep building today's floors for
+  today's seeds, because a run in progress rebuilds its floor from its seed.
+  So the mine is a post pass after the per-room seeds are drawn, using its own
+  generator (`seed ^ dustSeed`): it picks the room, swaps the role and the
+  template and keeps the room's seed. A floor without a mine is identical to
+  today's. Runs already active when this deploys keep their floors: the run
+  row gains `floor_version` (existing rows 1, new runs 2), and only version 2
+  floors run the mine pass. The floor golden pins one seed with a mine and
+  checks that a seed without one is unchanged.
+- **Loot.** The `*` marker becomes a pickup of the new kind `dust` (id
+  `r<room>-d`), amount 1, or 2 on a 25% roll from the room's loot seed. Like
+  the other pickups, it is only taken by walking over it, and is recorded in
+  the run's Taken list.
+- **Payout.** `dungeons.Payout` gains `Reward.Dust`. Dust taken is paid **in
+  full even on a knockout or an abandoned run**, unlike Liens and boxes, which
+  are halved: finding the mine is the achievement, and halving would delete a
+  lone crystal. It is credited with `ledger.Dust(..., SourceDungeon)` in
+  `finishActiveTx` and listed in the result message and the announcement.
+- **Client.** `drawRoom.ts` draws the crystal pickup and the veins,
+  `Dungeon.svelte` labels the pickup `✨ 1` and plays the pickup sound, and
+  `minimap.ts` gets a `dust` icon. A dev-only dungeon preview with a fixed
+  seed that rolls a mine shows the room without the bot.
+
+Rough pace, to check against the monitoring data after launch: a player who
+gains 10 levels and plays 5 runs a week earns about 1.2 Dust from levels and
+0.6 from mines, so about 1.8 a week. Their first buff takes about 2 weeks and
+one card at the cap about 10 weeks. Every constant is in a golden, so
+retuning is a visible diff.
 
 ### 7. Admin monitoring
 
 The economy page already charts `dust.change` by source. `buff` becomes a new
-sink source and `dungeon` a new Dust source; check that both get a stable
-chart color.
+sink and `dungeon` a new Dust source; check that both get a stable chart
+color. The dungeon page gains how many mines were found and how many crystals
+were taken.
 
 ## Testing
 
 - `internal/buffs`: rules golden; `apply_db_test.go` covers success, the cap,
   a short balance, a stale count, a listed card, a card in a trade, a card
   owned by someone else, and two concurrent applies (exactly one spends).
-- Migration test: `gold_stars` values survive the rename.
+- Migration tests: `gold_stars` values survive the rename; existing dungeon
+  rows get `floor_version` 1.
 - `/buff` handler test with the existing command test helpers.
-- `web/activity` handler test for `POST /buff`.
-- www: vitest for the panel's states, `npm run check`, prettier, and the
-  `forge-preview` scenes rendered in a screenshot.
+- `web/activity` handler test for `POST /buff` and its error mapping.
+- Dungeons: room validation for `dust` templates; floor golden (a seed with a
+  mine, a seed without one unchanged, version 1 floors never get one); a
+  simulation over 10,000 seeds pinning the mine rate near 10%; payout tests
+  for Dust on a win, a knockout and an abandon; `run_loot` test for the
+  crystal's amount and id.
+- www: vitest for the panel's states and the crystal pickup label,
+  `npm run check`, prettier, and the `forge-preview` and dungeon preview
+  scenes rendered in screenshots.
 - `go test -p 1 ./...` with `TEST_DATABASE_URL` set.
 
 ## Milestones
 
-1. Rename (section 1). Ships on its own: no behavior change.
-2. Rules, `Apply`, `/buff`, `/info` button, income (sections 2, 3, 4, 6, 7).
-3. Activity Dust panel (section 5).
+1. **Rename** (section 1). Ships on its own: no behavior change.
+2. **Buffs everywhere**: rules, `Apply`, `/buff`, the `/info` button and the
+   Activity Dust panel (sections 2 to 5), plus the level-up income.
+3. **Dust mine**: the room, its loot, payout, client drawing and monitoring
+   (sections 6 and 7).
 
 ## Left to the builder
 
-- Exact copy and embed layout within the sketch above.
-- Whether the dungeon Dust appears as a pickup in the boss room or only in the
-  reward summary (summary only is simpler and is the default).
+- Exact copy, embed layout and the mine template's shape, within the sketches
+  above.
+- The crystal's pixel art and shimmer, built on the design system tokens.
