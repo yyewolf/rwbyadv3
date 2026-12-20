@@ -156,6 +156,21 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Auctions · RWBYzon</title>
+	<meta
+		name="description"
+		content="Live card auctions on RWBYzon, the player-run market of RWBY Adventures."
+	/>
+	<link rel="canonical" href="https://rwbyadventures.com/market/auctions/" />
+	<meta property="og:title" content="Auctions · RWBYzon" />
+	<meta
+		property="og:description"
+		content="Live card auctions on RWBYzon, the player-run market of RWBY Adventures."
+	/>
+	<meta property="og:url" content="https://rwbyadventures.com/market/auctions/" />
+</svelte:head>
+
 <MarketBrowseLayout title="Auctions">
 	<AuctionsFilter on:filter={handleFilterChange} bind:filters />
 

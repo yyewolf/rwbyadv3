@@ -98,11 +98,29 @@
 </script>
 
 <svelte:head>
-	<title>RWBY Adventures</title>
+	<title>RWBY Adventures · Discord card game</title>
 	<meta
 		name="description"
-		content="Welcome to RWBY Adventures - Collect cards, explore dungeons, and trade with other players!"
+		content="Pull your favorite huntsmen, upgrade them at the forge, trade on the market and dive into dungeons. A Discord card game set in Remnant."
 	/>
+	<link rel="canonical" href="https://rwbyadventures.com/" />
+	<meta property="og:title" content="RWBY Adventures · Discord card game" />
+	<meta
+		property="og:description"
+		content="Pull your favorite huntsmen, upgrade them at the forge, trade on the market and dive into dungeons."
+	/>
+	<meta property="og:url" content="https://rwbyadventures.com/" />
+	{@html `<script type="application/ld+json">${JSON.stringify({
+		'@context': 'https://schema.org',
+		'@type': 'SoftwareApplication',
+		name: 'RWBY Adventures',
+		applicationCategory: 'GameApplication',
+		operatingSystem: 'Discord',
+		description:
+			'A Discord card game set in Remnant: collect cards, upgrade them at the forge, trade on the market and dive into dungeons.',
+		offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+		url: 'https://rwbyadventures.com/'
+	})}</script>`}
 </svelte:head>
 
 {#snippet ctaButton(href: string, label: string, kind: 'primary' | 'ghost' = 'primary')}
@@ -136,8 +154,10 @@
 				{@render ctaButton('/stats/', 'Stats', 'ghost')}
 				{@render ctaButton('/docs/', 'Guide', 'ghost')}
 			</div>
-			<!-- Two-up on phones, one bottom-aligned row from sm up. -->
-			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 sm:hidden">
+			<!-- Two-up on phones and tablets, one bottom-aligned row from lg up:
+			     the four md cards plus gaps need 840px, which only fits from
+			     there. -->
+			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 lg:hidden">
 				{#each HERO_CARDS as card (card.name)}
 					<div class="hero-card">
 						<GameCard
@@ -152,7 +172,7 @@
 					</div>
 				{/each}
 			</div>
-			<div class="mt-14 hidden items-end justify-center gap-6 sm:flex">
+			<div class="mt-14 hidden items-end justify-center gap-6 lg:flex">
 				{#each HERO_CARDS as card (card.name)}
 					<div class="hero-card">
 						<GameCard

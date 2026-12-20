@@ -20,7 +20,16 @@ export default defineConfig({
 			adapter: adapter({
 				precompress: true,
 				pages: isBuildDev ? 'build-dev' : 'build'
-			})
+			}),
+			// The prerenderer verifies every link and asset it finds. /invite and
+			// /cdn/** resolve on the Go server in every real deployment and 404
+			// during the static build, so let those through and fail on the rest.
+			prerender: {
+				handleHttpError: ({ path, message }) => {
+					if (path === '/invite' || path.startsWith('/cdn/')) return;
+					throw new Error(message);
+				}
+			}
 		})
 	]
 });

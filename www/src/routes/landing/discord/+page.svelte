@@ -72,5 +72,5 @@
 </div>
 
 <svelte:head>
-	<title>Return to Discord | RWBY Adventure</title>
+	<title>Return to Discord · RWBY Adventures</title>
 </svelte:head>

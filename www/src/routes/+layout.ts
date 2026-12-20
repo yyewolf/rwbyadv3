@@ -1,7 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 
 export const prerender = true;
-export const ssr = false;
 export const trailingSlash = 'always';
 
 // Discord opens the Activity at its URL mapping's root, with a frame_id in

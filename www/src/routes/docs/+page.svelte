@@ -9,6 +9,13 @@
 		name="description"
 		content="How to play RWBY Adventures: cards, dungeons, duels, trading and every command."
 	/>
+	<link rel="canonical" href="https://rwbyadventures.com/docs/" />
+	<meta property="og:title" content="Docs · RWBY Adventures" />
+	<meta
+		property="og:description"
+		content="How to play RWBY Adventures: cards, dungeons, duels, trading and every command."
+	/>
+	<meta property="og:url" content="https://rwbyadventures.com/docs/" />
 </svelte:head>
 
 <header class="max-w-2xl">

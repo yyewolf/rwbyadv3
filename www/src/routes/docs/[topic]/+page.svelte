@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { docComponent } from '#lib/docs/content.js';
-	import { docHref } from '#lib/docs/manifest.js';
+	import { DOC_PAGES, docHref } from '#lib/docs/manifest.js';
 	import CommandsTables from '#lib/docs/CommandsTables.svelte';
 
 	let { data } = $props();
 
 	const Content = $derived(docComponent(data.slug));
+
+	// The manifest blurb is the page's one-line summary, so it doubles as the
+	// description in link previews.
+	const blurb = $derived(DOC_PAGES.find((page) => page.slug === data.slug)?.blurb ?? '');
 
 	const neighborLink =
 		'border-line bg-surface text-ink rounded-[var(--ra-radius-md)] border px-4 py-2.5 text-sm font-semibold transition duration-150 ease-[var(--ra-ease-out)] hover:brightness-110';
@@ -13,6 +17,10 @@
 
 <svelte:head>
 	<title>{data.title} · RWBY Adventures</title>
+	<link rel="canonical" href="https://rwbyadventures.com/docs/{data.slug}/" />
+	<meta property="og:title" content="{data.title} · RWBY Adventures" />
+	<meta property="og:description" content={blurb} />
+	<meta property="og:url" content="https://rwbyadventures.com/docs/{data.slug}/" />
 </svelte:head>
 
 {#if Content}

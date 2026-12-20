@@ -175,8 +175,12 @@
 </script>
 
 <svelte:head>
-	<title>Stats | RWBY Adventures</title>
+	<title>Stats · RWBY Adventures</title>
 	<meta name="description" content="Recent card pulls and today's numbers." />
+	<link rel="canonical" href="https://rwbyadventures.com/stats/" />
+	<meta property="og:title" content="Stats · RWBY Adventures" />
+	<meta property="og:description" content="Recent card pulls and today's numbers." />
+	<meta property="og:url" content="https://rwbyadventures.com/stats/" />
 </svelte:head>
 
 {#snippet ghostLink(href: string, label: string)}

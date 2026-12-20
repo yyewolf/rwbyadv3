@@ -111,6 +111,21 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Listings · RWBYzon</title>
+	<meta
+		name="description"
+		content="Every card listing on RWBYzon, the player-run market of RWBY Adventures."
+	/>
+	<link rel="canonical" href="https://rwbyadventures.com/market/listings/" />
+	<meta property="og:title" content="Listings · RWBYzon" />
+	<meta
+		property="og:description"
+		content="Every card listing on RWBYzon, the player-run market of RWBY Adventures."
+	/>
+	<meta property="og:url" content="https://rwbyadventures.com/market/listings/" />
+</svelte:head>
+
 <MarketBrowseLayout title="Listings">
 	<ListingGrid {listings} {loading} {hasNextPage} {loadMore} />
 

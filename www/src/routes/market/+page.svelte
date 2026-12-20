@@ -104,6 +104,21 @@
 	});
 </script>
 
+<svelte:head>
+	<title>RWBYzon · RWBY Adventures</title>
+	<meta
+		name="description"
+		content="The player-run market of RWBY Adventures: browse card listings, bid in live auctions and buy from other players."
+	/>
+	<link rel="canonical" href="https://rwbyadventures.com/market/" />
+	<meta property="og:title" content="RWBYzon · RWBY Adventures" />
+	<meta
+		property="og:description"
+		content="The player-run market of RWBY Adventures: browse card listings, bid in live auctions and buy from other players."
+	/>
+	<meta property="og:url" content="https://rwbyadventures.com/market/" />
+</svelte:head>
+
 {#snippet ctaButton(href: string, label: string, kind: 'primary' | 'ghost' = 'primary')}
 	<a
 		{href}

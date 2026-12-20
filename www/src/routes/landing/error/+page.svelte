@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { gsap } from 'gsap';
 	import { Button, Panel, EASE_OUT } from '@rwby/design-core';
@@ -80,8 +81,9 @@
 		return errorTypes[errorParam ?? 'default'];
 	}
 
-	// Current error
-	const error = getErrorDetails();
+	// Current error. Prerendering may not read the query, so the shell
+	// renders the default and the browser fills in the real one.
+	const error = browser ? getErrorDetails() : errorTypes.default;
 
 	// Function to handle return to home
 	function goHome() {
@@ -283,5 +285,5 @@
 </div>
 
 <svelte:head>
-	<title>Error | RWBY Adventure</title>
+	<title>Error · RWBY Adventures</title>
 </svelte:head>
