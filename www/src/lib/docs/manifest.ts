@@ -17,25 +17,25 @@ export const DOC_PAGES: DocPage[] = [
 		slug: 'start',
 		title: 'Getting started',
 		group: 'Start',
-		blurb: 'Add the bot, pull your first card and learn the few commands everything else hangs off.'
+		blurb: 'Add the bot, open your first box and learn the daily commands.'
 	},
 	{
 		slug: 'cards',
 		title: 'Cards and rarity',
 		group: 'Start',
-		blurb: 'The tier ladder from Common to Collector, and what IV and EV do to a card.'
+		blurb: 'Tiers from Common to Collector, and what IV, EV and levels do.'
 	},
 	{
 		slug: 'dungeons',
 		title: 'Dungeons',
 		group: 'Activities',
-		blurb: 'Dive into a floor, fight what lives there and bring the loot home.'
+		blurb: 'A run of rooms with your selected card: loot, a boss, a knockout risk.'
 	},
 	{
 		slug: 'duels',
 		title: 'Duels',
 		group: 'Activities',
-		blurb: 'Challenge another player and clash card against card.'
+		blurb: 'Challenge another player to a card fight.'
 	},
 	{
 		slug: 'arena',
@@ -59,13 +59,13 @@ export const DOC_PAGES: DocPage[] = [
 		slug: 'trades',
 		title: 'Trading',
 		group: 'Economy',
-		blurb: 'Offer a swap, haggle over counters and complete the trade.'
+		blurb: 'Send card offers and counters to other players.'
 	},
 	{
 		slug: 'market',
 		title: 'Market',
 		group: 'Economy',
-		blurb: 'RWBYzon listings and live auctions, in Discord and on the web.'
+		blurb: 'RWBYzon listings, live auctions and the shop.'
 	},
 	{
 		slug: 'commands',

@@ -1,29 +1,33 @@
 # Getting started
 
-Add the bot and the game gives you a starter card. Everything after that runs on slash commands in any server the bot is in.
-
 ## Add the bot
 
-Use the invite link on this site, or `/invite` in a server that already has the bot. You need a server where the bot can post; the game also runs as an Activity inside Discord, which `/play` opens.
+To add the bot to a server, use the invite link on this site, or run `/invite` in a server that already has it.
+
+To open the game inside Discord, use `/play`.
 
 ## Your first card
 
-`/begin` creates your account: a wallet, a profile and one classic box, so you can open a card right away. `/profile` shows your level, wallet and selected card, yours or another player's with the `user` option. `/inventory` lists everything you own, and it filters: by name, type, rarity, minimum level, or only favorites.
+`/begin` creates your account: a wallet, a profile and one classic box. Open the box with `/open` to get your first card.
+
+`/profile` shows your level, wallet and selected card. Add the `user` option to look at another player.
+
+`/inventory` lists everything you own. It filters by name, type, rarity, minimum level and favorites.
 
 ## The daily loop
-
-Most of the game happens in Discord, one or two commands at a time:
 
 - `/open` cracks a lootbox when you have one.
 - `/select` equips the card you will fight with.
 - `/dungeons` sends that card into a dungeon.
 - `/duel challenge` picks a fight with another player.
 
-Voting for the bot on Top.GG pays a daily reward through `/daily`, and starring the repository on GitHub pays once through `/star`.
+`/daily` pays a reward for voting for the bot on Top.GG, once a day. `/star` pays once for starring the repository on GitHub.
 
 ## Get help
 
-`/help` lists every command grouped by menu. `/report` files a bug when something looks wrong. If you want the game quieter in a server you manage, `/settings` chooses which direct messages the bot sends you, and `/config channel` moves its announcements to one channel.
+`/help` lists every command by menu. `/report` files a bug.
+
+`/settings` picks which direct messages the bot sends you. `/config channel` moves the bot's announcements to one channel (server managers).
 
 ## Commands
 

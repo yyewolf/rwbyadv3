@@ -1,20 +1,37 @@
 # The forge
 
-The forge is where you invest in the cards you love, and it lives in the Discord Activity: `/upgrade card` opens it, and so does the Upgrade button on `/info`. Two tracks share the screen. Liens buy EV in a push-your-luck gamble; Dust crystals (✨) buy buffs that are guaranteed. Both belong to the card: they travel with it through trades, market sales and auctions, and releasing a card pays none of it back.
+The forge upgrades a card. It lives in the Discord Activity: `/upgrade card` opens it, or the Upgrade button on `/info`.
+
+It has two tracks:
+
+- Liens buy EV, a push-your-luck gamble.
+- Dust crystals (✨) buy buffs, guaranteed.
+
+EV and buffs belong to the card. They survive trades, market sales and auctions, and releasing a card pays none of it back.
 
 ## EV: the lien gamble
 
-The forge trains EV onto a card, up to +15, on top of the Value its box rolled. Start a session by paying an entry fee (it grows with the card's current EV, from 5,000 Ⱡ on a fresh card), then Push. Each hit adds a random slice of EV to an unbanked pile, and the slice shrinks as the card climbs. Every push is riskier than the last, and misses get likelier as the EV grows: miss, and the session ends with the whole pile lost. Bank to keep it. The push that reaches the cap banks itself, and an idle session auto-banks after ten minutes, so walking away is never a loss.
+EV trains onto a card up to +15, on top of the Value its box rolled.
 
-Maxing one card costs on the order of a million liens, which makes the forge the game's great lien sink. Nothing is refunded: the fee is spent whatever happens, and a card listed on the market, at auction or in an open trade can't forge. A tutorial explains all of this the first time the screen opens; replay it from the `?` button.
+A session starts with an entry fee that grows with the card's EV, from 5,000 Ⱡ on a fresh card. Each Push adds a random slice of EV to an unbanked pile. The slice shrinks and the miss chance grows as the pile climbs. Miss, and the session ends with the pile lost. Bank keeps it.
+
+The push that reaches the cap banks itself. An idle session auto-banks after ten minutes.
+
+Maxing one card costs around a million liens. The fee is gone whatever happens. A card listed on the market, at auction or in an open trade can't forge.
+
+A tutorial plays the first time the screen opens. Replay it from the `?` button.
 
 ## Dust: the guaranteed track
 
-Dust crystals are scarce, and a buff is permanent. A card holds up to three, costing 3, then 6, then 10 Dust. A buff raises the stats a card gets from its level: one is ×1.17 health and damage, three are ×1.60, with smaller lifts to aura, healing and armor. Even so, a buffed Common won't out-fight an unbuffed Collector of the same level and Value. Buffs show as `+` marks after the rarity, like `♡ Rare ++`.
+A card holds up to three buffs. They cost 3, then 6, then 10 Dust.
 
-You earn Dust from level-ups (one guaranteed every 10 levels, sometimes two) and from a rare Dust-mine room in dungeons, where a crystal lies guarded by Grimm and is kept only if you win the run. Dust also buys the shop's special box for 5 ✨, so every crystal is a real choice: a buff or a box.
+A buff multiplies the stats a card gets from its level: ×1.17 health and damage for one, ×1.60 for three, with smaller lifts to aura, healing and armor. A buffed Common still loses to an unbuffed Collector at the same level and Value.
 
-Buff from `/buff card`, the Buff button on `/info`, or the Dust panel in the forge. All three follow the same rules.
+Buffs show as `+` marks after the rarity, like `♡ Rare ++`.
+
+Dust comes from level-ups, one guaranteed every 10 levels and sometimes two, and from the Dust-mine room in dungeons: win the run to keep the crystal. The shop also sells its special box for 5 ✨.
+
+Buy a buff with `/buff card`, the Buff button on `/info`, or the Dust panel in the forge. All three follow the same rules.
 
 ## Commands
 

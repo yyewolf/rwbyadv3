@@ -1,14 +1,16 @@
 # Market
 
-The market, RWBYzon, is where players sell cards to each other. It runs on this website: `/market link` gives you a button straight to it. You put cards up for sale from Discord with `/market`, and everyone buys and bids on the site.
+The market (RWBYzon) is where players sell cards to each other. It runs on this website: `/market link` opens it. You list cards from Discord with `/market`; buying and bidding happen on the site.
 
-There are two ways to sell: a listing at a fixed price, or an auction for the highest bidder.
+Two ways to sell: a listing at a fixed price, or an auction.
 
-A listed card is not available elsewhere: it cannot enter a trade or an auction, and a selected card is deselected. `/market listings add` names the card and the price. `/market listings view` numbers your listings, and `/market listings remove` takes one back by number. If a buyer gets there first, the sale stands. A sold listing pays you the price minus a 13.5% market tax.
+A listed card is unavailable elsewhere: it cannot enter a trade or an auction, and a selected card is deselected. `/market listings add` names the card and the price. `/market listings view` numbers your listings; `/market listings remove` takes one back by number. A sold listing pays the price minus a 13.5% market tax.
 
-Auctions cannot be undone: `/market auctions add` has you confirm the card and a duration, from 12 hours to a week, then announces the auction in the server it started from. `/market auctions view` lists your running auctions, soonest to end first, with the best bid. Bidding happens on the website. The first bid costs at least 50 liens, and each later bid must beat the highest by 49. A bid is held out of your wallet and refunded when you are outbid. A bid near the end pushes the end back a little. The highest bidder takes the card, and you keep the whole winning bid. With no bids, the card comes back to you.
+Auctions cannot be undone. `/market auctions add` confirms the card and a duration from 12 hours to a week, then announces the auction in the server it started from. `/market auctions view` lists your running auctions, soonest to end first, with the best bid.
 
-The shop sells for liens and Dust crystals. `/shop view` shows its prices next to your wallet, your XP boost and your boxes. An XP boost runs by the hour, classic and rare boxes come in packs, and a special box costs Dust crystals for one card you name. A box exchange turns 10 classic boxes into a rare one, and a backpack extension adds a box slot. Boxes need room in the backpack: open some or buy an extension when it is full. Buy with the buttons on `/shop view`, or several at once with `/shop buy`, up to 100 per order.
+Bidding happens on the website. The first bid costs at least 50 liens; each later bid beats the highest by at least 49. A bid is held out of your wallet and refunded when you are outbid. A bid near the end pushes the end back a little. The highest bidder takes the card, and the seller keeps the whole winning bid. With no bids, the card returns to the seller.
+
+The shop sells for liens and Dust crystals. `/shop view` shows prices next to your wallet, XP boost and boxes. It sells an hourly XP boost, classic and rare boxes in packs, a special box for Dust that names one card, a box exchange (10 classic boxes into a rare one) and a backpack extension. Boxes need backpack room: open some or buy an extension when it is full. Buy with the buttons on `/shop view`, or up to 100 at once with `/shop buy`.
 
 ## Commands
 

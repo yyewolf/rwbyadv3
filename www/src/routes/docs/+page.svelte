@@ -13,10 +13,7 @@
 
 <header class="max-w-2xl">
 	<h1 class="font-display text-ink-hi text-4xl font-bold tracking-tight">The guide</h1>
-	<p class="text-ink mt-3">
-		How the game works, one page at a time. New here? Start with getting started. Everything else is
-		a click away in the margin.
-	</p>
+	<p class="text-ink mt-3">How the game works. New players: start with Getting started.</p>
 </header>
 
 {#each DOC_GROUPS as group (group)}

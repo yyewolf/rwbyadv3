@@ -1,24 +1,28 @@
 # Duels
 
-A duel pits your selected card against another player's. Both of you need a card equipped, you can only run one duel at a time, and a server can turn duels off entirely.
+A duel pits your selected card against another player's. Both players need a card equipped. One duel at a time. A server can turn duels off.
 
-`/duel challenge` with the player option posts a public challenge. You cannot challenge yourself or a bot, only the challenged player can Accept or Decline, and an unanswered challenge expires after 5 minutes. Accepting launches the Activity straight away, and the challenge message becomes the duel message with a Join duel button. Anyone can press that button, fighter or not, so duels are worth watching.
+`/duel challenge player` posts a public challenge. Only the challenged player can Accept or Decline, and it expires after 5 minutes. Accepting opens the Activity, and the challenge message becomes the duel message with a Join duel button. Anyone can press that button to watch.
 
 ## Turns
 
-Both fighters pick a move each turn: one of the card's attacks or its semblance. Your pick stays hidden until both are in, then the turn resolves move by move while everyone watching sees the same screen.
+Each turn, both fighters pick a move: one of the card's attacks or its semblance. Picks stay hidden until both are in. The turn then resolves, and everyone watching sees the same screen.
 
-Attacks carry a clash type: melee beats dash, dash beats ranged, ranged beats melee. Win a clash and you act first that turn, plus 20 percent more damage on the action. Semblances sit outside the triangle, so when you use one is its own call. A turn lasts 30 seconds, the first turn 2 minutes so both fighters can open the Activity. Miss two turns in a row and your duel is forfeit. A fight that reaches 50 turns goes to whoever kept more of their health.
+Attacks carry a clash type: melee beats dash, dash beats ranged, ranged beats melee. Winning the clash means you act first that turn and deal 20 percent more damage. Semblances sit outside the triangle.
+
+A turn lasts 30 seconds. The first turn lasts 2 minutes, so both fighters can open the Activity. Miss two turns in a row and the duel is forfeit. At 50 turns, the winner is whoever kept more health.
 
 ## Cards
 
-The challenger's card is fixed when the challenge posts, the opponent's when they accept. Fixed means a snapshot: the cards stay usable everywhere else, the duel just fights with the stats taken at the start.
+The challenger's card locks when the challenge posts, the opponent's when they accept. Locked means a snapshot: the cards stay usable everywhere else, the duel fights with the stats taken at the start.
 
 ## Rewards and ending
 
-A win pays the winner's card XP, the loser's card half of it, and the winner Liens: 50 plus 10 per winner level. Rewarded duels fade through the day: the first three pay in full, the next three half, then a quarter, up to ten a day. Past that, duels still count, they just pay nothing.
+A win pays the winner's card XP, the loser's card half of it, and the winner 50 Liens plus 10 per winner level.
 
-`/duel forfeit` ends your active duel. `/duel status` re-posts the duel message when it scrolls away. A duel survives bot restarts, so an unfinished one waits for you.
+Rewards fade through the day: full for the first three duels, half for the next three, a quarter after that, up to ten rewarded duels a day. Past ten, duels count but pay nothing.
+
+`/duel forfeit` ends your active duel. `/duel status` re-posts the duel message when it scrolls away. A duel survives bot restarts.
 
 ## Commands
 

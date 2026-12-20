@@ -1,24 +1,26 @@
 # Arena
 
-The arena is a server-wide boss raid. A big Grimm appears, everyone in the server fights it together in the game Activity, and its life is one shared health pool.
+The arena is a server-wide boss raid. One big Grimm, one shared health pool, the whole server fighting it in the game Activity.
 
-Nobody signs up with a command. Arenas spawn from server chat: each message has a small chance to summon one, 2 percent when the server's arenas are on and the last arena was at least 5 hours ago. The bot then posts an arena message with the boss and a Join button.
+Arenas spawn from server chat: each message has a 2 percent chance to summon one, when the server's arenas are on and the last arena was at least 5 hours ago. The bot posts an arena message with the boss and a Join button.
 
-Press Join and the Activity opens on the shared fight: your selected card with its real stats, no cost, no level gate. Everyone joins the same boss no matter which channel they came from, and there is no cap on how many of you there are. With no card selected, the Activity sends you back to `/select` first.
+Press Join and the Activity opens on the shared fight: your selected card, real stats, no cost, no level gate. Everyone joins the same boss from any channel. There is no cap on fighters. With no card selected, the Activity sends you to `/select` first.
 
-No arena running? The Activity shows how long until the next one can spawn and offers a practice fight: the same battle against a training Grimm, no rewards, no records.
+With no arena running, the Activity shows when the next one can spawn and offers a practice fight: the same battle against a training Grimm, no rewards.
 
 ## The fight
 
-It plays in real time: walk, dodge the boss's telegraphed attacks, hit back with your card's skills, your roll and your semblance. The boss enrages below 30 percent of the pool. A knockout lays you down for 6 seconds, then you respawn at 60 percent health, free of charge.
+It plays in real time: walk, dodge the boss's telegraphed attacks, hit back with your card's skills, your roll and your semblance.
 
-The fight runs on a 15 minute deadline shown on the boss bar. Every hit drains the pool, and the first damage from each new fighter makes the pool bigger, so more company means a longer fight.
+The boss enrages below 30 percent of the pool. A knockout lays you down for 6 seconds, then you respawn at 60 percent health.
+
+The fight runs on a 15 minute deadline shown on the boss bar. Every hit drains the pool. The first damage from each new fighter grows the pool, so more fighters mean a longer fight.
 
 ## Rewards
 
-Empty the pool before the deadline and the arena is won. The deadline passing is a loss, and a loss pays nobody.
+Empty the pool before the deadline and the arena is won. When the deadline passes, the arena is lost and pays nobody.
 
-Loot on a win goes by damage share. You need at least 2 percent of the pool to earn one, and it pays Liens scaled to your damage. The top contributor takes a classic loot box, and every share's card gains the XP of a duel win. Leaving after dealing damage keeps your share.
+On a win, loot goes by damage share. You need at least 2 percent of the pool to earn one. A share pays Liens scaled to your damage. The top contributor takes a classic loot box, and every share's card gains the XP of a duel win. Leaving after dealing damage keeps your share.
 
 ## Commands
 
