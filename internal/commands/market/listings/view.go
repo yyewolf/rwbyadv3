@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -32,7 +33,7 @@ func (l *Listings) Turn(_ discord.ButtonInteractionData, event *handler.Componen
 		return err
 	}
 
-	return event.UpdateMessage(discord.NewMessageUpdate().AddEmbeds(embed).AddComponents(buttons))
+	return event.UpdateMessage(embedv2.ApplyUpdate(discord.NewMessageUpdate().AddEmbeds(embed).AddComponents(buttons)))
 }
 
 // page renders one page of a player's listings, numbered as

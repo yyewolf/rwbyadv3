@@ -8,6 +8,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 )
 
@@ -75,9 +76,9 @@ func (cmd *helpCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
+		embedv2.Apply(discord.NewMessageCreate().
 			AddEmbeds(cmd.getEmbed(defaultMenu)).
-			AddComponents(cmd.GetSelect(defaultMenu)...),
+			AddComponents(cmd.GetSelect(defaultMenu)...)),
 	)
 }
 
@@ -95,9 +96,9 @@ func (cmd *helpCommand) HandleInteraction(data discord.SelectMenuInteractionData
 
 	// Update the embed of the original message
 	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdate().
+		embedv2.ApplyUpdate(discord.NewMessageUpdate().
 			AddEmbeds(cmd.getEmbed(menuName)).
-			AddComponents(cmd.GetSelect(menuName)...),
+			AddComponents(cmd.GetSelect(menuName)...)),
 	)
 	if err != nil {
 		event.Client().Logger.Error("Failed to update message", "menu", "help", "err", err)

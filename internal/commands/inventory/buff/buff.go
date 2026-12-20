@@ -19,6 +19,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -160,13 +161,17 @@ func (cmd *buffCommand) HandleApplyButton(_ discord.ButtonInteractionData, event
 		return err
 	}
 
-	return event.UpdateMessage(discord.NewMessageUpdate().AddEmbeds(resultEmbed(res)))
+	return event.UpdateMessage(embedv2.ApplyUpdate(discord.NewMessageUpdate().
+		AddEmbeds(resultEmbed(res)).
+		// The view's buttons stay: the fresh row carries the new buff count,
+		// so the next confirm cannot go stale.
+		AddComponents(buffButton(res.Card, res.Dust))))
 }
 
 // viewMessage renders the buff view as a message the owner can confirm.
 func viewMessage(card *models.Card, dust int64) discord.MessageCreate {
 	embed, row := buffView(card, dust)
-	return discord.NewMessageCreate().AddEmbeds(embed).AddComponents(row)
+	return embedv2.Apply(discord.NewMessageCreate().AddEmbeds(embed).AddComponents(row))
 }
 
 // buffView renders the buff screen of a card and the viewer's Dust: the

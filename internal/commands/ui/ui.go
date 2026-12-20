@@ -6,6 +6,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 )
 
 // Embed starts an embed in the bot's look: its color and footer.
@@ -27,7 +28,7 @@ func Reply(event *handler.CommandEvent, embed discord.Embed, components ...disco
 	if len(components) > 0 {
 		msg = msg.AddComponents(components...)
 	}
-	return event.CreateMessage(msg)
+	return event.CreateMessage(embedv2.Apply(msg))
 }
 
 // OwnsMenu tells whether the player pressing a menu button is the one it was

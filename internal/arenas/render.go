@@ -15,6 +15,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -132,10 +133,10 @@ func EditMessage(ctx context.Context, d *deps.Deps, a *models.Arena) error {
 func arenaUpdate(a *models.Arena, embed discord.Embed) discord.MessageUpdate {
 	update := discord.NewMessageUpdate().WithEmbeds(embed)
 	if a.Status == models.ArenaActive {
-		return update.WithComponents(JoinRow(a))
+		return embedv2.ApplyUpdate(update.WithComponents(JoinRow(a)))
 	}
-	// A non-nil empty slice is what serialises to "components":[]; calling
-	// WithComponents() with no arguments passes nil, sends null and keeps
-	// the old buttons.
-	return update.WithComponents([]discord.LayoutComponent{}...)
+	// A non-nil empty slice serialises to "components":[]: embedv2 turns it
+	// into the container without rows, which clears the Join button while
+	// keeping the message a valid Components V2 message.
+	return embedv2.ApplyUpdate(update.WithComponents([]discord.LayoutComponent{}...))
 }

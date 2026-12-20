@@ -2,6 +2,7 @@ package arenas
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -78,7 +79,12 @@ func TestArenaUpdateComponents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(body), `"components":[]`) {
-		t.Fatalf("ended update = %s, want an explicit empty components list", body)
+	// The ended update keeps the card but drops the Join button: under V2
+	// the container goes out without rows, still carrying the flag.
+	if !strings.Contains(string(body), fmt.Sprintf(`"flags":%d`, discord.MessageFlagIsComponentsV2)) {
+		t.Fatalf("ended update = %s, want the IS_COMPONENTS_V2 flag", body)
+	}
+	if strings.Contains(string(body), `"custom_id"`) {
+		t.Fatalf("ended update = %s, want no buttons left", body)
 	}
 }

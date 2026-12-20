@@ -8,6 +8,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
@@ -68,7 +69,7 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 
 	return e.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
+		embedv2.Apply(discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Confirmation").
@@ -82,7 +83,7 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 					WithColor(c.deps.Config.App.BotColor).
 					WithEmbedFooter(c.deps.Footer()),
 			).
-			AddComponents(row),
+			AddComponents(row)),
 	)
 }
 

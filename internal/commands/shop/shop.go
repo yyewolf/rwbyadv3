@@ -17,6 +17,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
@@ -223,7 +224,7 @@ func (cmd *shopCommand) BuyButton(_ discord.ButtonInteractionData, event *handle
 	if err != nil {
 		return err
 	}
-	if err := event.UpdateMessage(discord.NewMessageUpdate().WithEmbeds(embed).WithComponents(buttons...)); err != nil {
+	if err := event.UpdateMessage(embedv2.ApplyUpdate(discord.NewMessageUpdate().WithEmbeds(embed).WithComponents(buttons...))); err != nil {
 		return err
 	}
 

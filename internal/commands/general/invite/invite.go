@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 )
 
 const (
@@ -58,12 +59,11 @@ func (cmd *inviteCommand) HandleCommand(event *handler.CommandEvent) error {
 		WithColor(cmd.deps.Config.App.BotColor).
 		WithEmbedFooter(cmd.deps.Footer())
 
-	return event.CreateMessage(discord.NewMessageCreate().
+	return event.CreateMessage(embedv2.Apply(discord.NewMessageCreate().
 		AddEmbeds(embed).
 		AddComponents(
 			discord.NewActionRow(
 				discord.NewLinkButton("Invite", inviteURL(cmd.deps.Client.ApplicationID.String())),
 			),
-		),
-	)
+		)))
 }

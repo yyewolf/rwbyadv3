@@ -12,6 +12,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/market/listings"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 )
 
 const (
@@ -64,10 +65,10 @@ func link(deps *deps.Deps, event *handler.CommandEvent) error {
 		WithDescriptionf("Buy cards and bid on auctions on the website. Sell yours with %s or %s.",
 			deps.CommandMention("market listings add"), deps.CommandMention("market auctions add"))
 
-	return event.CreateMessage(discord.NewMessageCreate().
+	return event.CreateMessage(embedv2.Apply(discord.NewMessageCreate().
 		AddEmbeds(embed).
 		AddActionRow(discord.NewLinkButton("Open the market", target)).
-		WithEphemeral(true))
+		WithEphemeral(true)))
 }
 
 // MarketURL is the market page of the website at baseURI.

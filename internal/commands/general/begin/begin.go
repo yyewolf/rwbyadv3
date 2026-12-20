@@ -10,6 +10,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
@@ -76,9 +77,9 @@ func (cmd *beginCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
+		embedv2.Apply(discord.NewMessageCreate().
 			AddEmbeds(embed).
-			AddComponents(components),
+			AddComponents(components)),
 	)
 }
 
@@ -109,9 +110,9 @@ func (cmd *beginCommand) HandleInteraction(data discord.ButtonInteractionData, e
 	embed, components := cmd.generator(currentPlayer, page)
 
 	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdate().
+		embedv2.ApplyUpdate(discord.NewMessageUpdate().
 			AddEmbeds(embed).
-			AddComponents(components),
+			AddComponents(components)),
 	)
 	return err
 }

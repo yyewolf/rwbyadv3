@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -345,20 +346,20 @@ func JoinRow(d *models.Duel) discord.LayoutComponent {
 func messageUpdate(d *models.Duel, fight *duel.Fight, notes []string, recap *Recap) discord.MessageUpdate {
 	switch d.Status {
 	case models.DuelPending:
-		return discord.NewMessageUpdate().
+		return embedv2.ApplyUpdate(discord.NewMessageUpdate().
 			WithEmbeds(ChallengeEmbed(d)).
-			WithComponents(AcceptDeclineRow(d))
+			WithComponents(AcceptDeclineRow(d)))
 	case models.DuelActive:
-		return discord.NewMessageUpdate().
+		return embedv2.ApplyUpdate(discord.NewMessageUpdate().
 			WithEmbeds(FightEmbed(d, fight, notes)).
-			WithComponents(JoinRow(d))
+			WithComponents(JoinRow(d)))
 	}
-	// A non-nil empty slice is what serialises to "components":[]; calling
-	// WithComponents() with no arguments passes nil, sends null and keeps
-	// the old buttons.
-	return discord.NewMessageUpdate().
+	// A non-nil empty slice serialises to "components":[]: embedv2 turns it
+	// into the container without rows, which clears the buttons while
+	// keeping the message a valid Components V2 message.
+	return embedv2.ApplyUpdate(discord.NewMessageUpdate().
 		WithEmbeds(OutcomeEmbed(d, notes, recap)).
-		WithComponents([]discord.LayoutComponent{}...)
+		WithComponents([]discord.LayoutComponent{}...))
 }
 
 // restRenderer is the Renderer over the Discord REST client: it edits the

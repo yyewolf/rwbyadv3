@@ -8,6 +8,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	shared "github.com/yyewolf/rwbyadv3/internal/settings"
 )
@@ -55,9 +56,9 @@ func (cmd *settingsCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
-		discord.NewMessageCreate().
+		embedv2.Apply(discord.NewMessageCreate().
 			WithEmbeds(cmd.generator(settings)).
-			WithComponents(cmd.components(settings)),
+			WithComponents(cmd.components(settings))),
 	)
 }
 
@@ -82,9 +83,9 @@ func (cmd *settingsCommand) HandleInteraction(data discord.ButtonInteractionData
 	}
 
 	_, err = event.UpdateInteractionResponse(
-		discord.NewMessageUpdate().
+		embedv2.ApplyUpdate(discord.NewMessageUpdate().
 			AddEmbeds(cmd.generator(settings)).
-			AddComponents(cmd.components(settings)),
+			AddComponents(cmd.components(settings))),
 	)
 	return err
 }

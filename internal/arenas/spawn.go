@@ -11,6 +11,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -136,9 +137,9 @@ func postArenaMessage(ctx context.Context, d *deps.Deps, a *models.Arena, channe
 	}
 
 	embed, file := arenaEmbed(a, true)
-	create := discord.NewMessageCreate().
+	create := embedv2.Apply(discord.NewMessageCreate().
 		AddEmbeds(embed).
-		AddComponents(JoinRow(a))
+		AddComponents(JoinRow(a)))
 	if file != nil {
 		create = create.AddFiles(file)
 	}

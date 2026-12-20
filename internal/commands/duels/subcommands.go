@@ -5,6 +5,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	eng "github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -67,9 +68,9 @@ func (cmd *duelsCommand) Challenge(event *handler.CommandEvent) error {
 		return err
 	}
 
-	if err := event.CreateMessage(discord.NewMessageCreate().
+	if err := event.CreateMessage(embedv2.Apply(discord.NewMessageCreate().
 		AddEmbeds(eng.ChallengeEmbed(d)).
-		AddComponents(eng.AcceptDeclineRow(d)),
+		AddComponents(eng.AcceptDeclineRow(d))),
 	); err != nil {
 		return err
 	}
@@ -125,15 +126,15 @@ func (cmd *duelsCommand) Status(event *handler.CommandEvent) error {
 		if err != nil {
 			return err
 		}
-		return event.CreateMessage(discord.NewMessageCreate().
+		return event.CreateMessage(embedv2.Apply(discord.NewMessageCreate().
 			AddEmbeds(eng.FightEmbed(open, fight, nil)).
-			AddComponents(eng.JoinRow(open)),
+			AddComponents(eng.JoinRow(open))),
 		)
 	}
 
 	// Still waiting for the challenged player.
-	return event.CreateMessage(discord.NewMessageCreate().
+	return event.CreateMessage(embedv2.Apply(discord.NewMessageCreate().
 		AddEmbeds(eng.ChallengeEmbed(open)).
-		AddComponents(eng.AcceptDeclineRow(open)),
+		AddComponents(eng.AcceptDeclineRow(open))),
 	)
 }

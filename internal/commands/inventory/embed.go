@@ -10,6 +10,7 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -139,7 +140,7 @@ func (p *paginator) turn(deps *deps.Deps, v view, force func(*Filters) *Filters)
 			return err
 		}
 
-		return event.UpdateMessage(discord.NewMessageUpdate().AddEmbeds(embed).AddComponents(buttons))
+		return event.UpdateMessage(embedv2.ApplyUpdate(discord.NewMessageUpdate().AddEmbeds(embed).AddComponents(buttons)))
 	}
 }
 

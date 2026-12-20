@@ -2,6 +2,7 @@ package duels
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -162,15 +163,20 @@ func TestMessageUpdateComponents(t *testing.T) {
 	for _, status := range []models.DuelStatus{models.DuelFinished, models.DuelDeclined, models.DuelExpired} {
 		d.Status = status
 		u := messageUpdate(d, nil, nil, nil)
-		if u.Components == nil || *u.Components == nil || len(*u.Components) != 0 {
-			t.Errorf("%s components = %v, want an explicit empty list", status, u.Components)
+		if u.Components == nil || len(*u.Components) != 1 {
+			t.Errorf("%s components = %v, want the outcome container", status, u.Components)
 		}
 		b, err := json.Marshal(u)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(b), `"components":[]`) {
-			t.Errorf("%s json = %s, want components []", status, b)
+		// The end statuses keep the card but drop the buttons: under V2 the
+		// container goes out without rows, still carrying the flag.
+		if !strings.Contains(string(b), fmt.Sprintf(`"flags":%d`, discord.MessageFlagIsComponentsV2)) {
+			t.Errorf("%s json = %s, want the IS_COMPONENTS_V2 flag", status, b)
+		}
+		if strings.Contains(string(b), `"custom_id"`) {
+			t.Errorf("%s json = %s, want no buttons left", status, b)
 		}
 	}
 
