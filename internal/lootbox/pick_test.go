@@ -210,6 +210,45 @@ func TestOpenBoxCardFallback(t *testing.T) {
 	}
 }
 
+// TestPickSkipsUnlootable pins lootable: false: a tier pick and a set
+// pick never return an unlootable card, a set only unlootable cards
+// carry falls back to an any-card pick, and a card box granted for the
+// card still yields it (an explicit grant is not a pick).
+func TestPickSkipsUnlootable(t *testing.T) {
+	no := false
+	x := &cards.Card{ID: "x", Name: "X", Scarcity: 3, Categories: []string{"S"}, Lootable: &no}
+	y := &cards.Card{ID: "y", Name: "Y", Scarcity: 3, Categories: []string{"S"}}
+	z := &cards.Card{ID: "z", Name: "Z", Scarcity: 3}
+	cs := map[string]*cards.Card{"x": x, "y": y, "z": z}
+
+	now := mustTime(t, "2026-03-01")
+	stats.Seed(1)
+	for range 20_000 {
+		if got := Pick(cs, "", now); got.ID == "x" {
+			t.Fatal("a tier pick returned the unlootable card x")
+		}
+		if got := Pick(cs, "S", now); got.ID == "x" {
+			t.Fatal("a set pick returned the unlootable card x")
+		}
+	}
+
+	// With x out of the pool the set pick still finds y.
+	if got := Pick(cs, "S", now); got.ID != "y" {
+		t.Fatalf("set pick for S yielded %+v, want y", got)
+	}
+
+	// A set only unlootable cards carry falls back to an any-card pick.
+	if got := Pick(map[string]*cards.Card{"x": x, "z": z}, "S", now); got == nil || got.ID != "z" {
+		t.Fatalf("set pick over only unlootable members yielded %+v, want the fallback card z", got)
+	}
+
+	// A card box is an explicit grant: it yields the unlootable card.
+	id := "x"
+	if got := OpenBox(&models.LootBox{Type: models.LootBoxSpecial, CardTypeID: &id}, cs, now); got == nil || got.CardType != "x" {
+		t.Errorf("card box for the unlootable x yielded %+v, want the x card", got)
+	}
+}
+
 // TestFloors pins the rarity floors: a rare box never yields a Common
 // and a special box never below Rare. Clamping, not re-rolling: the
 // Legendary and Collector shares stay the dice's own.

@@ -260,3 +260,27 @@ func TestRealCards(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLootable(t *testing.T) {
+	cards, err := LoadCards("testdata/valid")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Unset counts as lootable.
+	if !cards["base"].IsLootable() {
+		t.Fatal("expected base to be lootable by default")
+	}
+
+	// lootable: false marks the whole family...
+	if cards["lootable"].IsLootable() {
+		t.Fatal("expected lootable to be false")
+	}
+	if cards["lootable/inherited"].IsLootable() {
+		t.Fatal("expected the variant to inherit lootable: false")
+	}
+	// ...and a variant can opt back in.
+	if !cards["lootable/optin"].IsLootable() {
+		t.Fatal("expected the variant's lootable: true to win")
+	}
+}

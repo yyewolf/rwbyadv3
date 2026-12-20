@@ -14,11 +14,14 @@ import (
 var ErrSetTooSmall = errors.New("a set box needs a set of at least 2 characters")
 
 // Sets counts, per set name, how many families — a base card and its
-// variants — carry at least one member with it. A set box needs at least
-// two families: a one-character set box is a card box.
+// variants — carry at least one lootable member with it. A set box needs
+// at least two families: a one-character set box is a card box.
 func Sets(cs map[string]*cards.Card) map[string]int {
 	families := make(map[string]map[string]bool)
 	for _, c := range cs {
+		if !c.IsLootable() {
+			continue
+		}
 		base := c.Base().ID
 		if families[base] == nil {
 			families[base] = make(map[string]bool)

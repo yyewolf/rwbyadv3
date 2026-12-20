@@ -86,6 +86,13 @@ type Card struct {
 	Scarcity int    `yaml:"scarcity"`
 	Released string `yaml:"released"`
 
+	// Lootable marks whether the card may come out of a loot box pick;
+	// unset means lootable. Variants inherit the parent's setting unless
+	// they set their own. An unlootable card stays fully defined: owned
+	// copies keep rendering, and a card box granted for it still yields
+	// it — only the random picks skip it.
+	Lootable *bool `yaml:"lootable"`
+
 	// Credits names who made the card, keyed by credit kind: "author"
 	// for an OC's creator, "image_author" for who drew the art. A value
 	// may name several people on separate lines. Variants inherit the
@@ -132,6 +139,9 @@ func (a *Card) doVariants() []*Card {
 		}
 		if variant.Released != "" {
 			c.Released = variant.Released
+		}
+		if variant.Lootable != nil {
+			c.Lootable = variant.Lootable
 		}
 		if variant.Credits != nil {
 			c.Credits = variant.Credits

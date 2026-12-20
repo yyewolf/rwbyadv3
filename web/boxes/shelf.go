@@ -132,6 +132,11 @@ func bulkCount(boxes []*models.LootBox) int {
 func banners(now time.Time) []Banner {
 	out := []Banner{}
 	for _, c := range cards.Cards {
+		// The banner advertises what the boxes can drop: an unlootable
+		// card has no newness to announce.
+		if !c.IsLootable() {
+			continue
+		}
 		if lootbox.EffectiveScarcity(c, now) > c.BaseScarcity() {
 			out = append(out, Banner{CardType: c.ID, Name: c.Name})
 		}

@@ -97,7 +97,7 @@ are removed. The cleaned `categories` field stays the only source; no
 separate `sets:` field.
 
 *Builder's call:* granting a set box for a category with fewer than 2 cards is
-refused (a one-card set box is a card box).
+refused (a one-card set box is a card box). Unlootable cards do not count.
 
 ### Which card: weights
 
@@ -107,8 +107,12 @@ New optional card yaml fields:
   The owner sets the values by hand, using the RWBY wiki (popularity). Claude
   can suggest starting values per card for the owner to correct.
 - `released: YYYY-MM-DD`: release date of the card.
+- `lootable: true|false`: missing means true. `false` takes the card or
+  variant out of every pick (tier, set, and the level up special box pick):
+  it can no longer be looted, but it stays fully defined, so owned copies
+  render as before and an admin or event card box for it still yields it.
 
-Variants inherit both fields from their parent unless they set them.
+Variants inherit these fields from their parent unless they set them.
 
 Newness fades: from `released`, the card gets **+2 scarcity** (capped at 5)
 for 14 days, then +1 for 7 days, then nothing. Cards without `released` never

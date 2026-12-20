@@ -78,8 +78,13 @@ func pick(cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
 
 // eligible says whether a card may come out of this pick: for a tier
 // pick the base card itself or a variant whose season is running; for a
-// set pick any member carrying the set, season ignored.
+// set pick any member carrying the set, season ignored. A card marked
+// lootable: false never comes out of either pick; a card box granted
+// for it does not go through here.
 func eligible(c *cards.Card, setID string, now time.Time) bool {
+	if !c.IsLootable() {
+		return false
+	}
 	if setID == "" {
 		return c.Parent == nil || InSeason(c.SeasonKind(), now)
 	}

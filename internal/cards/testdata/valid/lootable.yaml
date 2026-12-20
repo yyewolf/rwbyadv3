@@ -1,0 +1,41 @@
+id: lootable
+name: Lootable Test
+type: character
+team: Test
+categories: [Test]
+lootable: false
+base_stats:
+  health: 100
+  aura: 80
+  armor: 10
+  damage: 30
+  healing: 0
+  speed: 5
+attacks:
+  - id: a1
+    name: Attack One
+    power: 50
+    speed: 10
+  - id: a2
+    name: Attack Two
+    power: 40
+    speed: 20
+    stun: 20
+  - id: a3
+    name: Attack Three
+    power: 0
+    speed: 30
+    aura_gain: 15
+    effects:
+      - { status: guard, target: self, strength: 40, turns: 1 }
+  - id: a4
+    name: Attack Four
+    power: 80
+    speed: 5
+    aura_cost: 20
+variants:
+  - id: lootable/inherited
+    name: Lootable Inherited
+  - id: lootable/optin
+    name: Lootable Opt In
+    lootable: true
