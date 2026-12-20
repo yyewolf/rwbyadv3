@@ -1,0 +1,25 @@
+# Trading
+
+Trades are asynchronous. You send an offer, the other player looks at it whenever they like, and answers with an accept, a decline or a counter. Nobody has to be online at the same time.
+
+`/trades start` with a player opens the trade screen, a Discord Activity, on a new offer. Your cards and theirs sit side by side, and each side can carry an amount of Liens. Offers move cards and Liens only. `/trades` without a player opens your inbox instead.
+
+A few rules shape an offer:
+
+- At most 5 pending offers you have sent.
+- One pending offer between two players, in either direction. Starting again with the same player opens that offer instead.
+- You cannot trade with yourself, or with someone who does not play.
+- A card may sit in several pending offers at once.
+
+Nothing is locked while an offer is open. You can sell, auction or spend anything that is part of it. Every card and every lien is checked again the moment a trade is accepted, in one transaction. If your own side no longer holds, say a card got listed or your backpack lacks room for the swap, the offer stays open: fix it and try again. If the other side no longer holds, the trade fails and the sender is told why. Backpack room counts what you would hold after the swap, so offering as many cards as you ask for never needs a free slot.
+
+An offer's receiver gets a DM with a button that opens it in the Activity, where they accept, decline or counter. A counter edits the offer with the sides swapped and sends it back; the original closes. As the sender you can cancel a pending offer. Offers expire after 7 days.
+
+Liens move in full: trades take no tax.
+
+The inbox has tabs for received offers, sent offers and recent history, with each closed offer's status. While the inbox is on screen it refreshes itself every 30 seconds, so a new offer appears on its own, with a quiet line saying what changed. New offers and counters also DM the receiver. The sender hears by DM when an offer is accepted, declined or failed. Expiry and cancellation send nothing.
+
+## Commands
+
+- `/trades`: Open your trade inbox in the Discord Activity.
+- `/trades start`: Start a trade, with the `with` option naming the other player.

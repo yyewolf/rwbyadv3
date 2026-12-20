@@ -23,6 +23,7 @@
 		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^26.6.11",
+		"mdsvex": "^1.2.0",
 		"prettier": "^3.10.2",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",

@@ -134,6 +134,7 @@
 				{@render ctaButton(INVITE_URL, 'Add to Discord')}
 				{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
 				{@render ctaButton('/stats/', 'Stats', 'ghost')}
+				{@render ctaButton('/docs/', 'Guide', 'ghost')}
 			</div>
 			<!-- Two-up on phones, one bottom-aligned row from sm up. -->
 			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 sm:hidden">

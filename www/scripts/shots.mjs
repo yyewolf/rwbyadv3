@@ -32,6 +32,17 @@ const PAGES = [
 		migrated: true
 	},
 	{ name: 'stats', url: '/stats/', migrated: true },
+	{ name: 'docs', url: '/docs/', migrated: true },
+	{ name: 'docs-start', url: '/docs/start/', migrated: true },
+	{ name: 'docs-cards', url: '/docs/cards/', migrated: true },
+	{ name: 'docs-dungeons', url: '/docs/dungeons/', migrated: true },
+	{ name: 'docs-duels', url: '/docs/duels/', migrated: true },
+	{ name: 'docs-arena', url: '/docs/arena/', migrated: true },
+	{ name: 'docs-grimm', url: '/docs/grimm/', migrated: true },
+	{ name: 'docs-forge', url: '/docs/forge/', migrated: true },
+	{ name: 'docs-trades', url: '/docs/trades/', migrated: true },
+	{ name: 'docs-market', url: '/docs/market/', migrated: true },
+	{ name: 'docs-commands', url: '/docs/commands/', migrated: true },
 	{ name: 'dungeons', url: '/dungeons/' },
 	{
 		name: 'admin-overview',

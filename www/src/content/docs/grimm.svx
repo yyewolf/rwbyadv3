@@ -1,0 +1,26 @@
+# Grimm
+
+Grimm fights are solo, turn-based fights against one random Grimm, played on the duel screen in the game Activity. `/grimm fight` starts one and launches the Activity. Nothing about the fight posts in the channel: the Activity is the only fight screen.
+
+The Grimm rolls a level within 2 of your selected card's level, and you fight with that card. The command refuses without a selected card, and refuses if the card is on a mission, listed for sale or no longer yours.
+
+## Turns
+
+Each turn you pick one of your card's attacks or its semblance. The Grimm picks for itself, and once both moves are in the turn resolves, with the reveal playing out like a duel's.
+
+A turn waits 2 minutes for your pick. If it times out, the fight plays a move for you. Two missed turns in a row and you flee the fight automatically.
+
+## Rewards
+
+A win pays your card the XP of a duel win, plus Liens: 30 plus 5 per Grimm level. Rewards fade through the day like duels: full for the first three fights, half for the next three, then a quarter, up to ten rewarded fights a day. Past the cap, fights still play and count, they just pay nothing. The Activity's Home shows how many rewarded fights you have left.
+
+## Leaving and coming back
+
+`/grimm flee` ends your active fight early. `/grimm status` finds your fight and opens the Activity on it. You get one solo fight at a time. A fight survives a restart, and turn deadlines keep running while you are gone, so an abandoned fight still ends on its own.
+
+## Commands
+
+- `/grimm fight`: Send your selected card against a random Grimm.
+- `/grimm flee`: Flee your active fight.
+- `/grimm status`: Find your active fight.
+- `/select`: Select a card to equip it.

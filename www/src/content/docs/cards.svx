@@ -1,0 +1,39 @@
+# Cards and rarity
+
+Every card is a character or a Grimm (marked 🐺), and every card is built from the same parts: a level, a rarity and a Value. The cards you invest in also carry EV and buffs.
+
+## Where cards come from
+
+Cards come from boxes. Each box has a tier (classic, rare or special) and set boxes roll only one team or faction. Level-ups, the daily reward, missions, dungeon runs, arenas and the shop all hand them out. A pull rolls rarity and Value separately, and better tiers only lift the floor: a rare box never rolls below Uncommon, a special box never below Rare. The top of the ladder stays rare, about a one in four thousand pull even from a classic box.
+
+## The rarity ladder
+
+□ Common, ◇ Uncommon, ♡ Rare, ♤ Very Rare, ♧ Legendary, ☆ Collector. Rarity multiplies a card's stats and never changes after the pull. A `+` after the symbol marks a Dust buff (see The forge).
+
+## Value: IV and EV
+
+A card's Value (IV) is a percentage from 0 to 100 rolled with it when it leaves the box: the luck of the pull, and it never changes. EV is what you train on top at the forge, up to +15. A card fights with IV + EV, which can pass 100%. Wherever a Value is shown, trained EV appears beside it, like `71.23% · EV +6.43`.
+
+## Levels
+
+Cards earn XP from fights (dungeons, duels, Grimm fights and arenas) and every level raises their stats. The XP needed grows with each level, up to a cap of 500.
+
+## Choosing and comparing
+
+`/select card` equips a card: dungeons, duels and Grimm fights all use the card you have selected. `/info card` shows one card in detail (banner, stats, rarity, Value, buffs) and defaults to your selected card. `/compare card1 card2` puts two cards side by side and bolds the winner of each line. Cards are referenced by their inventory number, or `latest` for the most recent one.
+
+## Favorites and releasing
+
+`/favorite add` pins a card: favorites get their own inventory filter and can't be released by accident. `/remove card` releases a card for liens, with a payout that grows with its level and rarity. It asks you to confirm, because it is irreversible, and it refuses your selected card and your favorites.
+
+## Commands
+
+- `/inventory`: Check your inventory, with filters.
+- `/select`: Select a card to equip it.
+- `/info`: Get information about a card in your inventory.
+- `/compare`: Compare two of your cards side by side.
+- `/favorite add`: Add a card to your favorites.
+- `/favorite remove`: Remove a card from your favorites.
+- `/favorite list`: List your favorite cards.
+- `/remove`: Release a card from your inventory for liens.
+- `/open`: Open a lootbox.

@@ -1,0 +1,5 @@
+# Commands
+
+Everything the bot takes, grouped the way `/help` groups it. The list below is generated from the bot's own command registry, so it matches what Discord offers, option for option.
+
+Options sit under each command as `name` plus a type. A required option has to be there or Discord complains before the bot ever sees the command. Card options match against your inventory, so a few letters are enough when the name is unambiguous.

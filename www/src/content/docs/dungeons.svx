@@ -1,0 +1,31 @@
+# Dungeons
+
+A dungeon is a run of rooms cleared in real time in the game Activity inside Discord, fought with your selected card. `/dungeons` starts a run, or reopens the one you already have going. A new run costs one of your three dungeon uses, which refill a day after the first is spent. Resuming costs nothing. Your card is fixed at the start: changing `/select` mid-run does not swap it.
+
+## The floor
+
+A floor is 8 to 12 rooms on a grid, linked by doors, drawn on a minimap as you get near them. Most rooms are fight rooms: Grimm spawn when you walk in and the doors lock until they are dead.
+
+- The start room is empty, doors open.
+- A treasure room holds a chest with 1 to 3 classic loot boxes.
+- Ambrosius offers 2 or 3 deals, Liens between 100 and 450 or classic boxes. Take one, the others vanish.
+- About half the floors hide a secret room behind a cracked wall: roll into it or hit it with a skill. Better Liens than a fight room, plus a chance of a rare box.
+- One floor in ten hides a dust mine with a Dust crystal, currency for permanent card buffs. You keep it only on a win.
+- The boss room is the dead end farthest from the start: beating it wins the run.
+
+## Fighting
+
+The controls match the arena: move, card skills, roll, semblance. Beasts charge, flyers shoot from afar, giants slam the ground. Spike traps cycle on a rhythm printed on the tile: rolling over them is safe, standing on them hurts, Grimm included. Pits block walking but not flyers. A room takes 20 to 40 seconds, a run stays under ten minutes.
+
+Your health carries between rooms, your aura regenerates, and clearing a room heals a little while paying your card some XP.
+
+## Loot and stopping
+
+Grimm drop Liens when they die, and some rooms hold Liens on the floor. Beat the boss and the run pays everything you picked up plus a bonus: 500 Liens and a classic box. A knockout ends the run instead: half the Liens and half the boxes, rounded down, and no Dust.
+
+Pickups save as they happen. Stop playing and the run waits: `/dungeons` puts you back at the start of the room you were in. A run nobody touches for 30 minutes ends as a knockout. When a run ends, the bot posts the result in the channel it launched from.
+
+## Commands
+
+- `/dungeons`: Enter a dungeon with your selected card (resumes your run if one is going).
+- `/select`: Select a card to equip it.

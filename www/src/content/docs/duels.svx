@@ -1,0 +1,28 @@
+# Duels
+
+A duel pits your selected card against another player's. Both of you need a card equipped, you can only run one duel at a time, and a server can turn duels off entirely.
+
+`/duel challenge` with the player option posts a public challenge. You cannot challenge yourself or a bot, only the challenged player can Accept or Decline, and an unanswered challenge expires after 5 minutes. Accepting launches the Activity straight away, and the challenge message becomes the duel message with a Join duel button. Anyone can press that button, fighter or not, so duels are worth watching.
+
+## Turns
+
+Both fighters pick a move each turn: one of the card's attacks or its semblance. Your pick stays hidden until both are in, then the turn resolves move by move while everyone watching sees the same screen.
+
+Attacks carry a clash type: melee beats dash, dash beats ranged, ranged beats melee. Win a clash and you act first that turn, plus 20 percent more damage on the action. Semblances sit outside the triangle, so when you use one is its own call. A turn lasts 30 seconds, the first turn 2 minutes so both fighters can open the Activity. Miss two turns in a row and your duel is forfeit. A fight that reaches 50 turns goes to whoever kept more of their health.
+
+## Cards
+
+The challenger's card is fixed when the challenge posts, the opponent's when they accept. Fixed means a snapshot: the cards stay usable everywhere else, the duel just fights with the stats taken at the start.
+
+## Rewards and ending
+
+A win pays the winner's card XP, the loser's card half of it, and the winner Liens: 50 plus 10 per winner level. Rewarded duels fade through the day: the first three pay in full, the next three half, then a quarter, up to ten a day. Past that, duels still count, they just pay nothing.
+
+`/duel forfeit` ends your active duel. `/duel status` re-posts the duel message when it scrolls away. A duel survives bot restarts, so an unfinished one waits for you.
+
+## Commands
+
+- `/duel challenge`: Challenge another player to a duel with your selected card.
+- `/duel forfeit`: Forfeit your active duel.
+- `/duel status`: Re-post your active duel.
+- `/select`: Select a card to equip it.

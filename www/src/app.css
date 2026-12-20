@@ -4,3 +4,45 @@
 @import '@rwby/design-core/primitives.css';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+/* Docs prose: the typography plugin styles .prose through --tw-prose-* vars,
+   retuned here to the kit so markdown pages read like the rest of the site. */
+.ra-prose {
+	--tw-prose-body: var(--ra-ink);
+	--tw-prose-headings: var(--ra-ink-hi);
+	--tw-prose-lead: var(--ra-ink);
+	--tw-prose-links: var(--ra-link);
+	--tw-prose-bold: var(--ra-ink-hi);
+	--tw-prose-counters: var(--ra-ink-lo);
+	--tw-prose-bullets: var(--ra-torch-dim);
+	--tw-prose-hr: var(--ra-line);
+	--tw-prose-quotes: var(--ra-ink-hi);
+	--tw-prose-quote-borders: var(--ra-torch);
+	--tw-prose-captions: var(--ra-ink-faint);
+	--tw-prose-code: var(--ra-torch);
+	--tw-prose-pre-code: var(--ra-ink);
+	--tw-prose-pre-bg: var(--ra-canvas-0);
+	--tw-prose-th-borders: var(--ra-line);
+	--tw-prose-td-borders: var(--ra-line);
+}
+
+.ra-prose :is(h1, h2, h3, h4) {
+	font-family: var(--ra-font-display);
+}
+
+.ra-prose :not(pre) > code {
+	background: color-mix(in oklab, var(--ra-torch) 12%, transparent);
+	border-radius: var(--ra-radius-sm);
+	padding-inline: 0.3em;
+	font-weight: 500;
+}
+
+.ra-prose pre {
+	border: 1px solid var(--ra-line);
+	border-radius: var(--ra-radius-sm);
+}
+
+.ra-prose table {
+	display: table;
+	width: 100%;
+}

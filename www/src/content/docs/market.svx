@@ -1,0 +1,22 @@
+# Market
+
+The market, RWBYzon, is where players sell cards to each other. It runs on this website: `/market link` gives you a button straight to it. You put cards up for sale from Discord with `/market`, and everyone buys and bids on the site.
+
+There are two ways to sell: a listing at a fixed price, or an auction for the highest bidder.
+
+A listed card is not available elsewhere: it cannot enter a trade or an auction, and a selected card is deselected. `/market listings add` names the card and the price. `/market listings view` numbers your listings, and `/market listings remove` takes one back by number. If a buyer gets there first, the sale stands. A sold listing pays you the price minus a 13.5% market tax.
+
+Auctions cannot be undone: `/market auctions add` has you confirm the card and a duration, from 12 hours to a week, then announces the auction in the server it started from. `/market auctions view` lists your running auctions, soonest to end first, with the best bid. Bidding happens on the website. The first bid costs at least 50 liens, and each later bid must beat the highest by 49. A bid is held out of your wallet and refunded when you are outbid. A bid near the end pushes the end back a little. The highest bidder takes the card, and you keep the whole winning bid. With no bids, the card comes back to you.
+
+The shop sells for liens and Dust crystals. `/shop view` shows its prices next to your wallet, your XP boost and your boxes. An XP boost runs by the hour, classic and rare boxes come in packs, and a special box costs Dust crystals for one card you name. A box exchange turns 10 classic boxes into a rare one, and a backpack extension adds a box slot. Boxes need room in the backpack: open some or buy an extension when it is full. Buy with the buttons on `/shop view`, or several at once with `/shop buy`, up to 100 per order.
+
+## Commands
+
+- `/market link`: Open the market website, to buy cards and bid on auctions.
+- `/market listings add`: Put a card up for sale at a fixed price.
+- `/market listings remove`: Take one of your listings off the market.
+- `/market listings view`: See the cards you are selling.
+- `/market auctions add`: Put a card up for auction.
+- `/market auctions view`: See your running auctions and their best bids.
+- `/shop view`: See what the shop sells and what you can afford.
+- `/shop buy`: Buy an item.
