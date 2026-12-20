@@ -229,11 +229,18 @@ type CardType struct {
 	Name        string
 	Categories  []string
 	SCategories string `ant:"column=s_categories"`
+
+	// Credits names who made the card, keyed by credit kind ("author"
+	// for an OC's creator, "image_author" for who drew the art). It
+	// mirrors the card definition's credits and is empty for most
+	// cards.
+	Credits map[string]string
 }
 
 func (CardType) Configure(b *ant.ModelBuilder[CardType]) {
 	b.Table("card_types")
 	b.NoTimestamps()
+	b.Column(&CardTypes.Credits).Type("jsonb")
 }
 
 type Cookie struct {

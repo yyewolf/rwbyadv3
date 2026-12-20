@@ -15,6 +15,8 @@ export type Card = {
 export type CardType = {
 	name: string;
 	categories: string[];
+	/** Who made the card, keyed by credit kind ('author', 'image_author', ...). */
+	credits?: Record<string, string>;
 };
 
 export function getCardIconUri(cardType: string): string {

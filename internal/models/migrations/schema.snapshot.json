@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00028_add_dungeon_floor_version",
+  "latest": "00029_add_card_type_credits",
   "tables": [
     {
       "name": "activity_launches",
@@ -365,6 +365,11 @@
         {
           "name": "s_categories",
           "type": "text"
+        },
+        {
+          "name": "credits",
+          "type": "jsonb",
+          "nullable": true
         }
       ],
       "primaryKey": {

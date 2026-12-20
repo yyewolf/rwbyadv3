@@ -60,16 +60,17 @@ func PlayerAs(p *models.Player, role Role) *Player {
 }
 
 type CardType struct {
-	ID         string   `json:"id,omitzero"`
-	Name       string   `json:"name,omitzero"`
-	Categories []string `json:"categories,omitzero"`
+	ID         string            `json:"id,omitzero"`
+	Name       string            `json:"name,omitzero"`
+	Categories []string          `json:"categories,omitzero"`
+	Credits    map[string]string `json:"credits,omitzero"`
 }
 
 func CardTypeAs(t *models.CardType) *CardType {
 	if t == nil {
 		return nil
 	}
-	return &CardType{ID: t.ID, Name: t.Name, Categories: t.Categories}
+	return &CardType{ID: t.ID, Name: t.Name, Categories: t.Categories, Credits: t.Credits}
 }
 
 type Card struct {

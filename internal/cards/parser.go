@@ -86,6 +86,12 @@ type Card struct {
 	Scarcity int    `yaml:"scarcity"`
 	Released string `yaml:"released"`
 
+	// Credits names who made the card, keyed by credit kind: "author"
+	// for an OC's creator, "image_author" for who drew the art. A value
+	// may name several people on separate lines. Variants inherit the
+	// parent's credits unless they set their own.
+	Credits map[string]string `yaml:"credits"`
+
 	BaseStats BaseStats  `yaml:"base_stats"`
 	Attacks   []Attack   `yaml:"attacks"`
 	Semblance *Semblance `yaml:"semblance"`
@@ -126,6 +132,9 @@ func (a *Card) doVariants() []*Card {
 		}
 		if variant.Released != "" {
 			c.Released = variant.Released
+		}
+		if variant.Credits != nil {
+			c.Credits = variant.Credits
 		}
 		if len(variant.Categories) > 0 {
 			c.Categories = variant.Categories

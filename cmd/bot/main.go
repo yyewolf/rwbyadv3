@@ -111,6 +111,7 @@ func main() {
 			Name:        card.Name,
 			Categories:  card.Categories,
 			SCategories: strings.Join(card.Categories, ","),
+			Credits:     card.Credits,
 		}, ant.OnConflict(&models.CardTypes.ID))
 		if err != nil {
 			slog.Error("cannot save card type", "err", err, "card_type", card.ID)

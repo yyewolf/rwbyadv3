@@ -2,6 +2,7 @@ package cards
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -13,6 +14,12 @@ func validate(card *Card) error {
 	if card.Released != "" {
 		if _, err := time.Parse("2006-01-02", card.Released); err != nil {
 			return fmt.Errorf("released must be YYYY-MM-DD, got %q", card.Released)
+		}
+	}
+
+	for kind, value := range card.Credits {
+		if strings.TrimSpace(value) == "" {
+			return fmt.Errorf("credits.%s must not be empty", kind)
 		}
 	}
 

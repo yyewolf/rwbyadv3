@@ -3,6 +3,9 @@ name: Base Card
 type: character
 team: Test
 categories: [Test]
+credits:
+  author: Test Author
+  image_author: "Test Artist\nSecond Artist"
 base_stats:
   health: 100
   aura: 80
@@ -36,6 +39,8 @@ script: base.star
 variants:
   - id: base/alt
     name: Base Alt
+    credits:
+      image_author: Variant Artist
     base_stats:
       damage: 99
     attacks:

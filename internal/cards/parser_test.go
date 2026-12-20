@@ -144,6 +144,65 @@ func TestSemblanceVariantMerge(t *testing.T) {
 	}
 }
 
+func TestCredits(t *testing.T) {
+	cards, err := LoadCards("testdata/valid")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parent, ok := cards["base"]
+	if !ok {
+		t.Fatal("missing card base")
+	}
+
+	want := map[string]string{"author": "Test Author", "image_author": "Test Artist\nSecond Artist"}
+	if !reflect.DeepEqual(parent.Credits, want) {
+		t.Fatalf("credits = %+v, want %+v", parent.Credits, want)
+	}
+
+	// Lines follow the known kinds' order and join a value's several
+	// people back together.
+	wantLines := []string{
+		"Author : Test Author",
+		"Image : Test Artist\nSecond Artist",
+	}
+	if got := parent.CreditLines(); !reflect.DeepEqual(got, wantLines) {
+		t.Fatalf("credit lines = %q, want %q", got, wantLines)
+	}
+
+	// A variant's credits replace the parent's as a whole, like
+	// categories do.
+	variant, ok := cards["base/alt"]
+	if !ok {
+		t.Fatal("missing card base/alt")
+	}
+	if !reflect.DeepEqual(variant.Credits, map[string]string{"image_author": "Variant Artist"}) {
+		t.Fatalf("variant credits = %+v, want the variant's own", variant.Credits)
+	}
+}
+
+func TestCreditLinesUnknownKind(t *testing.T) {
+	card := &Card{Credits: map[string]string{"special_thanks": "The Fans"}}
+
+	want := []string{"Special Thanks : The Fans"}
+	if got := card.CreditLines(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("credit lines = %q, want %q", got, want)
+	}
+}
+
+func TestValidateEmptyCredit(t *testing.T) {
+	card := &Card{Credits: map[string]string{"author": "   "}}
+
+	err := validate(card)
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+
+	if !strings.Contains(err.Error(), "credits.author") {
+		t.Fatalf("expected error to contain %q, got %q", "credits.author", err.Error())
+	}
+}
+
 func TestValidateErrors(t *testing.T) {
 	tests := []struct {
 		file string

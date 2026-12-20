@@ -130,6 +130,12 @@ func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent)
 		).
 		WithThumbnail("attachment://ch.png")
 
+	// Cards made by someone carry their credits, as V2's "Special
+	// thanks to" did.
+	if lines := def.CreditLines(); len(lines) > 0 {
+		embed = embed.AddField("**Credits :**", strings.Join(lines, "\n"), false)
+	}
+
 	return f, embed, nil
 }
 
