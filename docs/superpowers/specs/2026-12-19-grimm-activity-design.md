@@ -1,7 +1,7 @@
 # Grimm fights in the Activity: design
 
 Date: 2026-12-19
-Status: approved design, not built. Issue #128. Builds on the duel Activity
+Status: implemented on main. Builds on the duel Activity
 (`2026-12-14-duel-activity-design.md`) and the Grimm fights
 (`2026-12-13-grimm-arenas-missions-design.md`).
 
