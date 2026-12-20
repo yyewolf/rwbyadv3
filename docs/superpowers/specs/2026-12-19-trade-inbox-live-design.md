@@ -1,6 +1,6 @@
 # Live trade inbox
 
-Date: 2026-12-19 · Status: approved by the owner (issue #133). The approach below is a builder call.
+Date: 2026-12-19 · Status: implemented on main (issue #133). The approach below is a builder call.
 
 ## Intent
 
