@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/yyewolf/rwbyadv3/internal/banner"
 )
 
 func sample(card *Card) Profile {
@@ -47,14 +49,14 @@ func TestDrawSizes(t *testing.T) {
 }
 
 func TestPrintableDropsMissingGlyphs(t *testing.T) {
-	f, err := load()
+	f, err := banner.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := printable(f.nameFont, "Weiss ❄️ 雪"); got != "Weiss" {
+	if got := banner.Printable(f.NameFont, "Weiss ❄️ 雪"); got != "Weiss" {
 		t.Errorf("printable = %q", got)
 	}
-	if got := printable(f.nameFont, "雪"); got != "" {
+	if got := banner.Printable(f.NameFont, "雪"); got != "" {
 		t.Errorf("printable = %q", got)
 	}
 }
@@ -128,14 +130,14 @@ func TestWriteSamples(t *testing.T) {
 // TestLienSign: the faces lack Ⱡ, so the banner draws it itself: printable
 // keeps it and it takes an L's width.
 func TestLienSign(t *testing.T) {
-	f, err := load()
+	f, err := banner.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := printable(f.nameFont, "12 Ⱡ"); got != "12 Ⱡ" {
+	if got := banner.Printable(f.NameFont, "12 Ⱡ"); got != "12 Ⱡ" {
 		t.Errorf("printable = %q", got)
 	}
-	if measure(f.value, "Ⱡ") != measure(f.value, "L") {
+	if banner.Measure(f.Value, "Ⱡ") != banner.Measure(f.Value, "L") {
 		t.Errorf("Ⱡ is not measured as an L")
 	}
 }
