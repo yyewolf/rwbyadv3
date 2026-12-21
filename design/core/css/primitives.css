@@ -107,6 +107,29 @@
   scale: 1.04;
 }
 
+/* Cutout art: one transparent portrait serves every tier. A thin rim in the
+   tier color lifts the figure off the backdrop and a soft shadow seats it.
+   Fading a body cut off by its frame belongs to the image itself: a whole
+   creature standing in the window must keep its feet. */
+.ra-card-art img.ra-card-cutout {
+  filter: drop-shadow(0 0 1px color-mix(in oklab, var(--ra-card-tier) 70%, var(--ra-ink-hi)))
+    drop-shadow(0 4px 8px color-mix(in oklab, var(--ra-canvas-0) 80%, transparent));
+  transform-origin: 50% 100%;
+}
+
+/* Cutout art outside a GameCard (avatars, panels, reveals): the card
+   window's light painted behind the transparent figure, so a portrait never
+   floats on whatever surface holds it. --ra-art-tier tints the glow with a
+   tier; without it the glow is the plain canvas. The element and class
+   selector outranks a surface's own single class background. */
+img.ra-cutout {
+  background: radial-gradient(
+    circle at 50% 38%,
+    color-mix(in oklab, var(--ra-art-tier, var(--ra-canvas-4)) 35%, var(--ra-canvas-2)),
+    var(--ra-canvas-0) 78%
+  );
+}
+
 /* The foil is built from the rarity palette itself, so a holo card shimmers
    in the game's own colors. The white sheen rides the pointer across the
    card while the iridescent layer parallaxes the other way; at rest the

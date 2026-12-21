@@ -450,6 +450,7 @@
 						<div class="fcard" class:glow={crowned >= 0} bind:this={finaleCards[i]}>
 							<GameCard
 								icon={getCardIconUri(f.card)}
+								cutout
 								name={f.name}
 								rarity={f.rarity}
 								level={f.level}
@@ -494,6 +495,7 @@
 							<div class="lunger" bind:this={lungers[i]}>
 								<GameCard
 									icon={getCardIconUri(f.card)}
+									cutout
 									name={f.name}
 									rarity={f.rarity}
 									level={f.level}

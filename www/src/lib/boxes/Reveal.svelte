@@ -90,7 +90,7 @@
 			aria-label={`${card.name}: back to the shelf`}
 			onclick={onBack}
 		>
-			<img src={art} alt={card.name} onerror={artFailed} />
+			<img class="ra-cutout" src={art} alt={card.name} onerror={artFailed} />
 			<span class="lbl">
 				{card.name}
 				<small>
@@ -215,6 +215,7 @@
 		outline-offset: 3px;
 	}
 	.card img {
+		--ra-art-tier: var(--rc);
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

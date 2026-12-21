@@ -22,6 +22,24 @@ describe('GameCard', () => {
     expect(iconBox.textContent).not.toContain('/favicon.svg');
   });
 
+  it('marks cutout art and hands the tier color to its rim', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '/art.webp', name: 'Ruby Rose', rarity: 2, cutout: true },
+    });
+
+    const art = container.querySelector<HTMLElement>('.ra-card-art')!;
+    expect(art.getAttribute('style')).toContain('--ra-card-tier: var(--ra-rarity-rare)');
+    expect(art.querySelector('img')!.classList.contains('ra-card-cutout')).toBe(true);
+  });
+
+  it('leaves plain art without the cutout treatment', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '/icon.webp', name: 'Ruby Rose', rarity: 2 },
+    });
+
+    expect(container.querySelector('img')!.classList.contains('ra-card-cutout')).toBe(false);
+  });
+
   it('renders emoji icons as text', () => {
     const { container } = render(GameCard, {
       props: { icon: '🔥', name: 'Ruby Rose', rarity: 1 },

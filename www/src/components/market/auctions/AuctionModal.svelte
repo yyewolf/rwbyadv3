@@ -295,6 +295,7 @@
 				<div class="flex items-start gap-4">
 					<GameCard
 						icon={`/cdn/cards/${auction.edges.card.card_type}/icon.webp`}
+						cutout
 						name={auction.edges.card.edges.type.name}
 						rarity={auction.edges.card.rarity ?? 0}
 						level={auction.edges.card.level}

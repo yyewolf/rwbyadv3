@@ -103,7 +103,7 @@
 	{:else if open}
 		{@const c = open}
 		<section class="detail" style="--tier: var({tierToken(c.rarity, c.grimm)})">
-			<img class="art" src="/cdn/cards/{c.cardType}/battle.png" alt="" />
+			<img class="art ra-cutout" src="/cdn/cards/{c.cardType}/battle.png" alt="" />
 			<div class="facts">
 				<h3>
 					{c.name}
@@ -215,7 +215,12 @@
 							style="--tier: var({tierToken(c.rarity, c.grimm)})"
 							onclick={() => show(c)}
 						>
-							<img src="/cdn/cards/{c.cardType}/icon.webp" alt="" loading="lazy" />
+							<img
+								class="ra-cutout"
+								src="/cdn/cards/{c.cardType}/icon.webp"
+								alt=""
+								loading="lazy"
+							/>
 							<span class="name"><span>{c.name}</span></span>
 							<span class="lvl">
 								Lv {c.level} <span class="iv" title="IV">· {formatIv(c.iv)}%</span>
@@ -293,6 +298,7 @@
 		opacity: 0.45;
 	}
 	.tile img {
+		--ra-art-tier: var(--tier);
 		width: 56px;
 		height: 56px;
 		object-fit: cover;
@@ -349,6 +355,8 @@
 		padding: 14px;
 	}
 	.art {
+		--ra-art-tier: var(--tier);
+		border-radius: var(--ra-radius-md);
 		width: 160px;
 		height: 160px;
 		object-fit: contain;

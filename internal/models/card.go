@@ -95,9 +95,10 @@ func (c *Card) RarityToColor() int {
 }
 
 func (c *Card) Message() (*discord.File, discord.Embed, discord.LayoutComponent) {
-	img, err := cards.GetEmbeddableImage(c.CardType, "battle", "png")
+	// The art is a cutout: the portrait stands it in the card's tier light.
+	img, err := cards.Portrait(c.CardType, c.Rarity)
 	if err != nil {
-		slog.Error("no image found, safeguard failed :o")
+		slog.Error("no image found, safeguard failed :o", "err", err)
 		panic("no image found, safeguard failed :o")
 	}
 

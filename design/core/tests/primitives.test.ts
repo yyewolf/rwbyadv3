@@ -103,6 +103,13 @@ describe('css/primitives.css', () => {
     expect(card).toContain('rotateY(var(--tilt-rot-y');
   });
 
+  it('lights standalone cutout art with a tier tintable glow', () => {
+    const cutout = block('img.ra-cutout');
+    expect(cutout).not.toBeNull();
+    expect(cutout).toMatch(/radial-gradient\(/);
+    expect(cutout).toContain('var(--ra-art-tier, var(--ra-canvas-4))');
+  });
+
   it('disables the tilt under reduced motion while keeping the pointer sheen', () => {
     const reduce = block('@media (prefers-reduced-motion: reduce)');
     expect(reduce).not.toBeNull();

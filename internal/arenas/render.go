@@ -12,6 +12,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
+	"github.com/yyewolf/rwbyadv3/internal/banner"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
@@ -89,7 +90,8 @@ func arenaEmbed(a *models.Arena, withImage bool) (discord.Embed, *discord.File) 
 		return embed, nil
 	}
 
-	img, err := cards.GetEmbeddableImage(a.BossType, "battle", "png")
+	// Bosses have no rarity: the Grimm stand in the highest tier's red.
+	img, err := cards.Portrait(a.BossType, len(banner.Rarities)-1)
 	if err != nil {
 		return embed, nil
 	}

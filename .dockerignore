@@ -36,3 +36,6 @@ design/core/dist
 design/core/.svelte-kit
 design/docs/.svelte-kit
 design/docs/build
+
+# Card art sources: tools/art reads them, the image never does
+cards/art

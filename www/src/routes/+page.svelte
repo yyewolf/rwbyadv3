@@ -162,6 +162,7 @@
 					<div class="hero-card">
 						<GameCard
 							icon={card.icon}
+							cutout
 							name={card.name}
 							rarity={card.rarity}
 							level={card.level}
@@ -177,6 +178,7 @@
 					<div class="hero-card">
 						<GameCard
 							icon={card.icon}
+							cutout
 							name={card.name}
 							rarity={card.rarity}
 							level={card.level}

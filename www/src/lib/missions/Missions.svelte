@@ -3,7 +3,7 @@
 	// card away, picked from the collection. Rewards still arrive by DM when
 	// the card returns, as with /mission and /hunt.
 	import { onMount } from 'svelte';
-	import { Button } from '@rwby/design-core';
+	import { Button, tierToken } from '@rwby/design-core';
 	import {
 		getMissions,
 		startMission,
@@ -76,7 +76,12 @@
 					{@const out = missions.expeditions.find((e) => e.kind === kind.kind)}
 					<li class="act-row" class:gold={!!out}>
 						{#if out}
-							<img class="act-icon" src="/cdn/cards/{out.card.cardType}/icon.webp" alt="" />
+							<img
+								class="act-icon ra-cutout"
+								style="--ra-art-tier: var({tierToken(out.card.rarity, out.card.grimm)})"
+								src="/cdn/cards/{out.card.cardType}/icon.webp"
+								alt=""
+							/>
 							<span class="act-text">
 								<span class="act-title">
 									{kind.label}: {out.card.name} <span class="act-lvl">Lv {out.card.level}</span>

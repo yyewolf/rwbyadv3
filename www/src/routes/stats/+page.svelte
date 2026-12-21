@@ -375,6 +375,7 @@
 							>
 								<GameCard
 									icon={getCardIconUri(pull.cardType)}
+									cutout
 									name={pull.name}
 									rarity={pull.rarity}
 									grimm={pull.grimm}

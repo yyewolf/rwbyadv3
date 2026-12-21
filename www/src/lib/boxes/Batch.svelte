@@ -85,6 +85,7 @@
 				animate:flip={{ duration: rm ? 0 : 350 }}
 			>
 				<img
+					class="ra-cutout"
 					src={artOf(card)}
 					alt={card.name}
 					data-card={card.id}
@@ -147,6 +148,7 @@
 		animation: flipin 0.35s ease-out forwards;
 	}
 	.mini img {
+		--ra-art-tier: var(--rc);
 		width: 100%;
 		height: 100%;
 		object-fit: cover;

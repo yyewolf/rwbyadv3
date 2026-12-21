@@ -19,6 +19,7 @@
 	>
 		<GameCard
 			icon={getCardIconUri(card.card_type)}
+			cutout
 			name={card.edges.type.name}
 			rarity={card.rarity ?? 0}
 			level={card.level}

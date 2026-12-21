@@ -1218,7 +1218,7 @@
 		<div class="party">
 			{#each hud.party as m (m.id)}
 				<div class="m" class:self={m.me} class:down={m.down}>
-					<img src="/cdn/cards/{m.card}/icon.webp" alt="" />
+					<img class="ra-cutout" src="/cdn/cards/{m.card}/icon.webp" alt="" />
 					<div><span class="dl">{m.dl}</span>{m.name}</div>
 					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
 				</div>

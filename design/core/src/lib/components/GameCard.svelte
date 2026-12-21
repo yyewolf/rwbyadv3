@@ -15,6 +15,9 @@
     ev?: number;
     level?: number;
     holo?: boolean;
+    /** The icon is a transparent cutout: the card paints the tier backdrop
+     * behind it, a rim light around it and fades its cut-off bottom. */
+    cutout?: boolean;
     size?: 'sm' | 'md' | 'lg';
     /** Rendered above the art, inside the card frame: badges, timers. */
     header?: Snippet;
@@ -31,6 +34,7 @@
     ev,
     level,
     holo = false,
+    cutout = false,
     size = 'md',
     header,
     footer,
@@ -105,9 +109,10 @@
   );
 
   // Without artwork the window glows in the tier's own dim color, so an
-  // emoji card still reads as its tier.
+  // emoji card still reads as its tier. A cutout stands in that same light;
+  // the tier color also feeds its rim (see .ra-card-cutout).
   let artStyle = $derived(
-    `background: radial-gradient(circle at 50% 38%, color-mix(in oklab, var(${token}-dim) 70%, var(--ra-canvas-2)), var(--ra-canvas-0) 78%); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(${token}) 45%, transparent);`,
+    `--ra-card-tier: var(${token}); background: radial-gradient(circle at 50% 38%, color-mix(in oklab, var(${token}-dim) 70%, var(--ra-canvas-2)), var(--ra-canvas-0) 78%); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(${token}) 45%, transparent);`,
   );
 
   let cardClass = $derived(
@@ -144,7 +149,12 @@
     aria-hidden="true"
   >
     {#if iconIsImage}
-      <img class="h-full w-full object-cover" src={icon} alt="" loading="lazy" />
+      <img
+        class="h-full w-full object-cover {cutout ? 'ra-card-cutout' : ''}"
+        src={icon}
+        alt=""
+        loading="lazy"
+      />
     {:else}
       {icon}
     {/if}

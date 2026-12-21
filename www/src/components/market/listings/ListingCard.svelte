@@ -77,6 +77,7 @@
 	>
 		<GameCard
 			icon={`/cdn/cards/${listing.edges.card.card_type}/icon.webp`}
+			cutout
 			name={listing.edges.card.edges.type.name}
 			rarity={listing.edges.card.rarity ?? 0}
 			level={listing.edges.card.level}

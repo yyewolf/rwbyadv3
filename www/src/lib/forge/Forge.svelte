@@ -351,7 +351,7 @@
 					class:shimmer={fxShimmer}
 					style="--tier: var({tierToken(forge.card.rarity, forge.card.grimm)})"
 				>
-					<img class="art" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
+					<img class="art ra-cutout" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
 					<span class="fname">{forge.card.name}</span>
 					<span class="fev">EV +{formatEv(forge.card.ev)}</span>
 				</div>
@@ -586,6 +586,7 @@
 		transition: box-shadow var(--ra-duration-base);
 	}
 	.fcard .art {
+		--ra-art-tier: var(--tier);
 		position: absolute;
 		top: 6px;
 		left: 6px;

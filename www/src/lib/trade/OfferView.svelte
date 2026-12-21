@@ -107,6 +107,7 @@
 				<GameCard
 					size="sm"
 					icon={getCardIconUri(c.card_type)}
+					cutout
 					name={cardName(c)}
 					rarity={c.rarity ?? 0}
 					level={c.level ?? 0}
