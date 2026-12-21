@@ -59,6 +59,18 @@
     lg: 'text-6xl',
   };
 
+  // The art pipeline ships a 256px icon@2x.webp beside every icon.webp. The
+  // srcset names both widths and sizes the art window's real width, so hidpi
+  // screens pull the sharp variant while 1x screens keep the small thumbnail.
+  // The window is the card width minus padding and frame; the sizes assume
+  // those default widths, so a caller overriding the width gets a harmless
+  // slightly-off hint.
+  const ART_SIZES: Record<Size, string> = {
+    sm: '128px',
+    md: '172px',
+    lg: '232px',
+  };
+
   let token = $derived(tierToken(rarity, grimm));
   let showHolo = $derived(holo === true || rarity >= 4);
   // One decimal at most: a precise server float must never stretch the stat row.
@@ -97,6 +109,13 @@
 
   // Paths and URLs are real artwork; anything else is decorative text (emoji).
   let iconIsImage = $derived(icon.startsWith('/') || icon.startsWith('http'));
+
+  // Only the CDN thumbnail gets a 2x variant; full art and emoji render as-is.
+  let iconSrcSet = $derived.by(() => {
+    const thumb = icon.match(/^(.*\/)icon\.webp(\?.*)?$/);
+    if (!thumb) return undefined;
+    return `${icon} 128w, ${thumb[1]}icon@2x.webp${thumb[2] ?? ''} 256w`;
+  });
 
   // A 2px tier-gradient frame (border-box layer) around the card body.
   let cardStyle = $derived(
@@ -152,6 +171,8 @@
       <img
         class="h-full w-full object-cover {cutout ? 'ra-card-cutout' : ''}"
         src={icon}
+        srcset={iconSrcSet}
+        sizes={iconSrcSet ? ART_SIZES[size] : undefined}
         alt=""
         loading="lazy"
       />

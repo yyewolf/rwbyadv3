@@ -22,6 +22,35 @@ describe('GameCard', () => {
     expect(iconBox.textContent).not.toContain('/favicon.svg');
   });
 
+  it('offers the 2x thumbnail to hidpi screens for card icons', () => {
+    const md = render(GameCard, {
+      props: { icon: '/cdn/cards/ruby/icon.webp?v=2', name: 'Ruby Rose', rarity: 1 },
+    });
+
+    const img = md.container.querySelector('img')!;
+    expect(img.getAttribute('srcset')).toBe(
+      '/cdn/cards/ruby/icon.webp?v=2 128w, /cdn/cards/ruby/icon@2x.webp?v=2 256w',
+    );
+    expect(img.getAttribute('sizes')).toBe('172px');
+
+    // The small card's art window is exactly one thumbnail wide, so a 1x
+    // screen keeps the plain icon.
+    const sm = render(GameCard, {
+      props: { icon: '/cdn/cards/ruby/icon.webp?v=2', name: 'Ruby Rose', rarity: 1, size: 'sm' },
+    });
+    expect(sm.container.querySelector('img')!.getAttribute('sizes')).toBe('128px');
+  });
+
+  it('keeps other icons free of the thumbnail srcset', () => {
+    const { container } = render(GameCard, {
+      props: { icon: '/art.webp', name: 'Ruby Rose', rarity: 1 },
+    });
+
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('srcset')).toBeNull();
+    expect(img.getAttribute('sizes')).toBeNull();
+  });
+
   it('marks cutout art and hands the tier color to its rim', () => {
     const { container } = render(GameCard, {
       props: { icon: '/art.webp', name: 'Ruby Rose', rarity: 2, cutout: true },
