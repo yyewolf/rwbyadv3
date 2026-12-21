@@ -26,6 +26,7 @@
 	import { LOW, drawFx, drawTele, type Fx, type FloatText } from '../arena/draw';
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup, ambrosiusAt } from './drawRoom';
+	import { layScenery, type Scenery } from './scenery';
 	import { drawMinimap } from './minimap';
 	import { addTaken, boxLabel, endRows, isOfferId, pickupLabel, type EndRow } from './loot';
 	import { load, loop, music, play, stopGroup, unlock } from '../sound';
@@ -143,6 +144,7 @@
 	// The room's role from the minimap: a dust mine veins its floor, and the
 	// role rides along with the room that slides out.
 	let curRole = '';
+	let curScenery: Scenery | undefined;
 	// The camera works in absolute coordinates: a room at floor position
 	// (rx, ry) occupies [rx*960, …) × [ry*576, …), and the player's absolute
 	// position is the room's origin plus their position inside it.
@@ -152,6 +154,7 @@
 		locked: boolean;
 		spk: boolean;
 		dust: boolean;
+		scenery: Scenery | undefined;
 		off: { x: number; y: number };
 	} | null = null;
 	let slide: { t: number; fromX: number; fromY: number } | null = null;
@@ -426,6 +429,7 @@
 				locked: curRoom.locked,
 				spk: curRoom.spk,
 				dust: curRole === 'dust',
+				scenery: curScenery,
 				off: { ...curOff }
 			};
 		} else {
@@ -456,6 +460,13 @@
 		// The room's role drives its drawing; read it before anything that
 		// relies on the fresh room.
 		curRole = m.map.find((r) => r.s === 'here')?.r ?? '';
+		// a mine is dressed as one, every other room picks its own scenery
+		curScenery = layScenery(
+			m.room.rows,
+			curOff.x / W,
+			curOff.y / H,
+			curRole === 'dust' ? 'mine' : undefined
+		);
 		hud.locked = m.room.locked;
 		// The secret room joins the minimap only once its cracked wall is
 		// open: the first sight of it is the doors creaking.
@@ -811,6 +822,8 @@
 				spk: curRoom.spk,
 				t: now,
 				dust: isDustRoom,
+				scenery: curScenery,
+				still: reduced,
 				ox: (curOff.x - origin.x) / LOW,
 				oy: (curOff.y - origin.y) / LOW
 			});
@@ -821,6 +834,8 @@
 				spk: prevRoom.spk,
 				t: now,
 				dust: prevRoom.dust,
+				scenery: prevRoom.scenery,
+				still: reduced,
 				ox: (prevRoom.off.x - origin.x) / LOW,
 				oy: (prevRoom.off.y - origin.y) / LOW
 			});

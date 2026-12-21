@@ -6,6 +6,7 @@
 import { palette, alpha, mix } from '@rwby/design-core';
 import { LOW } from '../arena/draw';
 import type { Collide } from '../arena/predict';
+import { drawScenery, type Scenery } from './scenery';
 
 /** A room tile's edge in world pixels; the server's TileSize. */
 export const TILE = 64;
@@ -22,6 +23,10 @@ export type RoomLayerOpts = {
 	t?: number;
 	/** The room is a dust mine: its `d` decoration draws as crystal veins. */
 	dust?: boolean;
+	/** What the floor and walls wear; none leaves the bare tiles. */
+	scenery?: Scenery;
+	/** Reduced motion: the scenery's flames hold still. */
+	still?: boolean;
 };
 
 const T = TILE / LOW;
@@ -134,6 +139,11 @@ function drawTile(
 			break;
 		}
 		case 'P': {
+			// the scenery stands something on it; bare, it is a plain pillar
+			if (o.scenery) {
+				drawFloor(c, x, y, v);
+				break;
+			}
 			c.fillStyle = v % 2 ? FLOOR_A : FLOOR_B;
 			c.fillRect(x, y, T, T);
 			const px = x + T / 2;
@@ -229,8 +239,8 @@ function drawTile(
 		}
 		case 'd':
 			drawFloor(c, x, y, v);
-			// Plain decoration everywhere else; a dust mine's floor wears its
-			// crystal veins instead, stable per cell like the floor's shade.
+			// The scenery dresses it everywhere else; a dust mine's floor wears
+			// its crystal veins instead, stable per cell like the floor's shade.
 			if (o.dust) drawVeins(c, x, y, v);
 			break;
 		default:
@@ -599,6 +609,7 @@ export function drawRoomLayer(c: CanvasRenderingContext2D, rows: string[], o: Ro
 			drawTile(c, rows[ty][tx], tx, ty, o);
 		}
 	}
+	if (o.scenery) drawScenery(c, o.scenery, o.ox, o.oy, o.still ? 0 : (o.t ?? 0));
 	// Ambrosius goes over the tiles, so the walls behind him never cut him off
 	for (let ty = 0; ty < rows.length; ty++) {
 		for (let tx = 0; tx < rows[ty].length; tx++) {
