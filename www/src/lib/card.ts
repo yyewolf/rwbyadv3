@@ -19,7 +19,7 @@ export type CardType = {
 	credits?: Record<string, string>;
 };
 
-// Card art URLs carry the art's version. The CDN once let clients keep card
+// Card art URLs carry the art's version (Go: cards.ArtVersion, keep in step). The CDN once let clients keep card
 // images for a year under the same URL, so the renewed art only reaches them
 // under a new one; bump this when every client must drop its copy at once.
 const ART_VERSION = 2;
