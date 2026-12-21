@@ -2,27 +2,29 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { GameCard, Panel, EASE_OUT } from '@rwby/design-core';
-	import { getCardIconUri } from '#lib/card.js';
+	import { getCardArtUri } from '#lib/card.js';
 
 	// The Go server redirects /invite to the bot's OAuth authorize URL with
 	// the running application's id (preprod runs its own Discord app).
 	const INVITE_URL = '/invite';
 
 	// Hero cards use card types the CDN really serves (cards/img): one card per
-	// tier, Common to Collector, same size on every screen.
+	// tier, Common to Collector, same size on every screen. They render larger
+	// than the 128px icon thumbnail (172 CSS px on desktop, 2-3x that in device
+	// pixels), so they take the full 512px art like pack reveals do.
 	const HERO_CARDS = [
 		{
-			icon: getCardIconUri('nora'),
+			icon: getCardArtUri('nora'),
 			name: 'Nora Valkyrie',
 			rarity: 0,
 			level: 2,
 			iv: 57,
 			ev: 0
 		},
-		{ icon: getCardIconUri('adam'), name: 'Adam Taurus', rarity: 2, level: 13, iv: 90, ev: 0 },
-		{ icon: getCardIconUri('ruby'), name: 'Ruby Rose', rarity: 4, level: 12, iv: 92, ev: 0 },
+		{ icon: getCardArtUri('adam'), name: 'Adam Taurus', rarity: 2, level: 13, iv: 90, ev: 0 },
+		{ icon: getCardArtUri('ruby'), name: 'Ruby Rose', rarity: 4, level: 12, iv: 92, ev: 0 },
 		{
-			icon: getCardIconUri('ruby/summer'),
+			icon: getCardArtUri('ruby/summer'),
 			name: 'Ruby Rose Summer Edition',
 			rarity: 5,
 			level: 20,
