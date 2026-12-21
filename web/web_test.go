@@ -186,7 +186,7 @@ func TestRoutes(t *testing.T) {
 			{"/auth/discord/?w=nowhere", http.StatusFound, "Location", "/landing/error/?error=403"},
 			{"/invite", http.StatusTemporaryRedirect, "Location", "/"},
 			{"/", http.StatusOK, "", ""},
-			{"/cdn/cards/ruby/", http.StatusOK, "Cache-Control", "public, max-age=31536000"},
+			{"/cdn/cards/ruby/", http.StatusOK, "Cache-Control", "public, max-age=3600"},
 			{"/apis/metrics/", http.StatusNotFound, "", ""},
 			{"/apis/stats/sse", http.StatusServiceUnavailable, "", ""},
 			{"/apis/openapi.json", http.StatusOK, "", ""},
