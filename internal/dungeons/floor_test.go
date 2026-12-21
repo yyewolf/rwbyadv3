@@ -281,3 +281,31 @@ func TestGenerateConnected(t *testing.T) {
 		}
 	}
 }
+
+// TestFloorsRepeatLess checks what version 3 is for: no fight template shows
+// twice on a floor, every room gets drawn, and the layout stays version 1's.
+func TestFloorsRepeatLess(t *testing.T) {
+	drawn := map[string]bool{}
+	for seed := int64(1); seed <= 2000; seed++ {
+		f, base := GenerateVersion(seed, 3), Generate(seed)
+		seen := map[string]bool{}
+		for i, r := range f.Rooms {
+			if b := base.Rooms[i]; r.Pos != b.Pos || r.Doors != b.Doors || r.Cracked != b.Cracked {
+				t.Fatalf("seed %d: room %d moved", seed, i)
+			}
+			drawn[r.Template.Name] = true
+			if r.Role != RoleFight {
+				continue
+			}
+			if seen[r.Template.Name] {
+				t.Fatalf("seed %d: %s shows twice", seed, r.Template.Name)
+			}
+			seen[r.Template.Name] = true
+		}
+	}
+	for _, room := range Rooms() {
+		if !drawn[room.Name] {
+			t.Errorf("%s never shows on 2000 floors", room.Name)
+		}
+	}
+}

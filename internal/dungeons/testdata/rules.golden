@@ -3,7 +3,7 @@ dungeons per reset: 3
 an idle run is abandoned after: 30m0s
 win bonus liens: 500
 card XP per cleared room: 20
-floor version: 2
+floor version: 3
 dust room chance: 0.1
 dust double chance: 0.25
 room size: 15x9
@@ -14,7 +14,27 @@ won true: 801 Ⱡ, 2 ✨ Dust, boxes {classic=5 rare=1}
 won false: 150 Ⱡ, 0 ✨ Dust, boxes {classic=2 rare=0}
 
 ## Room templates
-ambrosius-offer-1 roles=[ambrosius] difficulty=0
+ambrosius-court-1 roles=[ambrosius] difficulty=0 since=3
+  ###############
+  #.............#
+  #..P......o...#
+  #......A......#
+  #.............#
+  #.............#
+  #...o.....o...#
+  #.............#
+  ###############
+ambrosius-grove-1 roles=[ambrosius] difficulty=0 since=3
+  ###############
+  #.d.........d.#
+  #..o.......o..#
+  #.............#
+  #......A......#
+  #.............#
+  #..d.......o..#
+  #.............#
+  ###############
+ambrosius-offer-1 roles=[ambrosius] difficulty=0 since=1
   ###############
   #.............#
   #..o.......o..#
@@ -24,7 +44,7 @@ ambrosius-offer-1 roles=[ambrosius] difficulty=0
   #......o......#
   #.............#
   ###############
-boss-arena-1 roles=[boss] difficulty=0
+boss-arena-1 roles=[boss] difficulty=0 since=1
   ###############
   #.............#
   #.............#
@@ -34,7 +54,27 @@ boss-arena-1 roles=[boss] difficulty=0
   #.............#
   #.............#
   ###############
-boss-pit-2 roles=[boss] difficulty=0
+boss-cross-1 roles=[boss] difficulty=0 since=3
+  ###############
+  #.............#
+  #..P.......P..#
+  #.~~.......~~.#
+  #......B......#
+  #.~~.......~~.#
+  #..P.......P..#
+  #.............#
+  ###############
+boss-moat-3 roles=[boss] difficulty=0 since=3
+  ###############
+  #.............#
+  #.~~g......~~.#
+  #.~.........~.#
+  #......B......#
+  #.~.........~.#
+  #.~~......g~~.#
+  #.............#
+  ###############
+boss-pit-2 roles=[boss] difficulty=0 since=1
   ###############
   #.............#
   #..~~.....~~..#
@@ -44,7 +84,17 @@ boss-pit-2 roles=[boss] difficulty=0
   #..~~.....~~..#
   #..~~.....~~..#
   ###############
-boss-spikes-3 roles=[boss] difficulty=0
+boss-ring-2 roles=[boss] difficulty=0 since=3
+  ###############
+  #.............#
+  #..P..P.P..P..#
+  #.............#
+  #...g..B..g...#
+  #.............#
+  #..P..P.P..P..#
+  #.............#
+  ###############
+boss-spikes-3 roles=[boss] difficulty=0 since=1
   ###############
   #.............#
   #....^^^^^....#
@@ -54,7 +104,17 @@ boss-spikes-3 roles=[boss] difficulty=0
   #....^^^^^....#
   #.............#
   ###############
-dust-mine-1 roles=[dust] difficulty=3
+boss-throne-3 roles=[boss] difficulty=0 since=3
+  ###############
+  #.............#
+  #.f.P.....P.f.#
+  #...^.....^...#
+  #......B......#
+  #...^.....^...#
+  #...P.....P...#
+  #.............#
+  ###############
+dust-mine-1 roles=[dust] difficulty=3 since=1
   ###############
   #.....d.d.....#
   #..d.......d..#
@@ -64,7 +124,37 @@ dust-mine-1 roles=[dust] difficulty=3
   #..d.......d..#
   #...g.....f...#
   ###############
-fight-ambush-3 roles=[fight] difficulty=3
+dust-shaft-3 roles=[dust] difficulty=3 since=3
+  ###############
+  #.............#
+  #.g.P.....P.g.#
+  #...P..*..P...#
+  #.............#
+  #....G........#
+  #..........f..#
+  #.............#
+  ###############
+dust-vein-3 roles=[dust] difficulty=3 since=3
+  ###############
+  #..d.......d..#
+  #.P.g.d.d.g.P.#
+  #......*......#
+  #.............#
+  #..G.......f..#
+  #.....d.d.....#
+  #.............#
+  ###############
+fight-alcoves-1 roles=[fight] difficulty=1 since=3
+  ###############
+  #...P.....P...#
+  #.g.P.....P.g.#
+  #.............#
+  #.............#
+  #.............#
+  #.g.P.....P...#
+  #...P.....P...#
+  ###############
+fight-ambush-3 roles=[fight] difficulty=3 since=1
   ###############
   #......g......#
   #..P.......P..#
@@ -74,7 +164,7 @@ fight-ambush-3 roles=[fight] difficulty=3
   #..P..f.f..P..#
   #..g.......g..#
   ###############
-fight-arena-2 roles=[fight] difficulty=2
+fight-arena-2 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #.~~.......~~.#
@@ -84,7 +174,47 @@ fight-arena-2 roles=[fight] difficulty=2
   #.~~.......~~.#
   #.............#
   ###############
-fight-corner-1 roles=[fight] difficulty=1
+fight-bunker-2 roles=[fight] difficulty=2 since=3
+  ###############
+  #.............#
+  #..PP.....PPg.#
+  #..P.......P..#
+  #....G........#
+  #..P.......P..#
+  #.gPP.....PP..#
+  #.............#
+  ###############
+fight-canals-1 roles=[fight] difficulty=1 since=3
+  ###############
+  #.............#
+  #...g.....g...#
+  #.~~~.....~~~.#
+  #.............#
+  #.~~~.....~~~.#
+  #...g.........#
+  #.............#
+  ###############
+fight-chasm-3 roles=[fight] difficulty=3 since=3
+  ###############
+  #.............#
+  #.~~~.....~~~.#
+  #.~f~.....~f~.#
+  #....g...g....#
+  #.~~~.....~~~.#
+  #.............#
+  #..g.......g..#
+  ###############
+fight-colonnade-2 roles=[fight] difficulty=2 since=3
+  ###############
+  #.............#
+  #.P.g.P.P...P.#
+  #.............#
+  #....f....G...#
+  #.............#
+  #.P...P.P.g.P.#
+  #.............#
+  ###############
+fight-corner-1 roles=[fight] difficulty=1 since=1
   ###############
   #.............#
   #.d.........d.#
@@ -94,7 +224,7 @@ fight-corner-1 roles=[fight] difficulty=1
   #......g......#
   #.............#
   ###############
-fight-crossfire-3 roles=[fight] difficulty=3
+fight-crossfire-3 roles=[fight] difficulty=3 since=1
   ###############
   #..f.......f..#
   #.............#
@@ -104,7 +234,17 @@ fight-crossfire-3 roles=[fight] difficulty=3
   #.............#
   #......G......#
   ###############
-fight-dense-3 roles=[fight] difficulty=3
+fight-crossroads-2 roles=[fight] difficulty=2 since=3
+  ###############
+  #.............#
+  #..~~.....~~..#
+  #..f~.....~~..#
+  #...g.....g...#
+  #..~~.....~f..#
+  #..~~.....~~..#
+  #.............#
+  ###############
+fight-dense-3 roles=[fight] difficulty=3 since=1
   ###############
   #..P..P..P....#
   #.............#
@@ -114,7 +254,47 @@ fight-dense-3 roles=[fight] difficulty=3
   #.............#
   #......f......#
   ###############
-fight-gauntlet-2 roles=[fight] difficulty=2
+fight-embers-1 roles=[fight] difficulty=1 since=3
+  ###############
+  #.............#
+  #...^.....^...#
+  #..^^^...^^^..#
+  #...^.....^...#
+  #.............#
+  #...g.....g...#
+  #.............#
+  ###############
+fight-furnace-2 roles=[fight] difficulty=2 since=3
+  ###############
+  #.............#
+  #..^..^.^..^f.#
+  #..^.g^.^..^..#
+  #.............#
+  #..^..^.^g.^..#
+  #..^..^.^..^..#
+  #.............#
+  ###############
+fight-gallery-3 roles=[fight] difficulty=3 since=3
+  ###############
+  #.............#
+  #.~f~~...~~f~.#
+  #.^^^^...^^^^.#
+  #...g.....g...#
+  #.............#
+  #....G........#
+  #.............#
+  ###############
+fight-garden-1 roles=[fight] difficulty=1 since=3
+  ###############
+  #.d.d.....d.d.#
+  #....P...P....#
+  #..f.......g..#
+  #.............#
+  #..g..........#
+  #....P...P....#
+  #.d.d.....d.d.#
+  ###############
+fight-gauntlet-2 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #..P..^^^..P..#
@@ -124,7 +304,7 @@ fight-gauntlet-2 roles=[fight] difficulty=2
   #..P..^^^..P..#
   #.............#
   ###############
-fight-hall-1 roles=[fight] difficulty=1
+fight-hall-1 roles=[fight] difficulty=1 since=1
   ###############
   #.............#
   #.d.........d.#
@@ -134,7 +314,7 @@ fight-hall-1 roles=[fight] difficulty=1
   #.d.........d.#
   #.............#
   ###############
-fight-islands-2 roles=[fight] difficulty=2
+fight-islands-2 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #.~~.P...P.~~.#
@@ -144,7 +324,27 @@ fight-islands-2 roles=[fight] difficulty=2
   #.~~.P...P.~~.#
   #.............#
   ###############
-fight-maze-3 roles=[fight] difficulty=3
+fight-labyrinth-3 roles=[fight] difficulty=3 since=3
+  ###############
+  #...P.....P...#
+  #.Pg.......gP.#
+  #....P...P....#
+  #....g...g....#
+  #....P...P....#
+  #.Pf.......fP.#
+  #...P.....P...#
+  ###############
+fight-lanes-1 roles=[fight] difficulty=1 since=3
+  ###############
+  #..g..........#
+  #.PPP.....PPP.#
+  #.............#
+  #....f........#
+  #.............#
+  #.PPP.....PPP.#
+  #..........g..#
+  ###############
+fight-maze-3 roles=[fight] difficulty=3 since=1
   ###############
   #.....g.......#
   #.PP.P.P.P.PP.#
@@ -154,7 +354,17 @@ fight-maze-3 roles=[fight] difficulty=3
   #.PP.P.P.P.PP.#
   #.....g...G...#
   ###############
-fight-mixed-1 roles=[fight] difficulty=3
+fight-minefield-3 roles=[fight] difficulty=3 since=3
+  ###############
+  #.............#
+  #.^.^f^.^.^.^.#
+  #..g.......g..#
+  #...^.^.^.^...#
+  #..G.......G..#
+  #.^.^.^.^.^.^.#
+  #.............#
+  ###############
+fight-mixed-1 roles=[fight] difficulty=3 since=1
   ###############
   #.............#
   #.P..~~~~~..P.#
@@ -164,7 +374,7 @@ fight-mixed-1 roles=[fight] difficulty=3
   #....^^^^^....#
   #......G......#
   ###############
-fight-mixed-2 roles=[fight] difficulty=3
+fight-mixed-2 roles=[fight] difficulty=3 since=1
   ###############
   #.............#
   #..G.......g..#
@@ -174,7 +384,27 @@ fight-mixed-2 roles=[fight] difficulty=3
   #..g.......f..#
   #.............#
   ###############
-fight-open-1 roles=[fight] difficulty=1
+fight-moat-2 roles=[fight] difficulty=2 since=3
+  ###############
+  #.............#
+  #.g.~~~.~~~.g.#
+  #...~f....~...#
+  #.............#
+  #...~.....~...#
+  #...~~~.~~~.g.#
+  #.............#
+  ###############
+fight-nest-3 roles=[fight] difficulty=3 since=3
+  ###############
+  #..P.......P..#
+  #.f..~...~..f.#
+  #....~...~....#
+  #...g.....g...#
+  #....~...~....#
+  #.f..~...~..f.#
+  #..P.......P..#
+  ###############
+fight-open-1 roles=[fight] difficulty=1 since=1
   ###############
   #.............#
   #..P.......P..#
@@ -184,7 +414,7 @@ fight-open-1 roles=[fight] difficulty=1
   #..g.......g..#
   #.............#
   ###############
-fight-open-2 roles=[fight] difficulty=1
+fight-open-2 roles=[fight] difficulty=1 since=1
   ###############
   #.....d...d...#
   #.............#
@@ -194,7 +424,7 @@ fight-open-2 roles=[fight] difficulty=1
   #.............#
   #..g..........#
   ###############
-fight-pillars-1 roles=[fight] difficulty=2
+fight-pillars-1 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #.P.P.P.P.P.P.#
@@ -204,7 +434,7 @@ fight-pillars-1 roles=[fight] difficulty=2
   #.............#
   #......g......#
   ###############
-fight-pillars-2 roles=[fight] difficulty=2
+fight-pillars-2 roles=[fight] difficulty=2 since=1
   ###############
   #..P.......P..#
   #.....g.......#
@@ -214,7 +444,7 @@ fight-pillars-2 roles=[fight] difficulty=2
   #.....g.......#
   #..P.......P..#
   ###############
-fight-pillars-3 roles=[fight] difficulty=1
+fight-pillars-3 roles=[fight] difficulty=1 since=1
   ###############
   #.............#
   #.............#
@@ -224,7 +454,7 @@ fight-pillars-3 roles=[fight] difficulty=1
   #.............#
   #......G......#
   ###############
-fight-pits-1 roles=[fight] difficulty=2
+fight-pits-1 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #..~~.....~~..#
@@ -234,7 +464,7 @@ fight-pits-1 roles=[fight] difficulty=2
   #..~~.G...~~..#
   #.............#
   ###############
-fight-pits-2 roles=[fight] difficulty=2
+fight-pits-2 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #.....~~~.....#
@@ -244,7 +474,7 @@ fight-pits-2 roles=[fight] difficulty=2
   #..G.......g..#
   #.............#
   ###############
-fight-pits-3 roles=[fight] difficulty=1
+fight-pits-3 roles=[fight] difficulty=1 since=1
   ###############
   #.............#
   #..~~.....~~..#
@@ -254,7 +484,7 @@ fight-pits-3 roles=[fight] difficulty=1
   #..~~.....~~..#
   #..~~..g..~~..#
   ###############
-fight-ring-1 roles=[fight] difficulty=1
+fight-ring-1 roles=[fight] difficulty=1 since=1
   ###############
   #.............#
   #..PPP...PPP..#
@@ -264,7 +494,17 @@ fight-ring-1 roles=[fight] difficulty=1
   #..PPP...PPP..#
   #......f......#
   ###############
-fight-spikes-1 roles=[fight] difficulty=2
+fight-sentry-1 roles=[fight] difficulty=1 since=3
+  ###############
+  #.............#
+  #..P.......P..#
+  #......d......#
+  #...G.....g...#
+  #......d......#
+  #..P.......P..#
+  #.............#
+  ###############
+fight-spikes-1 roles=[fight] difficulty=2 since=1
   ###############
   #.............#
   #....^^^^^....#
@@ -274,7 +514,7 @@ fight-spikes-1 roles=[fight] difficulty=2
   #....^^^^^....#
   #.............#
   ###############
-fight-spikes-2 roles=[fight] difficulty=3
+fight-spikes-2 roles=[fight] difficulty=3 since=1
   ###############
   #......G......#
   #..f..^^^..f..#
@@ -284,7 +524,47 @@ fight-spikes-2 roles=[fight] difficulty=3
   #..f..^^^..f..#
   #......g......#
   ###############
-secret-hoard-1 roles=[secret] difficulty=0
+fight-titans-3 roles=[fight] difficulty=3 since=3
+  ###############
+  #.............#
+  #.P..G.....fP.#
+  #.........g...#
+  #..^^.....^^..#
+  #.............#
+  #.Pg.....G..P.#
+  #.............#
+  ###############
+fight-trench-2 roles=[fight] difficulty=2 since=3
+  ###############
+  #.............#
+  #..~~.....g...#
+  #...~~.....f..#
+  #.............#
+  #..f.....~~...#
+  #...g.....~~..#
+  #.............#
+  ###############
+secret-cache-1 roles=[secret] difficulty=0 since=3
+  ###############
+  #.............#
+  #..P..$....P..#
+  #.............#
+  #...$.....$...#
+  #.............#
+  #..P.......P..#
+  #.............#
+  ###############
+secret-grotto-1 roles=[secret] difficulty=0 since=3
+  ###############
+  #.............#
+  #.~~~.....~~~.#
+  #.~$.......$~.#
+  #.............#
+  #.~~~..$..~~~.#
+  #.............#
+  #.............#
+  ###############
+secret-hoard-1 roles=[secret] difficulty=0 since=1
   ###############
   #.............#
   #..$.......$..#
@@ -294,7 +574,17 @@ secret-hoard-1 roles=[secret] difficulty=0
   #..d.......d..#
   #.............#
   ###############
-start-empty-1 roles=[start] difficulty=0
+start-camp-1 roles=[start] difficulty=0 since=3
+  ###############
+  #.............#
+  #.d.........d.#
+  #....d...d....#
+  #.............#
+  #....d...d....#
+  #.d.........d.#
+  #.............#
+  ###############
+start-empty-1 roles=[start] difficulty=0 since=1
   ###############
   #.............#
   #.............#
@@ -304,7 +594,27 @@ start-empty-1 roles=[start] difficulty=0
   #.............#
   #.............#
   ###############
-treasure-chest-1 roles=[treasure] difficulty=0
+start-pond-1 roles=[start] difficulty=0 since=3
+  ###############
+  #...........d.#
+  #..~~.....~~..#
+  #.............#
+  #.............#
+  #.............#
+  #..~~.....~~..#
+  #.d...........#
+  ###############
+start-ruins-1 roles=[start] difficulty=0 since=3
+  ###############
+  #.............#
+  #..P..d.d..P..#
+  #.............#
+  #.............#
+  #.............#
+  #..P..d.d..P..#
+  #.............#
+  ###############
+treasure-chest-1 roles=[treasure] difficulty=0 since=1
   ###############
   #.............#
   #.............#
@@ -313,6 +623,36 @@ treasure-chest-1 roles=[treasure] difficulty=0
   #......C......#
   #.............#
   #..d.......d..#
+  ###############
+treasure-isle-1 roles=[treasure] difficulty=0 since=3
+  ###############
+  #.............#
+  #.............#
+  #....~~.~~....#
+  #....~.C.~....#
+  #....~~.~~....#
+  #.............#
+  #.............#
+  ###############
+treasure-shrine-1 roles=[treasure] difficulty=0 since=3
+  ###############
+  #..d.......d..#
+  #.............#
+  #....^^^^^....#
+  #....^.C.^....#
+  #....^^^^^....#
+  #.............#
+  #..d.......d..#
+  ###############
+treasure-vault-1 roles=[treasure] difficulty=0 since=3
+  ###############
+  #.............#
+  #..P.......P..#
+  #.....P.P.....#
+  #......C......#
+  #.....P.P.....#
+  #..P.......P..#
+  #.............#
   ###############
 
 ## Floors of seeds 1..5
@@ -421,3 +761,52 @@ seed 1: 10 rooms, boss 8, secret 9
 ## Dust mines over seeds 1..2000
 floors with a dust mine: 189
 mine rate ×1000: 94
+
+## Floors of seeds 1..3 (version 3)
+seed 1: 10 rooms, boss 8, secret 9
+   .   .   .   5T  .   .
+   2D  1F  0@  6F  7F  8B
+   .   9?  3F  .   .   .
+   .   .   4A  .   .   .
+  room 0 start start-pond-1 doors=[false true true true] cracked=[false false false false] depth=0 seed=3337066551442961397
+  room 1 fight fight-pits-3 doors=[false true false true] cracked=[false false true false] depth=1 seed=8121576815539813105
+  room 2 dust dust-shaft-3 doors=[false true false false] cracked=[false false false false] depth=2 seed=2740376916591569721
+  room 3 fight fight-ring-1 doors=[true false true false] cracked=[false false false true] depth=1 seed=8249030965139585917
+  room 4 ambrosius ambrosius-court-1 doors=[true false false false] cracked=[false false false false] depth=2 seed=898860202204764712
+  room 5 treasure treasure-isle-1 doors=[false false true false] cracked=[false false false false] depth=2 seed=9010467728050264449
+  room 6 fight fight-garden-1 doors=[true true false true] cracked=[false false false false] depth=1 seed=685213522303989579
+  room 7 fight fight-alcoves-1 doors=[false true false true] cracked=[false false false false] depth=2 seed=2050257992909156333
+  room 8 boss boss-ring-2 doors=[false false false true] cracked=[false false false false] depth=3 seed=6281838661429879825
+  room 9 secret secret-grotto-1 doors=[false false false false] cracked=[false false false false] depth=0 seed=2227583514184312746
+seed 2: 10 rooms, boss 5, secret 9
+   .   .   .   4T  .
+   .   1F  3F  0@  8F
+   5B  2F  .   6F  9?
+   .   .   .   7A  .
+  room 0 start start-pond-1 doors=[true true true true] cracked=[false false false false] depth=0 seed=5009012603890472804
+  room 1 fight fight-arena-2 doors=[false true true false] cracked=[false false false false] depth=2 seed=1616787010324494480
+  room 2 fight fight-crossroads-2 doors=[true false false true] cracked=[false false false false] depth=3 seed=3914774019052072284
+  room 3 fight fight-ring-1 doors=[false true false true] cracked=[false false false false] depth=1 seed=4894270580377148814
+  room 4 treasure treasure-chest-1 doors=[false false true false] cracked=[false false false false] depth=1 seed=571225212756244217
+  room 5 boss boss-pit-2 doors=[false true false false] cracked=[false false false false] depth=4 seed=1792754777609356388
+  room 6 fight fight-canals-1 doors=[true false true false] cracked=[false true false false] depth=1 seed=3957331291280334784
+  room 7 ambrosius ambrosius-court-1 doors=[true false false false] cracked=[false false false false] depth=2 seed=7536929542293706128
+  room 8 fight fight-hall-1 doors=[false false false true] cracked=[false false true false] depth=1 seed=3758651585528440457
+  room 9 secret secret-grotto-1 doors=[false false false false] cracked=[false false false false] depth=0 seed=759658467114692545
+seed 3: 11 rooms, boss 9, secret -1
+   .   1F  .   .   9B
+   .   0@  6F  7F 10F
+   2T  3F  .   8A  .
+   .   4F  .   .   .
+   .   5F  .   .   .
+  room 0 start start-empty-1 doors=[true true true false] cracked=[false false false false] depth=0 seed=6782282054987047150
+  room 1 fight fight-open-1 doors=[false false true false] cracked=[false false false false] depth=1 seed=3416457700815205785
+  room 2 treasure treasure-isle-1 doors=[false true false false] cracked=[false false false false] depth=2 seed=5979475568393178396
+  room 3 fight fight-lanes-1 doors=[true false true true] cracked=[false false false false] depth=1 seed=5902354438078977443
+  room 4 fight fight-pits-2 doors=[true false true false] cracked=[false false false false] depth=2 seed=78066179474700805
+  room 5 fight fight-gallery-3 doors=[true false false false] cracked=[false false false false] depth=3 seed=5498862515154598681
+  room 6 fight fight-sentry-1 doors=[false true false true] cracked=[false false false false] depth=1 seed=7813067471425198513
+  room 7 fight fight-moat-2 doors=[false true true true] cracked=[false false false false] depth=2 seed=6252236776520679188
+  room 8 ambrosius ambrosius-offer-1 doors=[true false false false] cracked=[false false false false] depth=3 seed=2050102710415173571
+  room 9 boss boss-pit-2 doors=[false false true false] cracked=[false false false false] depth=4 seed=4684002534571293137
+  room 10 fight fight-gauntlet-2 doors=[true false false true] cracked=[false false false false] depth=3 seed=4242810994317215521

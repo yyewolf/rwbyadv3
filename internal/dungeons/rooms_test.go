@@ -232,8 +232,87 @@ func TestEmbeddedRoomsValid(t *testing.T) {
 	}
 
 	for _, role := range []Role{RoleFight, RoleBoss, RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret, RoleDust} {
-		if len(RoomsFor(role)) != counts[role] {
-			t.Errorf("RoomsFor(%s) = %d rooms, want %d", role, len(RoomsFor(role)), counts[role])
+		if len(RoomsFor(role, FloorVersion)) != counts[role] {
+			t.Errorf("RoomsFor(%s) = %d rooms, want %d", role, len(RoomsFor(role, FloorVersion)), counts[role])
+		}
+	}
+}
+
+// TestNewRoomsPlayFair holds the rooms added since version 3 to what play
+// needs beyond Validate: a resumed player lands on free floor, nothing waits
+// on top of a door, a giant fits where it spawns, walking Grimm and loot can
+// be reached, and Ambrosius's offers are not taken by walking straight in.
+func TestNewRoomsPlayFair(t *testing.T) {
+	doorsAway := func(x, y int) int {
+		best := RoomW + RoomH
+		for _, c := range inwardDoor {
+			best = min(best, max(c[0]-x, x-c[0])+max(c[1]-y, y-c[1]))
+		}
+		return best
+	}
+	for _, room := range Rooms() {
+		if room.Since < 3 {
+			continue
+		}
+		reach := map[[2]int]bool{inwardDoor[0]: true}
+		for queue := [][2]int{inwardDoor[0]}; len(queue) > 0; queue = queue[1:] {
+			for _, d := range dirDelta {
+				n := [2]int{queue[0][0] + d[0], queue[0][1] + d[1]}
+				if !reach[n] && room.walkable(n[0], n[1]) {
+					reach[n] = true
+					queue = append(queue, n)
+				}
+			}
+		}
+		// Obstacles shape a fight, they must not crowd it: a sixth of the
+		// floor at most.
+		if n, floor := room.count('P')+room.count('~'), (RoomW-2)*(RoomH-2); n*6 > floor+6 {
+			t.Errorf("%s: %d of %d tiles block walking", room.Name, n, floor)
+		}
+		if !reach[[2]int{RoomW / 2, RoomH / 2}] {
+			t.Errorf("%s: the centre, where a resumed run starts, is not free", room.Name)
+		}
+		if n := room.count('C'); room.Has(RoleTreasure) && n != 1 {
+			t.Errorf("%s: %d chests, want 1", room.Name, n)
+		}
+		for _, c := range inwardDoor {
+			if room.Rows[c[1]][c[0]] == '^' {
+				t.Errorf("%s: spikes on the door entrance %v", room.Name, c)
+			}
+		}
+		for y, row := range room.Rows {
+			for x := range row {
+				c := row[x]
+				if c == '~' || (c == 'f' && !reach[[2]int{x, y}]) {
+					// A flyer may hover here: a sword must reach it.
+					ok := false
+					for _, d := range dirDelta {
+						ok = ok || reach[[2]int{x + d[0], y + d[1]}]
+					}
+					if !ok {
+						t.Errorf("%s: a flyer over (%d,%d) is out of melee reach", room.Name, x, y)
+					}
+				}
+				if strings.ContainsRune("gGfB", rune(c)) && doorsAway(x, y) < 3 {
+					t.Errorf("%s: %q at (%d,%d) is on top of a door", room.Name, c, x, y)
+				}
+				if strings.ContainsRune("gGB$C*o", rune(c)) && !reach[[2]int{x, y}] {
+					t.Errorf("%s: %q at (%d,%d) cannot be reached", room.Name, c, x, y)
+				}
+				if c == 'o' && (x == RoomW/2 || y == RoomH/2) {
+					t.Errorf("%s: the offer at (%d,%d) is in a door's path", room.Name, x, y)
+				}
+				if c != 'G' && c != 'B' {
+					continue
+				}
+				for dy := -1; dy <= 1; dy++ {
+					for dx := -1; dx <= 1; dx++ {
+						if !room.walkable(x+dx, y+dy) {
+							t.Errorf("%s: %q at (%d,%d) does not fit", room.Name, c, x, y)
+						}
+					}
+				}
+			}
 		}
 	}
 }

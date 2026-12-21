@@ -36,10 +36,11 @@ var dirDelta = [4][2]int{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
 func opposite(d Dir) Dir { return Dir((int(d) + 2) % 4) }
 
 // The floor generator's version. Version 1 is the layout the game shipped
-// with; version 2 adds the rare dust mine pass. A run stores the version
+// with; version 2 adds the rare dust mine pass; version 3 draws from the
+// rooms added since and avoids showing a template twice on one floor. A run stores the version
 // that built its floor, so a rebuild mid-run always draws what the player
 // saw when the run started.
-const FloorVersion = 2
+const FloorVersion = 3
 
 // DustRoomChance is how often a version 2 floor hides a dust mine.
 const DustRoomChance = 0.10
@@ -64,36 +65,37 @@ func Generate(seed int64) *Floor {
 // GenerateVersion builds the floor of seed as a run of floor version saw it:
 // the layout of Generate, plus the post passes later versions add.
 func GenerateVersion(seed int64, version int) *Floor {
+	version = max(version, 1) // a run saved without a version is a first one
 	rng := rand.New(rand.NewSource(seed))
 	var f *Floor
 	for try := 0; try < 16; try++ {
-		if f = buildFloor(rng, false); f != nil {
+		if f = buildFloor(rng, false, version); f != nil {
 			break
 		}
 	}
 	// The Isaac walk keeps the room graph a tree, so a dead end to host the
 	// boss always exists; this last pass falls back to the deepest room.
 	if f == nil {
-		f = buildFloor(rng, true)
+		f = buildFloor(rng, true, version)
 	}
 	if f == nil {
 		return nil
 	}
 	f.Seed = seed
 	if version >= 2 {
-		addDustMine(f)
+		addDustMine(f, version)
 	}
 	return f
 }
 
-// addDustMine is the version 2 post pass: on one floor in ten it turns a
+// addDustMine is the post pass of version 2 and up: on one floor in ten it turns a
 // fight room into a dust mine, keeping the room's seed and position so its
 // Grimm and loot redraw exactly as before the swap. A dead end is preferred,
 // so the mine feels tucked away; a floor whose dead ends are all taken by
 // the boss and the special rooms falls back to any other fight room, so the
 // mine keeps its one in ten rate. The roll uses its own generator, so the
 // layout's rolls are untouched.
-func addDustMine(f *Floor) {
+func addDustMine(f *Floor, version int) {
 	rng := rand.New(rand.NewSource(f.Seed ^ dustSeed))
 	if rng.Float64() >= DustRoomChance {
 		return
@@ -124,7 +126,7 @@ func addDustMine(f *Floor) {
 	}
 	r := f.Rooms[cands[rng.Intn(len(cands))]]
 	r.Role = RoleDust
-	templates := RoomsFor(RoleDust)
+	templates := RoomsFor(RoleDust, version)
 	r.Template = templates[rng.Intn(len(templates))]
 	f.Dust = r.Index
 }
@@ -161,7 +163,7 @@ func layout(rng *rand.Rand, n int) map[Pos]bool {
 	return cells
 }
 
-func buildFloor(rng *rand.Rand, forceBoss bool) *Floor {
+func buildFloor(rng *rand.Rand, forceBoss bool, version int) *Floor {
 	cells := layout(rng, 8+rng.Intn(5))
 	if cells == nil {
 		return nil
@@ -326,23 +328,45 @@ func buildFloor(rng *rand.Rand, forceBoss bool) *Floor {
 	}
 
 	// Templates: fight rooms by depth (farther = harder), everything else
-	// from its role's list.
+	// from its role's list. Version 3 prefers templates the floor has not
+	// used yet.
+	used := map[*Room]bool{}
+	fresh := func(list []*Room) []*Room {
+		if version < 3 {
+			return list
+		}
+		var out []*Room
+		for _, tmpl := range list {
+			if !used[tmpl] {
+				out = append(out, tmpl)
+			}
+		}
+		if len(out) == 0 {
+			return list
+		}
+		return out
+	}
 	for _, r := range f.Rooms {
 		if r.Role == RoleFight {
-			maxDiff := 1 + r.Depth/2
-			if maxDiff > 3 {
-				maxDiff = 3
+			minDiff, maxDiff := 1, min(3, 1+r.Depth/2)
+			if version >= 3 {
+				// The boss sits about four rooms deep: ramp faster and
+				// leave the easy rooms behind, or the hard ones never show.
+				maxDiff = min(3, r.Depth)
+				minDiff = max(1, maxDiff-1)
 			}
 			var cands []*Room
-			for _, tmpl := range RoomsFor(RoleFight) {
-				if tmpl.Difficulty <= maxDiff {
+			for _, tmpl := range RoomsFor(RoleFight, version) {
+				if tmpl.Difficulty >= minDiff && tmpl.Difficulty <= maxDiff {
 					cands = append(cands, tmpl)
 				}
 			}
+			cands = fresh(cands)
 			r.Template = cands[rng.Intn(len(cands))]
+			used[r.Template] = true
 			continue
 		}
-		list := RoomsFor(r.Role)
+		list := RoomsFor(r.Role, version)
 		r.Template = list[rng.Intn(len(list))]
 	}
 

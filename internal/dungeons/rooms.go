@@ -59,13 +59,14 @@ type Room struct {
 	Name       string
 	Roles      []Role
 	Difficulty int      // 1..3, fight rooms
+	Since      int      // first floor version that may draw it
 	Rows       []string // RoomH rows of RoomW bytes
 }
 
-// ParseRoom parses one template: header lines (`roles:`, `difficulty:`)
-// followed by RoomH grid rows.
+// ParseRoom parses one template: header lines (`roles:`, `difficulty:`,
+// `since:`) followed by RoomH grid rows.
 func ParseRoom(name string, data []byte) (*Room, error) {
-	r := &Room{Name: name}
+	r := &Room{Name: name, Since: 1}
 	for _, raw := range strings.Split(string(data), "\n") {
 		line := strings.TrimRight(raw, "\r")
 		if strings.TrimSpace(line) == "" {
@@ -92,6 +93,13 @@ func ParseRoom(name string, data []byte) (*Room, error) {
 						return nil, fmt.Errorf("room %s: bad difficulty %q", name, val)
 					}
 					r.Difficulty = n
+					continue
+				case "since":
+					n, err := strconv.Atoi(strings.TrimSpace(val))
+					if err != nil || n < 1 {
+						return nil, fmt.Errorf("room %s: bad since %q", name, val)
+					}
+					r.Since = n
 					continue
 				}
 			}
@@ -296,11 +304,13 @@ func Rooms() []*Room {
 	return roomList
 }
 
-// RoomsFor returns every template that can fill the role, sorted by Name.
-func RoomsFor(role Role) []*Room {
+// RoomsFor returns every template a floor of the version may draw for the
+// role, sorted by Name. Shipped templates are frozen: active runs redraw them
+// from the seed, so a new room carries `since:` with a new FloorVersion.
+func RoomsFor(role Role, version int) []*Room {
 	var out []*Room
 	for _, room := range Rooms() {
-		if room.Has(role) {
+		if room.Has(role) && room.Since <= version {
 			out = append(out, room)
 		}
 	}

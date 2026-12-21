@@ -43,7 +43,7 @@ func TestRulebook(t *testing.T) {
 
 	b.Section("Room templates")
 	for _, room := range Rooms() {
-		b.Linef("%s roles=%v difficulty=%d", room.Name, room.Roles, room.Difficulty)
+		b.Linef("%s roles=%v difficulty=%d since=%d", room.Name, room.Roles, room.Difficulty, room.Since)
 		for _, row := range room.Rows {
 			b.Linef("  %s", row)
 		}
@@ -81,7 +81,7 @@ func TestRulebook(t *testing.T) {
 	b.Section("A floor with a dust mine (version 2)")
 	mineSeed := int64(-1)
 	for seed := int64(1); seed <= 1000; seed++ {
-		if GenerateVersion(seed, FloorVersion).Dust >= 0 {
+		if GenerateVersion(seed, 2).Dust >= 0 {
 			mineSeed = seed
 			break
 		}
@@ -89,17 +89,22 @@ func TestRulebook(t *testing.T) {
 	if mineSeed < 0 {
 		t.Fatal("no floor of seeds 1..1000 rolls a dust mine")
 	}
-	drawFloor(b, GenerateVersion(mineSeed, FloorVersion))
+	drawFloor(b, GenerateVersion(mineSeed, 2))
 
 	b.Section(fmt.Sprintf("Dust mines over seeds 1..%d", n))
 	mines := 0
 	for seed := int64(1); seed <= n; seed++ {
-		if GenerateVersion(seed, FloorVersion).Dust >= 0 {
+		if GenerateVersion(seed, 2).Dust >= 0 {
 			mines++
 		}
 	}
 	b.Rule("floors with a dust mine", mines)
 	b.Rule("mine rate ×1000", mines*1000/n)
+
+	b.Section("Floors of seeds 1..3 (version 3)")
+	for seed := int64(1); seed <= 3; seed++ {
+		drawFloor(b, GenerateVersion(seed, 3))
+	}
 
 	rulebook.Check(t, "rules", b)
 }
