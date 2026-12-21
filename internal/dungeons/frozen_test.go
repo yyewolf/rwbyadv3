@@ -14,6 +14,7 @@ func TestShippedFloorsFrozen(t *testing.T) {
 	for version, want := range map[int]uint64{
 		1: 0x1239622387c5cb10,
 		2: 0xff2f1a1bd7b4415f,
+		3: 0x7eaf7e47f7d01cdf,
 	} {
 		h := fnv.New64a()
 		for seed := int64(1); seed <= 500; seed++ {
