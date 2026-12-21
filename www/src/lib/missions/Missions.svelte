@@ -14,6 +14,7 @@
 	import Collection from '../collection/Collection.svelte';
 	import Screen from '../activity/Screen.svelte';
 	import { pickRefusal, relTime } from './rules';
+	import { getCardIconUri } from '../card';
 
 	type Props = { onLeave: () => void };
 	let { onLeave }: Props = $props();
@@ -79,7 +80,7 @@
 							<img
 								class="act-icon ra-cutout"
 								style="--ra-art-tier: var({tierToken(out.card.rarity, out.card.grimm)})"
-								src="/cdn/cards/{out.card.cardType}/icon.webp"
+								src={getCardIconUri(out.card.cardType)}
 								alt=""
 							/>
 							<span class="act-text">

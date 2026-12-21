@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button } from '@rwby/design-core';
-	import { getCardIconUri, formatIv, getCardRarityName, rarityToColor } from '../card';
+	import {
+		getCardArtUri,
+		getCardIconUri,
+		formatIv,
+		getCardRarityName,
+		rarityToColor
+	} from '../card';
 	import { newBadgeLine } from '../badges';
 	import type { BadgeView } from '../badges';
 	import { accentFor } from './order';
@@ -61,7 +67,7 @@
 
 	// The card art: the battle render, falling back to the icon.
 	// svelte-ignore state_referenced_locally
-	let art = $state(`/cdn/cards/${card.cardType}/battle.png`);
+	let art = $state(getCardArtUri(card.cardType));
 	function artFailed(): void {
 		const fallback = getCardIconUri(card.cardType);
 		if (art !== fallback) art = fallback;

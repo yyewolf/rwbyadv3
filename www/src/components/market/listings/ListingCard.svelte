@@ -4,7 +4,7 @@
 	import { gsap } from 'gsap';
 	import type { Listing } from '#lib/types.js';
 	import { marketSSE } from '#lib/market.js';
-	import { formatIv } from '#lib/card.js';
+	import { formatIv, getCardIconUri } from '#lib/card.js';
 
 	export let listing: Listing | null = null;
 
@@ -76,7 +76,7 @@
 		class="card-root relative flex h-full flex-col transition-transform duration-300 hover:-translate-y-1"
 	>
 		<GameCard
-			icon={`/cdn/cards/${listing.edges.card.card_type}/icon.webp`}
+			icon={getCardIconUri(listing.edges.card.card_type)}
 			cutout
 			name={listing.edges.card.edges.type.name}
 			rarity={listing.edges.card.rarity ?? 0}
@@ -116,7 +116,7 @@
 			<!-- Overlay with "Listing Removed" message -->
 			<div class="absolute inset-0 flex items-center justify-center">
 				<!-- backdrop -->
-				<div class="absolute inset-0 z-10 bg-canvas-0/70"></div>
+				<div class="bg-canvas-0/70 absolute inset-0 z-10"></div>
 				<div
 					class="border-line bg-canvas-0 z-20 rounded-[var(--ra-radius-lg)] border px-4 py-3 text-center"
 				>

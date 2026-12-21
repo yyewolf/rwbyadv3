@@ -5,7 +5,7 @@
 	import { onMount } from 'svelte';
 	import { Button, RarityBadge, formatEv, tierToken } from '@rwby/design-core';
 	import { getCards, selectCard, setFavorite, type OwnedCard } from '../activity/api';
-	import { formatIv } from '../card';
+	import { formatIv, getCardArtUri, getCardIconUri } from '../card';
 	import { filterCards, type Kind } from './filter';
 	import Screen from '../activity/Screen.svelte';
 
@@ -103,7 +103,7 @@
 	{:else if open}
 		{@const c = open}
 		<section class="detail" style="--tier: var({tierToken(c.rarity, c.grimm)})">
-			<img class="art ra-cutout" src="/cdn/cards/{c.cardType}/battle.png" alt="" />
+			<img class="art ra-cutout" src={getCardArtUri(c.cardType)} alt="" />
 			<div class="facts">
 				<h3>
 					{c.name}
@@ -215,12 +215,7 @@
 							style="--tier: var({tierToken(c.rarity, c.grimm)})"
 							onclick={() => show(c)}
 						>
-							<img
-								class="ra-cutout"
-								src="/cdn/cards/{c.cardType}/icon.webp"
-								alt=""
-								loading="lazy"
-							/>
+							<img class="ra-cutout" src={getCardIconUri(c.cardType)} alt="" loading="lazy" />
 							<span class="name"><span>{c.name}</span></span>
 							<span class="lvl">
 								Lv {c.level} <span class="iv" title="IV">· {formatIv(c.iv)}%</span>

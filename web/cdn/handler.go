@@ -8,10 +8,12 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
-// Cached lets clients keep what next serves for a year.
+// Cached lets clients keep card art for an hour, then revalidate it against
+// its ETag. The URLs carry no version, so a year long cache kept the old art
+// on screen long after a redeploy replaced it.
 func Cached(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=31536000")
+		w.Header().Set("Cache-Control", "public, max-age=3600")
 		next.ServeHTTP(w, r)
 	})
 }

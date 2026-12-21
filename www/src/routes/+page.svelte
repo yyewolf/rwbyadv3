@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import { GameCard, Panel, EASE_OUT } from '@rwby/design-core';
+	import { getCardIconUri } from '#lib/card.js';
 
 	// The Go server redirects /invite to the bot's OAuth authorize URL with
 	// the running application's id (preprod runs its own Discord app).
@@ -11,17 +12,17 @@
 	// tier, Common to Collector, same size on every screen.
 	const HERO_CARDS = [
 		{
-			icon: '/cdn/cards/nora/icon.webp',
+			icon: getCardIconUri('nora'),
 			name: 'Nora Valkyrie',
 			rarity: 0,
 			level: 2,
 			iv: 57,
 			ev: 0
 		},
-		{ icon: '/cdn/cards/adam/icon.webp', name: 'Adam Taurus', rarity: 2, level: 13, iv: 90, ev: 0 },
-		{ icon: '/cdn/cards/ruby/icon.webp', name: 'Ruby Rose', rarity: 4, level: 12, iv: 92, ev: 0 },
+		{ icon: getCardIconUri('adam'), name: 'Adam Taurus', rarity: 2, level: 13, iv: 90, ev: 0 },
+		{ icon: getCardIconUri('ruby'), name: 'Ruby Rose', rarity: 4, level: 12, iv: 92, ev: 0 },
 		{
-			icon: '/cdn/cards/ruby/summer/icon.webp',
+			icon: getCardIconUri('ruby/summer'),
 			name: 'Ruby Rose Summer Edition',
 			rarity: 5,
 			level: 20,

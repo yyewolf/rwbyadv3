@@ -7,7 +7,7 @@
 	import { notifySuccess } from '#lib/stores/notificationStore.js';
 	import { purchaseListing } from '#lib/market.js';
 	import { marketSSE } from '#lib/sseClient.js';
-	import { formatIv } from '#lib/card.js';
+	import { formatIv, getCardIconUri } from '#lib/card.js';
 
 	export let listing: Listing;
 
@@ -146,7 +146,7 @@
 		>
 			<div class="flex items-start gap-4">
 				<GameCard
-					icon={`/cdn/cards/${listing.edges.card.card_type}/icon.webp`}
+					icon={getCardIconUri(listing.edges.card.card_type)}
 					cutout
 					name={listing.edges.card.edges.type.name}
 					rarity={listing.edges.card.rarity ?? 0}

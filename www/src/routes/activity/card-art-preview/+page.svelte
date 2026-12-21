@@ -17,6 +17,7 @@
 	import Missions from '../../../lib/missions/Missions.svelte';
 	import type { OpenedCard } from '../../../lib/boxes/types';
 	import type { OwnedCard } from '../../../lib/activity/api';
+	import { getCardIconUri } from '../../../lib/card';
 
 	const dev = import.meta.env.DEV;
 	const scene = dev ? (new URLSearchParams(location.search).get('scene') ?? '') : '';
@@ -107,7 +108,7 @@
 			<h1 class="font-display">Card art</h1>
 			<div class="grid">
 				{#each SAMPLE as [id, name, grimm], i (id)}
-					<GameCard icon="/cdn/cards/{id}/icon.webp" {name} rarity={i % 6} grimm={!!grimm} cutout />
+					<GameCard icon={getCardIconUri(id)} {name} rarity={i % 6} grimm={!!grimm} cutout />
 				{/each}
 			</div>
 		{/if}

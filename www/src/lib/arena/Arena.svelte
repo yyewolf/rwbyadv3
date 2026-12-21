@@ -25,6 +25,7 @@
 		type DisplayEntity
 	} from './predict';
 	import { InputController } from './input';
+	import { getCardIconUri } from '../card';
 	import { dodgeDir } from './dodge';
 	import { Coach } from './coach.svelte';
 	import CoachCard from './CoachCard.svelte';
@@ -621,7 +622,7 @@
 		<div class="party">
 			{#each hud.party as m (m.id)}
 				<div class="m" class:self={m.me} class:down={m.down}>
-					<img class="ra-cutout" src="/cdn/cards/{m.card}/icon.webp" alt="" />
+					<img class="ra-cutout" src={getCardIconUri(m.card)} alt="" />
 					<div><span class="dl">{m.dl}</span>{m.name}</div>
 					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
 				</div>

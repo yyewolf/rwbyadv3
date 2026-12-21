@@ -19,8 +19,18 @@ export type CardType = {
 	credits?: Record<string, string>;
 };
 
+// Card art URLs carry the art's version. The CDN once let clients keep card
+// images for a year under the same URL, so the renewed art only reaches them
+// under a new one; bump this when every client must drop its copy at once.
+const ART_VERSION = 2;
+
 export function getCardIconUri(cardType: string): string {
-	return `/cdn/cards/${cardType}/icon.webp`;
+	return `/cdn/cards/${cardType}/icon.webp?v=${ART_VERSION}`;
+}
+
+/** The card's full size art (512px cutout), for panels and reveals. */
+export function getCardArtUri(cardType: string): string {
+	return `/cdn/cards/${cardType}/battle.png?v=${ART_VERSION}`;
 }
 
 /** The IV rounded to one decimal at most, so stat rows stay short. */

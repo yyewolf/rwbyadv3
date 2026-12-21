@@ -1,7 +1,16 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { gsap } from 'gsap';
-	import { Modal, Button, Input, LienAmount, GameCard, RarityBadge, palette, alpha } from '@rwby/design-core';
+	import {
+		Modal,
+		Button,
+		Input,
+		LienAmount,
+		GameCard,
+		RarityBadge,
+		palette,
+		alpha
+	} from '@rwby/design-core';
 	import type { Auction, AuctionBid } from '#lib/types.js';
 	import {
 		type TimeRemaining,
@@ -10,7 +19,7 @@
 		getCurrentPrice
 	} from '#lib/auctions.js';
 	import { bidOnAuction, subscribeToAuctionBids, marketSSE } from '#lib/market.js';
-	import { formatIv } from '#lib/card.js';
+	import { formatIv, getCardIconUri } from '#lib/card.js';
 
 	let {
 		auction,
@@ -294,7 +303,7 @@
 			>
 				<div class="flex items-start gap-4">
 					<GameCard
-						icon={`/cdn/cards/${auction.edges.card.card_type}/icon.webp`}
+						icon={getCardIconUri(auction.edges.card.card_type)}
 						cutout
 						name={auction.edges.card.edges.type.name}
 						rarity={auction.edges.card.rarity ?? 0}

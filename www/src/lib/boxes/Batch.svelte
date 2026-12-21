@@ -2,7 +2,13 @@
 	import { onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { Button } from '@rwby/design-core';
-	import { formatIv, getCardIconUri, getCardRarityName, rarityToColor } from '../card';
+	import {
+		formatIv,
+		getCardArtUri,
+		getCardIconUri,
+		getCardRarityName,
+		rarityToColor
+	} from '../card';
 	import { newBadgeLine } from '../badges';
 	import { accentFor, bestOf, sortByRarity } from './order';
 	import { flipDelays } from './timing';
@@ -65,7 +71,7 @@
 	});
 
 	function artOf(card: OpenedCard): string {
-		return `/cdn/cards/${card.cardType}/battle.png`;
+		return getCardArtUri(card.cardType);
 	}
 	function artFailed(card: OpenedCard): void {
 		const img = document.querySelector<HTMLImageElement>(`img[data-card="${card.id}"]`);

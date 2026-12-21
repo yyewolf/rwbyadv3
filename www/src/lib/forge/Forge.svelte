@@ -8,6 +8,7 @@
 	import Screen from '../activity/Screen.svelte';
 	import { load, play, unlock, type SoundId } from '../sound';
 	import { seen } from './coach';
+	import { getCardArtUri } from '../card';
 	import ForgeCoach from './ForgeCoach.svelte';
 	import DustPanel from './DustPanel.svelte';
 	import {
@@ -351,7 +352,7 @@
 					class:shimmer={fxShimmer}
 					style="--tier: var({tierToken(forge.card.rarity, forge.card.grimm)})"
 				>
-					<img class="art ra-cutout" src="/cdn/cards/{forge.card.cardType}/battle.png" alt="" />
+					<img class="art ra-cutout" src={getCardArtUri(forge.card.cardType)} alt="" />
 					<span class="fname">{forge.card.name}</span>
 					<span class="fev">EV +{formatEv(forge.card.ev)}</span>
 				</div>
