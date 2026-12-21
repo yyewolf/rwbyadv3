@@ -124,3 +124,30 @@ func TestGridCornerNoTunnel(t *testing.T) {
 		}
 	}
 }
+
+// TestGridCollideLeavesWalls puts a circle's centre on every spot of a
+// walled room, walls included: wherever a shove leaves it, Collide brings it
+// back onto the floor. A corner tile used to pass it between its two
+// neighbours forever.
+func TestGridCollideLeavesWalls(t *testing.T) {
+	g := NewGrid(6, 5)
+	for y := range g.H {
+		for x := range g.W {
+			if x == 0 || y == 0 || x == g.W-1 || y == g.H-1 {
+				g.Set(x, y, TileWall)
+			}
+		}
+	}
+	g.Set(2, 2, TilePillar)
+	w, h := g.Size()
+	for _, r := range []float64{playerRadius, 30} {
+		for y := 1.0; y < h; y += 7 {
+			for x := 1.0; x < w; x += 7 {
+				p := g.Collide(vec{x, y}, r, false)
+				if tile := g.At(g.TileAt(p)); g.solid(tile, false) {
+					t.Fatalf("a circle of radius %g at (%g,%g) ended inside tile %v at %v", r, x, y, tile, p)
+				}
+			}
+		}
+	}
+}

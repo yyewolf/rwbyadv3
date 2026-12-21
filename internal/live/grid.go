@@ -75,8 +75,13 @@ func (g *Grid) solid(t Tile, flying bool) bool {
 
 // Collide pushes a circle out of every solid tile it overlaps — two
 // passes, so a push out of one tile cannot leave it inside a neighbour —
-// then clamps it inside the room.
+// then clamps it inside the room. A centre already inside a solid tile (a
+// crowd can shove a player there) first goes back to the nearest open one:
+// pushing it out of its own tile would only hand it to the next wall.
 func (g *Grid) Collide(p vec, r float64, flying bool) vec {
+	if g.solid(g.At(g.TileAt(p)), flying) {
+		p = g.nearestOpen(p, flying)
+	}
 	for pass := 0; pass < 2; pass++ {
 		tx0, ty0 := int(math.Floor((p.X-r)/TileSize)), int(math.Floor((p.Y-r)/TileSize))
 		tx1, ty1 := int(math.Floor((p.X+r)/TileSize)), int(math.Floor((p.Y+r)/TileSize))
@@ -92,6 +97,25 @@ func (g *Grid) Collide(p vec, r float64, flying bool) vec {
 	p.X = math.Max(r, math.Min(float64(g.W)*TileSize-r, p.X))
 	p.Y = math.Max(r, math.Min(float64(g.H)*TileSize-r, p.Y))
 	return p
+}
+
+// nearestOpen is the point closest to p on a tile that is not solid, or p
+// itself when the whole grid is.
+func (g *Grid) nearestOpen(p vec, flying bool) vec {
+	best, bestDist := p, math.Inf(1)
+	for ty := range g.H {
+		for tx := range g.W {
+			if g.solid(g.At(tx, ty), flying) {
+				continue
+			}
+			x, y := float64(tx)*TileSize, float64(ty)*TileSize
+			c := vec{math.Max(x, math.Min(p.X, x+TileSize)), math.Max(y, math.Min(p.Y, y+TileSize))}
+			if d := c.dist(p); d < bestDist {
+				best, bestDist = c, d
+			}
+		}
+	}
+	return best
 }
 
 // pushOutOfRect pushes a circle of radius r out of the TileSize square
