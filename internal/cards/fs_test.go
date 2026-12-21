@@ -1,6 +1,8 @@
 package cards
 
 import (
+	"io/fs"
+	"path"
 	"testing"
 	"time"
 )
@@ -73,5 +75,33 @@ func TestRealCardsHaveImages(t *testing.T) {
 	}
 	if err := CheckImages(real); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestIconThumbnailsArePaired guards the web's hidpi sharpness: GameCard
+// offers icon@2x.webp through a srcset, and a browser that picks a missing
+// candidate shows a broken image instead of falling back to icon.webp. A new
+// card imported without the pair fails here; tools/art/normalize.py --icons
+// writes the missing half from the shipped battle.png.
+func TestIconThumbnailsArePaired(t *testing.T) {
+	err := fs.WalkDir(CardFS, imageRoot, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || d.Name() != "icon.webp" {
+			return nil
+		}
+		two, err := fs.Stat(CardFS, path.Join(path.Dir(p), "icon@2x.webp"))
+		if err != nil {
+			t.Errorf("%s: no icon@2x.webp beside it", p)
+			return nil
+		}
+		if two.Size() == 0 {
+			t.Errorf("%s: icon@2x.webp is empty", p)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

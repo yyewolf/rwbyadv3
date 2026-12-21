@@ -1,12 +1,14 @@
 """Gives the card art one look.
 
-  tools/art/.venv/bin/python tools/art/normalize.py [card ids...]
+  tools/art/.venv/bin/python tools/art/normalize.py [--icons] [card ids...]
 
 Reads each card's source picture, cards/art/<id>.png, and writes its
-transparent, uniformly framed portrait as cards/img/<id>/battle.png (512px)
-and icon.webp (128px). Without ids it does every card. The backdrop, tier
-color and rim light are drawn where the art is shown (GameCard cutout on the
-web, cards.Portrait in Discord), so one cutout serves every rarity.
+transparent, uniformly framed portrait as cards/img/<id>/battle.png (512px),
+icon.webp (128px) and icon@2x.webp (256px). Without ids it does every card.
+--icons rewrites just the two thumbnails from the shipped battle.png, without
+re-running the models. The backdrop, tier color and rim light are drawn
+where the art is shown (GameCard cutout on the web, cards.Portrait in
+Discord), so one cutout serves every rarity.
 
 Steps per card:
 1. Cut the subject out. 79 sources are a scene inside a 280px window padded
@@ -38,6 +40,8 @@ YML = os.path.join(ROOT, 'cards', 'yml')
 OUT = os.environ.get('ART_CACHE', os.path.expanduser('~/.cache/rwbyadv3-art'))
 CASCADE = os.path.join(OUT, 'lbpcascade_animeface.xml')
 ICON = 128
+# Hidpi screens pull icon@2x.webp instead (GameCard's srcset).
+ICON2X = 256
 CASCADE_URL = 'https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/master/lbpcascade_animeface.xml'
 
 SIZE = 512
@@ -341,6 +345,27 @@ def grade(rgba):
     return Image.fromarray(np.dstack([rgb, arr[..., 3].astype(np.uint8)]))
 
 
+def write_icons(img, art):
+    # The web thumbnail set: icon.webp for 1x screens and a 256px
+    # icon@2x.webp, which hidpi screens pull through GameCard's srcset to
+    # stay sharp at the small card sizes.
+    art.resize((ICON, ICON), Image.LANCZOS).save(os.path.join(img, 'icon.webp'), quality=90, method=6)
+    art.resize((ICON2X, ICON2X), Image.LANCZOS).save(os.path.join(img, 'icon@2x.webp'), quality=90, method=6)
+
+
+def icons_only(ids):
+    # Rewrite the thumbnails from the shipped battle.png, without re-running
+    # the models: for after a change that only touched the thumbnail sizes.
+    for card_id in ids or card_ids():
+        img = os.path.join(IMG, card_id)
+        battle = os.path.join(img, 'battle.png')
+        if not os.path.exists(battle):
+            print(f'{card_id:28} no battle.png, skipped', flush=True)
+            continue
+        write_icons(img, Image.open(battle))
+        print(f'{card_id:28} icons', flush=True)
+
+
 def main(ids):
     import urllib.request
 
@@ -426,7 +451,7 @@ def main(ids):
         img = os.path.join(IMG, card_id)
         os.makedirs(img, exist_ok=True)
         art.save(os.path.join(img, 'battle.png'), optimize=True)
-        art.resize((ICON, ICON), Image.LANCZOS).save(os.path.join(img, 'icon.webp'), quality=90, method=6)
+        write_icons(img, art)
         manifest[card_id] = {'type': kind, 'cutout': method, 'framing': framing, 'sha': sha,
                              'model': fix.get('model'), 'keep_box': fix.get('keep_box'),
                              'keep_poly': fix.get('keep_poly')}
@@ -437,4 +462,12 @@ def main(ids):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    flags = [a for a in sys.argv[1:] if a.startswith('--')]
+    unknown = [a for a in flags if a != '--icons']
+    if unknown:
+        sys.exit(f'unknown flags: {" ".join(unknown)}')
+    ids = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--icons' in flags:
+        icons_only(ids)
+    else:
+        main(ids)
