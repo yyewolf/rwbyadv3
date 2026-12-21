@@ -1,0 +1,23 @@
+## new: level 1, IV 50, rarity 0
+idle: wins 0% of 40, fight 14s -100% hp (d1 14s -100%, d2 0s -0%, d3 0s -0%), boss 0s -0% hp, run 14s, stuck 0
+brawler: wins 10% of 40, fight 11s -35% hp (d1 10s -37%, d2 11s -31%, d3 14s -37%), boss 15s -84% hp, run 46s, stuck 0
+casual: wins 77% of 40, fight 13s -11% hp (d1 11s -7%, d2 15s -11%, d3 17s -20%), boss 23s -50% hp, run 103s, stuck 0
+skilled: wins 100% of 40, fight 12s -1% hp (d1 10s -0%, d2 14s -0%, d3 17s -2%), boss 24s -11% hp, run 100s, stuck 0
+
+## early: level 10, IV 50, rarity 1
+idle: wins 0% of 40, fight 14s -100% hp (d1 14s -100%, d2 0s -0%, d3 0s -0%), boss 0s -0% hp, run 14s, stuck 0
+brawler: wins 15% of 40, fight 11s -31% hp (d1 9s -22%, d2 12s -39%, d3 13s -45%), boss 15s -88% hp, run 66s, stuck 0
+casual: wins 90% of 40, fight 12s -6% hp (d1 9s -3%, d2 14s -5%, d3 16s -15%), boss 25s -54% hp, run 100s, stuck 0
+skilled: wins 100% of 40, fight 11s -0% hp (d1 8s -0%, d2 13s -0%, d3 16s -1%), boss 23s -8% hp, run 93s, stuck 0
+
+## mid: level 20, IV 70, rarity 2
+idle: wins 0% of 40, fight 24s -100% hp (d1 24s -100%, d2 0s -0%, d3 0s -0%), boss 0s -0% hp, run 24s, stuck 0
+brawler: wins 92% of 40, fight 8s -1% hp (d1 7s -1%, d2 9s -2%, d3 11s -3%), boss 14s -35% hp, run 63s, stuck 0
+casual: wins 100% of 40, fight 9s -0% hp (d1 7s -0%, d2 10s -0%, d3 13s -0%), boss 16s -4% hp, run 71s, stuck 0
+skilled: wins 100% of 40, fight 8s -0% hp (d1 6s -0%, d2 10s -0%, d3 11s -0%), boss 16s -0% hp, run 68s, stuck 0
+
+## late: level 60, IV 70, rarity 3
+idle: wins 0% of 40, fight 52s -100% hp (d1 52s -100%, d2 0s -0%, d3 0s -0%), boss 0s -0% hp, run 52s, stuck 0
+brawler: wins 100% of 40, fight 7s -0% hp (d1 6s -0%, d2 7s -0%, d3 9s -0%), boss 12s -0% hp, run 53s, stuck 0
+casual: wins 100% of 40, fight 7s -0% hp (d1 6s -0%, d2 8s -0%, d3 10s -0%), boss 14s -0% hp, run 59s, stuck 0
+skilled: wins 100% of 40, fight 7s -0% hp (d1 5s -0%, d2 8s -0%, d3 10s -0%), boss 14s -0% hp, run 58s, stuck 0

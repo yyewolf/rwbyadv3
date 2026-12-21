@@ -33,9 +33,9 @@ run_loot.go kindLiens = "liens"
 run_loot.go kindBoxClassic = "box:classic"
 run_loot.go kindBoxRare = "box:rare"
 run_loot.go kindDust = "dust"
-run_tuning.go enemyHPScale = 2.0
-run_tuning.go bossHPScale = 6.0
-run_tuning.go enemyDamageScale = 0.6
+run_tuning.go enemyHPScale = 2.5
+run_tuning.go bossHPScale = 12.0
+run_tuning.go enemyDamageScale = 0.5
 run_tuning.go clearHeal = 0.15
 run_tuning.go spikePeriod = 2.0
 run_tuning.go spikeUp = 0.7
@@ -109,10 +109,10 @@ nuckelavee: Horns Attack/melee/40/0.7s, Extendable Arms/melee/58/3.3s, Trample/m
 ruby: hp 515 aura 266 damage 222 armor 135 healing 179 speed 162
 
 ## Grimm by marker body at level 20 (hp damage armor radius)
-beowolf: 778 91.2 104 30 (beast)
-nevermore: 738 91.2 99 30 (flyer)
-nuckelavee: 768 90 104 42 (giant)
-boarbatusk: 798 85.2 114 30 (beast)
+beowolf: 972.5 76 104 30 (beast)
+nevermore: 922.5 76 99 30 (flyer)
+nuckelavee: 960 75 104 42 (giant)
+boarbatusk: 997.5 71 114 30 (beast)
 
 ## Loot scale by room difficulty
 difficulty 0: 1

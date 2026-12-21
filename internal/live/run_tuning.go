@@ -5,10 +5,11 @@ import "math"
 // Dungeon run tuning. The numbers the run's feel lives on: how much health
 // the Grimm get from their cards, how hard they hit, what a cleared room
 // heals, the spike rhythm and each behaviour's speeds and wind-ups.
+// TestDungeonBalance shows what a change does to win rates and fight lengths.
 const (
-	enemyHPScale     = 2.0  // a Grimm's health, as a multiple of its card's
-	bossHPScale      = 6.0  // the boss room's Grimm, a much bigger share
-	enemyDamageScale = 0.6  // a Grimm's damage, as a multiple of its card's
+	enemyHPScale     = 2.5  // a Grimm's health, as a multiple of its card's
+	bossHPScale      = 12.0 // the boss room's Grimm, a much bigger share
+	enemyDamageScale = 0.5  // a Grimm's damage, as a multiple of its card's
 	clearHeal        = 0.15 // of max health, healed when a room clears
 	spikePeriod      = 2.0  // seconds per spike cycle
 	spikeUp          = 0.7  // seconds the spikes are up each cycle
