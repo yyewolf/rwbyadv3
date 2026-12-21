@@ -2,7 +2,7 @@
 	import { onMount, tick } from 'svelte';
 	import { Button, GameCard, Panel, ProgressBar, StatBlock } from '@rwby/design-core';
 	import type { ActivitySession } from '../activity/discord';
-	import { getCardIconUri } from '../card';
+	import { getCardArtUri, getCardIconUri } from '../card';
 	import { netFeed } from './feed';
 	import { load, play as sfx, unlock } from '../sound';
 	import MuteButton from '../sound/MuteButton.svelte';
@@ -448,8 +448,9 @@
 					{#each standing as i (i)}
 						{@const f = st.fighters[i]}
 						<div class="fcard" class:glow={crowned >= 0} bind:this={finaleCards[i]}>
+							<!-- The result screen is the duel's showcase moment: full art, like the pack reveal. -->
 							<GameCard
-								icon={getCardIconUri(f.card)}
+								icon={getCardArtUri(f.card)}
 								cutout
 								name={f.name}
 								rarity={f.rarity}
