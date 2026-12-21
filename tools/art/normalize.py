@@ -75,7 +75,8 @@ MODELS = ('isnet-general-use', 'isnet-anime')
 # model for scenes both default models leave scenery in (birefnet-general-lite
 # is the strongest that fits in memory, 8 s a card), or a list of models whose
 # masks are merged when each drops a different part. "keep_box": [x0, y0,
-# x1, y1] in battle.png pixels drops everything outside (bystanders). "zoom":
+# x1, y1] in source pixels drops everything outside (bystanders); "keep_poly":
+# [[x, y], ...] does the same along a polygon, for a bystander behind an arm. "zoom":
 # scales the final crop, above 1 brings the subject closer. "nudge": moves the
 # crop up by that share of its side, so a head or horn clears the top.
 # "outfit": false frames a variant like a base card (its art is a portrait,
@@ -374,7 +375,7 @@ def main(ids):
         cached = os.path.join(dest, 'cutout.png')
         fresh = manifest.get(card_id, {})
         if os.path.exists(cached) and fresh.get('sha') == sha and fresh.get('model') == fix.get('model') \
-                and fresh.get('keep_box') == fix.get('keep_box'):
+                and fresh.get('keep_box') == fix.get('keep_box') and fresh.get('keep_poly') == fix.get('keep_poly'):
             cut, method = Image.open(cached).convert('RGBA'), manifest[card_id]['cutout']
         else:
             model = fix.get('model')
@@ -382,13 +383,17 @@ def main(ids):
                 cut, method = cut_out(src, sessions, model, union=True)
             else:
                 cut, method = cut_out(src, sessions, [model] if model else MODELS)
-            if 'keep_box' in fix:
-                # Bystanders touching the subject: keep only this box.
-                x0, y0, x1, y1 = fix['keep_box']
+            if 'keep_box' in fix or 'keep_poly' in fix:
+                # Bystanders touching the subject: keep only this box, or
+                # this polygon where the subject's outline is not straight.
                 arr = np.array(cut)
-                mask = np.zeros(arr.shape[:2], bool)
-                mask[y0:y1, x0:x1] = True
-                arr[..., 3] = np.where(mask, arr[..., 3], 0)
+                mask = np.zeros(arr.shape[:2], np.uint8)
+                if 'keep_poly' in fix:
+                    cv2.fillPoly(mask, [np.array(fix['keep_poly'], np.int32)], 1)
+                else:
+                    x0, y0, x1, y1 = fix['keep_box']
+                    mask[y0:y1, x0:x1] = 1
+                arr[..., 3] = np.where(mask > 0, arr[..., 3], 0)
                 cut = Image.fromarray(arr)
             if method != 'source alpha':
                 cut = defringe(cut)
@@ -423,7 +428,8 @@ def main(ids):
         art.save(os.path.join(img, 'battle.png'), optimize=True)
         art.resize((ICON, ICON), Image.LANCZOS).save(os.path.join(img, 'icon.webp'), quality=90, method=6)
         manifest[card_id] = {'type': kind, 'cutout': method, 'framing': framing, 'sha': sha,
-                             'model': fix.get('model'), 'keep_box': fix.get('keep_box')}
+                             'model': fix.get('model'), 'keep_box': fix.get('keep_box'),
+                             'keep_poly': fix.get('keep_poly')}
         print(f'{card_id:28} {kind:9} {method:18} {framing}', flush=True)
 
     with open(manifest_path, 'w') as f:

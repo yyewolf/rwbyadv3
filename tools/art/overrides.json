@@ -27,7 +27,7 @@
  "summer-rose": {"face": [160, 125, 130, 110], "model": "birefnet-general-lite"},
  "sun-wukong": {"model": ["isnet-anime", "birefnet-general-lite"]},
  "sun-wukong/halloween": {"framing": "whole"},
- "velvet-scarlatina": {"model": "birefnet-general-lite", "keep_box": [140, 0, 460, 400]},
+ "velvet-scarlatina": {"model": "birefnet-general-lite", "keep_poly": [[142, 0], [460, 0], [460, 400], [98, 400], [102, 340], [118, 290], [136, 240], [142, 215]]},
  "yatsuhashi-daichi": {"model": "birefnet-general-lite"},
  "zwei": {"framing": "whole"}
 }

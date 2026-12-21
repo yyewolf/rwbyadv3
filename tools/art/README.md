@@ -37,6 +37,8 @@ uv venv .venv --python 3.12 && VIRTUAL_ENV=.venv uv pip install -r requirements.
     each drops a different part. `birefnet-general-lite` is the strongest;
     it needs about 7 GB of RAM and 8 s a card.
   - `keep_box`: `[x0, y0, x1, y1]`, drops everything outside (bystanders).
+    `keep_poly`: `[[x, y], ...]` does the same along a polygon, when the
+    bystander stands right behind an arm (velvet-scarlatina).
   - `zoom`, `nudge`: scale the crop, move it up by a share of its side.
   - `outfit: false`: frame a variant like a base card.
 - `rembg` downloads its models on first use (about 350 MB for the two
