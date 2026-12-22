@@ -23,7 +23,7 @@
 			<p class="text-ink-lo mt-10">No notes yet. Notes land here with each release.</p>
 		{/if}
 
-		{#each RELEASES as release (release.version)}
+		{#each [...RELEASES].reverse() as release (release.version)}
 			<section class="mt-12">
 				<h2 class="font-display text-ink-hi text-2xl font-bold tracking-tight">
 					{release.version}

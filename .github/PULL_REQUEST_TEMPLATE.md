@@ -10,9 +10,9 @@ What changed and why, in a sentence or two.
 ### Player notes
 
 If players will notice this change, write the line that ships in the patch
-notes, in player terms, on its own line here. The squash merge carries the
-body into the commit message, and tools/changelog.py reads the line from
-anywhere in it:
+notes, in player terms, on its own line here (indenting it is fine). The
+squash merge carries the body into the commit message, and
+tools/changelog.py reads the line from anywhere in it:
 
     player: ...
 

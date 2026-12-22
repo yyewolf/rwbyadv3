@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: promote
   cancel-in-progress: false
 
 env:
@@ -38,6 +38,8 @@ env:
 jobs:
   promote:
     name: Promote to stable
+    # Branch creation also fires push; nothing is promoted then.
+    if: github.event_name != 'push' || !github.event.created
     runs-on: ubuntu-latest
     environment:
       name: prod
@@ -53,32 +55,49 @@ jobs:
       id: resolve
       env:
         INPUT_RC: ${{ inputs.rc }}
-        EVENT_BEFORE: ${{ github.event.before }}
       run: |
-        # Branch creation also fires push; nothing is promoted then.
-        if [[ "$EVENT_BEFORE" =~ ^0+$ ]]; then
-          echo "release branch created; the first promotion comes from the promotion PR"
-          exit 0
+        # On dispatch the rc comes from the input: the escape hatch, no
+        # changelog or tree checks. On a push to release — a merged promotion
+        # PR — the rc must be built from exactly this tree and the cut must
+        # have stamped it as a dated release in the changelog.
+        if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+          head_tree="$(git rev-parse 'HEAD^{tree}')"
+          rc=""
+          # The image build can still be running when the promotion PR
+          # merges; wait for the matching rc tag to show up. The knobs only
+          # exist so tests can shrink the wait.
+          for _ in $(seq 1 "${PROMOTE_WAIT_ATTEMPTS:-30}"); do
+            candidate="$(scripts/version.sh latest-rc)"
+            if [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] &&
+              [[ "$(git rev-parse "$candidate^{tree}")" == "$head_tree" ]]; then
+              rc="$candidate"
+              break
+            fi
+            sleep "${PROMOTE_WAIT_SECONDS:-20}"
+          done
+          if [[ -z "$rc" ]]; then
+            echo "::error::no rc build of this tree is tagged yet: wait for CI to finish, then retry promotion with a manual dispatch (leave rc empty)"
+            exit 1
+          fi
+        else
+          rc="${INPUT_RC:-$(scripts/version.sh latest-rc)}"
         fi
-        rc="${INPUT_RC:-$(scripts/version.sh latest-rc)}"
         if [[ ! "$rc" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
           echo "::error::'$rc' is not a release candidate tag"
           exit 1
         fi
         stable="${rc%-rc.*}"
-        # The newest changelog entry is the release the cut stamped — but the
-        # pending section already carries a version from the last regen, so
-        # only a stamped date proves a cut happened. A push to the release
-        # branch may only promote exactly what it stamps.
-        entry="$(grep '{ version:' www/src/lib/content/changelog.generated.ts | tail -1)"
-        cut="$(sed "s/.*{ version: '\([^']*\)'.*/\1/" <<<"$entry")"
-        dated="$(grep -oE "date: '[0-9]{4}-[0-9]{2}-[0-9]{2}'" <<<"$entry" || true)"
-        if [[ "$GITHUB_EVENT_NAME" == push ]] && [[ -z "$dated" || "$cut" != "$stable" ]]; then
-          echo "::error::the changelog stamps '$cut' (dated: ${dated:-no}) but the latest rc is $rc: cut the release on main first (python3 tools/changelog.py www --release X.Y.Z), merge that commit, then merge the promotion PR"
-          exit 1
-        fi
         if git rev-parse -q --verify "refs/tags/$stable" > /dev/null; then
           echo "::error::$stable is already released"
+          exit 1
+        fi
+        # tools/changelog.py writes the marker for the newest changelog
+        # section: version and date once the cut stamps it, "none" while it
+        # is still pending. A push may only promote what the cut stamped.
+        marker="$(grep -m1 '^// release:' www/src/lib/content/changelog.generated.ts || true)"
+        stamped="$(sed -n 's#^// release: \([0-9.]*\) [0-9-]*$#\1#p' <<<"$marker")"
+        if [[ "$GITHUB_EVENT_NAME" == push && "$stamped" != "$stable" ]]; then
+          echo "::error::the changelog stamps '$stamped' (or nothing) instead of $stable: cut the release on main first (python3 tools/changelog.py www --release X.Y.Z), merge that commit, then merge the promotion PR"
           exit 1
         fi
         {

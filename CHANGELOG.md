@@ -300,6 +300,7 @@ by tools/changelog.py.
 - **art:** Write a 256px icon@2x thumbnail beside every icon
 - **www:** A changelog page for players
 - **changelog:** Player patch notes from the player trailer
+- **release:** Promote by merging the promotion PR
 ### Changed
 
 - Smooth out auctions

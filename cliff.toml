@@ -34,8 +34,9 @@ body = """\
 {% endfor %}\n
 """
 trim = true
-# Tag-to-tag compare links, under the release sections. The slug is filled
-# in from the git remote, so it never has to be typed here.
+# Tag-to-tag compare links, under the release sections.
+# The slug below is hard-coded on purpose: the footer template cannot read
+# the git remote, and the placeholder would ship as-is.
 footer = """\
 {% for release in releases %}\
 {% if release.previous and release.previous.version and release.version %}[{{ release.version }}]: https://github.com/yyewolf/rwbyadv3/compare/{{ release.previous.version }}...{{ release.version }}\n{% endif %}\
@@ -67,7 +68,7 @@ commit_parsers = [
 ]
 
 # Squash merge subjects end with (#N): turn that into a link to the pull
-# request. The URL is filled in from the git remote, so it is never typed.
+# request. The URL is hard-coded, like the compare links in the footer.
 [[changelog.postprocessors]]
 regex = true
 pattern = ' \(#(\d+)\)'
