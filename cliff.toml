@@ -8,7 +8,6 @@
 # so stable tags (X.Y.Z) are the only section boundaries here.
 
 [changelog]
-title = "Changelog"
 header = """\
 # Changelog
 
@@ -39,7 +38,7 @@ trim = true
 # in from the git remote, so it never has to be typed here.
 footer = """\
 {% for release in releases %}\
-{% if release.previous and release.previous.version and release.version %}[{{ release.version }}]: __GITHUB_SLUG__/compare/{{ release.previous.version }}...{{ release.version }}\n{% endif %}\
+{% if release.previous and release.previous.version and release.version %}[{{ release.version }}]: https://github.com/yyewolf/rwbyadv3/compare/{{ release.previous.version }}...{{ release.version }}\n{% endif %}\
 {% endfor %}\
 """
 
@@ -48,7 +47,7 @@ conventional_commits = true
 filter_unconventional = true
 split_commits = false
 protect_breaking_commits = true
-tag_pattern = '[0-9]+\.[0-9]+\.[0-9]+'
+tag_pattern = '^[0-9]+\.[0-9]+\.[0-9]+$'
 ignore_tags = '-rc\.[0-9]+$|^sha-|^beta$'
 filter_commits = true
 topo_order = false

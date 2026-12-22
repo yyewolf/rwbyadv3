@@ -299,6 +299,7 @@ by tools/changelog.py.
 - **dungeons:** Themed scenery, torches and props in place of plain pillars
 - **art:** Write a 256px icon@2x thumbnail beside every icon
 - **www:** A changelog page for players
+- **changelog:** Player patch notes from the player trailer
 ### Changed
 
 - Smooth out auctions
@@ -497,6 +498,8 @@ by tools/changelog.py.
 - **www:** Hero cards render the full art instead of the 128px icon
 - **design:** Game cards offer the 2x thumbnail to hidpi screens
 - **www:** The duel finale shows the full art
+- **changelog:** Read the player line anywhere in the commit message
+- **www:** The changelog date is a time element
 ### Reverted
 
 - **www:** Take back unfinished arena/dungeon edits pushed by mistake in 590d260
