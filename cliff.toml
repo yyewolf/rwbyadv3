@@ -18,9 +18,6 @@ by tools/changelog.py.
 
 """
 body = """\
-{%- macro repo_url() -%}\
-https://github.com/yyewolf/rwbyadv3\
-{%- endmacro -%}\
 {% if version %}\
 ## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
 {% else %}\
@@ -32,11 +29,7 @@ https://github.com/yyewolf/rwbyadv3\
 {% for commit in commits %}\
 - {% if commit.breaking %}[**breaking**] {% endif %}\
 {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
-{% if commit.github.pr_number %}\
-{{ commit.message | split(pat=" (#") | first | upper_first | trim }} ([#{{ commit.github.pr_number }}]({{ self::repo_url() }}/pull/{{ commit.github.pr_number }}))
-{% else %}\
 {{ commit.message | upper_first | trim }}
-{% endif %}\
 {% endfor %}\
 {% endfor %}\n
 """
@@ -73,8 +66,9 @@ commit_parsers = [
   { message = "^build", skip = true },
 ]
 
-# Turns the (#N) in squash merge subjects into commit.github.pr_number, so
-# the template can link them. Filled locally from the message; no token.
-[remote.github]
-owner = "yyewolf"
-repo = "rwbyadv3"
+# Squash merge subjects end with (#N): turn that into a link to the pull
+# request. The URL is filled in from the git remote, so it is never typed.
+[[changelog.postprocessors]]
+regex = true
+pattern = ' \(#(\d+)\)'
+replace = """ ([#${1}](https://github.com/yyewolf/rwbyadv3/pull/${1}))"""
