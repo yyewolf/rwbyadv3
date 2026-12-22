@@ -1,23 +1,19 @@
 ### Summary
 
-SUMMARY_GOES_HERE
-
-### Full changelog
-
-* [Implement ...]
-* [Fix ...]
-
-### Issues resolved
-
-Fix #XXX
-
-### Documentation
-
-- [ ] Link to the website [documentation PR](https://github.com/yyewolf/docs.konghq.com/pull/XXX)
+What changed and why, in a sentence or two.
 
 ### Testing
 
-- [ ] Unit tests
-- [ ] E2E tests
-- [ ] Manual testing on Universal
-- [ ] Manual testing on Kubernetes
+- [ ] Go: `go test -p 1 ./...`
+- [ ] Web: `npm run check -w www` and `npm run test -w www`
+
+### Player notes
+
+If players will notice this change, write the line that ships in the patch
+notes, in player terms, on its own line here (indenting it is fine). The
+squash merge carries the body into the commit message, and
+tools/changelog.py reads the line from anywhere in it:
+
+    player: ...
+
+For internal work, leave this section out.

@@ -1,0 +1,75 @@
+# git-cliff configuration: CHANGELOG.md from the conventional commits.
+#
+# This file is the development record. The player-facing notes are a separate
+# artifact: the `player:` commit trailer, collected by tools/changelog.py
+# into the website changelog and the Discord patch notes.
+#
+# Tags carry no "v" prefix and release candidates are numbered 1.2.0-rc.N,
+# so stable tags (X.Y.Z) are the only section boundaries here.
+
+[changelog]
+header = """\
+# Changelog
+
+The development record: every `feat` and `fix` between stable releases,
+grouped by kind. The player-facing notes live at /changelog/ on the site
+and in the Discord patch notes, built from the `player:` commit trailer
+by tools/changelog.py.
+
+"""
+body = """\
+{% if version %}\
+## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}\
+## Unreleased
+{% endif %}\
+{% for group, commits in commits | group_by(attribute="group") %}\
+### {{ group }}
+
+{% for commit in commits %}\
+- {% if commit.breaking %}[**breaking**] {% endif %}\
+{% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+{{ commit.message | upper_first | trim }}
+{% endfor %}\
+{% endfor %}\n
+"""
+trim = true
+# Tag-to-tag compare links, under the release sections.
+# The slug below is hard-coded on purpose: the footer template cannot read
+# the git remote, and the placeholder would ship as-is.
+footer = """\
+{% for release in releases %}\
+{% if release.previous and release.previous.version and release.version %}[{{ release.version }}]: https://github.com/yyewolf/rwbyadv3/compare/{{ release.previous.version }}...{{ release.version }}\n{% endif %}\
+{% endfor %}\
+"""
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+protect_breaking_commits = true
+tag_pattern = '^[0-9]+\.[0-9]+\.[0-9]+$'
+ignore_tags = '-rc\.[0-9]+$|^sha-|^beta$'
+filter_commits = true
+topo_order = false
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^feat", group = "Added" },
+  { message = "^fix", group = "Fixed" },
+  { message = "^perf", group = "Changed" },
+  { message = "^refactor", group = "Changed" },
+  { message = "^revert", group = "Reverted" },
+  { message = "^docs", skip = true },
+  { message = "^test", skip = true },
+  { message = "^chore", skip = true },
+  { message = "^ci", skip = true },
+  { message = "^style", skip = true },
+  { message = "^build", skip = true },
+]
+
+# Squash merge subjects end with (#N): turn that into a link to the pull
+# request. The URL is hard-coded, like the compare links in the footer.
+[[changelog.postprocessors]]
+regex = true
+pattern = ' \(#(\d+)\)'
+replace = """ ([#${1}](https://github.com/yyewolf/rwbyadv3/pull/${1}))"""

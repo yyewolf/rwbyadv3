@@ -11,7 +11,8 @@ export const GET = () => {
 		{ path: '/docs/', priority: '0.8' },
 		...DOC_PAGES.map((page) => ({ path: `/docs/${page.slug}/`, priority: '0.6' })),
 		{ path: '/market/', priority: '0.8' },
-		{ path: '/stats/', priority: '0.5' }
+		{ path: '/stats/', priority: '0.5' },
+		{ path: '/changelog/', priority: '0.5' }
 	];
 
 	const body = `<?xml version="1.0" encoding="UTF-8"?>
