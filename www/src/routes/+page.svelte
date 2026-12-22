@@ -262,6 +262,12 @@
 				Stats
 			</a>
 			<a
+				href="/changelog/"
+				class="text-ink-lo hover:text-torch ml-3 underline-offset-2 hover:underline"
+			>
+				Changelog
+			</a>
+			<a
 				href="https://discord.gg/adJGyVxv7H"
 				target="_blank"
 				rel="noreferrer"
