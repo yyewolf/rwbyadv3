@@ -53,7 +53,7 @@ by tools/changelog.py.
 - Add loot pkg
 - Use loot tables for dungeons
 - Add working dailies
-- Finish market and enable caching in some places
+- Finish market and enable caching in some places ([#80](https://github.com/yyewolf/rwbyadv3/pull/80))
 - Rework usage of generics
 - Models and first tests
 - Migrate profile and add utils templates
@@ -72,7 +72,7 @@ by tools/changelog.py.
 - Remove old models
 - Update refs
 - Loki and refactors
-- **trade:** Add mvp
+- **trade:** Add mvp ([#92](https://github.com/yyewolf/rwbyadv3/pull/92))
 - **chart:** Add helm chart and migrations image
 - Replace temporal and rabbitmq with river and an in-process event bus
 - [**breaking**] Replace ent and atlas with ant and goose
@@ -354,14 +354,14 @@ by tools/changelog.py.
 - **context:** Use app
 - Added link to documentation
 - **ci:** Forgot to push font
-- Task queue as a variable
+- Task queue as a variable ([#51](https://github.com/yyewolf/rwbyadv3/pull/51))
 - Add tailwind config
 - Add all sources when building npm
 - **market:** Fix job resiliency to crash
 - Add checks and implement backpack properly
 - **auction:** Auction end did not retrigger because of missing params
 - Set dungeon reset to 24 hours in prod
-- Dockerfile build dungeons
+- Dockerfile build dungeons ([#71](https://github.com/yyewolf/rwbyadv3/pull/71))
 - Do not ask auth every single second
 - Clear error message
 - Some quickfixes
