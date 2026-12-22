@@ -11,7 +11,14 @@ import (
 // authorization code for an access token, then read the user it belongs to.
 type OAuth interface {
 	Exchange(ctx context.Context, code string) (accessToken string, err error)
-	UserID(ctx context.Context, accessToken string) (string, error)
+	User(ctx context.Context, accessToken string) (OAuthUser, error)
+}
+
+// OAuthUser is the Discord user an access token belongs to: the id, and the
+// name a new player starts under.
+type OAuthUser struct {
+	ID       string
+	Username string
 }
 
 type discordOAuth struct {
@@ -48,10 +55,10 @@ func (o *discordOAuth) Exchange(ctx context.Context, code string) (string, error
 	return token.AccessToken, nil
 }
 
-func (o *discordOAuth) UserID(ctx context.Context, accessToken string) (string, error) {
+func (o *discordOAuth) User(ctx context.Context, accessToken string) (OAuthUser, error) {
 	user, err := o.deps.Client.Rest.GetCurrentUser(accessToken)
 	if err != nil {
-		return "", err
+		return OAuthUser{}, err
 	}
-	return user.ID.String(), nil
+	return OAuthUser{ID: user.ID.String(), Username: user.Username}, nil
 }

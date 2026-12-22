@@ -7,10 +7,18 @@
 	const dev = import.meta.env.DEV;
 
 	// ?scene=busy shows everything live; ?scene=nocard a player without a card;
+	// ?scene=new a player fresh from the welcome, their box unopened;
+	// ?scene=steps a new player halfway through the getting started list;
 	// the default is a quiet Home.
 	const scene = dev ? (new URLSearchParams(location.search).get('scene') ?? '') : '';
 	const now = Math.floor(Date.now() / 1000);
 	const busy = scene === 'busy';
+	const fresh = scene === 'new';
+	const firstSteps = fresh
+		? { box: false, grimm: false, dungeon: false, mission: false }
+		: scene === 'steps'
+			? { box: true, grimm: true, dungeon: false, mission: false }
+			: null;
 
 	let last = $state('');
 	const go = (t: HomeTarget) => (last = JSON.stringify(t));
@@ -20,7 +28,7 @@
 	<main>
 		<Home
 			name="Ruby"
-			card={scene === 'nocard'
+			card={scene === 'nocard' || fresh
 				? null
 				: { id: 'c1', cardType: 'ruby', name: 'Ruby Rose', level: 42 }}
 			loaded={true}
@@ -38,11 +46,12 @@
 						{ id: 'd2', names: ['Yang', 'Blake'], turn: 7 }
 					]
 				: []}
-			boxes={busy ? 5 : 0}
+			boxes={busy ? 5 : fresh ? 1 : 0}
 			dungeonsLeft={busy ? 0 : 2}
 			expeditions={busy
 				? [{ title: 'Search & Rescue', name: 'Weiss Schnee', endsAt: now + 1500 }]
 				: []}
+			{firstSteps}
 			onGo={go}
 		/>
 		{#if last}<p class="last">{last}</p>{/if}

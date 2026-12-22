@@ -56,7 +56,8 @@ type Source string
 //   - trade.accepted: sent and got (the card type ids that side gave and
 //     received) and liens (the liens that side gave). Both sides' rows
 //     share the trade's RefID.
-//   - player.joined: no keys.
+//   - player.joined: via (where the player started: "command" for /begin,
+//     "activity" for the Activity's welcome; absent on older rows).
 //   - player.levelup: from and to, the levels around the gain.
 //   - badge.granted: badge (the badge id).
 //   - daily.claimed: streak (the day of the streak, when known).

@@ -28,10 +28,12 @@ import (
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
-// fakeOAuth answers with a fixed user id, or with the configured error.
+// fakeOAuth answers with a fixed user, or with the configured error.
 type fakeOAuth struct {
 	userID      string
+	username    string
 	exchangeErr error
+	userErr     error
 }
 
 func (f fakeOAuth) Exchange(ctx context.Context, code string) (string, error) {
@@ -41,8 +43,11 @@ func (f fakeOAuth) Exchange(ctx context.Context, code string) (string, error) {
 	return "access-" + code, nil
 }
 
-func (f fakeOAuth) UserID(ctx context.Context, accessToken string) (string, error) {
-	return f.userID, nil
+func (f fakeOAuth) User(ctx context.Context, accessToken string) (OAuthUser, error) {
+	if f.userErr != nil {
+		return OAuthUser{}, f.userErr
+	}
+	return OAuthUser{ID: f.userID, Username: f.username}, nil
 }
 
 // newActivityServer builds the Activity handler on its own mux, over a
@@ -218,6 +223,112 @@ func TestTokenUnknownPlayer(t *testing.T) {
 	}
 	if e.Error != "no_player" {
 		t.Errorf("error %q, want no_player", e.Error)
+	}
+	// The access token comes back with the error: the welcome screen
+	// finishes the SDK handshake and begins with it.
+	var tok struct {
+		AccessToken string `json:"accessToken"`
+	}
+	_ = json.Unmarshal(body, &tok)
+	if tok.AccessToken != "access-c" {
+		t.Errorf("accessToken %q, want access-c", tok.AccessToken)
+	}
+}
+
+// cleanupStarted removes everything a start through the welcome screen
+// leaves behind when the test ends, children before the player row.
+func cleanupStarted(t *testing.T, db *models.DB, id string) {
+	t.Helper()
+	t.Cleanup(func() {
+		ctx := context.Background()
+		_, _ = db.Events.Where(ant.Eq(&models.Events.PlayerID, id)).Delete(ctx)
+		_, _ = db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, id)).Delete(ctx)
+		_, _ = db.Cookies.Where(ant.Eq(&models.Cookies.PlayerID, id)).Delete(ctx)
+		_, _ = db.Dailies.Where(ant.Eq(&models.Dailies.PlayerID, id)).Delete(ctx)
+		_, _ = db.GithubStars.Where(ant.Eq(&models.GithubStars.PlayerID, id)).Delete(ctx)
+		_, _ = db.PlayerLimits.Where(ant.Eq(&models.PlayerLimits.PlayerID, id)).Delete(ctx)
+		_, _ = db.Players.Where(ant.Eq(&models.Players.ID, id)).Delete(ctx)
+	})
+}
+
+// TestBeginCreatesPlayer: Begin on the welcome screen creates the player
+// under their Discord name, with the starter box, and logs them in.
+func TestBeginCreatesPlayer(t *testing.T) {
+	srv, db := newActivityServer(t, values.Prod, fakeOAuth{userID: "4400000000000000044", username: "newcomer"})
+	cleanupStarted(t, db, "4400000000000000044")
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{"accessToken":"tok"}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("got %d %s", resp.StatusCode, body)
+	}
+	var out struct {
+		Session     string `json:"session"`
+		WelcomeBack string `json:"welcomeBack"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("not a begin response: %s", body)
+	}
+	if out.Session == "" || out.WelcomeBack != "" {
+		t.Fatalf("begin = %+v, want a session and no welcome back", out)
+	}
+	row, err := db.Cookies.Find(t.Context(), out.Session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.PlayerID != "4400000000000000044" {
+		t.Errorf("session player %q", row.PlayerID)
+	}
+	player, err := db.Players.Find(t.Context(), "4400000000000000044")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if player.Username != "newcomer" {
+		t.Errorf("username %q, want newcomer", player.Username)
+	}
+	n, err := db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, player.ID)).Count(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Errorf("%d boxes, want the starter box", n)
+	}
+
+	// A second Begin (two tabs, or /begin meanwhile) only logs in.
+	resp, body = doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{"accessToken":"tok"}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("second begin got %d %s", resp.StatusCode, body)
+	}
+	if n, _ := db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, player.ID)).Count(t.Context()); n != 1 {
+		t.Errorf("%d boxes after a second begin, want 1", n)
+	}
+}
+
+// TestBeginRefusesBadToken: a token Discord does not know creates nothing.
+func TestBeginRefusesBadToken(t *testing.T) {
+	srv, _ := newActivityServer(t, values.Prod, fakeOAuth{userErr: io.ErrUnexpectedEOF})
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{"accessToken":"forged"}`)
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("got %d %s, want 403", resp.StatusCode, body)
+	}
+	resp, body = doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{}`)
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("empty body got %d %s, want 400", resp.StatusCode, body)
+	}
+}
+
+// TestDevBeginOnlyInDev: the dev start exists in dev mode only.
+func TestDevBeginOnlyInDev(t *testing.T) {
+	srv, _ := newActivityServer(t, values.Prod, fakeOAuth{})
+	resp, _ := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-begin", `{"playerId":"1"}`)
+	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("prod dev-begin got %d, want no route", resp.StatusCode)
+	}
+
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{})
+	cleanupStarted(t, db, "4500000000000000045")
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-begin", `{"playerId":"4500000000000000045"}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("dev-begin got %d %s", resp.StatusCode, body)
 	}
 }
 
@@ -461,5 +572,91 @@ func TestLaunchGrimmIsAGameLaunch(t *testing.T) {
 	}
 	if out.Launch == nil || out.Launch.Kind != models.LaunchGrimm || out.Launch.ID != fight.String() {
 		t.Fatalf("grimm launch = %+v, want kind %q id %s", out.Launch, models.LaunchGrimm, fight)
+	}
+}
+
+// meFirstSteps reads /me's getting started list with a session.
+func meFirstSteps(t *testing.T, srv *httptest.Server, session string) *firstSteps {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/apis/activity/me", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+session)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("me got %d %s", resp.StatusCode, body)
+	}
+	var out struct {
+		FirstSteps *firstSteps `json:"firstSteps"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		t.Fatalf("not a me response: %s", body)
+	}
+	return out.FirstSteps
+}
+
+// TestMeFirstSteps: a new player's /me carries the getting started list,
+// which ticks off from what they own; a player past the window gets none.
+func TestMeFirstSteps(t *testing.T) {
+	const id = "4600000000000000046"
+	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: id, username: "stepper"})
+	cleanupStarted(t, db, id)
+	t.Cleanup(func() {
+		_, _ = db.Cards.Where(ant.Eq(&models.Cards.PlayerID, id)).Delete(context.Background())
+	})
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{"accessToken":"tok"}`)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("begin got %d %s", resp.StatusCode, body)
+	}
+	var started struct {
+		Session string `json:"session"`
+	}
+	_ = json.Unmarshal(body, &started)
+
+	steps := meFirstSteps(t, srv, started.Session)
+	if steps == nil || *steps != (firstSteps{}) {
+		t.Fatalf("first steps = %+v, want all four to do", steps)
+	}
+
+	giveSelectedCard(t, db, id)
+	steps = meFirstSteps(t, srv, started.Session)
+	if steps == nil || !steps.Box || steps.Grimm || steps.Dungeon || steps.Mission {
+		t.Fatalf("first steps = %+v, want only the box done", steps)
+	}
+
+	// Hide puts the list away for the player, whatever the device.
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+"/apis/activity/first-steps/hide", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+started.Session)
+	hideResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hideResp.Body.Close()
+	if hideResp.StatusCode != http.StatusOK {
+		t.Fatalf("hide got %d", hideResp.StatusCode)
+	}
+	if steps := meFirstSteps(t, srv, started.Session); steps != nil {
+		t.Fatalf("first steps = %+v after Hide, want none", steps)
+	}
+	if err := db.UpdatePlayer(t.Context(), id, ant.Set(&models.Players.FirstStepsHidden, false)); err != nil {
+		t.Fatal(err)
+	}
+
+	// Past the window the list is gone, steps left or not.
+	if err := db.UpdatePlayer(t.Context(), id, ant.Set(&models.Players.CreatedAt, time.Now().Add(-firstStepsWindow-time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	if steps := meFirstSteps(t, srv, started.Session); steps != nil {
+		t.Fatalf("first steps = %+v past the window, want none", steps)
 	}
 }

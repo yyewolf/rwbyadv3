@@ -37,6 +37,10 @@ type Player struct {
 
 	SelectedCardID *uuid.UUID
 
+	// FirstStepsHidden is set once the player hid the Activity Home's
+	// getting started list, so it stays hidden on every device.
+	FirstStepsHidden bool
+
 	Limits       *PlayerLimit
 	Cards        []Card
 	Lootboxes    []LootBox

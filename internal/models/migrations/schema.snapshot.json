@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00029_add_card_type_credits",
+  "latest": "00030_add_player_first_steps_hidden",
   "tables": [
     {
       "name": "activity_launches",
@@ -1813,6 +1813,10 @@
           "name": "selected_card_id",
           "type": "uuid",
           "nullable": true
+        },
+        {
+          "name": "first_steps_hidden",
+          "type": "boolean"
         }
       ],
       "primaryKey": {

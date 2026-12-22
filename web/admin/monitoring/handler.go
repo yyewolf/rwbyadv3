@@ -56,6 +56,7 @@ func NewHandler(deps *deps.Deps, humaAPI huma.API) {
 	huma.Get(g, "/players", h.players, admin)
 	huma.Get(g, "/players/{playerId}", h.player, admin)
 	huma.Get(g, "/activity", h.activity, admin)
+	huma.Get(g, "/onboarding", h.onboarding, admin)
 	huma.Get(g, "/cards", h.cards, admin)
 	huma.Get(g, "/market", h.market, admin)
 	huma.Get(g, "/health", h.health, admin)

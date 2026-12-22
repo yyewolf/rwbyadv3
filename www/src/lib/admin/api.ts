@@ -582,6 +582,22 @@ export function getActivity(range: Range): Promise<Response<Activity>> {
 	return get<Activity>(`${BASE}/activity?range=${range}`);
 }
 
+/** One step of the onboarding funnel: how many of the cohort reached it. */
+export type FunnelStep = { key: string; label: string; count: number };
+
+/** GET /onboarding: the players who started in the range, the door they
+ * came in through (command, activity, unknown) and how far they got. */
+export type Onboarding = {
+	started: number;
+	doors: Record<'command' | 'activity' | 'unknown', number>;
+	steps: FunnelStep[];
+};
+
+/** The onboarding funnel over the asked range. */
+export function getOnboarding(range: Range): Promise<Response<Onboarding>> {
+	return get<Onboarding>(`${BASE}/onboarding?range=${range}`);
+}
+
 /** The cards page's data over the asked range. */
 export function getCards(range: Range): Promise<Response<Cards>> {
 	return get<Cards>(`${BASE}/cards?range=${range}`);

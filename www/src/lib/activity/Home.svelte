@@ -3,6 +3,8 @@
 	export type HomeArena = { id: string; boss: string; bossName: string; endsAt: number };
 	export type HomeDuel = { id: string; names: [string, string]; turn: number };
 	export type HomeExpedition = { title: string; name: string; endsAt: number };
+	/** The getting started list of a new player: each step done or not. */
+	export type HomeFirstSteps = { box: boolean; grimm: boolean; dungeon: boolean; mission: boolean };
 	export type HomeTarget =
 		| { kind: 'arena' | 'practice' | 'dungeon' | 'dungeon-practice' | 'dungeon-run' }
 		| { kind: 'grimm' | 'grimm-start' }
@@ -40,6 +42,10 @@
 		dungeonsLeft: number;
 		/** The player's cards out on missions and hunts. */
 		expeditions: HomeExpedition[];
+		/** A new player's getting started list; null once they are past it. */
+		firstSteps?: HomeFirstSteps | null;
+		/** Hides the getting started list for good; the list goes at once. */
+		onHideSteps?: () => void;
 		/** Why a start tap (a dungeon run, a Grimm fight) could not start, shown under Play. */
 		startError?: string | null;
 		onGo: (target: HomeTarget) => void;
@@ -58,6 +64,8 @@
 		boxes,
 		dungeonsLeft,
 		expeditions,
+		firstSteps = null,
+		onHideSteps,
 		startError = null,
 		onGo
 	}: Props = $props();
@@ -82,6 +90,58 @@
 	const live = $derived(
 		!!duel || !!dungeon || !!grimm || !!arena || channelDuels.length > 0 || expeditions.length > 0
 	);
+	// The getting started list, in play order. Each step opens where it is
+	// done; the first one not done yet is the one to do now.
+	type Step = {
+		key: keyof HomeFirstSteps;
+		title: string;
+		sub: string;
+		target: HomeTarget;
+		label: string;
+	};
+	const STEPS: Step[] = [
+		{
+			key: 'box',
+			title: 'Open your starter box',
+			sub: 'Your first card becomes your fighter.',
+			target: { kind: 'boxes' },
+			label: 'Open'
+		},
+		{
+			key: 'grimm',
+			title: 'Fight a Grimm',
+			sub: 'A turn-based fight that pays XP and liens.',
+			target: { kind: 'grimm-start' },
+			label: 'Fight'
+		},
+		{
+			key: 'dungeon',
+			title: 'Run a dungeon',
+			sub: 'Dungeon practice is free; a real run pays loot.',
+			target: { kind: 'dungeon-run' },
+			label: 'Enter'
+		},
+		{
+			key: 'mission',
+			title: 'Send a card on a mission',
+			sub: 'It comes back an hour later with rewards.',
+			target: { kind: 'missions' },
+			label: 'Missions'
+		}
+	];
+	// Hide takes the list away at once; the server keeps it hidden after.
+	let stepsHidden = $state(false);
+	const steps = $derived(stepsHidden ? null : firstSteps);
+	const nextStep = $derived(steps ? STEPS.find((st) => !steps[st.key]) : undefined);
+	const doneCount = $derived(steps ? STEPS.filter((st) => steps[st.key]).length : 0);
+	// Every step past the box needs the fighter the box gives; a dungeon
+	// run needs a use left too.
+	function stepBlocked(st: Step): boolean {
+		if (st.key === 'box') return false;
+		if (!card) return true;
+		return st.key === 'dungeon' && dungeonsLeft <= 0;
+	}
+
 	// Channel duels the player is not fighting in themselves.
 	const watchable = $derived(channelDuels.filter((d) => d.id !== duel?.id));
 </script>
@@ -100,6 +160,43 @@
 			</span>
 		{/if}
 	{/snippet}
+
+	{#if steps && nextStep}
+		<section class="act-section" aria-label="Getting started">
+			<div class="steps-head">
+				<h3 class="act-label">Getting started {doneCount}/{STEPS.length}</h3>
+				<button
+					type="button"
+					class="act-link hide"
+					onclick={() => {
+						stepsHidden = true;
+						onHideSteps?.();
+					}}
+				>
+					Hide
+				</button>
+			</div>
+			<ol class="act-list">
+				{#each STEPS as st (st.key)}
+					{@const done = steps[st.key]}
+					<li class="act-row step" class:hot={st === nextStep} class:done>
+						<span class="check" aria-hidden="true">{done ? '✓' : STEPS.indexOf(st) + 1}</span>
+						<span class="act-text">
+							<span class="act-title">{st.title}</span>
+							{#if !done}<span class="act-sub">{st.sub}</span>{/if}
+						</span>
+						{#if st === nextStep}
+							<Button class="act-action" disabled={stepBlocked(st)} onclick={() => onGo(st.target)}>
+								{st.label}
+							</Button>
+						{:else if done}
+							<span class="act-sub">Done</span>
+						{/if}
+					</li>
+				{/each}
+			</ol>
+		</section>
+	{/if}
 
 	{#if loaded && live}
 		<section class="act-section" aria-label="Happening now">
@@ -259,6 +356,41 @@
 		color: var(--ra-ink-hi);
 	}
 	.warn {
+		color: var(--ra-team-yellow);
+	}
+
+	.steps-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+	.hide {
+		font-size: 13px;
+	}
+	.step {
+		min-height: 52px;
+	}
+	.step.done {
+		opacity: 0.6;
+	}
+	.check {
+		width: 28px;
+		height: 28px;
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		border: 2px solid var(--ra-canvas-4);
+		font-family: var(--ra-font-display);
+		font-size: 14px;
+		color: var(--ra-ink-lo);
+	}
+	.step.hot .check {
+		border-color: var(--ra-torch);
+		color: var(--ra-ink-hi);
+	}
+	.step.done .check {
+		border-color: var(--ra-team-yellow);
 		color: var(--ra-team-yellow);
 	}
 </style>

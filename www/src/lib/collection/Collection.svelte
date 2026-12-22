@@ -25,9 +25,11 @@
 		onSelected?: () => void;
 		/** Opens the Forge on a card; absent hides the panel's Upgrade button. */
 		onUpgrade?: (cardId: string) => void;
+		/** Opens the boxes screen: the empty backpack's button. */
+		onOpenBoxes?: () => void;
 		pick?: Pick;
 	};
-	let { onLeave, onSelected, onUpgrade, pick }: Props = $props();
+	let { onLeave, onSelected, onUpgrade, onOpenBoxes, pick }: Props = $props();
 
 	let cards = $state<OwnedCard[] | null>(null);
 	let selectedId = $state('');
@@ -201,8 +203,13 @@
 		</div>
 		{#if shown.length === 0}
 			<p class="act-empty">
-				{cards.length === 0 ? 'Your backpack is empty. Open some boxes!' : 'No card matches.'}
+				{cards.length === 0
+					? 'Your backpack is empty. Open a box to get cards.'
+					: 'No card matches.'}
 			</p>
+			{#if cards.length === 0 && onOpenBoxes}
+				<Button class="empty-action" onclick={onOpenBoxes}>Open your boxes</Button>
+			{/if}
 		{:else}
 			<ul class="grid">
 				{#each shown as c (c.id)}
@@ -231,6 +238,10 @@
 </Screen>
 
 <style>
+	/* The empty backpack's button sits centered under its line. */
+	:global(.empty-action) {
+		align-self: center;
+	}
 	.filters {
 		display: flex;
 		flex-direction: column;

@@ -10,10 +10,15 @@ export class OutsideDiscordError extends Error {
 	}
 }
 
-/** The Discord user has never played the bot: there is no player row. */
+/** What starting an account answers: the logged-in session, and the
+ * veteran welcome-back text when the start claimed a pack. */
+export type BeginResult = { session: ActivitySession; welcomeBack: string };
+
+/** The Discord user has never played the bot: there is no player row.
+ * begin creates it and logs them in, for the welcome screen's button. */
 export class NoPlayerError extends Error {
-	constructor() {
-		super('play the bot once first');
+	constructor(readonly begin: () => Promise<BeginResult>) {
+		super('no player for this Discord user yet');
 		this.name = 'NoPlayerError';
 	}
 }
@@ -75,41 +80,90 @@ async function connectInDiscord(): Promise<ActivitySession> {
 		scope: ['identify']
 	});
 
-	const token = await activityPost<TokenResponse>('/apis/activity/token', { code });
+	const token = await tokenOrNoPlayer(code);
 
 	const auth = await sdk.commands.authenticate({ access_token: token.accessToken });
-	if (!auth.user?.id) {
+	const userId = auth.user?.id;
+	if (!userId) {
 		throw new Error('the Discord user is missing from the authentication');
 	}
-	setBearer(token.session);
-
-	return {
-		session: token.session,
-		playerId: auth.user.id,
-		instanceId: sdk.instanceId,
-		guildId: sdk.guildId,
-		channelId: sdk.channelId,
-		sdk
+	const inDiscord = (session: string): ActivitySession => {
+		setBearer(session);
+		return {
+			session,
+			playerId: userId,
+			instanceId: sdk.instanceId,
+			guildId: sdk.guildId,
+			channelId: sdk.channelId,
+			sdk
+		};
 	};
+
+	// No player yet: the SDK handshake is done, the welcome screen begins
+	// with the same access token.
+	if (token.session === null) {
+		throw new NoPlayerError(async () => {
+			const res = await activityPost<BeginResponse>('/apis/activity/begin', {
+				accessToken: token.accessToken
+			});
+			return { session: inDiscord(res.session), welcomeBack: res.welcomeBack };
+		});
+	}
+	return inDiscord(token.session);
+}
+
+type BeginResponse = { session: string; welcomeBack: string };
+
+/** The token exchange; a Discord user with no player still gets the access
+ * token back, with a null session. */
+async function tokenOrNoPlayer(
+	code: string
+): Promise<{ accessToken: string; session: string | null }> {
+	const res = await fetch('/apis/activity/token', {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ code })
+	});
+	const data = (await res.json().catch(() => null)) as
+		(Partial<TokenResponse> & { error?: string }) | null;
+	if (res.status === 404 && data?.error === 'no_player' && data.accessToken) {
+		return { accessToken: data.accessToken, session: null };
+	}
+	if (!res.ok || !data?.accessToken || !data.session) {
+		throw new Error(data?.error ?? `request failed (${res.status})`);
+	}
+	return { accessToken: data.accessToken, session: data.session };
 }
 
 // In dev mode ?guild=<id> plays a guild's arena as if the Activity had been
 // opened there (instanceId dev-<id>, which the server maps to <id>); without
 // it the dev browser lands in the shared practice instance.
+// An unknown id lands on the welcome screen, whose button starts that
+// player through the dev-only begin.
 async function devLogin(playerId: string, guild: string | null): Promise<ActivitySession> {
-	const { session } = await activityPost<{ session: string }>('/apis/activity/dev-login', {
-		playerId
-	});
-	setBearer(session);
-
-	return {
-		session,
-		playerId,
-		instanceId: guild ? `dev-${guild}` : 'dev',
-		guildId: guild,
-		channelId: null,
-		sdk: null
+	const inDev = (session: string): ActivitySession => {
+		setBearer(session);
+		return {
+			session,
+			playerId,
+			instanceId: guild ? `dev-${guild}` : 'dev',
+			guildId: guild,
+			channelId: null,
+			sdk: null
+		};
 	};
+	try {
+		const { session } = await activityPost<{ session: string }>('/apis/activity/dev-login', {
+			playerId
+		});
+		return inDev(session);
+	} catch (e) {
+		if (!(e instanceof NoPlayerError)) throw e;
+		throw new NoPlayerError(async () => {
+			const res = await activityPost<BeginResponse>('/apis/activity/dev-begin', { playerId });
+			return { session: inDev(res.session), welcomeBack: res.welcomeBack };
+		});
+	}
 }
 
 async function fetchConfig(): Promise<ActivityConfig> {
@@ -132,7 +186,7 @@ async function activityPost<T>(url: string, body: unknown): Promise<T> {
 	const data = (await res.json().catch(() => null)) as { error?: string } | null;
 	if (!res.ok) {
 		if (data?.error === 'no_player') {
-			throw new NoPlayerError();
+			throw new NoPlayerError(() => Promise.reject(new Error('no player')));
 		}
 		throw new Error(data?.error ?? `request failed (${res.status})`);
 	}

@@ -90,7 +90,7 @@
 	<!-- Navigation -->
 	<nav
 		bind:this={navbar}
-		class="border-line fixed top-0 z-50 w-full border-b bg-canvas-0/85 backdrop-blur"
+		class="border-line bg-canvas-0/85 fixed top-0 z-50 w-full border-b backdrop-blur"
 	>
 		<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 			<div class="flex h-16 items-center justify-between gap-4">
@@ -283,14 +283,7 @@
 					</h3>
 					<ul role="list" class="mt-4 space-y-2">
 						<li>
-							<a
-								href="https://yyewolf.github.io/rwbyadv3/"
-								target="_blank"
-								rel="noreferrer"
-								class="text-ink-lo hover:text-torch text-sm"
-							>
-								Guide
-							</a>
+							<a href="/docs/" class="text-ink-lo hover:text-torch text-sm"> Guide </a>
 						</li>
 					</ul>
 				</div>

@@ -2,6 +2,7 @@ package begin
 
 import (
 	"fmt"
+	"net/url"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -16,125 +17,49 @@ func welcomeBack(c *veterans.Claimed) string {
 	return veterans.WelcomeBack(c)
 }
 
-func (cmd *beginCommand) generator(player *models.Player, page int) (discord.Embed, discord.LayoutComponent) {
-	embed := discord.NewEmbed()
-	embed = embed.WithColor(cmd.deps.Config.App.BotColor)
-	embed = embed.WithEmbedFooter(cmd.deps.Footer())
+// disclaimer is the fan game notice every welcome carries.
+const disclaimer = "*RWBY Adventures is a fan game, not endorsed by Rooster Teeth. Rooster Teeth and RWBY are trade names or registered trademarks of Rooster Teeth Productions, LLC. © Rooster Teeth Productions, LLC.*"
 
-	// Pagination here
-	maxPage := 2
-
-	if page < 0 {
-		page = maxPage
-	}
-	if page > maxPage {
-		page = 0
-	}
-
-	embed = embed.WithTitlef("Welcome to RWBY Adventures (%d/%d)", page+1, maxPage+1)
-
-	switch page {
-	case 0:
-		embed = cmd.pageOne(embed)
-	case 1:
-		embed = cmd.pageTwo(embed)
-	case 2:
-		embed = cmd.pageThree(embed)
-	}
-
-	customID := fmt.Sprintf("/begin/%s/%d", player.ID, page)
-
-	return embed, discord.NewActionRow(
-		discord.NewSecondaryButton("◀️ Prev", customID+"/"+componentActionPrev),
-		discord.NewSecondaryButton("▶️ Next", customID+"/"+componentActionNext),
-	)
+// welcome is the /begin reply: what the player starts with and the first
+// three things to do, the first of which the Open button does for them.
+func (cmd *beginCommand) welcome(player *models.Player) discord.Embed {
+	return discord.NewEmbed().
+		WithColor(cmd.deps.Config.App.BotColor).
+		WithEmbedFooter(cmd.deps.Footer()).
+		WithTitle("Welcome to RWBY Adventures").
+		WithDescription(utils.Joinln(
+			fmt.Sprintf("Your account is ready: **%dⱠ** and a classic box to open.", player.Liens),
+			"",
+			"**1.** Open the box. Your first card becomes your fighter.",
+			"**2.** Try a practice run: arena and dungeon practice are free.",
+			"**3.** Run a dungeon or fight a Grimm for liens, XP and boxes.",
+			"",
+			fmt.Sprintf("To open the game later, use %s. %s lists every command.",
+				cmd.deps.CommandMention("play"), cmd.deps.CommandMention("help")),
+			"",
+			disclaimer,
+		))
 }
 
-func (cmd *beginCommand) pageOne(e discord.Embed) discord.Embed {
-	e = e.AddField(
-		"What is this?",
-		utils.Joinln(
-			"RWBY Adventures is a text-based adventure game set in the world of RWBY.",
-			"Players can collect *cards*, battle each others in *duels*, take on dungeons, and more!",
-			fmt.Sprintf("Using the %s command, you can always bring up a useful tooltip.", cmd.deps.CommandMention("help")),
-		),
-		false,
-	)
-
-	e = e.AddField(
-		"Open-Source",
-		utils.Joinln(
-			"RWBY Adventures is also [open-source](https://github/yyewolf/rwbyadv3).",
-			"A [documentation](https://yyewolf.github.io/rwbyadv3/main/) is also available for technical help and command insights.",
-			"The documentation can be used to go further in-depth with the game mechanics.",
-		),
-		false,
-	)
-
-	// Disclaimer
-	e = e.AddField(
-		"Disclaimer",
-		"*This is not endorsed by Rooster Teeth in any way. Views, opinions, and thoughts are all my own. Rooster Teeth and RWBY are trade names or registered trademarks of Rooster Teeth Productions, LLC. © Rooster Teeth Productions, LLC.*",
-		false,
-	)
-
-	return e
+// buttons is the welcome's row: Open your box, and the guide on the site
+// when the bot knows its own address.
+func (cmd *beginCommand) buttons() discord.LayoutComponent {
+	row := []discord.InteractiveComponent{discord.NewPrimaryButton("Open your box", openButtonID)}
+	if guide := guideURL(cmd.deps.Config.App.BaseURI); guide != "" {
+		row = append(row, discord.NewLinkButton("Guide", guide))
+	}
+	return discord.NewActionRow(row...)
 }
 
-func (cmd *beginCommand) pageTwo(e discord.Embed) discord.Embed {
-	e = e.AddField(
-		"Cards",
-		utils.Joinln(
-			"Not all of the characters from RWBY are implemented yet, but as time goes on, new cards will be added!",
-			"Cards can also be grimms or other entities from the RWBY universe.",
-		),
-		false,
-	)
-
-	e = e.AddField(
-		"Loot boxes",
-		utils.Joinln(
-			"Naturally, you can open loot boxes to obtain cards.",
-			fmt.Sprintf("You can open a loot box using the %s command.", cmd.deps.CommandMention("open")),
-			"You can even try it now!",
-		),
-		false,
-	)
-
-	return e
-}
-
-func (cmd *beginCommand) pageThree(e discord.Embed) discord.Embed {
-	e = e.AddField(
-		"Battles",
-		utils.Joinln(
-			"Players can battle each other in duels.",
-			"Each player has a deck of cards, and they can use them to fight.",
-			"Not all cards can be used in battles, this is to avoid issues with non-fighting characters.",
-			"Zwei on the other hand, is combat ready!",
-		),
-		false,
-	)
-
-	e = e.AddField(
-		"Trading",
-		utils.Joinln(
-			"Of course, players can trade cards with each other.",
-			"There's even a marketplace where players can sell their cards to others.",
-			"Also, in the marketplace, you can put cards up for auction!",
-		),
-		false,
-	)
-
-	e = e.AddField(
-		"The end",
-		utils.Joinln(
-			"This does not represent all of the features, but rather a quick getting started!",
-			"Feel free to explore the game and have fun!",
-			"The support server is also available for any questions or feedback.",
-		),
-		false,
-	)
-
-	return e
+// guideURL is the site's getting started page, or "" without a base: a
+// link button needs an absolute URL.
+func guideURL(base string) string {
+	if base == "" {
+		return ""
+	}
+	u, err := url.JoinPath(base, "/docs/start/")
+	if err != nil {
+		return ""
+	}
+	return u
 }

@@ -65,7 +65,7 @@ func Interaction(deps *deps.Deps) handler.Middleware {
 			if errors.Is(err, models.ErrNoPlayer) {
 				if respErr := e.Respond(discord.InteractionResponseTypeCreateMessage,
 					discord.NewMessageCreate().
-						WithContentf("You cannot use this command yet... Try using %s first !", deps.CommandMention("begin")).
+						WithContentf("You have no account yet. Use %s to start, or %s to open the game.", deps.CommandMention("begin"), deps.CommandMention("play")).
 						WithEphemeral(true)); respErr != nil {
 					logger.Error("failed to respond", slog.Any("err", respErr))
 				}
