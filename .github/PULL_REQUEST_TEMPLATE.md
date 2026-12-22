@@ -1,23 +1,19 @@
 ### Summary
 
-SUMMARY_GOES_HERE
+What changed and why, in a sentence or two.
 
-### Full changelog
+### Player notes
 
-* [Implement ...]
-* [Fix ...]
+If players will notice this change, write the line that ships in the patch
+notes, in player terms, on its own line here. The squash merge carries it
+into the commit as the `player:` trailer, and it feeds the /changelog/ page
+and the Discord patch notes:
 
-### Issues resolved
+    player: ...
 
-Fix #XXX
-
-### Documentation
-
-- [ ] Link to the website [documentation PR](https://github.com/yyewolf/docs.konghq.com/pull/XXX)
+For internal work, leave this section out.
 
 ### Testing
 
-- [ ] Unit tests
-- [ ] E2E tests
-- [ ] Manual testing on Universal
-- [ ] Manual testing on Kubernetes
+- [ ] Go: `go test -p 1 ./...`
+- [ ] Web: `npm run check -w www` and `npm run test -w www`
