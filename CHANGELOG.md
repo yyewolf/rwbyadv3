@@ -5,7 +5,7 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
-## Unreleased
+## [2.0.0] - 2026-12-22
 ### Added
 
 - Added report command
@@ -298,9 +298,7 @@ by tools/changelog.py.
 - **dungeons:** Balance pass, longer fights and softer hits ([#127](https://github.com/yyewolf/rwbyadv3/pull/127))
 - **dungeons:** Themed scenery, torches and props in place of plain pillars
 - **art:** Write a 256px icon@2x thumbnail beside every icon
-- **www:** A changelog page for players
-- **changelog:** Player patch notes from the player trailer
-- **release:** Promote by merging the promotion PR
+- **changelog:** Player patch notes from commit trailers ([#148](https://github.com/yyewolf/rwbyadv3/pull/148))
 ### Changed
 
 - Smooth out auctions
@@ -499,8 +497,6 @@ by tools/changelog.py.
 - **www:** Hero cards render the full art instead of the 128px icon
 - **design:** Game cards offer the 2x thumbnail to hidpi screens
 - **www:** The duel finale shows the full art
-- **changelog:** Read the player line anywhere in the commit message
-- **www:** The changelog date is a time element
 ### Reverted
 
 - **www:** Take back unfinished arena/dungeon edits pushed by mistake in 590d260
@@ -523,4 +519,5 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.0.0]: https://github.com/yyewolf/rwbyadv3/compare/1.0.0...2.0.0
 
