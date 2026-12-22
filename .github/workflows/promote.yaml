@@ -3,6 +3,13 @@
 # The images are not rebuilt: the exact rc images that ran on beta are
 # retagged. Only the chart is repackaged, since its version is inside it.
 # Runs in the "prod" environment, so required reviewers can gate it.
+#
+# Two ways to promote:
+# - Merge the promotion PR (main -> release): the cut commit on main stamps
+#   the release in the changelog, and the merge promotes the latest rc of
+#   exactly that version. GitHub keeps the PR updated as main advances.
+# - Dispatch by hand with an explicit rc: the escape hatch, which skips the
+#   changelog cross-check.
 name: Promote
 
 on:
@@ -12,6 +19,9 @@ on:
         description: Release candidate to promote (e.g. 1.2.0-rc.3). Empty for the latest one.
         required: false
         type: string
+  push:
+    branches:
+    - release
 
 permissions:
   contents: read
@@ -43,13 +53,30 @@ jobs:
       id: resolve
       env:
         INPUT_RC: ${{ inputs.rc }}
+        EVENT_BEFORE: ${{ github.event.before }}
       run: |
+        # Branch creation also fires push; nothing is promoted then.
+        if [[ "$EVENT_BEFORE" =~ ^0+$ ]]; then
+          echo "release branch created; the first promotion comes from the promotion PR"
+          exit 0
+        fi
         rc="${INPUT_RC:-$(scripts/version.sh latest-rc)}"
         if [[ ! "$rc" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
           echo "::error::'$rc' is not a release candidate tag"
           exit 1
         fi
         stable="${rc%-rc.*}"
+        # The newest changelog entry is the release the cut stamped — but the
+        # pending section already carries a version from the last regen, so
+        # only a stamped date proves a cut happened. A push to the release
+        # branch may only promote exactly what it stamps.
+        entry="$(grep '{ version:' www/src/lib/content/changelog.generated.ts | tail -1)"
+        cut="$(sed "s/.*{ version: '\([^']*\)'.*/\1/" <<<"$entry")"
+        dated="$(grep -oE "date: '[0-9]{4}-[0-9]{2}-[0-9]{2}'" <<<"$entry" || true)"
+        if [[ "$GITHUB_EVENT_NAME" == push ]] && [[ -z "$dated" || "$cut" != "$stable" ]]; then
+          echo "::error::the changelog stamps '$cut' (dated: ${dated:-no}) but the latest rc is $rc: cut the release on main first (python3 tools/changelog.py www --release X.Y.Z), merge that commit, then merge the promotion PR"
+          exit 1
+        fi
         if git rev-parse -q --verify "refs/tags/$stable" > /dev/null; then
           echo "::error::$stable is already released"
           exit 1
