@@ -1,8 +1,14 @@
 {
   "name": "rwbyadv3",
   "private": true,
-  "workspaces": ["www", "design/core", "design/docs"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "www",
+    "design/core",
+    "design/docs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "overrides": {
     "postcss-selector-parser": "^6.1.6"
   },
@@ -12,5 +18,8 @@
     "test": "npm run test -w @rwby/design-core",
     "design:dev": "npm run dev -w @rwby/docs",
     "design:build": "npm run build -w @rwby/docs"
+  },
+  "devDependencies": {
+    "git-cliff": "^2.14.2"
   }
 }
