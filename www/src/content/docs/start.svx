@@ -8,7 +8,11 @@ To open the game inside Discord, use `/play`.
 
 ## Your first card
 
-`/begin` creates your account: a wallet, a profile and one classic box. Open the box with `/open` to get your first card.
+`/begin` creates your account: a wallet, a profile and one classic box. Its Open your box button opens the box in the game. Opening the game with `/play` before `/begin` shows a welcome screen that creates the same account.
+
+Your first card becomes your selected card, the one you fight with. `/select` changes it.
+
+Until you have done each once, the game's Home lists the first steps: open your box, fight a Grimm, run a dungeon, send a card on a mission. Hide removes the list on every device. Arena practice and dungeon practice cost nothing and pay nothing: use them to learn the controls.
 
 `/profile` shows your level, wallet and selected card. Add the `user` option to look at another player.
 

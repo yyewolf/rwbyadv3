@@ -54,6 +54,10 @@ export const getCards = () => run(get<Collection>(`${BASE}/cards`, quiet));
 export const selectCard = (card: string) =>
 	run(put<Collection>(`${BASE}/cards/selected`, { card }, quiet));
 
+/** Hides the getting started list on Home for good, on every device. */
+export const hideFirstSteps = () =>
+	run(post<{ hidden: boolean }>(`${BASE}/first-steps/hide`, {}, quiet));
+
 export const setFavorite = (card: string, favorite: boolean) =>
 	run(put<{ favorite: boolean }>(`${BASE}/cards/favorite`, { card, favorite }, quiet));
 

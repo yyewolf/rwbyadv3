@@ -1,4 +1,4 @@
-package begin
+package onboarding
 
 import (
 	"fmt"

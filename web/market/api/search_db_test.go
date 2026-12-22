@@ -38,8 +38,9 @@ func TestMarketSearchQueries(t *testing.T) {
 	// same database finds it already there.
 	_, err = pool.Exec(t.Context(), `
 		INSERT INTO players (id, created_at, updated_at, username, liens, liens_in_auction, level,
-			experience_points, experience_points_threshold, backpack_level, backpack_reserved_slots, dust)
-		VALUES ('1', now(), now(), 'weissfan', 0, 0, 1, 0, 10, 1, 0, 0) ON CONFLICT DO NOTHING;
+			experience_points, experience_points_threshold, backpack_level, backpack_reserved_slots, dust,
+			first_steps_hidden)
+		VALUES ('1', now(), now(), 'weissfan', 0, 0, 1, 0, 10, 1, 0, 0, false) ON CONFLICT DO NOTHING;
 		INSERT INTO card_types (id, name, s_categories)
 		VALUES ('ruby', 'Ruby Rose', 'team rwby;huntress')
 			ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, s_categories = EXCLUDED.s_categories;

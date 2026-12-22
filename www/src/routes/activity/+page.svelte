@@ -4,8 +4,10 @@
 		connectActivity,
 		OutsideDiscordError,
 		NoPlayerError,
-		type ActivitySession
+		type ActivitySession,
+		type BeginResult
 	} from '../../lib/activity/discord';
+	import Welcome from '../../lib/activity/Welcome.svelte';
 	import Arena from '../../lib/arena/Arena.svelte';
 	import Dungeon from '../../lib/dungeon/Dungeon.svelte';
 	import Duel from '../../lib/duel/Duel.svelte';
@@ -16,12 +18,13 @@
 	import Shop from '../../lib/shop/Shop.svelte';
 	import Missions from '../../lib/missions/Missions.svelte';
 	import Forge from '../../lib/forge/Forge.svelte';
-	import { enterDungeon, getMissions, startGrimm } from '../../lib/activity/api';
+	import { enterDungeon, getMissions, hideFirstSteps, startGrimm } from '../../lib/activity/api';
 	import Home, {
 		type HomeArena,
 		type HomeCard,
 		type HomeDuel,
 		type HomeExpedition,
+		type HomeFirstSteps,
 		type HomeTarget
 	} from '../../lib/activity/Home.svelte';
 	import { takeIntent } from '../../lib/trade/api';
@@ -29,7 +32,12 @@
 	import { getShelf, takeLanding } from '../../lib/boxes/api';
 	import { takeGameLaunch, landingView } from '../../lib/activity/launch';
 
-	type Me = { id: string; name: string; selectedCard: HomeCard | null };
+	type Me = {
+		id: string;
+		name: string;
+		selectedCard: HomeCard | null;
+		firstSteps: HomeFirstSteps | null;
+	};
 
 	// GET /apis/arena/state: the guild's active arena (null when none is
 	// running) and when the next one may appear, in unix seconds — plus the
@@ -68,6 +76,9 @@
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
 	let error = $state<'outside' | 'no_player' | 'failed' | null>(null);
+	// Starts the account of a Discord user without one: the welcome
+	// screen's button.
+	let beginAccount: (() => Promise<BeginResult>) | null = null;
 	let view = $state<View>('home');
 	// The last arena state, for Home; null until it first answers.
 	let live = $state<ArenaStateResponse | null>(null);
@@ -94,6 +105,7 @@
 			if (e instanceof OutsideDiscordError) {
 				error = 'outside';
 			} else if (e instanceof NoPlayerError) {
+				beginAccount = e.begin;
 				error = 'no_player';
 			} else {
 				console.error('the Activity login failed', e);
@@ -111,6 +123,31 @@
 
 	function authed(): HeadersInit {
 		return { Authorization: `Bearer ${session!.session}` };
+	}
+
+	/** The welcome's Begin: creates the account, logs in and reads the new
+	 * player. Resolves to the veteran welcome-back text, "" for a plain
+	 * start. */
+	async function begin(): Promise<string> {
+		if (!beginAccount) throw new Error('nothing to begin');
+		const res = await beginAccount();
+		session = res.session;
+		if (!(await loadMe())) throw new Error('the new player did not load');
+		return res.welcomeBack;
+	}
+
+	/** Leaves the welcome: for the starter box, or Home when the player
+	 * skipped ahead. */
+	function welcomed(to: 'boxes' | 'home'): void {
+		error = null;
+		view = to;
+		refreshHome();
+	}
+
+	/** Home's Hide: the list goes for good, on every device. */
+	async function hideSteps(): Promise<void> {
+		const res = await hideFirstSteps();
+		if (res.ok) await loadMe();
 	}
 
 	/** Reads the player again; the Activity's API answers plain JSON. */
@@ -307,13 +344,7 @@
 			<p>This arena runs inside a Discord channel. Launch it from Discord to play.</p>
 		</div>
 	{:else if error === 'no_player'}
-		<div class="box">
-			<h1>Play the bot once first</h1>
-			<p>
-				No player is linked to your Discord account yet. Open the bot in Discord, then reopen this
-				Activity.
-			</p>
-		</div>
+		<Welcome onBegin={begin} onDone={welcomed} />
 	{:else if error === 'failed'}
 		<div class="box">
 			<h1>The arena did not open</h1>
@@ -336,7 +367,12 @@
 	{:else if view === 'settings'}
 		<Settings instance={session.instanceId} onLeave={goHome} />
 	{:else if view === 'collection'}
-		<Collection onLeave={goHome} onSelected={loadMe} onUpgrade={openForge} />
+		<Collection
+			onLeave={goHome}
+			onSelected={loadMe}
+			onUpgrade={openForge}
+			onOpenBoxes={() => (view = 'boxes')}
+		/>
 	{:else if view === 'shop'}
 		<Shop onLeave={goHome} onOpenBoxes={() => (view = 'boxes')} />
 	{:else if view === 'missions'}
@@ -366,6 +402,8 @@
 			{boxes}
 			dungeonsLeft={live?.dungeonsLeft ?? 0}
 			{expeditions}
+			firstSteps={me.firstSteps}
+			onHideSteps={hideSteps}
 			{startError}
 			onGo={go}
 		/>

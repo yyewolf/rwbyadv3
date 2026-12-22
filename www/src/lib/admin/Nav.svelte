@@ -7,6 +7,7 @@
 		{ name: 'Alt farming', href: '/admin/monitoring/alts/' },
 		{ name: 'Players', href: '/admin/monitoring/players/' },
 		{ name: 'Activity', href: '/admin/monitoring/activity/' },
+		{ name: 'Onboarding', href: '/admin/monitoring/onboarding/' },
 		{ name: 'Cards', href: '/admin/monitoring/cards/' },
 		{ name: 'Market', href: '/admin/monitoring/market/' },
 		{ name: 'Health', href: '/admin/monitoring/health/' },

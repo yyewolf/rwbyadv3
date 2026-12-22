@@ -122,10 +122,13 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	// envelope: the page needs exact shapes and codes.
 	mux.Handle("GET /apis/activity/config", h.proxy(http.HandlerFunc(h.config)))
 	mux.Handle("POST /apis/activity/token", h.proxy(http.HandlerFunc(h.token)))
+	mux.Handle("POST /apis/activity/begin", h.proxy(http.HandlerFunc(h.begin)))
 	if h.deps.Config.Mode == values.Dev {
 		// A dev shortcut to open the Activity in a plain browser, logged
-		// in as any player: it never exists outside dev mode.
+		// in as any player, or starting one: it never exists outside dev
+		// mode.
 		mux.Handle("POST /apis/activity/dev-login", h.proxy(http.HandlerFunc(h.devLogin)))
+		mux.Handle("POST /apis/activity/dev-begin", h.proxy(http.HandlerFunc(h.devBegin)))
 	}
 
 	g := huma.NewGroup(api, "/apis/activity")
@@ -139,6 +142,7 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	h.registerDungeon(g, authed)
 	h.registerGrimm(g, authed)
 	h.registerUpgrade(g, authed)
+	h.registerFirstSteps(g, authed)
 }
 
 // authed is the middleware stack of the session-authenticated endpoints:
@@ -213,9 +217,17 @@ type tokenResponse struct {
 	Session     string `json:"session"`
 }
 
+// noPlayerResponse answers a token exchange for a Discord user who is not
+// a player yet: the access token still comes back, so the page can finish
+// the SDK handshake, show the welcome screen and start the account with it.
+type noPlayerResponse struct {
+	Error       string `json:"error"`
+	AccessToken string `json:"accessToken"`
+}
+
 // token trades the SDK's authorization code for Discord's access token and a
-// web session. The Discord user must already be a player: the page tells
-// them to play the bot once first otherwise.
+// web session. A Discord user who is not a player yet gets the token and a
+// no_player error: the page then offers to begin (see begin).
 func (h *Handler) token(rw http.ResponseWriter, r *http.Request) {
 	var body tokenRequest
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Code == "" {
@@ -230,17 +242,17 @@ func (h *Handler) token(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	userID, err := h.oauth.UserID(r.Context(), accessToken)
+	user, err := h.oauth.User(r.Context(), accessToken)
 	if err != nil {
 		slog.Error("activity could not read the Discord user", "err", err)
 		writeActivityError(rw, http.StatusInternalServerError, "internal")
 		return
 	}
 
-	player, err := h.deps.DB.Players.Where(ant.Eq(&models.Players.ID, userID)).Single(r.Context())
+	player, err := h.deps.DB.Players.Where(ant.Eq(&models.Players.ID, user.ID)).Single(r.Context())
 	if err != nil {
 		if models.IsNotFound(err) {
-			writeActivityError(rw, http.StatusNotFound, "no_player")
+			writeJSON(rw, http.StatusNotFound, noPlayerResponse{Error: "no_player", AccessToken: accessToken})
 			return
 		}
 		slog.Error("activity could not load the player", "err", err)
@@ -307,6 +319,9 @@ type activityMe struct {
 	ID           string                `json:"id"`
 	Name         string                `json:"name"`
 	SelectedCard *activitySelectedCard `json:"selectedCard"`
+	// FirstSteps is Home's getting started list, null once the player is
+	// past it (see firstSteps).
+	FirstSteps *firstSteps `json:"firstSteps"`
 }
 
 type meOutput struct {
@@ -339,6 +354,12 @@ func (h *Handler) me(ctx context.Context, _ *struct{}) (*meOutput, error) {
 			Level:    player.SelectedCard.Level,
 		}
 	}
+	steps, err := h.firstSteps(ctx, player, time.Now())
+	if err != nil {
+		slog.Error("activity me: could not read the first steps", "err", err)
+		return nil, api.InternalError("could not load the player")
+	}
+	me.FirstSteps = steps
 	return &meOutput{Body: me}, nil
 }
 

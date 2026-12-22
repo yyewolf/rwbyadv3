@@ -1328,3 +1328,66 @@ func TestOpenAPIDocumented(t *testing.T) {
 		}
 	}
 }
+
+// TestOnboardingFunnel: the funnel counts the range's new players by door
+// and by how far they got, each step read from what they did.
+func TestOnboardingFunnel(t *testing.T) {
+	e := newEnv(t, "999")
+	e.makePlayer(t, "999", "the-admin", 0, 0)
+	e.makePlayer(t, "4040100", "rookie", 0, 0)
+	old := e.makePlayer(t, "4040200", "old-timer", 0, 0)
+	if err := e.db.UpdatePlayer(t.Context(), old.ID, ant.Set(&models.Players.CreatedAt, time.Now().AddDate(0, 0, -60))); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now().UTC()
+	e.seedEvent(t, &models.Event{At: now, Kind: "player.joined", Source: "begin", PlayerID: "999", Data: map[string]any{"via": "command"}})
+	e.seedEvent(t, &models.Event{At: now, Kind: "player.joined", Source: "begin", PlayerID: "4040100", Data: map[string]any{"via": "activity"}})
+	e.seedEvent(t, &models.Event{At: now, Kind: "box.opened", Source: "lootbox", PlayerID: "4040100"})
+	if err := e.db.Dungeons.Insert(t.Context(),
+		&models.Dungeon{PlayerID: "4040100", Seed: 1, Status: models.DungeonWon, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now},
+		// The old player's run is outside the cohort.
+		&models.Dungeon{PlayerID: "4040200", Seed: 2, Status: models.DungeonWon, GuildID: "g", ChannelID: "c", CardID: uuid.New(), LastSeenAt: now},
+	); err != nil {
+		t.Fatal(err)
+	}
+	// The rookie came back the day after they started.
+	if _, err := e.pool.Exec(t.Context(), `INSERT INTO player_days (day, player_id) VALUES ($1::date, $2)`,
+		now.AddDate(0, 0, 1).Format(time.DateOnly), "4040100"); err != nil {
+		t.Fatal(err)
+	}
+
+	sid := e.login(t, "999")
+	code, body := e.get(t, sid, prefix+"/onboarding?range=7d")
+	if code != http.StatusOK {
+		t.Fatalf("GET onboarding: %d %s", code, body)
+	}
+	var out struct {
+		Started int64            `json:"started"`
+		Doors   map[string]int64 `json:"doors"`
+		Steps   []struct {
+			Key   string `json:"key"`
+			Count int64  `json:"count"`
+		} `json:"steps"`
+	}
+	dataOf(t, "onboarding", body, &out)
+	if out.Started != 2 {
+		t.Errorf("started = %d, want the two players of the week", out.Started)
+	}
+	if out.Doors["command"] != 1 || out.Doors["activity"] != 1 || out.Doors["unknown"] != 0 {
+		t.Errorf("doors = %v, want one command, one activity", out.Doors)
+	}
+	want := map[string]int64{"started": 2, "box": 1, "grimm": 0, "dungeon": 1, "mission": 0, "returned": 1}
+	for _, st := range out.Steps {
+		if st.Count != want[st.Key] {
+			t.Errorf("step %s = %d, want %d", st.Key, st.Count, want[st.Key])
+		}
+	}
+	if len(out.Steps) != len(want) {
+		t.Errorf("%d steps, want %d", len(out.Steps), len(want))
+	}
+
+	if code, body := e.get(t, sid, prefix+"/onboarding?range=1y"); code != http.StatusBadRequest {
+		t.Errorf("GET onboarding?range=1y = %d %s, want 400", code, body)
+	}
+}

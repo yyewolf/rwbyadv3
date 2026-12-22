@@ -1,7 +1,8 @@
-package begin
+package onboarding
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -161,8 +162,8 @@ func TestBeginClaimsVeteranPack(t *testing.T) {
 			row.ClaimedAt, row.SetID, row.CardName)
 	}
 
-	// The reply carries the welcome-back text, with the character known.
-	text := welcomeBack(claim)
+	// The welcome-back text names the pack, with the character known.
+	text := veterans.WelcomeBack(claim)
 	for _, want := range []string{
 		"Welcome back, hunter. You played RWBY Adventures before",
 		"🎖️ Veteran badge",
@@ -177,7 +178,7 @@ func TestBeginClaimsVeteranPack(t *testing.T) {
 	}
 
 	// A set picked at random still names the team.
-	random := welcomeBack(&veterans.Claimed{SetID: "Team JNPR"})
+	random := veterans.WelcomeBack(&veterans.Claimed{SetID: "Team JNPR"})
 	if !strings.Contains(random, "Here's a Team JNPR box.") {
 		t.Errorf("welcome-back text for a random set misses the box line:\n%s", random)
 	}
@@ -255,5 +256,45 @@ func TestBeginRecordsStartingLiens(t *testing.T) {
 	}
 	if len(evs) != 1 || evs[0].LiensDelta != 500 {
 		t.Fatalf("got %d SourceBegin rows (sum %+d), want one liens.change of +500", len(evs), sum)
+	}
+}
+
+// TestBeginTwiceIsExists: the second start of the same Discord user creates
+// nothing and answers ErrExists, so the command and the Activity can both
+// call Begin without checking first.
+func TestBeginTwiceIsExists(t *testing.T) {
+	db := testDB(t)
+	cs := beginTestCards()
+	discordID := "666666666666666666"
+
+	beginTestPlayer(t, db, discordID)
+
+	res, err := Begin(t.Context(), db, discordID, "first", ViaActivity, cs, beginNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Player.ID != discordID || res.Claim != nil {
+		t.Fatalf("result = %+v, want the new player and no claim", res)
+	}
+	joined, err := db.Events.Where(
+		ant.Eq(&models.Events.PlayerID, discordID),
+		ant.Eq(&models.Events.Kind, string(ledger.KindPlayerJoined)),
+	).Single(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(fmt.Sprint(joined.Data), "activity") {
+		t.Errorf("player.joined data = %v, want the activity door", joined.Data)
+	}
+
+	if _, err := Begin(t.Context(), db, discordID, "second", ViaCommand, cs, beginNow); !errors.Is(err, ErrExists) {
+		t.Fatalf("second Begin err = %v, want ErrExists", err)
+	}
+	n, err := db.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, discordID)).Count(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Errorf("%d boxes after two starts, want the single starter box", n)
 	}
 }
