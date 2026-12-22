@@ -36,7 +36,9 @@
 					{/if}
 				</h2>
 				{#if release.date}
-					<p class="text-ink-faint mt-1 text-sm">{release.date}</p>
+					<p class="text-ink-faint mt-1 text-sm">
+						<time datetime={release.date}>{release.date}</time>
+					</p>
 				{/if}
 				<ul class="marker:text-ink-faint mt-4 list-disc space-y-2 pl-5">
 					{#each release.notes as note (note)}
