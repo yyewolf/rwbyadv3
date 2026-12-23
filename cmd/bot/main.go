@@ -144,20 +144,26 @@ func main() {
 		app.WithErrorHandler(errHandler),
 	)
 
-	stopped := make(chan struct{})
-	go func() {
-		app.Start()
-		close(stopped)
-	}()
+	stopped := make(chan error, 1)
+	go func() { stopped <- app.Start() }()
 
 	// Listen for CTRL+C
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, syscall.SIGINT, syscall.SIGTERM)
 	slog.Info("Bot is now running. Press CTRL+C to exit.")
-	<-done // Will block here until user hits ctrl+c
 
-	app.Shutdown()
-	<-stopped // let running jobs finish before closing the database
+	select {
+	case <-done:
+		app.Shutdown()
+		err = <-stopped // let running jobs finish before closing the database
+	case err = <-stopped:
+	}
 
 	pool.Close()
+
+	// A failed gateway or listener ends the process, so whatever runs it
+	// starts a new one instead of keeping a bot that answers nobody.
+	if err != nil {
+		os.Exit(1)
+	}
 }

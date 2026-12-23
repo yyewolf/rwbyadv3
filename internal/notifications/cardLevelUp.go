@@ -36,7 +36,7 @@ func DispatchCardLevelUp(deps *deps.Deps, p *models.Player, c *models.Card) {
 
 type cardLevelUpWorker struct {
 	river.WorkerDefaults[CardLevelUpArgs]
-	n *NotificationsRepository
+	n *notifier
 }
 
 func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUpArgs]) error {

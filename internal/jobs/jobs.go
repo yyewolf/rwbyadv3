@@ -26,6 +26,10 @@ func New(pool *pgxpool.Pool) (*Client, *river.Workers, error) {
 			river.QueueDefault: {MaxWorkers: 20},
 		},
 		Workers: workers,
+		// Only the bot module registers workers, but the web and game
+		// modules queue jobs for it, from processes of their own when the
+		// modules are split: an insert must not need the worker here.
+		SkipUnknownJobCheck: true,
 	})
 	if err != nil {
 		return nil, nil, err

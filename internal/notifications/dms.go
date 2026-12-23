@@ -121,7 +121,7 @@ func loadSettings(ctx context.Context, db *models.DB, playerID string) (*models.
 
 type sendDmWorker struct {
 	river.WorkerDefaults[SendDmArgs]
-	n *NotificationsRepository
+	n *notifier
 }
 
 func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) error {
