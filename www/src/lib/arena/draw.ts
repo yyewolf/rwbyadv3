@@ -326,12 +326,12 @@ export class Renderer {
 		}
 		// joystick
 		if (s.joy.id !== null) {
-			ctx.strokeStyle = alpha(palette.inkHi, .35);
+			ctx.strokeStyle = alpha(palette.inkHi, 0.35);
 			ctx.lineWidth = 3 * dpr;
 			ctx.beginPath();
 			ctx.arc(s.joy.ox * dpr, s.joy.oy * dpr, 45 * dpr, 0, TAU);
 			ctx.stroke();
-			ctx.fillStyle = alpha(palette.inkHi, .35);
+			ctx.fillStyle = alpha(palette.inkHi, 0.35);
 			const dx = s.joy.x - s.joy.ox;
 			const dy = s.joy.y - s.joy.oy;
 			const l = Math.min(45, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
@@ -387,7 +387,7 @@ export function drawTele(c: CanvasRenderingContext2D, t: Telegraph, now: number)
 	c.lineWidth = 1;
 	c.stroke();
 	path(Math.max(0.02, p));
-	c.fillStyle = alpha(palette.danger, 0.30);
+	c.fillStyle = alpha(palette.danger, 0.3);
 	c.fill('evenodd');
 }
 
