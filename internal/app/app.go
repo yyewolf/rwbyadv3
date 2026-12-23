@@ -28,7 +28,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/missions"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	pve "github.com/yyewolf/rwbyadv3/internal/pve"
+	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/internal/values"
@@ -64,9 +64,10 @@ type App struct {
 	// game module: the hub runs inside the web app when the web module is
 	// here too, or on its own listener otherwise.
 	hub *live.Hub
-	// duelEngine serves the duel commands (bot module) and the Activity's
-	// duel room (game module); either module builds it when it needs it.
-	duelEngine *duels.Engine
+	// engines run the turn-based fights: the commands and their timeout
+	// workers (bot module), the Activity's Home (web module) and its rooms
+	// (game module) all play on them.
+	engines    commands.Engines
 	gameServer *http.Server
 }
 
@@ -134,41 +135,31 @@ func New(options ...Option) *App {
 		}
 	}
 
-	// The bot module owns the rest of Discord: the commands, the fight
-	// engines and the job workers. Without it, the process never opens the
-	// gateway and never starts the job client.
+	// One of each fight engine, whichever modules run.
+	if app.deps.DuelLib != nil {
+		app.buildEngines()
+	}
+
+	// The bot module owns the rest of Discord: the commands and the job
+	// workers. Without it, the process never opens the gateway and never
+	// starts the job client.
 	if app.modules.Has(ModuleBot) {
-		// The duel engine serves the /duel command and its timeout workers.
-		if app.deps.DuelLib != nil {
-			engine, err := duels.NewEngine(app.deps)
-			if err != nil {
-				slog.Error("could not build the duel engine", "error", err)
-				os.Exit(1)
-			}
-			duels.RegisterWorkers(engine)
-			app.duelEngine = engine
-
-			// The PvE engine serves /grimm and its timeout workers.
-			pveEngine, err := pve.NewEngine(app.deps)
-			if err != nil {
-				slog.Error("could not build the grimm engine", "error", err)
-				os.Exit(1)
-			}
-			pve.RegisterWorkers(pveEngine)
-
-			// Arenas extend PvE fights with the shared boss pool.
-			arenas.Install(app.deps)
-
-			// Dungeon runs post their result message through a River job.
-			dungeons.RegisterWorkers(app.deps)
+		if app.engines.Duels != nil {
+			duels.RegisterWorkers(app.engines.Duels)
+			pve.RegisterWorkers(app.engines.Grimm)
 		}
+
+		// Arenas extend PvE fights with the shared boss pool, and dungeon
+		// runs post their result message through a job.
+		arenas.RegisterWorkers(app.deps)
+		dungeons.RegisterWorkers(app.deps)
+
+		market.RegisterWorkers(app.deps)
+		missions.RegisterWorkers(app.deps)
 
 		// The web module sells cards before the gateway is ready, and its
 		// DMs go through these.
 		notifications.RegisterWorkers(app.deps)
-
-		market.RegisterWorkers(app.deps)
-		missions.RegisterWorkers(app.deps)
 
 		app.registerPeriodicJobs()
 	}
@@ -186,39 +177,13 @@ func New(options ...Option) *App {
 
 	// The game module owns the arena fights.
 	if app.modules.Has(ModuleGame) {
-		// The arena flushes refresh the arena message through the same
-		// debouncer the bot module uses.
-		arenas.UseDeps(app.deps)
+		refresher := arenas.NewRefresher(app.deps)
+		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == values.Dev, app.deps.Jobs, refresher.Schedule)
 
-		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == values.Dev, app.deps.Jobs)
 		hubOptions := live.HubOptions{Logger: slog.Default()}
-		// The duel room needs the duel engine: reuse the bot module's, or
-		// build one when the game module runs alone.
-		if app.duelEngine == nil && app.deps.DuelLib != nil {
-			engine, err := duels.NewEngine(app.deps)
-			if err != nil {
-				slog.Error("could not build the duel engine", "error", err)
-				os.Exit(1)
-			}
-			app.duelEngine = engine
-		}
-		if app.duelEngine != nil {
-			hubOptions.Duels = live.NewDuelSource(app.duelEngine)
-		}
-		// The grimm room needs the pve engine the same way: the bot module
-		// registers its engine at startup, so Current finds it, and the
-		// game module alone builds one here.
-		grimmEngine := pve.Current()
-		if grimmEngine == nil && app.deps.DuelLib != nil {
-			engine, err := pve.NewEngine(app.deps)
-			if err != nil {
-				slog.Error("could not build the grimm engine", "error", err)
-				os.Exit(1)
-			}
-			grimmEngine = engine
-		}
-		if grimmEngine != nil {
-			hubOptions.Grimm = live.NewGrimmSource(grimmEngine)
+		if app.engines.Duels != nil {
+			hubOptions.Duels = live.NewDuelSource(app.engines.Duels)
+			hubOptions.Grimm = live.NewGrimmSource(app.engines.Grimm)
 		}
 		app.hub = live.NewHub(store, hubOptions)
 	}
@@ -227,7 +192,7 @@ func New(options ...Option) *App {
 	// hub when it shares the process. Alone, the game module serves the
 	// arena socket itself, on the web port.
 	if app.modules.Has(ModuleWeb) {
-		webOptions := []web.Option{web.WithDeps(app.deps)}
+		webOptions := []web.Option{web.WithDeps(app.deps), web.WithGrimm(app.engines.Grimm)}
 		if app.hub != nil {
 			webOptions = append(webOptions, web.WithHub(app.hub))
 		}
@@ -240,10 +205,24 @@ func New(options ...Option) *App {
 	// arrives at an empty router, and only once: building the commands
 	// registers their job workers. Every dependency they read is set above.
 	if app.modules.Has(ModuleBot) {
-		app.commands = commands.RegisterRoutes(app.deps, app.handler)
+		app.commands = commands.RegisterRoutes(app.deps, app.engines, app.handler)
 	}
 
 	return app
+}
+
+func (app *App) buildEngines() {
+	duelEngine, err := duels.NewEngine(app.deps)
+	if err != nil {
+		slog.Error("could not build the duel engine", "error", err)
+		os.Exit(1)
+	}
+	grimmEngine, err := pve.NewEngine(app.deps)
+	if err != nil {
+		slog.Error("could not build the grimm engine", "error", err)
+		os.Exit(1)
+	}
+	app.engines = commands.Engines{Duels: duelEngine, Grimm: grimmEngine}
 }
 
 func (app *App) OnReady(_ *events.Ready) {

@@ -1,6 +1,7 @@
 // Package events is an in-process publish/subscribe bus that fans market
 // events out to the web listeners. It only reaches its own process, so the
-// bot must run as a single replica.
+// bot must run as a single replica, and with the web module: apart, the
+// market page would miss what Discord puts up for sale until a reload.
 package events
 
 import (

@@ -23,6 +23,8 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/system"
 	"github.com/yyewolf/rwbyadv3/internal/commands/trades"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	duelengine "github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
@@ -61,9 +63,16 @@ func activeMenus(all []builder.Command) []builder.Menu {
 	return active
 }
 
+// Engines are the fight engines the commands play on. The process has one of
+// each; both are nil when the commands are only listed, not run.
+type Engines struct {
+	Duels *duelengine.Engine
+	Grimm *pve.Engine
+}
+
 // Commands assembles every command. help cannot import this package (cycle),
 // so it receives closures over the assembled list and the active menus.
-func Commands(deps *deps.Deps) []builder.Command {
+func Commands(deps *deps.Deps, engines Engines) []builder.Command {
 	var cmds []builder.Command
 
 	cmds = append(cmds, general.Commands(
@@ -77,8 +86,8 @@ func Commands(deps *deps.Deps) []builder.Command {
 	cmds = append(cmds, shop.Commands(deps)...)
 	cmds = append(cmds, boxes.Commands(deps)...)
 	cmds = append(cmds, dungeons.Commands(deps)...)
-	cmds = append(cmds, duels.Commands(deps)...)
-	cmds = append(cmds, grimm.Commands(deps)...)
+	cmds = append(cmds, duels.Commands(deps, engines.Duels)...)
+	cmds = append(cmds, grimm.Commands(deps, engines.Grimm)...)
 	cmds = append(cmds, missions.Commands(deps)...)
 	cmds = append(cmds, rewards.Commands(deps)...)
 	cmds = append(cmds, roleplay.Commands(deps)...)
@@ -97,8 +106,8 @@ func Commands(deps *deps.Deps) []builder.Command {
 // RegisterRoutes builds every command and mounts its handlers on r. Call it
 // once, before the gateway opens: building a command registers its job
 // workers, which River refuses to take twice. Sync then tells Discord.
-func RegisterRoutes(deps *deps.Deps, r *handler.Mux) []builder.Command {
-	cmds := Commands(deps)
+func RegisterRoutes(deps *deps.Deps, engines Engines, r *handler.Mux) []builder.Command {
+	cmds := Commands(deps, engines)
 
 	for _, cmd := range cmds {
 		if cmd.Handler != nil {

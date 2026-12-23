@@ -24,35 +24,39 @@ import (
 // redraw it at most once per 5 seconds.
 const refreshEvery = 5 * time.Second
 
-var (
-	refreshMu     sync.Mutex
-	refreshTimers = map[uuid.UUID]*time.Timer{}
-)
+// Refresher redraws the arenas' messages, at most one edit per refreshEvery
+// for each arena. The process has one.
+type Refresher struct {
+	deps *deps.Deps
 
-// ScheduleRefresh redraws the arena's message, debounced to at most one
-// edit per 5 seconds per arena. It is a no-op before Install.
-func ScheduleRefresh(arenaID uuid.UUID) {
-	d := depsRef
-	if d == nil {
+	mu     sync.Mutex
+	timers map[uuid.UUID]*time.Timer
+}
+
+// NewRefresher builds the process's refresher.
+func NewRefresher(d *deps.Deps) *Refresher {
+	return &Refresher{deps: d, timers: map[uuid.UUID]*time.Timer{}}
+}
+
+// Schedule redraws the arena's message soon, along with whatever else changes
+// it by then.
+func (r *Refresher) Schedule(arenaID uuid.UUID) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.timers[arenaID]; ok {
 		return
 	}
-
-	refreshMu.Lock()
-	defer refreshMu.Unlock()
-	if _, ok := refreshTimers[arenaID]; ok {
-		return
-	}
-	refreshTimers[arenaID] = time.AfterFunc(refreshEvery, func() {
-		refreshMu.Lock()
-		delete(refreshTimers, arenaID)
-		refreshMu.Unlock()
+	r.timers[arenaID] = time.AfterFunc(refreshEvery, func() {
+		r.mu.Lock()
+		delete(r.timers, arenaID)
+		r.mu.Unlock()
 
 		ctx := context.Background()
-		a, err := d.DB.Arenas.Find(ctx, arenaID)
+		a, err := r.deps.DB.Arenas.Find(ctx, arenaID)
 		if err != nil {
 			return
 		}
-		if err := EditMessage(ctx, d, a); err != nil {
+		if err := EditMessage(ctx, r.deps, a); err != nil {
 			slog.Error("could not refresh the arena message", "err", err, "arena_id", arenaID)
 		}
 	})

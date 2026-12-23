@@ -20,6 +20,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/live"
+	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/web/activity"
 	adminmonitoring "github.com/yyewolf/rwbyadv3/web/admin/monitoring"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -50,6 +51,8 @@ type WebApp struct {
 
 	// hub runs the arena's practice fights; Stop ends its rooms.
 	hub *live.Hub
+	// grimm runs the solo Grimm fights the Activity starts.
+	grimm *pve.Engine
 }
 
 func NewWebApp(opts ...Option) *WebApp {
@@ -142,7 +145,7 @@ func (w *WebApp) RegisterRoutes() {
 	topgg.NewTopGgHandler(w.deps, w.API, "/topgg")
 
 	// The Discord Activity's API, behind its proxy signature check.
-	activity.NewHandler(w.deps, w.API, w.Mux, activity.NewDiscordOAuth(w.deps))
+	activity.NewHandler(w.deps, w.API, w.Mux, activity.NewDiscordOAuth(w.deps), activity.WithGrimm(w.grimm))
 
 	// The arena websocket hub comes from the game module, which mounts it
 	// here through WithHub when it shares the process. Without it, the web

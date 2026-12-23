@@ -2,12 +2,9 @@ package pve
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"time"
 
 	"uuid"
@@ -17,6 +14,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/duel/ai"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -49,66 +47,13 @@ type PickOutcome struct {
 	Notes    []string
 }
 
-// FightCache maps fight ids to their running fight. On a miss — a restart or
-// an eviction — the fight is rebuilt from the stored row by replaying the
-// resolved choices: same seed and choices give identical state, which the
-// engine guarantees and tests.
-//
-// A fight is only ever touched by one goroutine at a time: the pick writes
-// serialise on the fight's database row lock, and the timeout worker takes
-// the same lock. The cache guards its map only.
-type FightCache struct {
-	mu  sync.Mutex
-	m   map[uuid.UUID]*duel.Fight
-	lib *duel.Library
-}
-
-// newFightCache builds a cache over a compiled card library.
-func newFightCache(lib *duel.Library) *FightCache {
-	return &FightCache{m: make(map[uuid.UUID]*duel.Fight), lib: lib}
-}
-
-// Get returns the fight of a row, rebuilding it when it is not cached.
-func (c *FightCache) Get(f *models.PveFight) (*duel.Fight, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if fight, ok := c.m[f.ID]; ok {
-		return fight, nil
-	}
-
-	fight, err := duels.BuildFight(c.lib, f.Fighters.V, f.Seed, f.Choices.V)
-	if err != nil {
-		return nil, err
-	}
-	c.m[f.ID] = fight
-
-	return fight, nil
-}
-
-// Forget drops a fight. The next Get rebuilds it from the stored row, which
-// is the source of truth.
-func (c *FightCache) Forget(id uuid.UUID) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	delete(c.m, id)
-}
-
 // Engine carries the shared fight services: the fight cache and the deps.
 // The command handlers and the timeout workers call the same code paths, so
 // a click and a deadline behave identically.
 type Engine struct {
 	deps  *deps.Deps
-	cache *FightCache
+	cache *duels.FightCache
 }
-
-// current is the engine registered at startup; the command package reads it
-// through Current, like the duels engine does.
-var current *Engine
-
-// Current returns the engine registered at startup, or nil.
-func Current() *Engine { return current }
 
 // NewEngine builds the engine over the deps' card library. Call
 // RegisterWorkers once with it.
@@ -116,9 +61,7 @@ func NewEngine(d *deps.Deps) (*Engine, error) {
 	if d.DuelLib == nil {
 		return nil, errors.New("pve: no card library in deps")
 	}
-	e := &Engine{deps: d, cache: newFightCache(d.DuelLib)}
-	current = e
-	return e, nil
+	return &Engine{deps: d, cache: duels.NewFightCache(d.DuelLib)}, nil
 }
 
 func (e *Engine) log() *slog.Logger { return slog.Default() }
@@ -126,20 +69,10 @@ func (e *Engine) log() *slog.Logger { return slog.Default() }
 // ScheduleTurn queues the job that applies a missed turn deadline, unique
 // per fight and turn.
 func (e *Engine) ScheduleTurn(ctx context.Context, f *models.PveFight, turn int, at time.Time) {
-	_, err := e.deps.Jobs.Insert(ctx, TurnTimeoutArgs{FightID: f.ID, Turn: turn}, insertOpts(at))
+	_, err := e.deps.Jobs.Insert(ctx, TurnTimeoutArgs{FightID: f.ID, Turn: turn}, jobs.UniqueAt(at))
 	if err != nil {
 		e.log().Error("could not schedule grimm turn timeout", "err", err, "fight_id", f.ID)
 	}
-}
-
-// seed is a random uint64, stored as a positive bigint.
-func seed() int64 {
-	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		// Crypto randomness failing should not stop a fight.
-		return time.Now().UnixNano()
-	}
-	return int64(binary.LittleEndian.Uint64(b[:]) &^ (1 << 63))
 }
 
 // Start opens a fight against a Grimm. It locks the player's row, refuses a
@@ -188,7 +121,7 @@ func (e *Engine) Start(ctx context.Context, playerID string, kind models.PveKind
 				snapshot(card),
 				grimmSnapshot(grimmType, grimmLevel),
 			}},
-			Seed:         seed(),
+			Seed:         duels.NewSeed(),
 			Status:       models.PveActive,
 			TurnDeadline: time.Now().Add(TurnTimeout),
 		}
@@ -209,9 +142,9 @@ func (e *Engine) Start(ctx context.Context, playerID string, kind models.PveKind
 	return created, nil
 }
 
-// Fight returns a fight's running fight, rebuilding it when needed.
+// Fight builds the fight as its row has it, for the caller alone to read.
 func (e *Engine) Fight(f *models.PveFight) (*duel.Fight, error) {
-	return e.cache.Get(f)
+	return duels.BuildFight(e.deps.DuelLib, f.Fighters.V, f.Seed, f.Choices.V)
 }
 
 // OpenFight finds a player's active fight, nil when they have none.
@@ -265,7 +198,7 @@ func (e *Engine) Pick(ctx context.Context, fightID uuid.UUID, userID, choice str
 			return fmt.Errorf("pve: that turn already happened")
 		}
 
-		fight, err := e.cache.Get(f)
+		fight, err := e.cache.Get(f.ID, f.Fighters.V, f.Seed, f.Choices.V)
 		if err != nil {
 			// A fighter snapshot names a card that is gone, or the replay
 			// broke: the fight ends as a draw, no rewards.
@@ -451,7 +384,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 			return nil // the turn resolved in time, or the fight moved on
 		}
 
-		fight, err := e.cache.Get(f)
+		fight, err := e.cache.Get(f.ID, f.Fighters.V, f.Seed, f.Choices.V)
 		if err != nil {
 			if err := e.endDrawTx(ctx, tx, f, nil); err != nil {
 				return err

@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"time"
 
+	"uuid"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"uuid"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
@@ -89,14 +90,16 @@ type dbStore struct {
 	instances *activities.Client
 	dev       bool
 	jobs      *river.Client[pgx.Tx]
+	refresh   func(arenaID uuid.UUID)
 }
 
 // NewDBStore builds the database-backed Store. instances asks Discord about
 // the Activity instances; dev lets a local browser name a guild with an
 // instance id of the shape dev-<guildID>. jobs is the River client the run
-// results are queued through; nil skips it.
-func NewDBStore(db *models.DB, instances *activities.Client, dev bool, jobs *river.Client[pgx.Tx]) Store {
-	return dbStore{db: db, instances: instances, dev: dev, jobs: jobs}
+// results are queued through; nil skips it. refresh is told of every arena
+// whose row a flush changed; nil skips that too.
+func NewDBStore(db *models.DB, instances *activities.Client, dev bool, jobs *river.Client[pgx.Tx], refresh func(arenaID uuid.UUID)) Store {
+	return dbStore{db: db, instances: instances, dev: dev, jobs: jobs, refresh: refresh}
 }
 
 func (s dbStore) SessionPlayer(ctx context.Context, sessionID string) (string, error) {
@@ -186,7 +189,11 @@ func (s dbStore) Enter(ctx context.Context, arenaID uuid.UUID, playerID string) 
 }
 
 func (s dbStore) Flush(ctx context.Context, arenaID uuid.UUID, damage map[string]int, grow int) (*arenas.FlushResult, error) {
-	return arenas.Flush(ctx, s.db, arenaID, damage, grow)
+	res, err := arenas.Flush(ctx, s.db, arenaID, damage, grow)
+	if err == nil && res.Changed && s.refresh != nil {
+		s.refresh(arenaID)
+	}
+	return res, err
 }
 
 func (s dbStore) LoadArena(ctx context.Context, arenaID uuid.UUID) (*arenas.ArenaState, error) {

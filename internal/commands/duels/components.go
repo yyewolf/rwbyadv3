@@ -33,7 +33,7 @@ func (cmd *duelsCommand) Accept(data discord.ButtonInteractionData, event *handl
 		return err
 	}
 
-	_, err = cmd.engine().Accept(event.Ctx, id, event.User().ID.String())
+	_, err = cmd.engine.Accept(event.Ctx, id, event.User().ID.String())
 	if err != nil {
 		if msg := friendly(err); msg != "" {
 			return event.CreateMessage(ui.Ephemeral(msg))
@@ -55,7 +55,7 @@ func (cmd *duelsCommand) Decline(data discord.ButtonInteractionData, event *hand
 		return err
 	}
 
-	_, err = cmd.engine().Decline(event.Ctx, id, event.User().ID.String())
+	_, err = cmd.engine.Decline(event.Ctx, id, event.User().ID.String())
 	if err != nil {
 		if msg := friendly(err); msg != "" {
 			return followup(event, msg)
@@ -97,7 +97,7 @@ func (cmd *duelsCommand) Legacy(data discord.ButtonInteractionData, event *handl
 
 // refresh redraws a duel's message from its row, best effort.
 func (cmd *duelsCommand) refresh(event *handler.ComponentEvent, id uuid.UUID) {
-	e := cmd.engine()
+	e := cmd.engine
 	if e == nil {
 		return
 	}

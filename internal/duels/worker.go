@@ -2,7 +2,6 @@ package duels
 
 import (
 	"context"
-	"time"
 	"uuid"
 
 	"github.com/riverqueue/river"
@@ -23,16 +22,6 @@ type TurnTimeoutArgs struct {
 }
 
 func (TurnTimeoutArgs) Kind() string { return "duel_turn_timeout" }
-
-// insertOpts carries the insert options both scheduling helpers share: a
-// scheduled time and uniqueness by args, so a challenge schedules one expiry
-// and each turn one deadline job.
-func insertOpts(at time.Time) *river.InsertOpts {
-	return &river.InsertOpts{
-		ScheduledAt: at,
-		UniqueOpts:  river.UniqueOpts{ByArgs: true},
-	}
-}
 
 type expireWorker struct {
 	river.WorkerDefaults[ExpireArgs]

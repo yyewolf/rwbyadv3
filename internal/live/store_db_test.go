@@ -59,7 +59,7 @@ func TestDBStoreArena(t *testing.T) {
 	}))
 	defer discord.Close()
 
-	store := NewDBStore(db, &activities.Client{BaseURL: discord.URL, AppID: "42", Token: "tok"}, true, nil)
+	store := NewDBStore(db, &activities.Client{BaseURL: discord.URL, AppID: "42", Token: "tok"}, true, nil, nil)
 
 	// A dev instance resolves to its guild without asking Discord.
 	guild := snowflake.New(time.Now()).String()
@@ -201,7 +201,7 @@ func TestDBStoreRunFighter(t *testing.T) {
 	}
 
 	loadCards(t)
-	store := NewDBStore(db, nil, false, nil)
+	store := NewDBStore(db, nil, false, nil, nil)
 
 	if _, err := db.Players.Upsert(ctx, models.NewPlayer("97", "runfighter"), ant.OnConflict(&models.Players.ID)); err != nil {
 		t.Fatal(err)

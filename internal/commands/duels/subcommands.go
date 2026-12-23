@@ -51,7 +51,7 @@ func (cmd *duelsCommand) Challenge(event *handler.CommandEvent) error {
 		return event.CreateMessage(ui.Ephemeral(mention(target.ID.String()) + " has no selected card."))
 	}
 
-	e := cmd.engine()
+	e := cmd.engine
 	if open, err := e.OpenDuel(event.Ctx, user); err != nil {
 		return err
 	} else if open != nil {
@@ -90,7 +90,7 @@ func (cmd *duelsCommand) Challenge(event *handler.CommandEvent) error {
 
 // Forfeit handles /duel forfeit.
 func (cmd *duelsCommand) Forfeit(event *handler.CommandEvent) error {
-	e := cmd.engine()
+	e := cmd.engine
 	open, err := e.OpenDuel(event.Ctx, event.User().ID.String())
 	if err != nil {
 		return err
@@ -112,7 +112,7 @@ func (cmd *duelsCommand) Forfeit(event *handler.CommandEvent) error {
 // Status handles /duel status: it re-posts the current state of the active
 // duel, so it does not stay scrolled away.
 func (cmd *duelsCommand) Status(event *handler.CommandEvent) error {
-	e := cmd.engine()
+	e := cmd.engine
 	open, err := e.OpenDuel(event.Ctx, event.User().ID.String())
 	if err != nil {
 		return err

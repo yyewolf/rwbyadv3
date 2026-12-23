@@ -41,7 +41,7 @@ func (h *Handler) startGrimm(ctx context.Context, in *startGrimmInput) (*startGr
 		return nil, err
 	}
 
-	e := pve.Current()
+	e := h.grimm
 	if e == nil {
 		return nil, refused("The fights are not ready yet.")
 	}

@@ -111,20 +111,6 @@ func Shares(fights []*models.PveFight, maxHealth int) []Share {
 	return shares
 }
 
-// UseDeps points the arena code that lives outside a request at the running
-// process's deps: the debounced message refresh reads the arena row through
-// it. Call it at startup, in every module that runs arenas.
-func UseDeps(d *deps.Deps) {
-	depsRef = d
-}
-
-// Install registers the arena deadline worker in the job client. Call once
-// at startup, before the job client starts.
-func Install(d *deps.Deps) {
-	UseDeps(d)
-	registerWorkers(d)
-}
-
 // MaybeSpawn rolls for an arena spawn on a guild message activity. Spawn
 // re-checks under the guild setting's row lock, so two messages racing
 // spawn at most one arena. It runs in a goroutine from the message handler.
