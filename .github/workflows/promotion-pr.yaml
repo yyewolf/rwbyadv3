@@ -1,0 +1,79 @@
+---
+# Keeps the promotion PR (main -> release) open and current: every push to
+# main creates it or refreshes its title, body and draft state. It stays a
+# draft until the cut stamps the release in the changelog, the same check
+# the Promote workflow runs on merge, so a draft means "merging would fail".
+# Merging it (with a merge commit) is still the human step that ships prod.
+name: Promotion PR
+
+on:
+  push:
+    branches:
+    - main
+    # A promotion closes the PR; main may already be ahead again.
+    - release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promotion-pr
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Sync promotion PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+    - uses: actions/checkout@v7
+      # version.sh and the changelog walk tags and history.
+      with:
+        fetch-depth: 0
+
+    - name: Render
+      id: render
+      run: |
+        set +e
+        scripts/promotion-pr.sh origin/release origin/main "$RUNNER_TEMP/promotion"
+        status=$?
+        set -e
+        if [[ $status == 3 ]]; then
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        [[ $status == 0 ]] || exit "$status"
+        echo "skip=false" >> "$GITHUB_OUTPUT"
+        echo "version=$(cat "$RUNNER_TEMP/promotion/version")" >> "$GITHUB_OUTPUT"
+        echo "ready=$(cat "$RUNNER_TEMP/promotion/ready")" >> "$GITHUB_OUTPUT"
+
+    - name: Create or update
+      if: steps.render.outputs.skip == 'false'
+      env:
+        # PRs opened with this token trigger no workflows; main already ran
+        # CI on every commit the PR carries, so nothing is lost.
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.render.outputs.version }}
+        READY: ${{ steps.render.outputs.ready }}
+      run: |
+        body="$RUNNER_TEMP/promotion/body.md"
+        title="Promote $VERSION"
+        pr="$(gh pr list --base release --head main --state open --json number --jq '.[0].number // empty')"
+        if [[ -z "$pr" ]]; then
+          draft=()
+          [[ "$READY" == true ]] || draft=(--draft)
+          gh pr create --base release --head main --title "$title" --body-file "$body" "${draft[@]}"
+          echo "Opened the promotion PR for $VERSION (ready: $READY)" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        gh pr edit "$pr" --title "$title" --body-file "$body"
+        is_draft="$(gh pr view "$pr" --json isDraft --jq .isDraft)"
+        if [[ "$READY" == true && "$is_draft" == true ]]; then
+          gh pr ready "$pr"
+        elif [[ "$READY" != true && "$is_draft" == false ]]; then
+          gh pr ready "$pr" --undo
+        fi
+        echo "Updated promotion PR #$pr for $VERSION (ready: $READY)" >> "$GITHUB_STEP_SUMMARY"
