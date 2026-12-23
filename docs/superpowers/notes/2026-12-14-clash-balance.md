@@ -143,3 +143,31 @@ confirmation. The remaining outliers come from the type data: dash is rare, so
 ranged dominates melee/ranged cards. That is a card-data follow-up, not a
 rules one. The rulebook goldens were regenerated. Use `--first-strike` (or
 `--first-strike=false`) and `--clash-bonus N` to rerun the other settings.
+
+## Follow-up: type spread (#125)
+
+The card data now gives every character all three types through `clash:`
+overrides on 122 attacks of 87 cards (`kind`, the arena behavior, is
+untouched). Jaune keeps dash and melee: three attacks, no ranged weapon.
+Supply went from melee 534, ranged 120, dash 50 to melee 323, ranged 195,
+dash 186; 175 of 178 characters have all three types, the 3 Jaunes two.
+
+Same matrix (178 characters at the time, 31,506 matchups, -n 100, defaults:
+bonus 10, no first strike). Per card effect is a card's mean signed win %
+change from the clash over all its matchups.
+
+| policy | data | max | median | mean | over 15 | per card effect sd | cards over ±5 |
+|--------|------|----:|-------:|-----:|--------:|-------------------:|--------------:|
+| clash | before | 35 | 3 | 4.2 | 2.8% | 2.47 | 8 |
+| clash | after | 40 | 4 | 5.0 | 4.1% | 2.38 | 9 |
+| mixed | before | 35 | 2 | 3.8 | 2.0% | 2.34 | 7 |
+| mixed | after | 33 | 3 | 4.1 | 1.8% | 1.45 | 0 |
+
+With everyone holding a counter, the clash moves more matchups a little: the
+perfect reader (clash policy) gives up power to play the counter every turn,
+so its swing grows. Fairness improves where it matters: under the mixed
+policy no card gains or loses more than 5 points from the clash any more
+(cinder-fall was +7.5, marrow-amin +7.6), and the spread of per card effects
+drops by a third. The weakest remaining are sunset-phoe and scarlet-david
+(about -5 mixed, -9 and -6 under the perfect reader), whose counters sit on
+their weaker attacks.
