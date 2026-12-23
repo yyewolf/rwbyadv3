@@ -1,17 +1,14 @@
 ---
-# Keeps the promotion PR (main -> release) open and current: every push to
-# main creates it or refreshes its title, body and draft state. It stays a
-# draft until the cut stamps the release in the changelog, the same check
-# the Promote workflow runs on merge, so a draft means "merging would fail".
-# Merging it (with a merge commit) is still the human step that ships prod.
+# Keeps the promotion PR open against main: on every push to main it
+# rebuilds the `promotion` branch as main plus one cut commit
+# (tools/changelog.py www --release X.Y.Z) and creates or refreshes the PR.
+# Merging the PR lands the cut on main; Promote then ships its rc to prod.
 name: Promotion PR
 
 on:
   push:
     branches:
     - main
-    # A promotion closes the PR; main may already be ahead again.
-    - release
   workflow_dispatch:
 
 permissions:
@@ -21,12 +18,17 @@ concurrency:
   group: promotion-pr
   cancel-in-progress: true
 
+env:
+  BRANCH: promotion
+
 jobs:
   sync:
     name: Sync promotion PR
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      # Push the branch, dispatch its CI, edit the PR.
+      contents: write
+      actions: write
       pull-requests: write
     steps:
     - uses: actions/checkout@v7
@@ -38,7 +40,7 @@ jobs:
       id: render
       run: |
         set +e
-        scripts/promotion-pr.sh origin/release origin/main "$RUNNER_TEMP/promotion"
+        scripts/promotion-pr.sh "$RUNNER_TEMP/promotion"
         status=$?
         set -e
         if [[ $status == 3 ]]; then
@@ -48,32 +50,64 @@ jobs:
         [[ $status == 0 ]] || exit "$status"
         echo "skip=false" >> "$GITHUB_OUTPUT"
         echo "version=$(cat "$RUNNER_TEMP/promotion/version")" >> "$GITHUB_OUTPUT"
-        echo "ready=$(cat "$RUNNER_TEMP/promotion/ready")" >> "$GITHUB_OUTPUT"
 
-    - name: Create or update
+    # The cut regenerates CHANGELOG.md (git-cliff) and the www changelog
+    # (prettier), both from the root workspace.
+    - uses: actions/setup-node@v7
+      if: steps.render.outputs.skip == 'false'
+      with:
+        node-version: 24
+        cache: npm
+
+    - name: Cut
       if: steps.render.outputs.skip == 'false'
       env:
-        # PRs opened with this token trigger no workflows; main already ran
-        # CI on every commit the PR carries, so nothing is lost.
-        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         VERSION: ${{ steps.render.outputs.version }}
-        READY: ${{ steps.render.outputs.ready }}
       run: |
-        body="$RUNNER_TEMP/promotion/body.md"
-        title="Promote $VERSION"
-        pr="$(gh pr list --base release --head main --state open --json number --jq '.[0].number // empty')"
-        if [[ -z "$pr" ]]; then
-          draft=()
-          [[ "$READY" == true ]] || draft=(--draft)
-          gh pr create --base release --head main --title "$title" --body-file "$body" "${draft[@]}"
-          echo "Opened the promotion PR for $VERSION (ready: $READY)" >> "$GITHUB_STEP_SUMMARY"
+        npm ci --no-audit --no-fund
+        python3 tools/changelog.py www --release "$VERSION"
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git add CHANGELOG.md www/src/lib/content/changelog.generated.ts
+        git commit -q -m "chore(release): cut $VERSION"
+
+    - name: Push the branch
+      id: push
+      if: steps.render.outputs.skip == 'false'
+      run: |
+        # Skip the push (and a 20 minute CI run) when the branch already
+        # holds this exact cut on this exact main.
+        if git fetch -q origin "$BRANCH" 2> /dev/null &&
+          [[ "$(git rev-parse FETCH_HEAD^1)" == "$(git rev-parse HEAD^1)" ]] &&
+          [[ "$(git rev-parse 'FETCH_HEAD^{tree}')" == "$(git rev-parse 'HEAD^{tree}')" ]]; then
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
-        gh pr edit "$pr" --title "$title" --body-file "$body"
-        is_draft="$(gh pr view "$pr" --json isDraft --jq .isDraft)"
-        if [[ "$READY" == true && "$is_draft" == true ]]; then
-          gh pr ready "$pr"
-        elif [[ "$READY" != true && "$is_draft" == false ]]; then
-          gh pr ready "$pr" --undo
+        git push --force origin "HEAD:refs/heads/$BRANCH"
+        echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+    - name: Create or update the PR
+      if: steps.render.outputs.skip == 'false'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ steps.render.outputs.version }}
+      run: |
+        body="$RUNNER_TEMP/promotion/body.md"
+        title="chore(release): promote $VERSION"
+        pr="$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+        if [[ -z "$pr" ]]; then
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body"
+          echo "Opened the promotion PR for $VERSION" >> "$GITHUB_STEP_SUMMARY"
+        else
+          gh pr edit "$pr" --title "$title" --body-file "$body"
+          echo "Updated promotion PR #$pr for $VERSION" >> "$GITHUB_STEP_SUMMARY"
         fi
-        echo "Updated promotion PR #$pr for $VERSION (ready: $READY)" >> "$GITHUB_STEP_SUMMARY"
+
+    # Pushes made with the workflow token trigger no workflows, so the PR
+    # would never get its required checks; a dispatch is the one event that
+    # token may trigger. The checks land on the branch head, which is the PR.
+    - name: Run CI on the branch
+      if: steps.render.outputs.skip == 'false' && steps.push.outputs.pushed == 'true'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: gh workflow run ci.yaml --ref "$BRANCH"

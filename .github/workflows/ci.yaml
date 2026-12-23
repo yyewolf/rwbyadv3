@@ -4,13 +4,16 @@ name: CI
 on:
   pull_request:
   workflow_call:
+  # promotion-pr.yaml dispatches CI for the promotion PR: a PR pushed with
+  # the workflow token triggers no pull_request run of its own.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   go:
@@ -78,7 +81,7 @@ jobs:
 
     # The docs site is only a build check; releases embed www, not the docs.
     - name: Build design docs
-      if: github.event_name == 'pull_request'
+      if: github.event_name != 'push'
       run: npm run design:build
 
   helm:
@@ -98,7 +101,7 @@ jobs:
   docker:
     name: Docker build
     # Images are built and pushed by the release workflow; on PRs only check they build.
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
