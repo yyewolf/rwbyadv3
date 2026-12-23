@@ -21,7 +21,9 @@ every commit players will notice carries a `player:` line written in player
 terms, in the PR body (the template has a section for it). The squash merge
 carries the body into the commit message; the line is read anywhere in the
 message, because GitHub surrounds it with checklist and co-author
-paragraphs, which is not a git trailer block.
+paragraphs, which is not a git trailer block. A long note may wrap: it runs
+until a blank line, the next `player:` line, a markdown list, heading or
+quote, or a trailer such as Co-authored-by.
 
     feat(dungeons): themed scenery and torches in the rooms
     player: dungeons look alive now, with torches and props
@@ -40,7 +42,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STABLE_RE = re.compile(r'^\d+\.\d+\.\d+$')
-PLAYER_RE = re.compile(r'^[ \t]*player:\s*(.+?)\s*$', re.IGNORECASE | re.MULTILINE)
+PLAYER_RE = re.compile(r'^[ \t]*player:[ \t]*(.*?)[ \t]*$', re.IGNORECASE)
+# Lines that end a wrapped note: markdown structure (heading, list item,
+# quote, fence) or a git trailer such as Co-authored-by.
+NOTE_END_RE = re.compile(r'^[ \t]*(#|[-*+>] |\d+[.)] |```|[A-Za-z][\w-]*-by:)')
 PR_REF_RE = re.compile(r'\s*\(#\d+\)$')
 # The template ships an unedited "player: ..." example; never render it.
 PLACEHOLDER_NOTES = {'', '...', '…'}
@@ -78,9 +83,23 @@ def stable_tags(repo: Path) -> list[str]:
 
 
 def player_notes(message: str) -> list[str]:
+    # A note is a paragraph: people wrap long lines in PR bodies, so the
+    # lines after `player:` belong to it until a blank line, the next
+    # `player:` line, or a line that starts something else.
+    raw: list[list[str]] = []
+    current: list[str] | None = None
+    for line in message.splitlines():
+        m = PLAYER_RE.match(line)
+        if m:
+            current = [m.group(1)]
+            raw.append(current)
+        elif current is not None and line.strip() and not NOTE_END_RE.match(line):
+            current.append(line.strip())
+        else:
+            current = None
     notes: list[str] = []
-    for m in PLAYER_RE.finditer(message):
-        note = PR_REF_RE.sub('', m.group(1).strip())
+    for parts in raw:
+        note = PR_REF_RE.sub('', ' '.join(p for p in parts if p).strip())
         if note.lower() in PLACEHOLDER_NOTES or note in notes:
             continue
         notes.append(note)
