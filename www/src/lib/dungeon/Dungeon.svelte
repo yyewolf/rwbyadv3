@@ -9,28 +9,21 @@
 	} from '@rwby/design-core';
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
-	import {
-		ArenaNet,
-		type Event as ArenaEvent,
-		type PlayerSnap,
-		type RosterEntry,
-		type Skill
-	} from '../arena/net';
-	import { DASH, Prediction, ROLL, type Collide, type DisplayEntity } from '../arena/predict';
+	import { ArenaNet } from '../arena/net';
+	import { interpolateEntities, type Collide } from '../arena/predict';
 	import { InputController } from '../arena/input';
 	import { getCardIconUri } from '../card';
-	import { dodgeDir } from '../arena/dodge';
+	import { LiveFight, hpFrac, norm } from '../arena/fight.svelte';
 	import { Coach } from '../arena/coach.svelte';
 	import CoachCard from '../arena/CoachCard.svelte';
 	import CoachButton from '../arena/CoachButton.svelte';
-	import { LOW, drawFx, drawTele, type Fx, type FloatText } from '../arena/draw';
+	import { LOW, drawFx, drawTele } from '../arena/draw';
 	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup, ambrosiusAt } from './drawRoom';
 	import { layScenery, type Scenery } from './scenery';
 	import { drawMinimap } from './minimap';
 	import { addTaken, boxLabel, endRows, isOfferId, pickupLabel, type EndRow } from './loot';
 	import { load, loop, music, play, stopGroup, unlock } from '../sound';
-	import { NewIds, eventSound } from '../sound/combat';
 	import SkillBar from '../arena/SkillBar.svelte';
 	import MuteButton from '../sound/MuteButton.svelte';
 	import type {
@@ -56,27 +49,6 @@
 	} = $props();
 
 	// ---------------------------------------------------------------- HUD
-	type MeHud = {
-		hp: number;
-		mhp: number;
-		au: number;
-		mau: number;
-		dn: number;
-		cds: number[];
-		rcd: number;
-		ch: number;
-	};
-	type PartyEntry = {
-		id: number;
-		me: boolean;
-		name: string;
-		card: string;
-		hp: number;
-		mhp: number;
-		dl: number;
-		down: boolean;
-	};
-
 	// Read once at open: animations degrade per visit, not mid-run. The
 	// crystal's glint is the only thing it turns off here.
 	const reduced =
@@ -86,13 +58,10 @@
 		joined: false,
 		locked: false,
 		loot: { liens: 0, dust: 0, boxes: {} as Record<string, number> } as Loot,
-		me: null as MeHud | null,
-		party: [] as PartyEntry[],
 		endTitle: '',
 		endText: '',
 		rows: [] as EndRow[]
 	});
-	let skills = $state<Skill[]>([]);
 	let overlay = $state<{ title: string; body: string; back?: boolean } | null>({
 		title: 'Entering the dungeon…',
 		body: ''
@@ -105,10 +74,6 @@
 
 	let boxEntries = $derived(Object.entries(hud.loot.boxes).filter(([, n]) => n > 0));
 
-	function hpFrac(hp: number, mhp: number): number {
-		return mhp > 0 ? hp / mhp : 0;
-	}
-
 	// ---------------------------------------------------------------- game
 	// World constants and the whole run state are plain values: only the
 	// canvas reads them, at 60 fps, so they stay out of Svelte's reactivity.
@@ -116,7 +81,6 @@
 	let ctx: CanvasRenderingContext2D | null = null;
 	let low: HTMLCanvasElement | null = null;
 	let lctx: CanvasRenderingContext2D | null = null;
-	let input: InputController | null = null;
 	let net: ArenaNet<DungeonMessage> | null = null;
 	let raf = 0;
 
@@ -125,17 +89,8 @@
 
 	let W = 960;
 	let H = 576;
-	let PR = 12;
-	let SPEED = 160;
-	let ROLL_CD = $state(2.5);
-	let SEM_FULL = $state(100);
 
-	let meId = 0;
 	let snap: DungeonSnapshot | null = null;
-	let phase = 'fight';
-	// Sound: each Grimm snarls once per telegraph id, so attacks are announced
-	// once no matter how long the telegraph lasts.
-	const telegraphIds = new NewIds();
 	// Sound: rooms already announced, keyed by their map position, so a room
 	// speaks on its first sight or first entry only.
 	const announced = new Set<string>();
@@ -160,7 +115,6 @@
 	let slide: { t: number; fromX: number; fromY: number } | null = null;
 	let camSnap = true;
 
-	const ents = new Map<number, DisplayEntity>();
 	const enemies = new Map<
 		number,
 		{
@@ -178,23 +132,17 @@
 			mhp: number;
 		}
 	>();
-	const roster = new Map<number, RosterEntry>();
-	const partyData = new Map<number, Omit<PartyEntry, 'id' | 'me'>>();
-	const pred = new Prediction();
-	const fx: Fx[] = [];
-	const texts: FloatText[] = [];
 	// The loot the HUD shows: counted from the pickups that left the room's
 	// pickup list (the server records the take itself).
 	const loot: Loot = { liens: 0, dust: 0, boxes: {} };
 	let lastPk = new Map<string, PickupSnap>();
 
-	let facing: [number, number] = [0, -1];
-	let attackAnim = 0;
-	let shake = 0;
-	let seq = 0;
-	let lastSend = 0;
-	let lastSent = '';
-	let now = performance.now() / 1000;
+	const fight = new LiveFight<DungeonSnapshot>(coach, {
+		aimAtMouse,
+		threats: () => [...enemies.values()].filter((e) => e.hp > 0)
+	});
+	const { pred, roster, fx, texts } = fight;
+
 	let last = performance.now();
 
 	// The Grimm Tab picked; none means the nearest one.
@@ -211,15 +159,6 @@
 	let camY = 0;
 	let visW = 0;
 	let visH = 0;
-
-	function myState(): PlayerSnap | null {
-		return snap?.p.find((p) => p.id === meId) ?? null;
-	}
-
-	function norm(x: number, y: number): [number, number] {
-		const l = Math.hypot(x, y) || 1;
-		return [x / l, y / l];
-	}
 
 	function collideFn(): Collide {
 		return roomCollide(curRoom?.rows ?? [], !!curRoom?.locked);
@@ -254,122 +193,24 @@
 	}
 
 	function aimDir(): [number, number] {
-		if (!input) return [0, -1];
-		if (input.autoAim) {
+		if (!fight.input) return [0, -1];
+		if (fight.input.autoAim) {
 			const t = target();
 			if (t) return norm(t[1].x - pred.x, t[1].y - pred.y);
-			return facing;
+			return fight.facing;
 		}
 		return aimAtMouse();
 	}
 
 	function aimAtMouse(): [number, number] {
-		if (!input || !ctx) return [0, -1];
+		if (!fight.input || !ctx) return [0, -1];
 		const dpr = window.devicePixelRatio || 1;
-		const wx = (input.mouse.x * dpr - ox) / scale - curOff.x;
-		const wy = (input.mouse.y * dpr - oy) / scale - curOff.y;
+		const wx = (fight.input.mouse.x * dpr - ox) / scale - curOff.x;
+		const wy = (fight.input.mouse.y * dpr - oy) / scale - curOff.y;
 		return norm(wx - pred.x, wy - pred.y);
 	}
 
-	function send(o: Parameters<ArenaNet<DungeonMessage>['send']>[0]): void {
-		net?.send(o);
-	}
-
-	function useSkill(i: number, [ax, ay]: [number, number]): void {
-		const me = myState();
-		const s = skills[i];
-		if (!me || !s || me.dn || phase !== 'fight' || (me.cd[i] || 0) > 0.05 || pred.motion) return;
-		// A dash goes where the player steers, not at the target: it is as
-		// much a way out as a way in.
-		const [mx, my] = input ? input.moveDir() : [0, 0];
-		if (s.kind === 'dash' && (mx || my)) [ax, ay] = norm(mx, my);
-		coach.did('attack');
-		send({ t: 'sk', i, fx: ax, fy: ay });
-		facing = [ax, ay];
-		attackAnim = 0.2;
-		if (s.kind === 'melee') {
-			fx.push({ k: 'slash', x: pred.x, y: pred.y, dx: ax, dy: ay, t: 0, d: 0.16 });
-			play('slash');
-		}
-		if (s.kind === 'dash') {
-			pred.startMotion([ax, ay], DASH);
-			fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
-		}
-	}
-
-	function roll(): void {
-		const me = myState();
-		if (!me || me.dn || phase !== 'fight' || me.rcd > 0.05 || pred.motion) return;
-		let [dx, dy] = input ? input.moveDir() : [0, 0];
-		if (!dx && !dy) {
-			// No direction held: the mouse aims the roll, or else the game
-			// rolls out of danger. The server rolls along the facing, so the
-			// new facing goes out first.
-			if (input?.autoAim) {
-				const standing = [...enemies.values()].filter((e) => e.hp > 0);
-				facing = dodgeDir(pred, PR, snap?.tg ?? [], standing, facing);
-				sendInput(now, true);
-			}
-			[dx, dy] = facing;
-		}
-		send({ t: 'roll' });
-		coach.did('roll');
-		[dx, dy] = norm(dx, dy);
-		pred.startMotion([dx, dy], ROLL);
-		fx.push({ k: 'dust', x: pred.x, y: pred.y, t: 0, d: 0.3 });
-		play('roll');
-	}
-
-	function semblance(): void {
-		const me = myState();
-		if (!me || me.dn || me.ch < SEM_FULL || phase !== 'fight') return;
-		send({ t: 'sem' });
-		coach.did('semblance');
-	}
-
-	function sendInput(t: number, force = false): void {
-		if (!input || !net) return;
-		const [mx, my] = input.moveDir();
-		let f = facing;
-		if (!input.autoAim) f = aimAtMouse();
-		else if (mx || my) f = norm(mx, my);
-		facing = f;
-		if (mx || my) coach.did('move');
-		const key = `${mx.toFixed(2)},${my.toFixed(2)},${f[0].toFixed(1)},${f[1].toFixed(1)}`;
-		if (!force && key === lastSent && t - lastSend < 0.1) return;
-		if (!force && t - lastSend < 0.045) return;
-		seq++;
-		send({ t: 'mv', x: mx, y: my, fx: f[0], fy: f[1], sq: seq });
-		pred.history.push({ sq: seq, x: pred.x, y: pred.y });
-		if (pred.history.length > 120) pred.history.shift();
-		lastSend = t;
-		lastSent = key;
-	}
-
 	// ---------------------------------------------------------------- messages
-	function setRoster(list: RosterEntry[]): void {
-		roster.clear();
-		for (const r of list) {
-			roster.set(r.id, r);
-			if (!partyData.has(r.id)) {
-				partyData.set(r.id, { name: r.name, card: r.card, hp: 1, mhp: 1, dl: 0, down: false });
-			}
-		}
-		for (const id of [...partyData.keys()]) {
-			if (!roster.has(id)) partyData.delete(id);
-		}
-		refreshParty();
-	}
-
-	function refreshParty(): void {
-		hud.party = [...roster.keys()]
-			.sort((a, b) => a - b)
-			.map((id) => {
-				const d = partyData.get(id)!;
-				return { id, me: id === meId, ...d };
-			});
-	}
-
 	function onMessage(m: DungeonMessage): void {
 		if (m.t === 'welcome') {
 			// A protocol this client does not speak: take the freshly built page.
@@ -378,17 +219,9 @@
 				return;
 			}
 			net?.connected();
-			meId = m.id;
+			fight.welcome(m);
 			W = m.w;
 			H = m.h;
-			PR = m.r;
-			SPEED = m.speed;
-			ROLL_CD = m.rollCd;
-			SEM_FULL = m.semFull;
-			pred.r = m.r;
-			skills = m.skills;
-			setRoster(m.roster);
-			pred.reset();
 			// the welcome's world wins: size the tile canvas for it
 			if (low && (low.width !== (W * ROOMS) / LOW || low.height !== (H * ROOMS) / LOW)) {
 				low.width = (W * ROOMS) / LOW;
@@ -401,7 +234,7 @@
 			return;
 		}
 		if (m.t === 'roster') {
-			setRoster(m.roster);
+			fight.setRoster(m.roster);
 			return;
 		}
 		if (m.t === 'end') {
@@ -454,7 +287,7 @@
 
 	function onSnapshot(m: DungeonSnapshot): void {
 		snap = m;
-		phase = m.ph;
+		fight.snap = m;
 		const roomChanged = onRoomChange(m.room, m.map);
 		curRoom = m.room;
 		// The room's role drives its drawing; read it before anything that
@@ -478,22 +311,7 @@
 			play('creak');
 		}
 
-		const seen = new Set<number>();
-		for (const p of m.p) {
-			seen.add(p.id);
-			const existing = ents.get(p.id);
-			if (existing) {
-				existing.tx = p.x;
-				existing.ty = p.y;
-				existing.s = p;
-			} else {
-				ents.set(p.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, walk: 0, s: p });
-			}
-			if (p.id === meId) pred.reconcile(p);
-		}
-		for (const id of [...ents.keys()]) {
-			if (!seen.has(id)) ents.delete(id);
-		}
+		fight.players(m.p);
 
 		const seenE = new Set<number>();
 		for (const e of m.en) {
@@ -535,8 +353,7 @@
 			if (!roomChanged) play('grimm-death');
 		}
 
-		for (const id of telegraphIds.fresh((m.tg ?? []).map((t) => t.id))) play('snarl');
-		for (const ev of m.ev ?? []) onEvent(ev);
+		fight.happenings(m);
 		updateLoot(m.pk);
 		updateHud();
 	}
@@ -556,84 +373,6 @@
 		lastPk = cur;
 	}
 
-	function onEvent(ev: ArenaEvent): void {
-		const mine = ev.id === meId;
-		const snd = eventSound(ev.k, mine);
-		if (snd) play(snd);
-		switch (ev.k) {
-			case 'hit':
-				texts.push({
-					x: ev.x,
-					y: ev.y,
-					n: ev.n ?? 0,
-					col: mine ? palette.inkHi : palette.ink,
-					size: mine ? 22 : 15,
-					t: 0,
-					d: 0.8,
-					vx: (Math.random() - 0.5) * 30
-				});
-				fx.push({ k: 'spark', x: ev.x, y: ev.y + 10, t: 0, d: 0.18, dx: 0, dy: 0 });
-				break;
-			case 'hurt':
-				texts.push({
-					x: ev.x,
-					y: ev.y,
-					n: ev.n ?? 0,
-					col: palette.danger,
-					size: mine ? 22 : 15,
-					t: 0,
-					d: 0.9,
-					vx: 0
-				});
-				if (mine) shake = 0.25;
-				break;
-			case 'heal':
-				texts.push({
-					x: ev.x,
-					y: ev.y,
-					n: `+${ev.n ?? 0}`,
-					col: palette.success,
-					size: 16,
-					t: 0,
-					d: 0.9,
-					vx: 0
-				});
-				break;
-			case 'slash':
-				if (!mine)
-					fx.push({ k: 'slash', x: ev.x, y: ev.y, dx: ev.dx ?? 0, dy: ev.dy ?? 0, t: 0, d: 0.16 });
-				break;
-			case 'roll':
-				if (!mine) fx.push({ k: 'dust', x: ev.x, y: ev.y, t: 0, d: 0.3, dx: 0, dy: 0 });
-				break;
-			case 'sem':
-				fx.push({ k: 'sem', x: ev.x, y: ev.y, t: 0, d: 0.5, dx: 0, dy: 0 });
-				if (mine) shake = 0.2;
-				break;
-			case 'boom':
-				fx.push({ k: 'boom', x: ev.x, y: ev.y, t: 0, d: 0.25, dx: 0, dy: 0 });
-				break;
-			case 'down':
-				fx.push({ k: 'boom', x: ev.x, y: ev.y, t: 0, d: 0.4, dx: 0, dy: 0 });
-				break;
-			case 'clear':
-				fx.push({ k: 'sem', x: ev.x, y: ev.y, t: 0, d: 0.6, dx: 0, dy: 0 });
-				break;
-			case 'pick':
-				texts.push({
-					x: ev.x,
-					y: ev.y,
-					n: `+${ev.n ?? 0}`,
-					col: palette.teamYellow,
-					size: 16,
-					t: 0,
-					d: 0.9,
-					vx: 0
-				});
-				break;
-		}
-	}
-
 	function onEnd(m: DungeonEnd): void {
 		ended = true;
 		play(m.won ? 'victory' : 'defeat');
@@ -646,29 +385,7 @@
 
 	function updateHud(): void {
 		if (!snap) return;
-		const me = myState();
-		if (me) {
-			hud.me = {
-				hp: me.hp,
-				mhp: me.mhp,
-				au: me.au,
-				mau: me.mau,
-				dn: me.dn ?? 0,
-				cds: me.cd,
-				rcd: me.rcd,
-				ch: me.ch
-			};
-		}
-		for (const p of snap.p) {
-			const d = partyData.get(p.id);
-			if (d) {
-				d.hp = p.hp;
-				d.mhp = p.mhp;
-				d.dl = p.dl;
-				d.down = !!p.dn;
-			}
-		}
-		refreshParty();
+		fight.updateHud();
 		if (ended) return; // the server's end message owns the banner from here on
 		if (snap.ph === 'fight') {
 			hud.endTitle = '';
@@ -748,22 +465,22 @@
 	function frame(t: number): void {
 		const dt = Math.min(0.05, (t - last) / 1000);
 		last = t;
-		now = t / 1000;
-		if (net?.open && snap && input) {
-			attackAnim -= dt;
-			const me = myState();
+		fight.now = t / 1000;
+		if (net?.open && snap && fight.input) {
+			fight.attackAnim -= dt;
+			const me = fight.myState();
 			const px = pred.x;
 			const py = pred.y;
-			pred.step(dt, me, input.moveDir(), SPEED, collideFn());
-			sendInput(now);
+			pred.step(dt, me, fight.input.moveDir(), fight.speed, collideFn());
+			fight.sendInput();
 			// Footsteps while the player actually walks, one at most every
 			// 320 ms: pushing a wall or lying down stays silent.
 			if (
 				!me?.dn &&
 				Math.abs(pred.x - px) + Math.abs(pred.y - py) > 0.05 &&
-				now - lastStep >= 0.32
+				fight.now - lastStep >= 0.32
 			) {
-				lastStep = now;
+				lastStep = fight.now;
 				play('step');
 			}
 		}
@@ -820,7 +537,7 @@
 			drawRoomLayer(c, curRoom.rows, {
 				locked: curRoom.locked,
 				spk: curRoom.spk,
-				t: now,
+				t: fight.now,
 				dust: isDustRoom,
 				scenery: curScenery,
 				still: reduced,
@@ -832,7 +549,7 @@
 			drawRoomLayer(c, prevRoom.rows, {
 				locked: prevRoom.locked,
 				spk: prevRoom.spk,
-				t: now,
+				t: fight.now,
 				dust: prevRoom.dust,
 				scenery: prevRoom.scenery,
 				still: reduced,
@@ -850,14 +567,14 @@
 				pk.k,
 				(curOff.x + pk.x - origin.x) / LOW,
 				(curOff.y + pk.y - origin.y) / LOW,
-				reduced ? 0 : now
+				reduced ? 0 : fight.now
 			);
 		}
 
 		// telegraphs live in the current room's coordinates: shift into them
 		c.save();
 		c.translate((curOff.x - origin.x) / LOW, (curOff.y - origin.y) / LOW);
-		if (snap) for (const t of snap.tg ?? []) drawTele(c, t, now);
+		if (snap) for (const t of snap.tg ?? []) drawTele(c, t, fight.now);
 		c.restore();
 
 		// Grimm, smoothed towards their snapshots
@@ -869,7 +586,7 @@
 		const list = [...enemies.entries()].sort((a, b) => a[1].y - b[1].y);
 		for (const [, e] of list) {
 			const moving = e.st === 'idle' || e.st === 'charge';
-			const g = drawGrimm({ body: e.body, fx: e.fx, fy: e.fy, fl: e.fl }, now, moving);
+			const g = drawGrimm({ body: e.body, fx: e.fx, fy: e.fy, fl: e.fl }, fight.now, moving);
 			const x = (curOff.x + e.x - origin.x) / LOW;
 			const y = (curOff.y + e.y - origin.y) / LOW;
 			c.fillStyle = alpha(palette.teamBlack, 0.4);
@@ -877,7 +594,7 @@
 			c.ellipse(x, y + 4, e.r / LOW + 2, (e.r / LOW) * 0.6, 0, 0, TAU);
 			c.fill();
 			if (e.st === 'wind') {
-				c.fillStyle = alpha(palette.danger, 0.25 + 0.15 * Math.sin(now * 20));
+				c.fillStyle = alpha(palette.danger, 0.25 + 0.15 * Math.sin(fight.now * 20));
 				c.beginPath();
 				c.arc(x, y, e.r / LOW + 4, 0, TAU);
 				c.fill();
@@ -909,20 +626,18 @@
 		}
 
 		// players, sorted by y so lower ones overlap upper ones
-		const players = interpolate(dt);
+		const players = interpolateEntities(fight.ents, fight.meId, pred, dt);
 		for (const [id, e] of players) {
 			const sp = e.s;
 			const r = roster.get(id);
 			if (!sp || !r) continue;
-			const isMe = id === meId;
-			const [ffx, ffy] = isMe ? facing : [sp.fx, sp.fy];
+			const isMe = id === fight.meId;
+			const [ffx, ffy] = isMe ? fight.facing : [sp.fx, sp.fy];
 			const { v, flip } = viewOf(ffx, ffy);
-			const moving = isMe
-				? (input?.moveDir()[0] ?? 0) !== 0 || (input?.moveDir()[1] ?? 0) !== 0
-				: !!sp.mv;
+			const moving = isMe ? fight.moving : !!sp.mv;
 			if (moving) e.walk += dt * 9;
 			let frame = moving ? [0, 1, 2, 3][Math.floor(e.walk) % 4] : 0;
-			if ((isMe && attackAnim > 0) || (!isMe && sp.a === 'attack')) frame = 4;
+			if ((isMe && fight.attackAnim > 0) || (!isMe && sp.a === 'attack')) frame = 4;
 			const spr = charSprite(r.body, r.pal, v, frame);
 			const x = Math.round((curOff.x + e.x - origin.x) / LOW);
 			const y = Math.round((curOff.y + e.y - origin.y) / LOW);
@@ -970,10 +685,10 @@
 		const sh = visH / LOW;
 		let shx = 0;
 		let shy = 0;
-		if (shake > 0) {
-			shake -= dt;
-			shx = (Math.random() - 0.5) * 10 * shake * 4;
-			shy = (Math.random() - 0.5) * 10 * shake * 4;
+		if (fight.shake > 0) {
+			fight.shake -= dt;
+			shx = (Math.random() - 0.5) * 10 * fight.shake * 4;
+			shy = (Math.random() - 0.5) * 10 * fight.shake * 4;
 		}
 		ctx2.drawImage(low, sx, sy, sw, sh, shx, shy, sw * LOW * scale, sh * LOW * scale);
 
@@ -989,9 +704,9 @@
 			const Y = oy + (curOff.y + e.y - 36) * scale;
 			ctx2.fillStyle = alpha(palette.teamBlack, 0.67);
 			ctx2.fillText(r.name, X + 1, Y + 1);
-			ctx2.fillStyle = id === meId ? palette.torchBright : palette.inkHi;
+			ctx2.fillStyle = id === fight.meId ? palette.torchBright : palette.inkHi;
 			ctx2.fillText(r.name, X, Y);
-			if (id !== meId) {
+			if (id !== fight.meId) {
 				const w = 28 * scale;
 				const h = 3 * scale;
 				ctx2.fillStyle = palette.teamBlack;
@@ -1057,12 +772,12 @@
 			}
 		}
 		// the target arrow: which Grimm the keys and thumbs aim at
-		if (input?.autoAim && phase === 'fight') {
+		if (fight.input?.autoAim && snap?.ph === 'fight') {
 			const t = target();
 			if (t) {
 				const e = enemies.get(t[0])!;
 				const X = ox + (curOff.x + e.x) * scale;
-				const Y = oy + (curOff.y + e.y - e.r - 20) * scale + Math.sin(now * 6) * 3 * dpr;
+				const Y = oy + (curOff.y + e.y - e.r - 20) * scale + Math.sin(fight.now * 6) * 3 * dpr;
 				const s = 7 * dpr;
 				ctx2.beginPath();
 				ctx2.moveTo(X - s, Y - s * 1.3);
@@ -1078,7 +793,7 @@
 		}
 		if (snap) drawMinimap(ctx2, snap.map, ctx2.canvas.width - 12, 12 + topH);
 		// joystick
-		const joy = input?.joy;
+		const joy = fight.input?.joy;
 		if (joy && joy.id !== null) {
 			ctx2.strokeStyle = alpha(palette.inkHi, 0.35);
 			ctx2.lineWidth = 3 * dpr;
@@ -1093,24 +808,6 @@
 			ctx2.arc((joy.ox + dx * l) * dpr, (joy.oy + dy * l) * dpr, 18 * dpr, 0, TAU);
 			ctx2.fill();
 		}
-	}
-
-	/** Every entity smoothed towards its snapshot; the local player follows the prediction. */
-	function interpolate(dt: number): [number, DisplayEntity][] {
-		const list: [number, DisplayEntity][] = [];
-		for (const [id, e] of ents) {
-			if (id === meId && pred.ready) {
-				e.x = pred.x;
-				e.y = pred.y;
-			} else {
-				const k = 1 - Math.exp(-dt * 12);
-				e.x += (e.tx - e.x) * k;
-				e.y += (e.ty - e.y) * k;
-			}
-			list.push([id, e]);
-		}
-		list.sort((a, b) => a[1].y - b[1].y);
-		return list;
 	}
 
 	function viewOf(fx2: number, fy2: number): { v: 'side' | 'down' | 'up'; flip: boolean } {
@@ -1140,12 +837,12 @@
 		low.height = (H * ROOMS) / LOW;
 		lctx = low.getContext('2d');
 		resize();
-		input = new InputController(viewEl, {
+		fight.input = new InputController(viewEl, {
 			connected: () => !!net?.open,
 			aimDir,
-			roll,
-			semblance,
-			useSkill,
+			roll: () => fight.roll(),
+			semblance: () => fight.semblance(),
+			useSkill: (i, aim) => fight.useSkill(i, aim),
 			cycleTarget
 		});
 		net = new ArenaNet<DungeonMessage>({
@@ -1187,8 +884,9 @@
 				}
 			}
 		});
+		fight.net = net;
 		last = performance.now();
-		now = last / 1000;
+		fight.now = last / 1000;
 		raf = requestAnimationFrame(frame);
 		return () => {
 			window.removeEventListener('pointerdown', wake);
@@ -1201,8 +899,9 @@
 			stopGroup('combat');
 			net?.stop();
 			net = null;
-			input?.destroy();
-			input = null;
+			fight.net = null;
+			fight.input?.destroy();
+			fight.input = null;
 			ctx = null;
 			lctx = null;
 			low = null;
@@ -1232,7 +931,7 @@
 		{/if}
 
 		<div class="party">
-			{#each hud.party as m (m.id)}
+			{#each fight.party as m (m.id)}
 				<div class="m" class:self={m.me} class:down={m.down}>
 					<img class="ra-cutout" src={getCardIconUri(m.card)} alt="" />
 					<div><span class="dl">{m.dl}</span>{m.name}</div>
@@ -1245,7 +944,7 @@
 			<CoachCard {coach} />
 		{/if}
 
-		{#if hud.me && hud.me.dn}
+		{#if fight.me && fight.me.dn}
 			<div class="downmsg">Knocked out…</div>
 		{/if}
 
@@ -1284,28 +983,28 @@
 		<div class="me">
 			<div class="bars">
 				<div class="lbl">
-					<span>Aura</span><span>{hud.me ? `${hud.me.au} / ${hud.me.mau}` : ''}</span>
+					<span>Aura</span><span>{fight.me ? `${fight.me.au} / ${fight.me.mau}` : ''}</span>
 				</div>
 				<div class="bar aura">
-					<i style:transform={`scaleX(${hud.me ? hpFrac(hud.me.au, hud.me.mau) : 0})`}></i>
+					<i style:transform={`scaleX(${fight.me ? hpFrac(fight.me.au, fight.me.mau) : 0})`}></i>
 				</div>
 				<div class="lbl">
-					<span>Health</span><span>{hud.me ? `${hud.me.hp} / ${hud.me.mhp}` : ''}</span>
+					<span>Health</span><span>{fight.me ? `${fight.me.hp} / ${fight.me.mhp}` : ''}</span>
 				</div>
 				<div class="bar hp">
-					<i style:transform={`scaleX(${hud.me ? hpFrac(hud.me.hp, hud.me.mhp) : 0})`}></i>
+					<i style:transform={`scaleX(${fight.me ? hpFrac(fight.me.hp, fight.me.mhp) : 0})`}></i>
 				</div>
 			</div>
 			<SkillBar
-				{skills}
-				cds={hud.me?.cds ?? []}
-				rcd={hud.me?.rcd ?? 0}
-				rollCd={ROLL_CD}
-				ch={hud.me?.ch ?? 0}
-				semFull={SEM_FULL}
-				onSkill={(i) => useSkill(i, aimDir())}
-				onRoll={roll}
-				onSemblance={semblance}
+				skills={fight.skills}
+				cds={fight.me?.cds ?? []}
+				rcd={fight.me?.rcd ?? 0}
+				rollCd={fight.rollCd}
+				ch={fight.me?.ch ?? 0}
+				semFull={fight.semFull}
+				onSkill={(i) => fight.useSkill(i, aimDir())}
+				onRoll={() => fight.roll()}
+				onSemblance={() => fight.semblance()}
 			/>
 		</div>
 	</div>
