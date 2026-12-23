@@ -8,3 +8,6 @@ bun.lockb
 # Screenshot harness: fixtures are commented JSON, shots are binary output
 scripts/fixtures
 scripts/shots
+
+# Written by cmd/docsgen, in its own layout
+src/lib/content/commands.generated.ts
