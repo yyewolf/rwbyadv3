@@ -2,7 +2,6 @@ package pve
 
 import (
 	"context"
-	"time"
 	"uuid"
 
 	"github.com/riverqueue/river"
@@ -15,15 +14,6 @@ type TurnTimeoutArgs struct {
 }
 
 func (TurnTimeoutArgs) Kind() string { return "pve_turn_timeout" }
-
-// insertOpts carries the insert options the scheduling helper shares: a
-// scheduled time and uniqueness by args, so each turn one deadline job.
-func insertOpts(at time.Time) *river.InsertOpts {
-	return &river.InsertOpts{
-		ScheduledAt: at,
-		UniqueOpts:  river.UniqueOpts{ByArgs: true},
-	}
-}
 
 type turnTimeoutWorker struct {
 	river.WorkerDefaults[TurnTimeoutArgs]

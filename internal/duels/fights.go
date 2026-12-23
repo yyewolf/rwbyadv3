@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"uuid"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
@@ -14,55 +15,52 @@ import (
 // no longer has. The duel ends as a draw with reason script_error.
 var ErrCardMissing = errors.New("duels: a fighter's card no longer exists")
 
-// FightCache maps duel ids to their running fight. On a miss — a restart or
-// an eviction — the fight is rebuilt from the stored snapshot by replaying
-// the resolved choices: same seed and choices give identical state, which
-// the engine guarantees and tests.
+// FightCache keeps the running fights by the id of their row, for the duels
+// and the Grimm fights alike. A fight it does not hold, or holds at another
+// turn than the row's, is rebuilt from the row by replaying the resolved
+// choices: same seed and choices give identical state, which the engine
+// guarantees and tests.
 //
-// A fight is only ever touched by one goroutine at a time: the choice writes
-// serialise on the duel's database row lock, and the timeout worker takes
-// the same lock. The cache guards its map only.
+// A cached fight may only be touched under its row's lock: the picks and the
+// timeout worker take it. The cache guards its map only; whoever just wants
+// to look at a fight builds their own with BuildFight.
 type FightCache struct {
 	mu  sync.Mutex
-	m   map[string]*duel.Fight
+	m   map[uuid.UUID]*duel.Fight
 	lib *duel.Library
 }
 
 // NewFightCache builds a cache over a compiled card library.
 func NewFightCache(lib *duel.Library) *FightCache {
-	return &FightCache{m: make(map[string]*duel.Fight), lib: lib}
+	return &FightCache{m: make(map[uuid.UUID]*duel.Fight), lib: lib}
 }
 
-// Get returns the fight of a duel, rebuilding it when it is not cached.
-func (c *FightCache) Get(d *models.Duel) (*duel.Fight, error) {
+// Get returns the fight of a row, at the turn its choices lead to.
+func (c *FightCache) Get(id uuid.UUID, fighters []models.DuelFighter, seed int64, choices []models.DuelChoices) (*duel.Fight, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if f, ok := c.m[d.ID.String()]; ok {
+	// Another process may have played turns since this one cached the fight.
+	if f, ok := c.m[id]; ok && len(f.History(duel.SideA)) == len(choices) {
 		return f, nil
 	}
 
-	f, err := c.rebuild(d)
+	f, err := BuildFight(c.lib, fighters, seed, choices)
 	if err != nil {
 		return nil, err
 	}
-	c.m[d.ID.String()] = f
+	c.m[id] = f
 
 	return f, nil
 }
 
-// Forget drops a duel's fight. The next Get rebuilds it from the stored row,
-// which is the source of truth.
-func (c *FightCache) Forget(id fmt.Stringer) {
+// Forget drops a fight. The next Get rebuilds it from the stored row, which
+// is the source of truth.
+func (c *FightCache) Forget(id uuid.UUID) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	delete(c.m, id.String())
-}
-
-// rebuild builds a fresh fight by replaying the stored choices.
-func (c *FightCache) rebuild(d *models.Duel) (*duel.Fight, error) {
-	return BuildFight(c.lib, d.Fighters.V, d.Seed, d.Choices.V)
+	delete(c.m, id)
 }
 
 // BuildFight builds a fresh fight from stored fighter snapshots, a seed and

@@ -9,12 +9,14 @@ import (
 	"log/slog"
 	"time"
 
+	"uuid"
+
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"uuid"
 )
 
 // How long a challenge waits for an answer, the first turn waits for both
@@ -44,22 +46,13 @@ type Engine struct {
 	renderer Renderer
 }
 
-// current is the engine registered at startup; the command package reads it
-// through Current, like the notifications repository does.
-var current *Engine
-
-// Current returns the engine registered at startup, or nil.
-func Current() *Engine { return current }
-
 // NewEngine builds the engine over the deps' card library. Call
 // RegisterWorkers once with it.
 func NewEngine(d *deps.Deps) (*Engine, error) {
 	if d.DuelLib == nil {
 		return nil, errors.New("duels: no card library in deps")
 	}
-	e := &Engine{deps: d, cache: NewFightCache(d.DuelLib)}
-	current = e
-	return e, nil
+	return &Engine{deps: d, cache: NewFightCache(d.DuelLib)}, nil
 }
 
 // SetRenderer attaches the public-message renderer.
@@ -69,7 +62,7 @@ func (e *Engine) log() *slog.Logger { return slog.Default() }
 
 // ScheduleExpire queues the job that expires a still-pending challenge.
 func (e *Engine) ScheduleExpire(ctx context.Context, d *models.Duel) {
-	_, err := e.deps.Jobs.Insert(ctx, ExpireArgs{DuelID: d.ID}, insertOpts(time.Now().Add(ChallengeTimeout)))
+	_, err := e.deps.Jobs.Insert(ctx, ExpireArgs{DuelID: d.ID}, jobs.UniqueAt(time.Now().Add(ChallengeTimeout)))
 	if err != nil {
 		e.log().Error("could not schedule duel expiry", "err", err, "duel_id", d.ID)
 	}
@@ -78,14 +71,14 @@ func (e *Engine) ScheduleExpire(ctx context.Context, d *models.Duel) {
 // ScheduleTurn queues the job that applies a missed turn deadline, unique
 // per duel and turn.
 func (e *Engine) ScheduleTurn(ctx context.Context, d *models.Duel, turn int, at time.Time) {
-	_, err := e.deps.Jobs.Insert(ctx, TurnTimeoutArgs{DuelID: d.ID, Turn: turn}, insertOpts(at))
+	_, err := e.deps.Jobs.Insert(ctx, TurnTimeoutArgs{DuelID: d.ID, Turn: turn}, jobs.UniqueAt(at))
 	if err != nil {
 		e.log().Error("could not schedule duel turn timeout", "err", err, "duel_id", d.ID, "turn", turn)
 	}
 }
 
-// seed is a random uint64, stored as a positive bigint.
-func seed() int64 {
+// NewSeed is a random uint64, stored as a positive bigint.
+func NewSeed() int64 {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		// Crypto randomness failing should not stop a duel.
@@ -179,9 +172,10 @@ func (e *Engine) SetMessage(ctx context.Context, duelID uuid.UUID, channelID, me
 	return err
 }
 
-// Fight returns a duel's running fight, rebuilding it when needed.
+// Fight builds the duel's fight as its row has it, for the caller alone to
+// read.
 func (e *Engine) Fight(d *models.Duel) (*duel.Fight, error) {
-	return e.cache.Get(d)
+	return BuildFight(e.deps.DuelLib, d.Fighters.V, d.Seed, d.Choices.V)
 }
 
 // loadDuelTx loads and locks a duel's row inside tx.
@@ -274,7 +268,7 @@ func (e *Engine) Accept(ctx context.Context, duelID uuid.UUID, userID string) (*
 		}
 
 		d.Fighters.V = []models.DuelFighter{snapshot(challengerCard), snapshot(opponentCard)}
-		d.Seed = seed()
+		d.Seed = NewSeed()
 		d.ChallengerCardID = &challengerCard.ID
 		d.OpponentCardID = &opponentCard.ID
 		d.TurnDeadline = time.Now().Add(FirstTurnTimeout)
@@ -413,7 +407,7 @@ func (e *Engine) Pick(ctx context.Context, duelID uuid.UUID, userID, choice stri
 			return errors.New("duels: you already locked in a move for this turn")
 		}
 
-		fight, err := e.cache.Get(d)
+		fight, err := e.cache.Get(d.ID, d.Fighters.V, d.Seed, d.Choices.V)
 		if err != nil {
 			// A fighter snapshot names a card that is gone, or the replay
 			// broke: the duel ends as a draw, no rewards.
@@ -628,7 +622,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 			return nil // the turn resolved in time, or the duel moved on
 		}
 
-		fight, err := e.cache.Get(d)
+		fight, err := e.cache.Get(d.ID, d.Fighters.V, d.Seed, d.Choices.V)
 		if err != nil {
 			if err := e.endDrawTx(ctx, tx, d, &notes, err); err != nil {
 				return err

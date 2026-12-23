@@ -18,6 +18,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/settings"
 	"github.com/yyewolf/rwbyadv3/internal/upgrade"
 	"github.com/yyewolf/rwbyadv3/internal/values"
@@ -48,6 +49,9 @@ type Handler struct {
 	// the bot process is the one that runs job workers.
 	upgrade *upgrade.Engine
 
+	// grimm runs the solo Grimm fights Home starts, nil without an engine.
+	grimm *pve.Engine
+
 	// upgradeRNG and upgradeNow replace the engine's rolls and clock in
 	// tests, through options set from the test file.
 	upgradeRNG func() *rand.Rand
@@ -64,6 +68,11 @@ func WithDiscord(d settings.Discord) Option {
 	return func(h *Handler) {
 		h.settings = settings.NewService(h.deps.DB, d)
 	}
+}
+
+// WithGrimm starts the solo Grimm fights on the process's engine.
+func WithGrimm(e *pve.Engine) Option {
+	return func(h *Handler) { h.grimm = e }
 }
 
 // WithInstances asks Discord about Activity instances through the given

@@ -29,9 +29,9 @@ func (w *deadlineWorker) Work(ctx context.Context, job *river.Job[ArenaDeadlineA
 	return Deadline(ctx, w.d, job.Args.ArenaID)
 }
 
-// registerWorkers adds the arena workers to the job client. Call once,
+// RegisterWorkers adds the arena workers to the job client. Call once,
 // before the client starts.
-func registerWorkers(d *deps.Deps) {
+func RegisterWorkers(d *deps.Deps) {
 	river.AddWorker(d.Workers, &deadlineWorker{d: d})
 }
 

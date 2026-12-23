@@ -27,25 +27,25 @@ const (
 )
 
 type duelsCommand struct {
-	deps *deps.Deps
+	deps   *deps.Deps
+	engine *eng.Engine
 }
 
-// Commands returns the duels command and wires the shared engine's message
-// renderer, so the timeout workers update the same messages.
-func Commands(deps *deps.Deps) []builder.Command {
-	if e := eng.Current(); e != nil {
-		e.SetRenderer(eng.NewRenderer(e))
+// Commands returns the duels command over the engine, and has the engine keep
+// the duels' messages up to date. The engine is nil when only the commands'
+// definitions matter.
+func Commands(deps *deps.Deps, engine *eng.Engine) []builder.Command {
+	if engine != nil {
+		engine.SetRenderer(eng.NewRenderer(engine))
 	}
 	return []builder.Command{
-		DuelsCommand(deps),
+		DuelsCommand(deps, engine),
 	}
 }
 
 // DuelsCommand builds the /duel command.
-func DuelsCommand(deps *deps.Deps) builder.Command {
-	var cmd duelsCommand
-
-	cmd.deps = deps
+func DuelsCommand(deps *deps.Deps, engine *eng.Engine) builder.Command {
+	cmd := duelsCommand{deps: deps, engine: engine}
 
 	return builder.Command{
 		Menu: "Duels",
@@ -87,9 +87,6 @@ func DuelsCommand(deps *deps.Deps) builder.Command {
 		},
 	}
 }
-
-// engine is the shared duel engine, nil when the app did not build one.
-func (cmd *duelsCommand) engine() *eng.Engine { return eng.Current() }
 
 // friendly maps engine errors to short user-facing messages, empty when the
 // error should bubble to the generic handler.

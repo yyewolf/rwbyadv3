@@ -6,6 +6,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/live"
+	"github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
 type Option func(a *WebApp)
@@ -36,5 +37,12 @@ func WithMux(mux *http.ServeMux) Option {
 func WithHub(hub *live.Hub) Option {
 	return func(a *WebApp) {
 		a.hub = hub
+	}
+}
+
+// WithGrimm gives the Activity the engine of its solo Grimm fights.
+func WithGrimm(e *pve.Engine) Option {
+	return func(a *WebApp) {
+		a.grimm = e
 	}
 }

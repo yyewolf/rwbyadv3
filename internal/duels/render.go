@@ -380,7 +380,7 @@ func (r *restRenderer) UpdateMessage(ctx context.Context, d *models.Duel, events
 	var fight *duel.Fight
 	if d.Status == models.DuelActive {
 		var err error
-		if fight, err = r.e.cache.Get(d); err != nil {
+		if fight, err = r.e.Fight(d); err != nil {
 			// The message refresh is best-effort; the duel is being ended
 			// by the same code path.
 			slog.Warn("could not rebuild fight for render", "err", err, "duel_id", d.ID)

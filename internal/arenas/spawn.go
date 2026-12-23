@@ -15,10 +15,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// depsRef is the app deps Install received; the debounced message refresh
-// reads the arena row through it.
-var depsRef *deps.Deps
-
 // Spawn spawns an arena when the toggle and the cooldown allow it; the
 // caller has rolled the spawn chance. The
 // fallback channel is where the message goes when the server set no

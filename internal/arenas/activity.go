@@ -143,6 +143,8 @@ type FlushResult struct {
 	DamageDealt int
 	// Shares is set only when this flush ended the arena with a win.
 	Shares []Share
+	// Changed says the flush moved the arena's row, so its message is stale.
+	Changed bool
 }
 
 // Flush adds one batch of damage to an arena's pool in one transaction: it
@@ -238,9 +240,7 @@ func Flush(ctx context.Context, db *models.DB, arenaID uuid.UUID, damage map[str
 		return nil, err
 	}
 
-	if changed {
-		ScheduleRefresh(arenaID)
-	}
+	res.Changed = changed
 	return res, nil
 }
 

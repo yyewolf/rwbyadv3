@@ -22,21 +22,21 @@ const (
 )
 
 type grimmCommand struct {
-	deps *deps.Deps
+	deps   *deps.Deps
+	engine *pve.Engine
 }
 
-// Commands returns the grimm command.
-func Commands(deps *deps.Deps) []builder.Command {
+// Commands returns the grimm command over the engine, nil when only the
+// command's definition matters.
+func Commands(deps *deps.Deps, engine *pve.Engine) []builder.Command {
 	return []builder.Command{
-		GrimmCommand(deps),
+		GrimmCommand(deps, engine),
 	}
 }
 
 // GrimmCommand builds the /grimm command.
-func GrimmCommand(deps *deps.Deps) builder.Command {
-	var cmd grimmCommand
-
-	cmd.deps = deps
+func GrimmCommand(deps *deps.Deps, engine *pve.Engine) builder.Command {
+	cmd := grimmCommand{deps: deps, engine: engine}
 
 	return builder.Command{
 		Menu: "Grimm",
@@ -68,13 +68,10 @@ func GrimmCommand(deps *deps.Deps) builder.Command {
 	}
 }
 
-// engine is the shared PvE engine, nil when the app did not build one.
-func (cmd *grimmCommand) engine() *pve.Engine { return pve.Current() }
-
 // Fight handles /grimm fight: it starts a solo fight against a random
 // Grimm, or returns the one the player already has.
 func (cmd *grimmCommand) Fight(event *handler.CommandEvent) error {
-	e := cmd.engine()
+	e := cmd.engine
 	if e == nil {
 		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}
@@ -95,7 +92,7 @@ func (cmd *grimmCommand) Fight(event *handler.CommandEvent) error {
 
 // Flee handles /grimm flee.
 func (cmd *grimmCommand) Flee(event *handler.CommandEvent) error {
-	e := cmd.engine()
+	e := cmd.engine
 	if e == nil {
 		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}
@@ -120,7 +117,7 @@ func (cmd *grimmCommand) Flee(event *handler.CommandEvent) error {
 
 // Status handles /grimm status: it finds the player's active solo fight.
 func (cmd *grimmCommand) Status(event *handler.CommandEvent) error {
-	e := cmd.engine()
+	e := cmd.engine
 	if e == nil {
 		return event.CreateMessage(ui.Ephemeral("The fights are not ready yet."))
 	}

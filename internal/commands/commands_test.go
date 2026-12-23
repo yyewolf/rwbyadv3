@@ -17,7 +17,7 @@ func TestCommandsAreValid(t *testing.T) {
 	cmds := Commands(&deps.Deps{
 		Config:  &env.Config{Mode: values.Preprod},
 		Workers: river.NewWorkers(),
-	})
+	}, Engines{})
 	if len(cmds) == 0 {
 		t.Fatal("no commands built")
 	}

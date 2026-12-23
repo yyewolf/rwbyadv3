@@ -65,11 +65,12 @@ func testDeps(t *testing.T) *deps.Deps {
 	}
 
 	d := &deps.Deps{DB: db, Jobs: jc, Workers: workers, DuelLib: lib}
-	if _, err := pve.NewEngine(d); err != nil {
+	e, err := pve.NewEngine(d)
+	if err != nil {
 		t.Fatal(err)
 	}
-	pve.RegisterWorkers(pve.Current())
-	Install(d)
+	pve.RegisterWorkers(e)
+	RegisterWorkers(d)
 	return d
 }
 

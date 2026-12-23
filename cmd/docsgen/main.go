@@ -135,7 +135,7 @@ func main() {
 		Config:  &env.Config{Mode: values.Prod},
 		Workers: river.NewWorkers(),
 	}
-	cmds := commands.Commands(deps)
+	cmds := commands.Commands(deps, commands.Engines{})
 
 	menus := make([]docMenu, 0, 16)
 	byMenu := make(map[string]int, 16)

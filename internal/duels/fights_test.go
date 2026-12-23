@@ -4,8 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/skudra-go/ant"
 	"uuid"
+
+	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
@@ -94,7 +95,7 @@ func TestFightReplay(t *testing.T) {
 	}
 
 	cache := NewFightCache(lib)
-	rebuilt, err := cache.Get(row)
+	rebuilt, err := cache.Get(row.ID, row.Fighters.V, row.Seed, row.Choices.V)
 	if err != nil {
 		t.Fatalf("rebuild: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestFightReplay(t *testing.T) {
 	}
 
 	// The cache returns the same fight on a second call.
-	again, err := cache.Get(row)
+	again, err := cache.Get(row.ID, row.Fighters.V, row.Seed, row.Choices.V)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,9 +117,20 @@ func TestFightReplay(t *testing.T) {
 		t.Error("the cache did not reuse the rebuilt fight")
 	}
 
+	// A row at another turn than the cached fight, as when another process
+	// played it, is rebuilt too.
+	earlier := row.Choices.V[:len(row.Choices.V)-1]
+	moved, err := cache.Get(row.ID, row.Fighters.V, row.Seed, earlier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(moved.History(duel.SideA)); got != len(earlier) {
+		t.Errorf("the cache returned a fight at turn %d for a row at turn %d", got, len(earlier))
+	}
+
 	// After Forget, the fight is rebuilt from the row, to the same state.
 	cache.Forget(row.ID)
-	fresh, err := cache.Get(row)
+	fresh, err := cache.Get(row.ID, row.Fighters.V, row.Seed, row.Choices.V)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +201,7 @@ func TestReplayStopsAtEnd(t *testing.T) {
 	}
 
 	cache := NewFightCache(lib)
-	rebuilt, err := cache.Get(row)
+	rebuilt, err := cache.Get(row.ID, row.Fighters.V, row.Seed, row.Choices.V)
 	if err != nil {
 		t.Fatalf("rebuild: %v", err)
 	}
@@ -222,7 +234,7 @@ func TestCardMissing(t *testing.T) {
 	}
 
 	cache := NewFightCache(lib)
-	if _, err := cache.Get(row); err == nil {
+	if _, err := cache.Get(row.ID, row.Fighters.V, row.Seed, row.Choices.V); err == nil {
 		// deleted_card must not exist; when the roster grows to include it,
 		// this test needs a different unknown id.
 		if _, ok := cs["deleted_card"]; ok {
