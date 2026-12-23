@@ -111,7 +111,7 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 
 type playerLevelUpWorker struct {
 	river.WorkerDefaults[PlayerLevelUpArgs]
-	n *NotificationsRepository
+	n *notifier
 }
 
 func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {

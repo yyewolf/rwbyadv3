@@ -81,8 +81,10 @@ func New(options ...Option) *App {
 
 	app.deps.Events = bus.New()
 
-	app.shutdown = make(chan struct{})
-	app.errorChannel = make(chan error)
+	// Buffered, so a signal or a failure that comes before Start listens is
+	// kept instead of dropped.
+	app.shutdown = make(chan struct{}, 1)
+	app.errorChannel = make(chan error, 1)
 
 	// The Github client serves /bugs (bot commands) and the Github login
 	// (web): the game module alone never needs it.
@@ -158,6 +160,10 @@ func New(options ...Option) *App {
 			// Dungeon runs post their result message through a River job.
 			dungeons.RegisterWorkers(app.deps)
 		}
+
+		// The web module sells cards before the gateway is ready, and its
+		// DMs go through these.
+		notifications.RegisterWorkers(app.deps)
 
 		app.registerPeriodicJobs()
 	}
@@ -246,8 +252,6 @@ func (app *App) OnReady(_ *events.Ready) {
 				slog.Error("slash commands are not registered with Discord", "err", err)
 			}
 		}()
-
-		notifications.NewNotificationsRepository(app.deps)
 
 		app.StartLater()
 	})

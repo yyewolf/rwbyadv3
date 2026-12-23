@@ -10,7 +10,9 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
-func (a *App) Start() {
+// Start runs the app until Shutdown, or until a part it cannot run without
+// fails: the error says which, and the process should exit on it.
+func (a *App) Start() error {
 	// The monitor runs for the process's lifetime: the error writer needs
 	// the database, so it starts here, after main has opened it. The
 	// context ends on shutdown, which flushes and drains both.
@@ -34,7 +36,6 @@ func (a *App) Start() {
 
 			select {
 			case a.errorChannel <- err:
-				slog.Error("An error stopped execution", "error", err)
 			default:
 			}
 		}()
@@ -54,9 +55,7 @@ func (a *App) Start() {
 	// stopMonitors ends the monitor's context, waits with a bound for both
 	// loops to drain, and makes one more usage flush and error drain. The
 	// app waits for them before returning, so the caller can close the
-	// database pool right after. It runs on the shutdown path and on the
-	// early return, when the gateway fails to open: the counts and errors
-	// queued since the last flush must reach the database either way.
+	// database pool right after.
 	stopMonitors := func() {
 		cancelRun()
 
@@ -75,55 +74,61 @@ func (a *App) Start() {
 		}
 	}
 
+	// Whatever ends the app, everything it runs stops with it.
+	var err error
 	select {
 	case <-a.shutdown:
-		if a.modules.Has(ModuleBot) && a.deps.Client != nil {
-			a.deps.Client.Close(context.TODO())
-		}
-
-		if a.webApp != nil {
-			a.webApp.Stop()
-		}
-
-		// The pull feed's timers and goroutines end here; its subscribers'
-		// channels close, which ends the stats streams with them.
-		if a.deps.Pulls != nil {
-			a.deps.Pulls.Stop()
-		}
-
-		// The game module alone owns its hub: its websockets are hijacked
-		// connections a graceful shutdown would not see, so end its rooms
-		// before stopping the listener, as the web app does.
-		if a.gameServer != nil {
-			a.hub.Stop()
-
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-			defer cancel()
-			if err := a.gameServer.Shutdown(ctx); err != nil {
-				slog.Error("could not stop the game server", "err", err)
-			}
-		}
-
-		// The job client only ever started for the bot module.
-		if a.modules.Has(ModuleBot) {
-			if err := a.deps.Jobs.Stop(context.TODO()); err != nil {
-				slog.Error("could not stop job queue", "err", err)
-			}
-		}
-
-		// The monitor goes last: canceling the context ends both loops,
-		// each of which flushes and drains what it holds with a context of
-		// its own. One more flush covers a final flush that failed.
-		stopMonitors()
-	case err := <-a.errorChannel:
+	case err = <-a.errorChannel:
 		slog.Error("An error stopped execution", "error", err)
-
-		// An early return skips the shutdown path, so drain the monitor
-		// here too: nothing else will.
-		stopMonitors()
 	}
 
+	a.stopModules()
+
+	// The monitor goes last: canceling the context ends both loops, each of
+	// which flushes and drains what it holds with a context of its own. One
+	// more flush covers a final flush that failed.
+	stopMonitors()
+
 	time.Sleep(2 * time.Second)
+
+	return err
+}
+
+// stopModules stops what each module of this process runs.
+func (a *App) stopModules() {
+	if a.modules.Has(ModuleBot) && a.deps.Client != nil {
+		a.deps.Client.Close(context.TODO())
+	}
+
+	if a.webApp != nil {
+		a.webApp.Stop()
+	}
+
+	// The pull feed's timers and goroutines end here; its subscribers'
+	// channels close, which ends the stats streams with them.
+	if a.deps.Pulls != nil {
+		a.deps.Pulls.Stop()
+	}
+
+	// The game module alone owns its hub: its websockets are hijacked
+	// connections a graceful shutdown would not see, so end its rooms
+	// before stopping the listener, as the web app does.
+	if a.gameServer != nil {
+		a.hub.Stop()
+
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := a.gameServer.Shutdown(ctx); err != nil {
+			slog.Error("could not stop the game server", "err", err)
+		}
+	}
+
+	// The job client only ever started for the bot module.
+	if a.modules.Has(ModuleBot) && a.deps.Jobs != nil {
+		if err := a.deps.Jobs.Stop(context.TODO()); err != nil {
+			slog.Error("could not stop job queue", "err", err)
+		}
+	}
 }
 
 func (a *App) StartLater() {
@@ -145,7 +150,6 @@ func (a *App) startWeb() {
 
 	select {
 	case a.errorChannel <- err:
-		slog.Error("An error stopped execution", "error", err)
 	default:
 	}
 }
@@ -161,7 +165,6 @@ func (a *App) startGame() {
 
 	select {
 	case a.errorChannel <- err:
-		slog.Error("An error stopped execution", "error", err)
 	default:
 	}
 }

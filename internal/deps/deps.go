@@ -1,6 +1,8 @@
 package deps
 
 import (
+	"log/slog"
+	"sync"
 	"sync/atomic"
 
 	"github.com/disgoorg/disgo/bot"
@@ -51,8 +53,9 @@ type Deps struct {
 	// interactions read them
 	commandMentions atomic.Pointer[map[string]string]
 
-	// cache
-	usr *discord.OAuth2User
+	// botIcon is the bot's avatar, read from Discord by the first footer.
+	botIconMu sync.Mutex
+	botIcon   string
 }
 
 func (d *Deps) CommandMention(c string) string {
@@ -67,12 +70,26 @@ func (d *Deps) SetCommandMentions(m map[string]string) {
 	d.commandMentions.Store(&m)
 }
 
+// Footer is the footer of the bot's embeds. It goes without the bot's avatar
+// while Discord will not say what it is, and the next footer asks again.
 func (d *Deps) Footer() *discord.EmbedFooter {
-	if d.usr == nil {
-		d.usr, _ = d.Client.Rest.GetCurrentUser("")
-	}
 	return &discord.EmbedFooter{
 		Text:    "Made by Yewolf - Support: https://discord.gg/adJGyVxv7H",
-		IconURL: d.usr.EffectiveAvatarURL(),
+		IconURL: d.botIconURL(),
 	}
+}
+
+func (d *Deps) botIconURL() string {
+	d.botIconMu.Lock()
+	defer d.botIconMu.Unlock()
+
+	if d.botIcon == "" {
+		usr, err := d.Client.Rest.GetCurrentUser("")
+		if err != nil {
+			slog.Warn("could not read the bot's avatar", "err", err)
+			return ""
+		}
+		d.botIcon = usr.EffectiveAvatarURL()
+	}
+	return d.botIcon
 }
