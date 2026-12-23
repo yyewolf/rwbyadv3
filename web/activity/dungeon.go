@@ -7,7 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/yyewolf/rwbyadv3/internal/commands/dungeons"
+	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )

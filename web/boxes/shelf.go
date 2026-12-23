@@ -61,7 +61,7 @@ func (h *BoxesApiHandler) Shelf(ctx context.Context, _ *struct{}) (*api.Output[S
 		return nil, HandleErrorJson(err, "Failed to fetch your loot boxes")
 	}
 
-	free := player.MaxSlots(h.deps.Config.App.BackpackSize) - cardCount - player.BackpackReservedSlots
+	free := player.FreeSlots(h.deps.Config.App.BackpackSize, cardCount)
 
 	return api.OK(Shelf{
 		Rows:      shelfRows(boxes),

@@ -24,6 +24,8 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/live"
+	"github.com/yyewolf/rwbyadv3/internal/market"
+	"github.com/yyewolf/rwbyadv3/internal/missions"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	pve "github.com/yyewolf/rwbyadv3/internal/pve"
@@ -164,6 +166,9 @@ func New(options ...Option) *App {
 		// The web module sells cards before the gateway is ready, and its
 		// DMs go through these.
 		notifications.RegisterWorkers(app.deps)
+
+		market.RegisterWorkers(app.deps)
+		missions.RegisterWorkers(app.deps)
 
 		app.registerPeriodicJobs()
 	}

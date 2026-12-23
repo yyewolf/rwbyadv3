@@ -1,3 +1,5 @@
+// Package shop is what the shop sells: its items, their prices, and buying
+// them. The /shop command and the Activity both sell through it.
 package shop
 
 import (

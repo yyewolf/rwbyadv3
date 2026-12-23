@@ -11,8 +11,8 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/commands/shop"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/shop"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )

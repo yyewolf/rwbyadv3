@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/market"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -32,7 +33,7 @@ func TestMarketSearchQueries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &MarketApiHandler{deps: &deps.Deps{DB: db}}
+	h := &MarketApiHandler{market: market.New(&deps.Deps{DB: db})}
 
 	// One listing of a Ruby card by "weissfan". Fixed ids, so a rerun on the
 	// same database finds it already there.

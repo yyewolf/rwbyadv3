@@ -24,8 +24,7 @@ func Commands(deps *deps.Deps) []builder.Command {
 	return []builder.Command{MarketCommand(deps)}
 }
 
-// MarketCommand builds /market. Build it once: the auctions part registers
-// its end job worker.
+// MarketCommand builds /market.
 func MarketCommand(deps *deps.Deps) builder.Command {
 	l := listings.New(deps)
 	a := auctions.New(deps)

@@ -12,6 +12,7 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
@@ -102,7 +103,7 @@ func (e *Engine) log() *slog.Logger { return slog.Default() }
 // scheduleAutoBank queues the job that banks a session left idle until at,
 // unique per session and push count.
 func (e *Engine) scheduleAutoBank(ctx context.Context, sessionID uuid.UUID, pushes int, at time.Time) {
-	_, err := e.deps.Jobs.Insert(ctx, AutoBankArgs{SessionID: sessionID, Pushes: pushes}, insertOpts(at))
+	_, err := e.deps.Jobs.Insert(ctx, AutoBankArgs{SessionID: sessionID, Pushes: pushes}, jobs.UniqueAt(at))
 	if err != nil {
 		e.log().Error("could not schedule upgrade auto-bank", "err", err, "session_id", sessionID)
 	}

@@ -104,7 +104,7 @@ func openTx(ctx context.Context, tx *models.DB, req OpenRequest) (*OpenResult, e
 		return nil, err
 	}
 
-	free := player.MaxSlots(req.BackpackSize) - count - player.BackpackReservedSlots
+	free := player.FreeSlots(req.BackpackSize, count)
 	if free <= 0 {
 		return nil, ErrNoSlots
 	}

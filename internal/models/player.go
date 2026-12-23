@@ -77,10 +77,13 @@ func (p *Player) MaxSlots(backpackSize int) int64 {
 	return p.BackpackLevel * int64(backpackSize)
 }
 
-func (p *Player) UsedSlots() int64 {
-	return int64(len(p.Cards)) + p.BackpackReservedSlots
+func (p *Player) AvailableSlots(backpackSize int) int64 {
+	return p.FreeSlots(backpackSize, int64(len(p.Cards)))
 }
 
-func (p *Player) AvailableSlots(backpackSize int) int64 {
-	return p.MaxSlots(backpackSize) - p.UsedSlots()
+// FreeSlots is how many more cards fit in the backpack of a player holding
+// cards of them, counted by the caller: the slots their bids hold are taken.
+// It is negative for a player over their limit.
+func (p *Player) FreeSlots(backpackSize int, cards int64) int64 {
+	return p.MaxSlots(backpackSize) - cards - p.BackpackReservedSlots
 }

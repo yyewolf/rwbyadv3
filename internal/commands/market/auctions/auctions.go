@@ -2,16 +2,13 @@
 package auctions
 
 import (
-	"context"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
-	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
-	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/market"
 	"github.com/yyewolf/rwbyadv3/internal/utils/confirmation"
 	"github.com/yyewolf/rwbyadv3/internal/values"
 )
@@ -41,28 +38,16 @@ var durations = []discord.ApplicationCommandOptionChoiceInt{
 var testChoice = discord.ApplicationCommandOptionChoiceInt{Name: "1 minute (testing)", Value: testDuration}
 
 type Auctions struct {
-	deps *deps.Deps
+	deps   *deps.Deps
+	market *market.Service
 
 	addConfirmation *confirmation.Handler
 }
 
-// New builds the auctions part of /market and registers the auction end
-// worker: call it once per process.
+// New builds the auctions part of /market.
 func New(deps *deps.Deps) *Auctions {
-	a := &Auctions{deps: deps}
-
-	river.AddWorker(deps.Workers, &auctionEndWorker{cmd: a})
-
-	// A database kept from before the bot ran its own job queue still has
-	// open auctions, and none of them has an end job: queue them again;
-	// unique inserts skip the ones that already have one. Without a
-	// database (the command validation test) there is nothing to queue.
-	if deps.DB != nil {
-		a.scheduleOpenEnds(context.Background())
-	}
-
+	a := &Auctions{deps: deps, market: market.New(deps)}
 	a.addConfirmation = confirmation.NewHandler(deps, addConfirmationId, a.confirmed)
-
 	return a
 }
 
@@ -139,21 +124,6 @@ func (a *Auctions) Register(r handler.Router) {
 	a.addConfirmation.SetupMux(r)
 }
 
-// scheduleOpenEnds queues an end job for every open auction.
-func (a *Auctions) scheduleOpenEnds(ctx context.Context) {
-	auctions, err := a.deps.DB.Auctions.All(ctx)
-	if err != nil {
-		slog.Error("could not list the open auctions to schedule their ends", "err", err)
-		return
-	}
-
-	for _, auction := range auctions {
-		if err := a.scheduleAuctionEnd(ctx, auction.ID, auction.EndsAt); err != nil {
-			slog.Error("could not schedule the end of an auction", "err", err, "auction_id", auction.ID)
-		}
-	}
-}
-
 // guildID returns the server the interaction ran in, or nil in a DM.
 func guildID(event *handler.ComponentEvent) *string {
 	if id := event.GuildID(); id != nil {
@@ -161,18 +131,4 @@ func guildID(event *handler.ComponentEvent) *string {
 		return &s
 	}
 	return nil
-}
-
-// cardName is the card's definition name, or its type id when the library
-// does not know the definition.
-func cardName(card *models.Card) string {
-	if def := card.Primitive(); def != nil {
-		return def.Name
-	}
-	return card.CardType
-}
-
-// mention renders a user mention: announcements show it, they never ping.
-func mention(playerID string) string {
-	return "<@" + playerID + ">"
 }

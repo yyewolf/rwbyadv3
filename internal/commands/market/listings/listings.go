@@ -5,6 +5,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/market"
 )
 
 // pageID is the custom id of the listings view's pagination buttons. It
@@ -12,11 +13,12 @@ import (
 const pageID = "listings/{player_id}/{page}/{action}"
 
 type Listings struct {
-	deps *deps.Deps
+	deps   *deps.Deps
+	market *market.Service
 }
 
 func New(deps *deps.Deps) *Listings {
-	return &Listings{deps: deps}
+	return &Listings{deps: deps, market: market.New(deps)}
 }
 
 // Group is the /market listings subcommand group.

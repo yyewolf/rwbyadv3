@@ -248,7 +248,7 @@ func (s *Service) checkSlots(ctx context.Context, tx *models.DB, p *models.Playe
 	if err != nil {
 		return err
 	}
-	free := p.MaxSlots(s.BackpackSize) - cards - p.BackpackReservedSlots
+	free := p.FreeSlots(s.BackpackSize, cards)
 	if free+int64(out)-int64(in) < 0 {
 		return wrong
 	}
