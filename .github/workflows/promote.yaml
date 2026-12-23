@@ -5,10 +5,10 @@
 # Runs in the "prod" environment, so required reviewers can gate it.
 #
 # Two ways to promote:
-# - Merge the promotion PR (main -> release): the cut commit on main stamps
-#   the release in the changelog, and the merge promotes the latest rc of
-#   exactly that version. The Promotion PR workflow opens the PR and keeps
-#   it current; it stays a draft until the cut lands.
+# - Merge the promotion PR into main (promotion-pr.yaml keeps it open): its
+#   commit is the release cut, which stamps the version in the changelog.
+#   Once Release has published that commit's rc, this workflow promotes
+#   exactly that rc.
 # - Dispatch by hand with an explicit rc: the escape hatch, which skips the
 #   changelog cross-check.
 name: Promote
@@ -20,16 +20,13 @@ on:
         description: Release candidate to promote (e.g. 1.2.0-rc.3). Empty for the latest one.
         required: false
         type: string
-  push:
-    branches:
-    - release
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
-
-concurrency:
-  group: promote
-  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
@@ -37,16 +34,17 @@ env:
   CHART_REPO: oci://ghcr.io/${{ github.repository_owner }}/charts
 
 jobs:
-  promote:
-    name: Promote to stable
-    # Branch creation also fires push; nothing is promoted then.
-    if: github.event_name != 'push' || !github.event.created
+  # Every Release run lands here; only the one that published a cut goes on
+  # to the prod job, so ordinary pushes never wait on a prod approval.
+  resolve:
+    name: Resolve the release
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    environment:
-      name: prod
-    permissions:
-      contents: write
-      packages: write
+    outputs:
+      rc: ${{ steps.resolve.outputs.rc }}
+      stable: ${{ steps.resolve.outputs.stable }}
+      sha: ${{ steps.resolve.outputs.sha }}
+      previous: ${{ steps.resolve.outputs.previous }}
     steps:
     - uses: actions/checkout@v7
       with:
@@ -56,28 +54,27 @@ jobs:
       id: resolve
       env:
         INPUT_RC: ${{ inputs.rc }}
+        HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
       run: |
-        # On dispatch the rc comes from the input: the escape hatch, no
-        # changelog or tree checks. On a push to release — a merged promotion
-        # PR — the rc must be built from exactly this tree and the cut must
-        # have stamped it as a dated release in the changelog.
-        if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-          head_tree="$(git rev-parse 'HEAD^{tree}')"
-          rc=""
-          # The image build can still be running when the promotion PR
-          # merges; wait for the matching rc tag to show up. The knobs only
-          # exist so tests can shrink the wait.
-          for _ in $(seq 1 "${PROMOTE_WAIT_ATTEMPTS:-30}"); do
-            candidate="$(scripts/version.sh latest-rc)"
-            if [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] &&
-              [[ "$(git rev-parse "$candidate^{tree}")" == "$head_tree" ]]; then
-              rc="$candidate"
-              break
-            fi
-            sleep "${PROMOTE_WAIT_SECONDS:-20}"
-          done
+        if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+          # A cut is the commit that changes the changelog's `// release:`
+          # marker to a stamped version; the promotion PR lands as a single
+          # commit, so its first parent is main before the cut. Comparing
+          # the two, not reading the marker alone, keeps the pushes after a
+          # cut from promoting again.
+          file=www/src/lib/content/changelog.generated.ts
+          marker() { git show "$1:$file" 2> /dev/null | grep -m1 '^// release:' || true; }
+          after="$(marker "$HEAD_SHA")"
+          before="$(marker "$HEAD_SHA^1")"
+          stamped="$(sed -n 's#^// release: \([0-9]*\.[0-9]*\.[0-9]*\) [0-9-]*$#\1#p' <<<"$after")"
+          if [[ -z "$stamped" || "$after" == "$before" ]]; then
+            echo "Not a release cut: nothing to promote" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Release published the rc as a tag on exactly this commit.
+          rc="$(git tag --points-at "$HEAD_SHA" | grep -E "^$stamped-rc\.[0-9]+$" | sort -V | tail -n1 || true)"
           if [[ -z "$rc" ]]; then
-            echo "::error::no rc build of this tree is tagged yet: wait for CI to finish, then retry promotion with a manual dispatch (leave rc empty)"
+            echo "::error::the cut stamps $stamped but no $stamped-rc tag points at $HEAD_SHA: the version computed by scripts/version.sh moved, re-cut on main or dispatch by hand"
             exit 1
           fi
         else
@@ -92,15 +89,6 @@ jobs:
           echo "::error::$stable is already released"
           exit 1
         fi
-        # tools/changelog.py writes the marker for the newest changelog
-        # section: version and date once the cut stamps it, "none" while it
-        # is still pending. A push may only promote what the cut stamped.
-        marker="$(grep -m1 '^// release:' www/src/lib/content/changelog.generated.ts || true)"
-        stamped="$(sed -n 's#^// release: \([0-9.]*\) [0-9-]*$#\1#p' <<<"$marker")"
-        if [[ "$GITHUB_EVENT_NAME" == push && "$stamped" != "$stable" ]]; then
-          echo "::error::the changelog stamps '$stamped' (or nothing) instead of $stable: cut the release on main first (python3 tools/changelog.py www --release X.Y.Z), merge that commit, then merge the promotion PR"
-          exit 1
-        fi
         {
           echo "rc=$rc"
           echo "stable=$stable"
@@ -108,6 +96,24 @@ jobs:
           echo "previous=$(scripts/version.sh last-stable)"
         } >> "$GITHUB_OUTPUT"
         echo "Promoting $rc to $stable" >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: Promote to stable
+    needs: resolve
+    if: needs.resolve.outputs.rc != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+    concurrency:
+      group: promote
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
 
     - uses: docker/setup-buildx-action@v4
       with:
@@ -121,8 +127,8 @@ jobs:
 
     - name: Retag images
       env:
-        RC: ${{ steps.resolve.outputs.rc }}
-        STABLE: ${{ steps.resolve.outputs.stable }}
+        RC: ${{ needs.resolve.outputs.rc }}
+        STABLE: ${{ needs.resolve.outputs.stable }}
       run: |
         docker buildx imagetools create --tag "$IMAGE:$STABLE" --tag "$IMAGE:latest" "$IMAGE:$RC"
 
@@ -130,8 +136,8 @@ jobs:
 
     - name: Package and push chart
       env:
-        SHA: ${{ steps.resolve.outputs.sha }}
-        STABLE: ${{ steps.resolve.outputs.stable }}
+        SHA: ${{ needs.resolve.outputs.sha }}
+        STABLE: ${{ needs.resolve.outputs.stable }}
       run: |
         git checkout "$SHA"
         helm package charts/rwbyadv3 --version "$STABLE" --app-version "$STABLE" --destination dist
@@ -148,9 +154,9 @@ jobs:
     - name: Create release
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        SHA: ${{ steps.resolve.outputs.sha }}
-        STABLE: ${{ steps.resolve.outputs.stable }}
-        PREVIOUS: ${{ steps.resolve.outputs.previous }}
+        SHA: ${{ needs.resolve.outputs.sha }}
+        STABLE: ${{ needs.resolve.outputs.stable }}
+        PREVIOUS: ${{ needs.resolve.outputs.previous }}
       run: |
         args=(--target "$SHA" --generate-notes --title "$STABLE" --latest)
         if git rev-parse -q --verify "refs/tags/$PREVIOUS" > /dev/null; then

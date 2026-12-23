@@ -1,8 +1,8 @@
 ---
 # Every push to main becomes a release candidate (X.Y.Z-rc.N), published to
 # GHCR. The beta environment picks it up through Flux.
-# Stable releases for prod ship by merging the promotion PR (main -> release),
-# which triggers the Promote workflow.
+# Stable releases for prod ship by merging the promotion PR into main: its
+# cut commit runs through here like any other, then Promote retags its rc.
 name: Release
 
 on:

@@ -2,8 +2,9 @@
 """Player-facing release notes, from the `player:` commit line.
 
 The release process itself does not change: open a PR, merge (the rc build
-ships to preprod), promote to prod by merging the promotion PR (main ->
-release). This tool only renders the notes that flow carries:
+ships to preprod), promote to prod by merging the promotion PR into main
+(promotion-pr.yaml runs the cut below for it). This tool only renders the
+notes that flow carries:
 
   python3 tools/changelog.py www [--release X.Y.Z]
       Regenerate CHANGELOG.md (git-cliff) and the website changelog data
