@@ -7,7 +7,8 @@
 # Two ways to promote:
 # - Merge the promotion PR (main -> release): the cut commit on main stamps
 #   the release in the changelog, and the merge promotes the latest rc of
-#   exactly that version. GitHub keeps the PR updated as main advances.
+#   exactly that version. The Promotion PR workflow opens the PR and keeps
+#   it current; it stays a draft until the cut lands.
 # - Dispatch by hand with an explicit rc: the escape hatch, which skips the
 #   changelog cross-check.
 name: Promote
