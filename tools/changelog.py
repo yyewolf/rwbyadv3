@@ -107,6 +107,15 @@ def player_notes(message: str) -> list[str]:
     return notes
 
 
+def sentence_case(note: str) -> str:
+    """Start a note with a capital: commit habits write them lowercase, but
+    the changelog page and Discord read them as sentences. A note that
+    opens with a command (/begin) or a symbol is left alone."""
+    if note[:1].islower():
+        return note[0].upper() + note[1:]
+    return note
+
+
 def collect(repo: Path, start: str | None, end: str) -> list[str]:
     rng = end if start is None else f'{start}..{end}'
     raw = git(repo, 'log', '--format=%x1f%B%x1e', rng)
@@ -116,7 +125,7 @@ def collect(repo: Path, start: str | None, end: str) -> list[str]:
         message = record.strip().lstrip('\x1f')
         if not message:
             continue
-        for note in player_notes(message):
+        for note in map(sentence_case, player_notes(message)):
             if note not in seen:
                 seen.add(note)
                 notes.append(note)

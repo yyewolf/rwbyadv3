@@ -498,6 +498,7 @@ by tools/changelog.py.
 - **www:** Hero cards render the full art instead of the 128px icon
 - **design:** Game cards offer the 2x thumbnail to hidpi screens
 - **www:** The duel finale shows the full art
+- **changelog:** Wrapped player notes keep their whole text
 ### Reverted
 
 - **www:** Take back unfinished arena/dungeon edits pushed by mistake in 590d260

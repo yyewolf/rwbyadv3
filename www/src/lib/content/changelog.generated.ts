@@ -15,9 +15,10 @@ export const RELEASES: Release[] = [
 		version: '2.0.0',
 		date: null,
 		notes: [
-			'the site has a changelog page now',
+			'The site has a changelog page now',
 			'Opening the game before /begin now shows a welcome screen that starts your account and opens your first box, or skips straight to Home.',
-			"/begin is one short message with an Open your box button, and new players get a getting started list on the game's Home that Hide removes on every device."
+			"/begin is one short message with an Open your box button, and new players get a getting started list on the game's Home that Hide removes on every device.",
+			'The changelog shows the full text of every note'
 		]
 	}
 ];
