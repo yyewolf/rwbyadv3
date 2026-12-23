@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from changelog import player_notes  # noqa: E402
+from changelog import player_notes, sentence_case  # noqa: E402
 
 
 class PlayerNotes(unittest.TestCase):
@@ -52,6 +52,16 @@ class PlayerNotes(unittest.TestCase):
 
     def test_prose_mention_is_not_a_note(self):
         self.assertEqual(player_notes('lines ride a `player:` commit trailer\n'), [])
+
+
+class SentenceCase(unittest.TestCase):
+    def test_capitalizes_a_lowercase_start(self):
+        self.assertEqual(sentence_case('the site has a changelog page now'),
+                         'The site has a changelog page now')
+
+    def test_leaves_commands_and_capitals(self):
+        for note in ('/begin is one short message', 'Opening the game', ''):
+            self.assertEqual(sentence_case(note), note)
 
 
 if __name__ == '__main__':
