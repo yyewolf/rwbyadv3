@@ -79,7 +79,10 @@ func TestCheckRealCards(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cards.LoadCards: %v", err)
 	}
-	if err := Check(cs, scriptRules()); err != nil {
+	// The bot checks the shipped cards against the default rules at start;
+	// the test rules know no clash types, so declared clash overrides
+	// would fail here while passing in production.
+	if err := Check(cs, DefaultRules()); err != nil {
 		t.Fatalf("Check: %v", err)
 	}
 }

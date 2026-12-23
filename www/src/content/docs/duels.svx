@@ -8,7 +8,7 @@ A duel pits your selected card against another player's. Both players need a car
 
 Each turn, both fighters pick a move: one of the card's attacks or its semblance. Picks stay hidden until both are in. The turn then resolves, and everyone watching sees the same screen.
 
-Attacks carry a clash type: melee beats dash, dash beats ranged, ranged beats melee. Winning the clash means you act first that turn and deal 20 percent more damage. Semblances sit outside the triangle.
+Attacks carry a clash type: melee beats dash, dash beats ranged, ranged beats melee. Every character but Jaune Arc has attacks of all three types. When the two picks clash, the winner's attack deals 10 percent more damage. Semblances sit outside the triangle.
 
 A turn lasts 30 seconds. The first turn lasts 2 minutes, so both fighters can open the Activity. Miss two turns in a row and the duel is forfeit. At 50 turns, the winner is whoever kept more health.
 

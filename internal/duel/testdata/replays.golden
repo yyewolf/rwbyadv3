@@ -121,8 +121,9 @@ t1 damage 0>1 atk=rush_in src=attack 44 (aura 44 hp 0)
 t1 stunned 1>0
 t2 turn 0>0
 t2 aura 1>1 src=regen 6
+t2 clash 0>1 atk=parade text=dummy_smash
 t2 action 0>0 atk=parade src=attack
-t2 damage 0>1 atk=parade src=attack 34 (aura 34 hp 0)
+t2 damage 0>1 atk=parade src=attack 37 (aura 37 hp 0)
 t2 action 1>0 atk=dummy_smash src=attack
 t2 damage 1>0 atk=dummy_smash src=attack 55 (aura 55 hp 0)
 t3 turn 0>0
@@ -136,7 +137,7 @@ t4 turn 0>0
 t4 aura 0>0 src=regen 6
 t4 aura 1>1 src=regen 6
 t4 action 0>0 atk=steelfang_slash src=attack
-t4 damage 0>1 atk=steelfang_slash src=attack 28 (aura 25 hp 3)
+t4 damage 0>1 atk=steelfang_slash src=attack 28 (aura 22 hp 6)
 t4 action 1>0 atk=dummy_smash src=attack
 t4 damage 1>0 atk=dummy_smash src=attack 55 (aura 27 hp 28)
 t5 turn 0>0
@@ -187,17 +188,19 @@ t10 end 0>0
 
 ## adam vs dummy, side A, seed 1
 t1 turn 0>0
+t1 clash 0>1 atk=slash text=dummy_smash
 t1 action 0>0 atk=slash src=attack
-t1 damage 0>1 atk=slash src=attack 46 (aura 46 hp 0)
+t1 damage 0>1 atk=slash src=attack 50 (aura 50 hp 0)
 t1 action 1>0 atk=dummy_smash src=attack
 t1 damage 1>0 atk=dummy_smash src=attack 53 (aura 53 hp 0)
 t2 turn 0>0
 t2 aura 0>0 src=regen 7
 t2 aura 1>1 src=regen 6
+t2 clash 1>0 atk=dummy_smash text=draw
 t2 action 0>0 atk=draw src=attack
 t2 damage 0>1 atk=draw src=attack 31 (aura 31 hp 0)
 t2 action 1>0 atk=dummy_smash src=attack
-t2 damage 1>0 atk=dummy_smash src=attack 53 (aura 53 hp 0)
+t2 damage 1>0 atk=dummy_smash src=attack 58 (aura 58 hp 0)
 t3 turn 0>0
 t3 aura 0>0 src=regen 7
 t3 aura 1>1 src=regen 6
@@ -216,23 +219,25 @@ t4 damage 0>1 atk=rend src=attack 40 (aura 40 hp 0)
 t4 status 1>1 status=bleed 10
 t4 damage 1>1 src=bleed 6 (aura 6 hp 0)
 t4 action 1>0 atk=dummy_smash src=attack
-t4 damage 1>0 atk=dummy_smash src=attack 53 (aura 19 hp 34)
+t4 damage 1>0 atk=dummy_smash src=attack 53 (aura 14 hp 39)
 t5 turn 0>0
 t5 aura 0>0 src=regen 7
 t5 aura 1>1 src=regen 6
+t5 clash 0>1 atk=slash text=dummy_smash
 t5 action 0>0 atk=slash src=attack
-t5 damage 0>1 atk=slash src=attack 46 (aura 33 hp 13)
+t5 damage 0>1 atk=slash src=attack 50 (aura 29 hp 21)
 t5 damage 1>1 src=bleed 6 (aura 0 hp 6)
 t5 action 1>0 atk=dummy_smash src=attack
 t5 damage 1>0 atk=dummy_smash src=attack 53 (aura 7 hp 46)
 t6 turn 0>0
 t6 aura 0>0 src=regen 7
 t6 aura 1>1 src=regen 6
+t6 clash 1>0 atk=dummy_smash text=draw
 t6 action 0>0 atk=draw src=attack
 t6 damage 0>1 atk=draw src=attack 31 (aura 6 hp 25)
 t6 damage 1>1 src=bleed 6 (aura 0 hp 6)
 t6 action 1>0 atk=dummy_smash src=attack
-t6 damage 1>0 atk=dummy_smash src=attack 53 (aura 7 hp 46)
+t6 damage 1>0 atk=dummy_smash src=attack 58 (aura 7 hp 51)
 t6 expire 1>1 status=bleed
 t7 turn 0>0
 t7 aura 0>0 src=regen 7
@@ -246,6 +251,7 @@ t7 expire 0>0 status=guard
 t8 turn 0>0
 t8 aura 0>0 src=regen 7
 t8 aura 1>1 src=regen 6
+t8 clash 0>1 atk=slash text=dummy_smash
 t8 action 0>0 atk=slash src=attack
 t8 dodge 1>0 atk=slash src=attack
 t8 action 1>0 atk=dummy_smash src=attack
@@ -253,6 +259,7 @@ t8 damage 1>0 atk=dummy_smash src=attack 53 (aura 7 hp 46)
 t9 turn 0>0
 t9 aura 0>0 src=regen 7
 t9 aura 1>1 src=regen 6
+t9 clash 1>0 atk=dummy_smash text=draw
 t9 action 0>0 atk=draw src=attack
 t9 damage 0>1 atk=draw src=attack 31 (aura 18 hp 13)
 t9 stunned 1>0
@@ -268,17 +275,19 @@ t10 expire 0>0 status=guard
 t11 turn 0>0
 t11 aura 0>0 src=regen 7
 t11 aura 1>1 src=regen 6
+t11 clash 0>1 atk=slash text=dummy_smash
 t11 action 0>0 atk=slash src=attack
-t11 damage 0>1 atk=slash src=attack 46 (aura 12 hp 34)
+t11 damage 0>1 atk=slash src=attack 50 (aura 12 hp 38)
 t11 action 1>0 atk=dummy_smash src=attack
 t11 damage 1>0 atk=dummy_smash src=attack 53 (aura 7 hp 46)
 t12 turn 0>0
 t12 aura 0>0 src=regen 7
 t12 aura 1>1 src=regen 6
+t12 clash 1>0 atk=dummy_smash text=draw
 t12 action 0>0 atk=draw src=attack
 t12 damage 0>1 atk=draw src=attack 31 (aura 6 hp 25)
 t12 action 1>0 atk=dummy_smash src=attack
-t12 damage 1>0 atk=dummy_smash src=attack 53 (aura 7 hp 46)
+t12 damage 1>0 atk=dummy_smash src=attack 58 (aura 7 hp 51)
 t12 knockout 1>0
 t12 end 0>0
 
@@ -291,8 +300,9 @@ t1 damage 0>1 atk=hammer_smash src=attack 48 (aura 48 hp 0)
 t2 turn 0>0
 t2 aura 0>0 src=regen 9
 t2 aura 1>1 src=regen 6
+t2 clash 0>1 atk=shock_strike text=dummy_smash
 t2 action 0>0 atk=shock_strike src=attack
-t2 damage 0>1 atk=shock_strike src=attack 22 (aura 22 hp 0)
+t2 damage 0>1 atk=shock_strike src=attack 23 (aura 23 hp 0)
 t2 action 1>0 atk=dummy_smash src=attack
 t2 damage 1>0 atk=dummy_smash src=attack 54 (aura 54 hp 0)
 t3 turn 0>0
@@ -319,12 +329,13 @@ t5 aura 1>1 src=regen 6
 t5 action 1>0 atk=dummy_smash src=attack
 t5 damage 1>0 atk=dummy_smash src=attack 54 (aura 32 hp 22)
 t5 action 0>0 atk=hammer_smash src=attack
-t5 damage 0>1 atk=hammer_smash src=attack 48 (aura 38 hp 10)
+t5 damage 0>1 atk=hammer_smash src=attack 48 (aura 37 hp 11)
 t6 turn 0>0
 t6 aura 0>0 src=regen 9
 t6 aura 1>1 src=regen 6
+t6 clash 0>1 atk=shock_strike text=dummy_smash
 t6 action 0>0 atk=shock_strike src=attack
-t6 damage 0>1 atk=shock_strike src=attack 22 (aura 6 hp 16)
+t6 damage 0>1 atk=shock_strike src=attack 23 (aura 6 hp 17)
 t6 action 1>0 atk=dummy_smash src=attack
 t6 damage 1>0 atk=dummy_smash src=attack 54 (aura 9 hp 45)
 t7 turn 0>0
@@ -346,8 +357,9 @@ t8 damage 0>1 atk=hammer_smash src=attack 48 (aura 12 hp 36)
 t9 turn 0>0
 t9 aura 0>0 src=regen 9
 t9 aura 1>1 src=regen 6
+t9 clash 0>1 atk=shock_strike text=dummy_smash
 t9 action 0>0 atk=shock_strike src=attack
-t9 damage 0>1 atk=shock_strike src=attack 22 (aura 6 hp 16)
+t9 damage 0>1 atk=shock_strike src=attack 23 (aura 6 hp 17)
 t9 stunned 1>0
 t10 turn 0>0
 t10 aura 0>0 src=regen 9
@@ -368,8 +380,9 @@ t11 damage 0>1 atk=hammer_smash src=attack 48 (aura 12 hp 36)
 t12 turn 0>0
 t12 aura 0>0 src=regen 9
 t12 aura 1>1 src=regen 6
+t12 clash 0>1 atk=shock_strike text=dummy_smash
 t12 action 0>0 atk=shock_strike src=attack
-t12 damage 0>1 atk=shock_strike src=attack 22 (aura 6 hp 16)
+t12 damage 0>1 atk=shock_strike src=attack 23 (aura 6 hp 17)
 t12 action 1>0 atk=dummy_smash src=attack
 t12 damage 1>0 atk=dummy_smash src=attack 54 (aura 9 hp 45)
 t13 turn 0>0
@@ -391,8 +404,9 @@ t14 damage 0>1 atk=hammer_smash src=attack 48 (aura 12 hp 36)
 t15 turn 0>0
 t15 aura 0>0 src=regen 9
 t15 aura 1>1 src=regen 6
+t15 clash 0>1 atk=shock_strike text=dummy_smash
 t15 action 0>0 atk=shock_strike src=attack
-t15 damage 0>1 atk=shock_strike src=attack 22 (aura 6 hp 16)
+t15 damage 0>1 atk=shock_strike src=attack 23 (aura 6 hp 17)
 t15 action 1>0 atk=dummy_smash src=attack
 t15 damage 1>0 atk=dummy_smash src=attack 54 (aura 9 hp 45)
 t15 knockout 1>0
@@ -420,17 +434,18 @@ t3 damage 1>0 atk=dummy_smash src=attack 50 (aura 50 hp 0)
 t4 turn 0>0
 t4 aura 0>0 src=regen 7
 t4 aura 1>1 src=regen 6
+t4 clash 1>0 atk=dummy_smash text=gloden_javelin
 t4 action 0>0 atk=gloden_javelin src=attack
 t4 damage 0>1 atk=gloden_javelin src=attack 32 (aura 32 hp 0)
 t4 action 1>0 atk=dummy_smash src=attack
-t4 damage 1>0 atk=dummy_smash src=attack 50 (aura 50 hp 0)
+t4 damage 1>0 atk=dummy_smash src=attack 55 (aura 55 hp 0)
 t5 turn 0>0
 t5 aura 0>0 src=regen 7
 t5 aura 1>1 src=regen 6
 t5 action 0>0 atk=magnetic_slash src=attack
 t5 damage 0>1 atk=magnetic_slash src=attack 46 (aura 21 hp 25)
 t5 action 1>0 atk=dummy_smash src=attack
-t5 damage 1>0 atk=dummy_smash src=attack 50 (aura 21 hp 29)
+t5 damage 1>0 atk=dummy_smash src=attack 50 (aura 16 hp 34)
 t6 turn 0>0
 t6 aura 0>0 src=regen 7
 t6 aura 1>1 src=regen 6
@@ -440,10 +455,11 @@ t6 stunned 1>0
 t7 turn 0>0
 t7 aura 0>0 src=regen 7
 t7 aura 1>1 src=regen 6
+t7 clash 1>0 atk=dummy_smash text=gloden_javelin
 t7 action 0>0 atk=gloden_javelin src=attack
 t7 damage 0>1 atk=gloden_javelin src=attack 32 (aura 6 hp 26)
 t7 action 1>0 atk=dummy_smash src=attack
-t7 damage 1>0 atk=dummy_smash src=attack 50 (aura 14 hp 36)
+t7 damage 1>0 atk=dummy_smash src=attack 55 (aura 14 hp 41)
 t8 turn 0>0
 t8 aura 0>0 src=regen 7
 t8 aura 1>1 src=regen 6
@@ -462,10 +478,11 @@ t9 damage 1>0 atk=dummy_smash src=attack 50 (aura 7 hp 43)
 t10 turn 0>0
 t10 aura 0>0 src=regen 7
 t10 aura 1>1 src=regen 6
+t10 clash 1>0 atk=dummy_smash text=gloden_javelin
 t10 action 0>0 atk=gloden_javelin src=attack
 t10 damage 0>1 atk=gloden_javelin src=attack 32 (aura 6 hp 26)
 t10 action 1>0 atk=dummy_smash src=attack
-t10 damage 1>0 atk=dummy_smash src=attack 50 (aura 7 hp 43)
+t10 damage 1>0 atk=dummy_smash src=attack 55 (aura 7 hp 48)
 t11 turn 0>0
 t11 aura 0>0 src=regen 7
 t11 aura 1>1 src=regen 6
@@ -482,6 +499,7 @@ t12 damage 1>0 atk=dummy_smash src=attack 50 (aura 14 hp 36)
 t13 turn 0>0
 t13 aura 0>0 src=regen 7
 t13 aura 1>1 src=regen 6
+t13 clash 1>0 atk=dummy_smash text=gloden_javelin
 t13 action 0>0 atk=gloden_javelin src=attack
 t13 damage 0>1 atk=gloden_javelin src=attack 32 (aura 6 hp 26)
 t13 stunned 1>0
