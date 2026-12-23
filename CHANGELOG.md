@@ -298,9 +298,8 @@ by tools/changelog.py.
 - **dungeons:** Balance pass, longer fights and softer hits ([#127](https://github.com/yyewolf/rwbyadv3/pull/127))
 - **dungeons:** Themed scenery, torches and props in place of plain pillars
 - **art:** Write a 256px icon@2x thumbnail beside every icon
-- **www:** A changelog page for players
-- **changelog:** Player patch notes from the player trailer
-- **release:** Promote by merging the promotion PR
+- **changelog:** Player patch notes from commit trailers ([#148](https://github.com/yyewolf/rwbyadv3/pull/148))
+- **onboarding:** Welcome screen in the activity, one shared start, first steps on home ([#150](https://github.com/yyewolf/rwbyadv3/pull/150))
 ### Changed
 
 - Smooth out auctions
@@ -499,8 +498,6 @@ by tools/changelog.py.
 - **www:** Hero cards render the full art instead of the 128px icon
 - **design:** Game cards offer the 2x thumbnail to hidpi screens
 - **www:** The duel finale shows the full art
-- **changelog:** Read the player line anywhere in the commit message
-- **www:** The changelog date is a time element
 ### Reverted
 
 - **www:** Take back unfinished arena/dungeon edits pushed by mistake in 590d260
