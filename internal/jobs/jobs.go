@@ -5,6 +5,7 @@ package jobs
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -54,4 +55,11 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 // arguments is still pending, scheduled, running or completed.
 func Unique() *river.InsertOpts {
 	return &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true}}
+}
+
+// UniqueAt is Unique for a job that runs at a set time.
+func UniqueAt(at time.Time) *river.InsertOpts {
+	opts := Unique()
+	opts.ScheduledAt = at
+	return opts
 }

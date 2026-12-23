@@ -5,12 +5,12 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/market"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
@@ -19,7 +19,8 @@ import (
 )
 
 type MarketApiHandler struct {
-	deps *deps.Deps
+	deps   *deps.Deps
+	market *market.Service
 
 	listeners sse.Listeners
 
@@ -39,7 +40,7 @@ func HandleErrorJson(err error, userMessage string) error {
 // RegisterAPIRoutes serves the market under prefix: its API on humaAPI, its
 // event stream on mux.
 func RegisterAPIRoutes(deps *deps.Deps, humaAPI huma.API, mux *http.ServeMux, prefix string) {
-	handler := &MarketApiHandler{deps: deps}
+	handler := &MarketApiHandler{deps: deps, market: market.New(deps)}
 
 	deps.Events.On(events.NewListing, handler.OnAddListing)
 	deps.Events.On(events.RemoveListing, handler.OnRemoveListing)
@@ -82,27 +83,6 @@ func tagged(o *huma.Operation) {
 	o.Tags = []string{"Market"}
 }
 
-// listingsQuery is listings with what the market shows of them.
-func (h *MarketApiHandler) listingsQuery() *ant.Query[models.Listing] {
-	return h.deps.DB.Listings.
-		IncludeOne(&models.Listings.OwnedBy).
-		IncludeOne(&models.Listings.Card, models.WithCardDetails).
-		OrderByDesc(&models.Listings.CreatedAt)
-}
-
-// auctionsQuery is running auctions with what the market shows of them,
-// bids highest first.
-func (h *MarketApiHandler) auctionsQuery() *ant.Query[models.Auction] {
-	return h.deps.DB.Auctions.
-		Where(ant.Gte(&models.Auctions.EndsAt, time.Now())).
-		IncludeOne(&models.Auctions.OwnedBy).
-		IncludeOne(&models.Auctions.Card, models.WithCardDetails).
-		Include(&models.Auctions.Bids, func(q *ant.Query[models.AuctionBid]) *ant.Query[models.AuctionBid] {
-			return q.IncludeOne(&models.AuctionBids.Player).OrderByDesc(&models.AuctionBids.Price)
-		}).
-		OrderByDesc(&models.Auctions.CreatedAt)
-}
-
 // search matches a seller's name or a card's name or categories.
 func search(owner **models.Player, card **models.Card, query string) ant.Cond {
 	pattern := "%" + query + "%"
@@ -120,17 +100,8 @@ func search(owner **models.Player, card **models.Card, query string) ant.Cond {
 	)
 }
 
-// availableSlots is how many more cards a player has room for.
-func (h *MarketApiHandler) availableSlots(ctx context.Context, p *models.Player) (int64, error) {
-	cards, err := h.deps.DB.Cards.Where(ant.Eq(&models.Cards.PlayerID, p.ID)).Count(ctx)
-	if err != nil {
-		return 0, err
-	}
-	return p.MaxSlots(h.deps.Config.App.BackpackSize) - cards - p.BackpackReservedSlots, nil
-}
-
 func (h *MarketApiHandler) ReloadListings() {
-	listings, err := h.listingsQuery().Limit(10).All(context.Background())
+	listings, err := h.market.Listings().Limit(10).All(context.Background())
 	if err != nil {
 		slog.Error("could not load the latest listings", "err", err)
 		return
@@ -142,7 +113,7 @@ func (h *MarketApiHandler) ReloadListings() {
 }
 
 func (h *MarketApiHandler) ReloadAuctions() {
-	auctions, err := h.auctionsQuery().Limit(10).All(context.Background())
+	auctions, err := h.market.Auctions().Limit(10).All(context.Background())
 	if err != nil {
 		slog.Error("could not load the latest auctions", "err", err)
 		return

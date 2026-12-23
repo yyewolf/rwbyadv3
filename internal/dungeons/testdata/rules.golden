@@ -810,3 +810,8 @@ seed 3: 11 rooms, boss 9, secret -1
   room 8 ambrosius ambrosius-offer-1 doors=[true false false false] cracked=[false false false false] depth=3 seed=2050102710415173571
   room 9 boss boss-pit-2 doors=[false false true false] cracked=[false false false false] depth=4 seed=4684002534571293137
   room 10 fight fight-gauntlet-2 doors=[true false false true] cracked=[false false false false] depth=3 seed=4242810994317215521
+
+## Dungeon refill window by mode
+prod: 24h0m0s
+preprod: 5m0s
+dev: 5m0s

@@ -8,6 +8,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
+	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // TestRulebook pins the dungeon floors and payout: the run constants, every
@@ -104,6 +105,11 @@ func TestRulebook(t *testing.T) {
 	b.Section("Floors of seeds 1..3 (version 3)")
 	for seed := int64(1); seed <= 3; seed++ {
 		drawFloor(b, GenerateVersion(seed, 3))
+	}
+
+	b.Section("Dungeon refill window by mode")
+	for _, m := range []values.Mode{values.Prod, values.Preprod, values.Dev} {
+		b.Rule(string(m), ResetWindow(m))
 	}
 
 	rulebook.Check(t, "rules", b)

@@ -31,31 +31,32 @@ func (ExpeditionEndArgs) Kind() string { return "expedition_end" }
 
 type expeditionEndWorker struct {
 	river.WorkerDefaults[ExpeditionEndArgs]
-	cmd *expeditionCommands
+	deps *deps.Deps
 }
 
 func (w *expeditionEndWorker) Work(ctx context.Context, job *river.Job[ExpeditionEndArgs]) error {
-	return w.cmd.endExpedition(ctx, job)
+	return endExpedition(ctx, w.deps, job.Args.ExpeditionID)
+}
+
+// RegisterWorkers adds the worker that brings the cards back, and queues an
+// end for every active expedition: a restart may have lost some, and unique
+// inserts skip those that still have one. Call once, before the job client
+// starts.
+func RegisterWorkers(d *deps.Deps) {
+	river.AddWorker(d.Workers, &expeditionEndWorker{deps: d})
+	scheduleActiveEnds(context.Background(), d)
 }
 
 // scheduleEnd queues the end of an expedition; inserting it twice is a no-op.
-func (cmd *expeditionCommands) scheduleEnd(ctx context.Context, id uuid.UUID, endsAt time.Time) error {
-	return scheduleEnd(ctx, cmd.deps, id, endsAt)
-}
-
-// scheduleEnd queues the end of an expedition with d's job client.
 func scheduleEnd(ctx context.Context, d *deps.Deps, id uuid.UUID, endsAt time.Time) error {
-	opts := jobs.Unique()
-	opts.ScheduledAt = endsAt
-
-	_, err := d.Jobs.Insert(ctx, ExpeditionEndArgs{ExpeditionID: id}, opts)
+	_, err := d.Jobs.Insert(ctx, ExpeditionEndArgs{ExpeditionID: id}, jobs.UniqueAt(endsAt))
 
 	return err
 }
 
 // scheduleActiveEnds queues an end job for every active expedition.
-func (cmd *expeditionCommands) scheduleActiveEnds(ctx context.Context) {
-	expeditions, err := cmd.deps.DB.Expeditions.
+func scheduleActiveEnds(ctx context.Context, d *deps.Deps) {
+	expeditions, err := d.DB.Expeditions.
 		Where(ant.Eq(&models.Expeditions.Status, models.ExpeditionActive)).
 		All(ctx)
 	if err != nil {
@@ -64,7 +65,7 @@ func (cmd *expeditionCommands) scheduleActiveEnds(ctx context.Context) {
 	}
 
 	for _, expedition := range expeditions {
-		if err := cmd.scheduleEnd(ctx, expedition.ID, expedition.EndsAt); err != nil {
+		if err := scheduleEnd(ctx, d, expedition.ID, expedition.EndsAt); err != nil {
 			slog.Error("could not schedule the end of an expedition", "err", err, "expedition_id", expedition.ID)
 		}
 	}
@@ -73,11 +74,11 @@ func (cmd *expeditionCommands) scheduleActiveEnds(ctx context.Context) {
 // endExpedition settles one expedition. The rewards are granted in one
 // transaction, together with the card coming back and the expedition being
 // marked done.
-func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job[ExpeditionEndArgs]) error {
+func endExpedition(ctx context.Context, d *deps.Deps, id uuid.UUID) error {
 	// Advisory read, only to wait for the right time without opening a
 	// transaction. The transaction below re-reads everything it settles.
-	expedition, err := cmd.deps.DB.Expeditions.
-		Where(ant.Eq(&models.Expeditions.ID, job.Args.ExpeditionID)).
+	expedition, err := d.DB.Expeditions.
+		Where(ant.Eq(&models.Expeditions.ID, id)).
 		Single(ctx)
 	if err != nil {
 		if models.IsNotFound(err) {
@@ -99,7 +100,7 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 
 	var result expeditionResult
 
-	err = cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
+	err = d.DB.Tx(ctx, func(tx *models.DB) error {
 		locked, err := tx.Expeditions.
 			Where(ant.Eq(&models.Expeditions.ID, expedition.ID)).
 			ForUpdate().
@@ -137,10 +138,7 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 		if err != nil {
 			return err
 		}
-		boxesLeft := player.MaxSlots(cmd.deps.Config.App.BackpackSize) - count - player.BackpackReservedSlots
-		if boxesLeft < 0 {
-			boxesLeft = 0
-		}
+		boxesLeft := max(player.FreeSlots(d.Config.App.BackpackSize, count), 0)
 
 		cardXP := card.GetXPReward(missionCardXPMultiplier, player.XPBoostActive(time.Now()))
 		rewards := rollRewards(rand.New(rand.NewSource(time.Now().UnixNano())), locked.Kind, cardXP, card.Level, boxesLeft)
@@ -211,10 +209,10 @@ func (cmd *expeditionCommands) endExpedition(ctx context.Context, job *river.Job
 	// The rewards are committed: from here on, never fail the job, or a
 	// retry would grant them again.
 	if result.levelUp {
-		notifications.DispatchCardLevelUp(cmd.deps, result.player, result.card)
+		notifications.DispatchCardLevelUp(d, result.player, result.card)
 	}
 
-	cmd.dispatchResult(result)
+	dispatchResult(d, result)
 
 	return nil
 }
@@ -239,8 +237,8 @@ func finishExpedition(ctx context.Context, tx *models.DB, expedition *models.Exp
 }
 
 // dispatchResult queues the DM that tells the player their card is back.
-func (cmd *expeditionCommands) dispatchResult(result expeditionResult) {
-	notifications.DispatchDm(cmd.deps, result.player, notifications.DmCategoryMissions,
+func dispatchResult(d *deps.Deps, result expeditionResult) {
+	notifications.DispatchDm(d, result.player, notifications.DmCategoryMissions,
 		discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
@@ -250,8 +248,8 @@ func (cmd *expeditionCommands) dispatchResult(result expeditionResult) {
 						"",
 						utils.Joinln(RewardStory(result.kind, result.flavor, result.rewards)...),
 					)).
-					WithThumbnail(cards.IconURI(cmd.deps.Config.App.BaseURI, result.card.CardType)).
-					WithColor(cmd.deps.Config.App.BotColor),
+					WithThumbnail(cards.IconURI(d.Config.App.BaseURI, result.card.CardType)).
+					WithColor(d.Config.App.BotColor),
 			),
 	)
 }

@@ -1,26 +1,27 @@
 package shop
 
 import (
-	"errors"
 	"testing"
+
+	"github.com/yyewolf/rwbyadv3/internal/shop"
 )
 
 // Every item is named, priced and, when one click can buy it, fits on the
 // single row of Buy buttons /shop view shows (Discord allows 5 per row).
 func TestCatalogDrivesTheShop(t *testing.T) {
-	if got := len(itemChoices()); got != len(Items) {
-		t.Fatalf("%d choices for %d items", got, len(Items))
+	if got := len(itemChoices()); got != len(shop.Items) {
+		t.Fatalf("%d choices for %d items", got, len(shop.Items))
 	}
 
 	buttons := 0
-	for _, item := range Items {
-		if Name(item) == string(item) {
+	for _, item := range shop.Items {
+		if shop.Name(item) == string(item) {
 			t.Errorf("%s has no display name", item)
 		}
-		if PriceTag(item, 1) == "?" {
+		if shop.PriceTag(item, 1) == "?" {
 			t.Errorf("%s has no price", item)
 		}
-		if item == ItemSpecialBox {
+		if item == shop.ItemSpecialBox {
 			continue
 		}
 		buttons++
@@ -30,16 +31,5 @@ func TestCatalogDrivesTheShop(t *testing.T) {
 	}
 	if buttons > 5 {
 		t.Errorf("%d Buy buttons do not fit on one row", buttons)
-	}
-}
-
-func TestRefusals(t *testing.T) {
-	for _, err := range []error{errNotEnoughLiens, errNotEnoughDust, errBackpackFull, errNotEnoughBoxes} {
-		if _, ok := Refusal(err); !ok {
-			t.Errorf("%v is not explained to the player", err)
-		}
-	}
-	if _, ok := Refusal(errors.New("db down")); ok {
-		t.Error("an unexpected error is explained as a Refusal")
 	}
 }

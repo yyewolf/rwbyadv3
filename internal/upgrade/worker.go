@@ -2,7 +2,6 @@ package upgrade
 
 import (
 	"context"
-	"time"
 	"uuid"
 
 	"github.com/riverqueue/river"
@@ -17,15 +16,6 @@ type AutoBankArgs struct {
 }
 
 func (AutoBankArgs) Kind() string { return "upgrade_auto_bank" }
-
-// insertOpts carries the insert options the scheduling helper shares: a
-// scheduled time and uniqueness by args.
-func insertOpts(at time.Time) *river.InsertOpts {
-	return &river.InsertOpts{
-		ScheduledAt: at,
-		UniqueOpts:  river.UniqueOpts{ByArgs: true},
-	}
-}
 
 type autoBankWorker struct {
 	river.WorkerDefaults[AutoBankArgs]

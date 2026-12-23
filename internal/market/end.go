@@ -1,4 +1,4 @@
-package auctions
+package market
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/announce"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
@@ -35,28 +36,51 @@ var errAuctionExtended = errors.New("auction end moved back")
 
 type auctionEndWorker struct {
 	river.WorkerDefaults[AuctionEndArgs]
-	cmd *Auctions
+	market *Service
 }
 
 func (w *auctionEndWorker) Work(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
-	return w.cmd.endAuction(ctx, job)
+	return w.market.endAuction(ctx, job.Args.AuctionID)
 }
 
-// scheduleAuctionEnd queues the end of an auction; inserting it twice is a no-op.
-func (cmd *Auctions) scheduleAuctionEnd(ctx context.Context, id uuid.UUID, endsAt time.Time) error {
-	opts := jobs.Unique()
-	opts.ScheduledAt = endsAt
+// RegisterWorkers adds the worker that ends the auctions, and queues an end
+// for every open one: a database kept from before the bot ran its own job
+// queue has auctions without one, and unique inserts skip the others. Call
+// once, before the job client starts.
+func RegisterWorkers(d *deps.Deps) {
+	s := New(d)
+	river.AddWorker(d.Workers, &auctionEndWorker{market: s})
+	s.scheduleOpenEnds(context.Background())
+}
 
-	_, err := cmd.deps.Jobs.Insert(ctx, AuctionEndArgs{AuctionID: id}, opts)
+func (s *Service) scheduleOpenEnds(ctx context.Context) {
+	auctions, err := s.deps.DB.Auctions.All(ctx)
+	if err != nil {
+		slog.Error("could not list the open auctions to schedule their ends", "err", err)
+		return
+	}
 
+	for _, auction := range auctions {
+		if err := s.scheduleEnd(ctx, auction); err != nil {
+			slog.Error("could not schedule the end of an auction", "err", err, "auction_id", auction.ID)
+		}
+	}
+}
+
+// scheduleEnd queues the end of an auction; inserting it twice is a no-op.
+func (s *Service) scheduleEnd(ctx context.Context, auction *models.Auction) error {
+	_, err := s.deps.Jobs.Insert(ctx, AuctionEndArgs{AuctionID: auction.ID}, jobs.UniqueAt(auction.EndsAt))
 	return err
 }
 
-func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndArgs]) error {
+// endAuction settles an auction whose time has come: the card goes to the
+// highest bidder and their liens to the seller, or back to the seller when
+// nobody bid.
+func (s *Service) endAuction(ctx context.Context, id uuid.UUID) error {
 	// Advisory read, only to wait for the right time without opening a
 	// transaction. The transaction below re-reads everything it settles.
-	auction, err := cmd.deps.DB.Auctions.
-		Where(ant.Eq(&models.Auctions.ID, job.Args.AuctionID)).
+	auction, err := s.deps.DB.Auctions.
+		Where(ant.Eq(&models.Auctions.ID, id)).
 		Single(ctx)
 	if err != nil {
 		if models.IsNotFound(err) {
@@ -80,7 +104,7 @@ func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndAr
 		announceText string
 	)
 
-	err = cmd.deps.DB.Tx(ctx, func(tx *models.DB) error {
+	err = s.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		// Lock the auction so no bid can slip in while it closes: a bid
 		// placed before the lock either wins below or is refunded when the
 		// bidder is outbid, and one placed after waits on this lock.
@@ -117,7 +141,7 @@ func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndAr
 			latestBid := bids[0]
 			logger.Info("bids found, giving to the highest bidder")
 			message = fmt.Sprintf("Your auction ended and someone got it for : **%d**Ⱡ", latestBid.Price)
-			text, err := cmd.auctionEndBidder(ctx, tx, locked, card, latestBid)
+			text, err := s.auctionEndBidder(ctx, tx, locked, card, latestBid)
 			if err != nil {
 				return err
 			}
@@ -128,12 +152,12 @@ func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndAr
 		// If no bids, give back to seller
 		logger.Info("no bids, giving back to seller")
 		message = "Your auction ended and no one bid on it..."
-		return cmd.auctionEndNoBid(ctx, tx, locked, card)
+		return s.auctionEndNoBid(ctx, tx, locked, card)
 	})
 	switch {
 	case errors.Is(err, errAuctionExtended):
 		// Re-read the new end time: the transaction rolled back.
-		ended, err := cmd.deps.DB.Auctions.
+		ended, err := s.deps.DB.Auctions.
 			Where(ant.Eq(&models.Auctions.ID, auction.ID)).
 			Single(ctx)
 		if err != nil {
@@ -148,18 +172,18 @@ func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndAr
 		return err
 	}
 
-	cmd.deps.Events.Send(events.RemoveAuction, auction.ID)
+	s.deps.Events.Send(events.RemoveAuction, auction.ID)
 
 	// The sale is settled: announce it in the server the auction started
 	// from. A DM start or a server without market announcements gets
 	// nothing, and a failed announcement must not fail the job.
 	if announceText != "" {
-		announce.Market(ctx, cmd.deps, auction.GuildID,
+		announce.Market(ctx, s.deps, auction.GuildID,
 			discord.NewMessageCreate().WithContent(announceText))
 	}
 
 	// The auction is closed: a failed DM must not fail the job
-	c := cmd.deps.Client
+	c := s.deps.Client
 	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(auction.PlayerID))
 	if err == nil {
 		_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContent(message))
@@ -171,16 +195,8 @@ func (cmd *Auctions) endAuction(ctx context.Context, job *river.Job[AuctionEndAr
 	return nil
 }
 
-func (cmd *Auctions) auctionEndNoBid(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card) error {
-	// Card back to the seller
-	card.Metadata.Location = "inventory"
-
-	err := tx.UpdateCard(ctx, auction.CardID,
-		ant.Set(&models.Cards.PlayerID, auction.PlayerID),
-		ant.Set(&models.Cards.Available, true),
-		ant.Set(&models.Cards.Metadata, card.Metadata),
-	)
-	if err != nil {
+func (s *Service) auctionEndNoBid(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card) error {
+	if err := handOver(ctx, tx, card, auction.PlayerID); err != nil {
 		return err
 	}
 
@@ -194,7 +210,7 @@ func (cmd *Auctions) auctionEndNoBid(ctx context.Context, tx *models.DB, auction
 // auctionEndBidder settles the sale: money to the seller, card to the
 // winner. It returns the market announcement for the sale, to post once the
 // transaction has committed.
-func (cmd *Auctions) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) (string, error) {
+func (s *Service) auctionEndBidder(ctx context.Context, tx *models.DB, auction *models.Auction, card *models.Card, latestBid *models.AuctionBid) (string, error) {
 	// The settlement goes through the ledger: the winner's held bid pays
 	// the seller, both sides recorded under the auction's ref. The seller
 	// keeps the whole price; the market takes no cut here.
@@ -207,14 +223,7 @@ func (cmd *Auctions) auctionEndBidder(ctx context.Context, tx *models.DB, auctio
 		return "", err
 	}
 
-	// Card transfer
-	card.Metadata.Location = "inventory"
-
-	if err := tx.UpdateCard(ctx, auction.CardID,
-		ant.Set(&models.Cards.PlayerID, latestBid.PlayerID),
-		ant.Set(&models.Cards.Available, true),
-		ant.Set(&models.Cards.Metadata, card.Metadata),
-	); err != nil {
+	if err := handOver(ctx, tx, card, latestBid.PlayerID); err != nil {
 		return "", err
 	}
 

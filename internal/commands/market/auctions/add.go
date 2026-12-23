@@ -4,16 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"time"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/announce"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
-	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
@@ -86,47 +83,7 @@ func (a *Auctions) confirmed(data discord.ButtonInteractionData, event *handler.
 		return event.CreateMessage(ui.Ephemeral("Sorry, this confirmation is no longer valid..."))
 	}
 
-	var auction *models.Auction
-
-	guild := guildID(event)
-
-	err = a.deps.DB.Tx(event.Ctx, func(tx *models.DB) error {
-		endsAt := time.Now().Add(durationOf(duration))
-
-		auction = &models.Auction{PlayerID: currentPlayer.ID, CardID: card.ID, EndsAt: endsAt, GuildID: guild}
-
-		err := tx.Auctions.Insert(event.Ctx, auction)
-		if err != nil {
-			return err
-		}
-
-		if currentPlayer.IsSelected(card.ID) {
-			err = tx.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, nil))
-			if err != nil {
-				return err
-			}
-		}
-
-		card.Metadata.Location = "auctions"
-
-		// Still mine and available? A trade accepted since the card was
-		// loaded would otherwise leave it auctioned by its old owner.
-		err = tx.ClaimCard(event.Ctx, card.ID, currentPlayer.ID,
-			ant.Set(&models.Cards.Metadata, card.Metadata),
-			ant.Set(&models.Cards.Available, false),
-		)
-		if err != nil {
-			return err
-		}
-
-		// Schedule end
-		err = a.scheduleAuctionEnd(event.Ctx, auction.ID, auction.EndsAt)
-		if err != nil {
-			return err
-		}
-
-		return nil
-	})
+	auction, err := a.market.StartAuction(event.Ctx, currentPlayer, card, durationOf(duration), guildID(event))
 	if errors.Is(err, models.ErrCardUnavailable) {
 		return event.CreateMessage(discord.NewMessageCreate().
 			WithContent("Sorry, you do not have this card available anymore...").
@@ -136,18 +93,6 @@ func (a *Auctions) confirmed(data discord.ButtonInteractionData, event *handler.
 	if err != nil {
 		return err
 	}
-
-	a.deps.Events.Send(events.NewAuction, auction.ID)
-
-	// The auction is live: announce it in the server it started from. A
-	// DM start or a server without market announcements gets nothing, and
-	// a failed announcement must not fail the auction.
-	announce.Market(event.Ctx, a.deps, auction.GuildID,
-		discord.NewMessageCreate().WithContent(
-			fmt.Sprintf("%s put %s up for auction, ends <t:%d:R>",
-				mention(auction.PlayerID), cardName(card), auction.EndsAt.Unix()),
-		),
-	)
 
 	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf(
 		"**%s** is up for auction, it ends <t:%d:R>.", card.FullString(), auction.EndsAt.Unix())))

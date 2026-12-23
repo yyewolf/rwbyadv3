@@ -3,52 +3,19 @@ package dungeons
 import (
 	"context"
 	"errors"
-	"log/slog"
-	"os"
 	"sync"
 	"testing"
 	"time"
 	"uuid"
 
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// testDB opens the models over the disposable database TEST_DATABASE_URL
-// points at, with the migrations applied.
-func testDB(t *testing.T) *models.DB {
-	t.Helper()
-
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL is not set")
-	}
-
-	ctx := t.Context()
-
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-
-	if err := models.Migrate(ctx, pool); err != nil {
-		t.Fatal(err)
-	}
-
-	db, err := models.Open(pool, slog.New(slog.DiscardHandler))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return db
-}
-
-// startPlayer makes a player with a limits row holding uses dungeon uses,
+// enterPlayer makes a player with a limits row holding uses dungeon uses,
 // like /begin does. With selected it also gives them a selected card.
-func startPlayer(t *testing.T, db *models.DB, uses int, selected bool) (*models.Player, *models.Card) {
+func enterPlayer(t *testing.T, db *models.DB, uses int, selected bool) (*models.Player, *models.Card) {
 	t.Helper()
 	ctx := t.Context()
 
@@ -128,7 +95,7 @@ func activeRunsOf(t *testing.T, db *models.DB, playerID string) []*models.Dungeo
 func TestEnterTwiceOneRun(t *testing.T) {
 	db := testDB(t)
 
-	p, _ := startPlayer(t, db, 3, true)
+	p, _ := enterPlayer(t, db, 3, true)
 
 	const handlers = 2
 	runs := make([]*models.Dungeon, handlers)
@@ -188,7 +155,7 @@ func TestEnterTwiceOneRun(t *testing.T) {
 func TestEnterResumesActiveRun(t *testing.T) {
 	db := testDB(t)
 
-	p, _ := startPlayer(t, db, 3, true)
+	p, _ := enterPlayer(t, db, 3, true)
 
 	first, resumed, err := EnterRun(t.Context(), db, p.ID, "g1", "c1", 24*time.Hour)
 	if err != nil {
@@ -225,7 +192,7 @@ func TestEnterResumesActiveRun(t *testing.T) {
 func TestEnterRefuses(t *testing.T) {
 	db := testDB(t)
 
-	cardless, _ := startPlayer(t, db, 3, false)
+	cardless, _ := enterPlayer(t, db, 3, false)
 	if _, _, err := EnterRun(t.Context(), db, cardless.ID, "g1", "c1", 24*time.Hour); !errors.Is(err, ErrNoCard) {
 		t.Fatalf("cardless player: err = %v, want ErrNoCard", err)
 	}
@@ -236,7 +203,7 @@ func TestEnterRefuses(t *testing.T) {
 		t.Fatalf("dungeons left = %d, want 3: nothing consumed", got)
 	}
 
-	spent, _ := startPlayer(t, db, 0, true)
+	spent, _ := enterPlayer(t, db, 0, true)
 	if _, _, err := EnterRun(t.Context(), db, spent.ID, "g1", "c1", 24*time.Hour); !errors.Is(err, ErrNoUses) {
 		t.Fatalf("spent player: err = %v, want ErrNoUses", err)
 	}

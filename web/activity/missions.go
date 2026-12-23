@@ -3,12 +3,11 @@ package activity
 import (
 	"context"
 	"log/slog"
-	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/skudra-go/ant"
 
-	"github.com/yyewolf/rwbyadv3/internal/commands/missions"
+	"github.com/yyewolf/rwbyadv3/internal/missions"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
@@ -53,19 +52,8 @@ type missionsOutput struct {
 
 var expeditionKinds = []models.ExpeditionKind{models.ExpeditionMission, models.ExpeditionHunt}
 
-func kindTitle(kind models.ExpeditionKind) string {
-	s := string(kind)
-	return strings.ToUpper(s[:1]) + s[1:]
-}
-
 func (h *Handler) missionsState(ctx context.Context, playerID string) (*activityMissions, error) {
-	rows, err := h.deps.DB.Expeditions.
-		Where(
-			ant.Eq(&models.Expeditions.PlayerID, playerID),
-			ant.Eq(&models.Expeditions.Status, models.ExpeditionActive),
-		).
-		IncludeOne(&models.Expeditions.Card, models.WithCardDetails).
-		All(ctx)
+	rows, err := missions.Active(ctx, h.deps.DB, playerID)
 	if err != nil {
 		slog.Error("activity missions: could not load the expeditions", "err", err)
 		return nil, api.InternalError("could not load your missions")
@@ -75,11 +63,7 @@ func (h *Handler) missionsState(ctx context.Context, playerID string) (*activity
 	busy := map[models.ExpeditionKind]bool{}
 	for _, e := range rows {
 		busy[e.Kind] = true
-		title := kindTitle(e.Kind)
-		if f, ok := missions.FlavorByID(e.Kind, e.Flavor); ok {
-			title = f.Title
-		}
-		x := activityExpedition{Kind: string(e.Kind), Title: title, EndsAt: e.EndsAt.Unix()}
+		x := activityExpedition{Kind: string(e.Kind), Title: missions.Title(e), EndsAt: e.EndsAt.Unix()}
 		if e.Card != nil {
 			x.Card = cardView(e.Card, 0, false)
 		}
@@ -92,7 +76,7 @@ func (h *Handler) missionsState(ctx context.Context, playerID string) (*activity
 		}
 		out.Kinds = append(out.Kinds, activityExpeditionKind{
 			Kind:    string(kind),
-			Label:   kindTitle(kind),
+			Label:   missions.KindLabel(kind),
 			Takes:   takes,
 			Seconds: int64(missions.Durations[kind].Seconds()),
 			Busy:    busy[kind],
