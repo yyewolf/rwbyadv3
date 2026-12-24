@@ -132,12 +132,24 @@ func (cmd *statsCommand) HandleCommand(event *handler.CommandEvent) error {
 			utils.Joinln(
 				fmt.Sprintf("Servers : **%d**", guilds),
 				fmt.Sprintf("Uptime : **%s**", formatUptime(time.Since(startedAt))),
+				fmt.Sprintf("Version : **%s**", versionLabel(cmd.deps.Config.App.Version)),
 			),
 			true,
 		).
 		WithEmbedFooter(cmd.deps.Footer())
 
 	return event.CreateMessage(discord.NewMessageCreate().AddEmbeds(embed))
+}
+
+// versionLabel is what /stats shows as the running release: the version the
+// chart injects (APP_VERSION == image tag), or "dev" for local runs, which
+// deploy nothing.
+func versionLabel(version string) string {
+	if version == "" {
+		return "dev"
+	}
+
+	return version
 }
 
 // startOfDay is midnight of the day now falls in.
