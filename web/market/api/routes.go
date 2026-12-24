@@ -88,15 +88,10 @@ func search(owner **models.Player, card **models.Card, query string) ant.Cond {
 	pattern := "%" + query + "%"
 	return ant.Or(
 		ant.HasOne(owner, ant.ILike(&models.Players.Username, pattern)),
-		// One relation level only: ant v0.8.0 gives every nested HasOne the
-		// same alias and refers to the parent by its table name, which
-		// Postgres rejects. The card type is matched with a plain subquery
-		// on unqualified columns instead, until
-		// https://github.com/skudra-go/ant/issues/536 is fixed.
-		ant.HasOne(card, ant.SQLCond(
-			`card_type IN (SELECT id FROM card_types WHERE name ILIKE ? OR s_categories ILIKE ?)`,
-			pattern, pattern,
-		)),
+		ant.HasOne(card, ant.HasOne(&models.Cards.Type, ant.Or(
+			ant.ILike(&models.CardTypes.Name, pattern),
+			ant.ILike(&models.CardTypes.SCategories, pattern),
+		))),
 	)
 }
 
