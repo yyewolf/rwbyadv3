@@ -17,7 +17,7 @@ require (
 	github.com/riverqueue/river v0.51.2
 	github.com/riverqueue/river/riverdriver/riverpgxv5 v0.51.2
 	github.com/robfig/cron/v3 v3.0.1
-	github.com/skudra-go/ant v0.8.0
+	github.com/skudra-go/ant v0.11.0
 	go.starlark.net v0.0.0-20261216210017-a2370b75088e
 	golang.org/x/image v0.49.0
 	golang.org/x/oauth2 v0.38.0
@@ -48,6 +48,7 @@ require (
 	github.com/riverqueue/river/rivertype v0.51.2 // indirect
 	github.com/rogpeppe/go-internal v1.13.1 // indirect
 	github.com/sasha-s/go-csync v0.0.0-20240107134140-fcbab37b09ad // indirect
+	github.com/skudra-go/ant/tools/antvet v0.11.0 // indirect
 	github.com/tidwall/gjson v1.21.3 // indirect
 	github.com/tidwall/match v1.2.0 // indirect
 	github.com/tidwall/pretty v1.3.1 // indirect
@@ -57,6 +58,10 @@ require (
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
 )
 
-tool github.com/air-verse/air
+tool (
+	github.com/air-verse/air
+	github.com/skudra-go/ant/tools/antvet/cmd/antvet
+)
