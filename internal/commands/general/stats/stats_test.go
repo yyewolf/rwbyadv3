@@ -51,6 +51,23 @@ func TestRarityBreakdown(t *testing.T) {
 	}
 }
 
+func TestVersionLabel(t *testing.T) {
+	cases := []struct {
+		version string
+		want    string
+	}{
+		{"", "dev"}, // local runs deploy nothing
+		{"1.2.0", "1.2.0"},
+		{"1.2.0-rc.3", "1.2.0-rc.3"},
+	}
+
+	for _, tc := range cases {
+		if got := versionLabel(tc.version); got != tc.want {
+			t.Errorf("versionLabel(%q) = %q, want %q", tc.version, got, tc.want)
+		}
+	}
+}
+
 func TestStartOfDay(t *testing.T) {
 	now := time.Date(2026, 12, 13, 15, 42, 7, 0, time.UTC)
 

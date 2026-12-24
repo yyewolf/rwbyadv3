@@ -50,6 +50,9 @@ spec:
         {{- end }}
         env:
         {{- include "rwbyadv3.databaseEnv" . | nindent 8 }}
+        # The release the bot runs as (== image tag), shown by /stats.
+        - name: APP_VERSION
+          value: {{ quote .Chart.AppVersion }}
         # Startup migrates the database and the job queue tables, parses every card and connects
         # to Discord before the web server listens.
         startupProbe:
