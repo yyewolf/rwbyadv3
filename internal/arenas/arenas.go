@@ -15,8 +15,8 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 const (
@@ -121,7 +121,7 @@ func MaybeSpawn(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID st
 		return
 	}
 
-	if !ShouldSpawn(setting, time.Now(), stats.RandN(0, 100)) {
+	if !ShouldSpawn(setting, time.Now(), dice.RandN(0, 100)) {
 		return
 	}
 
@@ -153,8 +153,8 @@ func pickBoss() (string, bool) {
 	// In id order, so seeded dice pick the same boss every time.
 	sort.Strings(all)
 	sort.Strings(limited)
-	if len(limited) > 0 && stats.RandN(0, 2) == 0 {
-		return limited[stats.RandN(0, len(limited))], true
+	if len(limited) > 0 && dice.RandN(0, 2) == 0 {
+		return limited[dice.RandN(0, len(limited))], true
 	}
-	return all[stats.RandN(0, len(all))], true
+	return all[dice.RandN(0, len(all))], true
 }

@@ -11,9 +11,9 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 const (
@@ -49,7 +49,7 @@ func MaybeDrop(ctx context.Context, d *deps.Deps, playerID, guildID, channelID s
 	if d.Client != nil {
 		sender = d.Client.Rest
 	}
-	drop(ctx, d, sender, playerID, guildID, channelID, stats.RandN(0, 1000), stats.RandN(0, 100))
+	drop(ctx, d, sender, playerID, guildID, channelID, dice.RandN(0, 1000), dice.RandN(0, 100))
 }
 
 // drop is MaybeDrop with its dice already thrown. The dice come first: almost

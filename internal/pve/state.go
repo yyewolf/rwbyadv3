@@ -13,9 +13,9 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // The fighters of a PvE fight: the player's card first, the Grimm second.
@@ -129,7 +129,7 @@ func grimmSnapshot(grimmType string, grimmLevel int64) models.DuelFighter {
 // rollGrimmRarity rolls a Grimm's rarity with a normal box's die, mapped
 // like a loot box roll.
 func rollGrimmRarity() int {
-	return int(math.Ceil(stats.Roll(stats.NormalLootExp)/(100.0/6.0)) - 1)
+	return int(math.Ceil(dice.Roll(dice.NormalLootExp)/(100.0/6.0)) - 1)
 }
 
 // snapshot builds a fighter snapshot from a card, the same fields a duel

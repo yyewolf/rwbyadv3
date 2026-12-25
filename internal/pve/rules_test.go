@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/duel/ai"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // TestRulebook pins the Grimm fights: the constants, the Grimm's level and
@@ -32,7 +32,7 @@ func TestRulebook(t *testing.T) {
 		}
 		b.Rule(fmt.Sprint("card level ", lvl), seen)
 	}
-	stats.Seed(1)
+	dice.Seed(1)
 	rarity := map[string]int{}
 	for range 10_000 {
 		rarity[fmt.Sprint(rollGrimmRarity())]++

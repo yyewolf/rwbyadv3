@@ -9,8 +9,8 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // ErrNoGrimm is returned when the cards hold no Grimm to fight.
@@ -61,7 +61,7 @@ func randomGrimm() (string, bool) {
 	if len(ids) == 0 {
 		return "", false
 	}
-	return ids[stats.RandN(0, len(ids))], true
+	return ids[dice.RandN(0, len(ids))], true
 }
 
 // StartSolo returns the player's active solo fight when one exists, else

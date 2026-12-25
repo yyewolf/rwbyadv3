@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // TestTierOf pins which tier each box type opens with. Every type is a
@@ -30,7 +30,7 @@ func TestTierOf(t *testing.T) {
 // TestRollBuildsInventoryCard: a roll is a level-1 available inventory
 // card of the picked card type, with a fresh XP threshold.
 func TestRollBuildsInventoryCard(t *testing.T) {
-	stats.Seed(1)
+	dice.Seed(1)
 
 	c := Roll(Classic, &cards.Card{ID: "ruby", Name: "Ruby Rose"})
 	if c.CardType != "ruby" {

@@ -1,4 +1,4 @@
-package stats
+package dice
 
 func countUnder(data []float64, threshold float64) int {
 	count := 0

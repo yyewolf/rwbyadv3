@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/events"
@@ -16,7 +17,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/pulls"
-	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 )
 
@@ -26,7 +26,7 @@ type Deps struct {
 	Events  *events.Bus
 	Jobs    *jobs.Client
 	Workers *river.Workers
-	Github  *repo.GithubClient
+	Github  *bugtracker.GithubClient
 	Config  *env.Config
 
 	// The Activity instance client asks Discord where an Activity runs: the

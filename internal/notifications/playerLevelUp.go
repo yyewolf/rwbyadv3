@@ -13,11 +13,11 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // PlayerLevelUpArgs grants the rewards of the levels a player just gained,
@@ -64,13 +64,13 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 	levelEarned := level - levelBefore
 	for i := int64(0); i < levelEarned; i++ {
 		// 12.5% chance of getting lootboxes
-		if stats.HasChance(12.5) {
+		if dice.HasChance(12.5) {
 			amount := rollIntn(int(math.Sqrt(float64(level)))) + 1
 			rewards.Boxes += amount
 		}
 
 		// 6.5% chance of getting rare lootboxes
-		if stats.HasChance(6.5) {
+		if dice.HasChance(6.5) {
 			amount := rollIntn(int(math.Sqrt(float64(level)))) + 1
 			rewards.RareBoxes += amount
 		}
@@ -95,12 +95,12 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 			rewards.Dust++
 
 			// 17.5% chance of one more crystal
-			if stats.HasChance(17.5) {
+			if dice.HasChance(17.5) {
 				rewards.Dust++
 			}
 
 			// 10% chance
-			if stats.HasChance(10) {
+			if dice.HasChance(10) {
 				rewards.Backpacks++
 			}
 		}
