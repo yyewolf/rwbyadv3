@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -123,7 +122,7 @@ func TestDropKeepsTheBoxWhenThePostFails(t *testing.T) {
 	player := newPlayer(t, db)
 	sender := &failingSender{}
 
-	drop(t.Context(), &deps.Deps{DB: db}, sender, player, uuid.NewString(), "123", 0, 99)
+	drop(t.Context(), Deps{DB: db, Discord: sender}, player, uuid.NewString(), "123", 0, 99)
 
 	if n := boxes(t, db, player); n != 1 {
 		t.Fatalf("%d boxes, want 1", n)
@@ -155,7 +154,7 @@ func TestDropDisabledServer(t *testing.T) {
 	}
 
 	sender := &failingSender{}
-	drop(t.Context(), &deps.Deps{DB: db}, sender, player, guild, "123", 0, 99)
+	drop(t.Context(), Deps{DB: db, Discord: sender}, player, guild, "123", 0, 99)
 
 	if n := boxes(t, db, player); n != 0 || len(sender.channels) != 0 {
 		t.Fatalf("%d boxes and %d posts, want none", n, len(sender.channels))

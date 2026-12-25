@@ -11,7 +11,6 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -58,18 +57,25 @@ type Outcome struct {
 	Expired bool
 }
 
+// Deps is what the engine reads: the sessions and cards from the database,
+// and the job client the auto-bank is queued on.
+type Deps struct {
+	DB   *models.DB
+	Jobs *jobs.Client
+}
+
 // Engine runs the /upgrade minigame over the database: one open session per
 // player, rows locked so double-presses and races resolve once. Rolls come
 // from an unpredictable source, and tests replace rng and now.
 type Engine struct {
-	deps *deps.Deps
+	deps Deps
 	rng  func() *rand.Rand
 	now  func() time.Time
 }
 
-// NewEngine builds the engine over the deps. Call RegisterWorkers once with
-// it so idle sessions bank themselves.
-func NewEngine(d *deps.Deps) *Engine {
+// NewEngine builds the engine over its dependencies. Call RegisterWorkers
+// once with it so idle sessions bank themselves.
+func NewEngine(d Deps) *Engine {
 	return &Engine{
 		deps: d,
 		rng:  cryptoRNG,

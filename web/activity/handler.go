@@ -94,7 +94,7 @@ func NewHandler(d *deps.Deps, api huma.API, mux *http.ServeMux, oauth OAuth, opt
 	for _, opt := range opts {
 		opt(h)
 	}
-	h.upgrade = upgrade.NewEngine(d)
+	h.upgrade = upgrade.NewEngine(upgrade.Deps{DB: d.DB, Jobs: d.Jobs})
 	if h.upgradeRNG != nil {
 		h.upgrade.SetRNG(h.upgradeRNG)
 	}

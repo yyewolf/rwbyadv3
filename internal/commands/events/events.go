@@ -93,6 +93,15 @@ func (t *throttle) sweepExpired(now time.Time) {
 }
 
 func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
+	// The box drops read the guild settings and the grants from the
+	// database, announce through the bot's REST client and name /open
+	// through the command mentions. A nil client (tests) grants the boxes
+	// without announcing them.
+	toDrop := drops.Deps{DB: deps.DB, CommandMention: deps.CommandMention}
+	if deps.Client != nil {
+		toDrop.Discord = deps.Client.Rest
+	}
+
 	return func(event *events.MessageCreate) {
 		if event.Message.Author.ID == deps.Client.ApplicationID {
 			return
@@ -117,7 +126,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			// Box drops roll on their own, slower throttle and have their
 			// own daily cap.
 			getDropRate(currentPlayer.ID).Do(func() {
-				go drops.MaybeDrop(ctx, deps, currentPlayer.ID, guildID.String(), event.Message.ChannelID.String())
+				go drops.MaybeDrop(ctx, toDrop, currentPlayer.ID, guildID.String(), event.Message.ChannelID.String())
 			})
 
 			paid, err := payChatXP(ctx, deps.DB, currentPlayer.ID, time.Now())

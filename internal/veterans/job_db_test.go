@@ -12,7 +12,6 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -23,7 +22,7 @@ import (
 // TEST_DATABASE_URL points at, with the migrations applied. The job client
 // queues without running, so the send_dm jobs pile up for the tests to
 // count.
-func testDeps(t *testing.T) (*deps.Deps, *pgxpool.Pool) {
+func testDeps(t *testing.T) (Deps, *pgxpool.Pool) {
 	t.Helper()
 
 	dsn := os.Getenv("TEST_DATABASE_URL")
@@ -56,10 +55,10 @@ func testDeps(t *testing.T) (*deps.Deps, *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 
-	d := &deps.Deps{DB: db, Jobs: jc, Workers: workers, Config: &env.Config{}}
+	d := Deps{DB: db, Jobs: jc, Config: &env.Config{}}
 	// The DM worker registers on the same bundle: DispatchDm refuses to
 	// insert a job kind the client does not know.
-	notifications.RegisterWorkers(d.Workers, notifications.Deps{DB: d.DB, Config: d.Config, Jobs: d.Jobs})
+	notifications.RegisterWorkers(workers, notifications.Deps{DB: d.DB, Config: d.Config, Jobs: d.Jobs})
 
 	return d, pool
 }

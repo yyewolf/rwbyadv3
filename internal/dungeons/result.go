@@ -6,13 +6,15 @@ import (
 	"log/slog"
 	"strings"
 
+	"uuid"
+
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"uuid"
 
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -27,20 +29,36 @@ type DungeonResultArgs struct {
 
 func (DungeonResultArgs) Kind() string { return "dungeon_result" }
 
+// Deps is what the dungeon workers read: the runs, players and guild
+// settings from the database, the job client a finished run's result is
+// queued on, and Discord to post the result announcement. Discord may be
+// nil (tests): the announcements are skipped, like on a game module without
+// a bot.
+type Deps struct {
+	DB      *models.DB
+	Jobs    *jobs.Client
+	Discord Sender
+}
+
+// Sender is the slice of rest.Rest the result announcement needs.
+type Sender interface {
+	CreateMessage(channelID snowflake.ID, messageCreate discord.MessageCreate, opts ...rest.RequestOpt) (*discord.Message, error)
+}
+
 type resultWorker struct {
 	river.WorkerDefaults[DungeonResultArgs]
-	d *deps.Deps
+	d Deps
 }
 
 // RegisterWorkers adds the dungeon result worker to the job client. Call
 // once at startup, before the client starts.
-func RegisterWorkers(d *deps.Deps) {
-	river.AddWorker(d.Workers, &resultWorker{d: d})
+func RegisterWorkers(workers *river.Workers, d Deps) {
+	river.AddWorker(workers, &resultWorker{d: d})
 }
 
 func (w *resultWorker) Work(ctx context.Context, job *river.Job[DungeonResultArgs]) error {
 	// A game module without a bot has nobody to post to.
-	if w.d.Client == nil {
+	if w.d.Discord == nil {
 		return nil
 	}
 
@@ -74,7 +92,7 @@ func (w *resultWorker) Work(ctx context.Context, job *river.Job[DungeonResultArg
 		return fmt.Errorf("dungeons: bad channel for a result: %w", err)
 	}
 	msg := resultLine(player.Username, len(run.Cleared.V), action, reward, takenDust(run.Taken.V))
-	if _, err := w.d.Client.Rest.CreateMessage(ch, discord.NewMessageCreate().WithContent(msg)); err != nil {
+	if _, err := w.d.Discord.CreateMessage(ch, discord.NewMessageCreate().WithContent(msg)); err != nil {
 		slog.Error("could not post the dungeon result", "err", err, "run_id", run.ID)
 	}
 	return nil

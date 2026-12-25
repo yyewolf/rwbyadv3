@@ -7,7 +7,6 @@ import (
 
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -27,7 +26,7 @@ func (AbandonArgs) Kind() string { return "dungeon_abandon" }
 // AbandonWorker answers AbandonArgs.
 type AbandonWorker struct {
 	river.WorkerDefaults[AbandonArgs]
-	Deps *deps.Deps
+	Deps Deps
 }
 
 func (w *AbandonWorker) Work(ctx context.Context, _ *river.Job[AbandonArgs]) error {
