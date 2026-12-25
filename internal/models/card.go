@@ -155,27 +155,44 @@ func (c *Card) GetNextLevelXP() int64 {
 	return int64(50*c.Level*c.Level + 100)
 }
 
+// MaxCardLevel is the highest level a card reaches. A card there earns no
+// more XP, and stats stop growing with level.
+const MaxCardLevel = 500
+
+// XPBoostPercent is what a bought XP boost multiplies an XP reward by, the
+// same at every level.
+const XPBoostPercent = 150
+
+// GetXPReward rolls the card XP of one reward at the given multiplier. A
+// boost scales the roll by XPBoostPercent.
 func (c *Card) GetXPReward(multiplier int, boost bool) int64 {
-	if c.Level >= 500 {
+	if c.Level >= MaxCardLevel {
 		return 0
 	}
 	rint := multiplier * int(c.Level)
 	add := int64(float64((xpRoll(26+rint))+15) * (math.Pow(float64(c.Level), 0.72) + 1))
 	if boost {
-		rint = int(math.Floor(((3.0 / 2.0) * float64(multiplier)) * float64(c.Level)))
-		add = int64(float64((xpRoll(33+rint))+25) * (math.Pow(float64(c.Level), 0.84) + 1))
+		add = add * XPBoostPercent / 100
 	}
 	return add
 }
 
+// GiveXP adds XP and levels the card up as far as it goes, stopping at
+// MaxCardLevel: whatever is left past the cap is dropped, so no reward,
+// however large, can push a card beyond it.
 func (c *Card) GiveXP(XP int64) (levelUp bool) {
+	if c.Level >= MaxCardLevel {
+		return false
+	}
 	for c.ExperiencePoints+XP > c.ExperiencePointsThreshold {
 		levelUp = true
-		//if level up
 		XP -= c.ExperiencePointsThreshold - c.ExperiencePoints
 		c.Level++
 		c.ExperiencePoints = 0
 		c.ExperiencePointsThreshold = c.GetNextLevelXP()
+		if c.Level >= MaxCardLevel {
+			return levelUp
+		}
 	}
 	c.ExperiencePoints += XP
 	c.ExperiencePointsThreshold = c.GetNextLevelXP()
