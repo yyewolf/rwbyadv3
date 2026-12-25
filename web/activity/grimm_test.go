@@ -12,7 +12,6 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -31,7 +30,7 @@ func withGrimm(t *testing.T) Option {
 	}
 	return func(h *Handler) {
 		h.deps.DuelLib = lib
-		e, err := pve.NewEngine(h.deps)
+		e, err := pve.NewEngine(pve.Deps{DB: h.deps.DB, Jobs: h.deps.Jobs, DuelLib: lib})
 		if err != nil {
 			t.Errorf("build the pve engine: %v", err)
 		}
@@ -90,7 +89,7 @@ func TestStartGrimm(t *testing.T) {
 		t.Error("the first start answered resumed")
 	}
 
-	engine, err := pve.NewEngine(&deps.Deps{DB: db, DuelLib: &duel.Library{}})
+	engine, err := pve.NewEngine(pve.Deps{DB: db, DuelLib: &duel.Library{}})
 	if err != nil {
 		t.Fatal(err)
 	}

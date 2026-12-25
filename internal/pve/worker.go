@@ -26,6 +26,6 @@ func (w *turnTimeoutWorker) Work(ctx context.Context, job *river.Job[TurnTimeout
 
 // RegisterWorkers adds the PvE workers to the job client. Call once, before
 // the client starts.
-func RegisterWorkers(e *Engine) {
-	river.AddWorker(e.deps.Workers, &turnTimeoutWorker{e: e})
+func (e *Engine) RegisterWorkers(workers *river.Workers) {
+	river.AddWorker(workers, &turnTimeoutWorker{e: e})
 }

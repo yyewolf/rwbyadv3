@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/env"
@@ -43,6 +44,10 @@ type Deps struct {
 
 	// The market, shared the same way.
 	Market *market.Service
+
+	// The arena service, shared by the bot commands and the game module
+	// the same way.
+	Arenas *arenas.Service
 
 	// The usage monitor: commands, the Activity API and activity launches
 	// count through it, and a flusher writes the batches out. Nil (tests)

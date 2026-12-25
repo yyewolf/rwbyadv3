@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -49,7 +48,7 @@ func grimmTestEngine(t *testing.T) (*pve.Engine, *models.DB) {
 		t.Fatal(err)
 	}
 
-	jc, workers, err := jobs.New(pool)
+	jc, _, err := jobs.New(pool)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +63,7 @@ func grimmTestEngine(t *testing.T) (*pve.Engine, *models.DB) {
 		t.Fatalf("compile library: %v", err)
 	}
 
-	e, err := pve.NewEngine(&deps.Deps{DB: db, Jobs: jc, Workers: workers, DuelLib: lib})
+	e, err := pve.NewEngine(pve.Deps{DB: db, Jobs: jc, DuelLib: lib})
 	if err != nil {
 		t.Fatal(err)
 	}

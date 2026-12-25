@@ -141,6 +141,14 @@ func New(options ...Option) *App {
 			Discord: app.deps.Client.Rest,
 			Footer:  app.deps.Footer,
 		})
+
+		// One arena service for the bot's spawns and deadline worker, and
+		// the game module's message refresher.
+		app.deps.Arenas = arenas.New(arenas.Deps{
+			DB:      app.deps.DB,
+			Jobs:    app.deps.Jobs,
+			Discord: app.deps.Client.Rest,
+		})
 	}
 
 	// One of each fight engine, whichever modules run.
@@ -153,13 +161,13 @@ func New(options ...Option) *App {
 	// starts the job client.
 	if app.modules.Has(ModuleBot) {
 		if app.engines.Duels != nil {
-			duels.RegisterWorkers(app.engines.Duels)
-			pve.RegisterWorkers(app.engines.Grimm)
+			app.engines.Duels.RegisterWorkers(app.deps.Workers)
+			app.engines.Grimm.RegisterWorkers(app.deps.Workers)
 		}
 
 		// Arenas extend PvE fights with the shared boss pool, and dungeon
 		// runs post their result message through a job.
-		arenas.RegisterWorkers(app.deps)
+		app.deps.Arenas.RegisterWorkers(app.deps.Workers)
 		dungeons.RegisterWorkers(app.deps.Workers, dungeons.Deps{
 			DB:      app.deps.DB,
 			Jobs:    app.deps.Jobs,
@@ -198,7 +206,7 @@ func New(options ...Option) *App {
 
 	// The game module owns the arena fights.
 	if app.modules.Has(ModuleGame) {
-		refresher := arenas.NewRefresher(app.deps)
+		refresher := arenas.NewRefresher(app.deps.Arenas)
 		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == env.Dev, app.deps.Jobs, refresher.Schedule)
 
 		hubOptions := live.HubOptions{Logger: slog.Default()}
@@ -233,12 +241,23 @@ func New(options ...Option) *App {
 }
 
 func (app *App) buildEngines() {
-	duelEngine, err := duels.NewEngine(app.deps)
+	// The duel engine redraws its public message through Discord when the
+	// process has a client; without one, no commands run either, so no
+	// message is ever rendered.
+	d := duels.Deps{DB: app.deps.DB, Jobs: app.deps.Jobs, DuelLib: app.deps.DuelLib}
+	if app.deps.Client != nil {
+		d.Discord = app.deps.Client.Rest
+	}
+	duelEngine, err := duels.NewEngine(d)
 	if err != nil {
 		slog.Error("could not build the duel engine", "error", err)
 		os.Exit(1)
 	}
-	grimmEngine, err := pve.NewEngine(app.deps)
+	grimmEngine, err := pve.NewEngine(pve.Deps{
+		DB:      app.deps.DB,
+		Jobs:    app.deps.Jobs,
+		DuelLib: app.deps.DuelLib,
+	})
 	if err != nil {
 		slog.Error("could not build the grimm engine", "error", err)
 		os.Exit(1)

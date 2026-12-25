@@ -11,9 +11,11 @@ import (
 
 	"uuid"
 
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
+	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -37,18 +39,34 @@ type Renderer interface {
 	UpdateMessage(ctx context.Context, d *models.Duel, events []duel.Event, notes []string)
 }
 
+// Deps is what the duel engine reads: the duel rows and the reward
+// bookkeeping from the database, the job client the timeout jobs and the
+// level up notifications queue on, the compiled card library the fights run
+// on, and Discord to redraw the duel's public message.
+type Deps struct {
+	DB      *models.DB
+	Jobs    *jobs.Client
+	DuelLib *duel.Library
+	Discord Discord
+}
+
+// Discord updates a duel's public message. The bot's REST client is one.
+type Discord interface {
+	UpdateMessage(channelID snowflake.ID, messageID snowflake.ID, message discord.MessageUpdate, opts ...rest.RequestOpt) (*discord.Message, error)
+}
+
 // Engine carries the shared duel services: the fight cache and the deps.
 // The command handlers and the timeout workers call the same code paths, so
 // a click and a deadline behave identically.
 type Engine struct {
-	deps     *deps.Deps
+	deps     Deps
 	cache    *FightCache
 	renderer Renderer
 }
 
 // NewEngine builds the engine over the deps' card library. Call
 // RegisterWorkers once with it.
-func NewEngine(d *deps.Deps) (*Engine, error) {
+func NewEngine(d Deps) (*Engine, error) {
 	if d.DuelLib == nil {
 		return nil, errors.New("duels: no card library in deps")
 	}
@@ -370,7 +388,7 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 	}
 
 	e.update(ctx, forfeited, nil, notes)
-	dispatchLevelUps(e.deps, levels)
+	dispatchLevelUps(e.deps.Jobs, levels)
 	return forfeited, notes, nil
 }
 
@@ -470,7 +488,7 @@ func (e *Engine) Pick(ctx context.Context, duelID uuid.UUID, userID, choice stri
 
 	if out.Resolved {
 		e.update(ctx, out.Duel, events, notes)
-		dispatchLevelUps(e.deps, levels)
+		dispatchLevelUps(e.deps.Jobs, levels)
 		if !out.Finished {
 			turn := len(out.Duel.Choices.V) + 1
 			e.ScheduleTurn(ctx, out.Duel, turn, out.Duel.TurnDeadline)
@@ -682,7 +700,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 		return nil
 	}
 	e.update(ctx, updated, events, notes)
-	dispatchLevelUps(e.deps, levels)
+	dispatchLevelUps(e.deps.Jobs, levels)
 	if !finished {
 		next := len(updated.Choices.V) + 1
 		e.ScheduleTurn(ctx, updated, next, updated.TurnDeadline)

@@ -8,7 +8,6 @@ import (
 
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -22,25 +21,25 @@ func (ArenaDeadlineArgs) Kind() string { return "arena_deadline" }
 
 type deadlineWorker struct {
 	river.WorkerDefaults[ArenaDeadlineArgs]
-	d *deps.Deps
+	s *Service
 }
 
 func (w *deadlineWorker) Work(ctx context.Context, job *river.Job[ArenaDeadlineArgs]) error {
-	return Deadline(ctx, w.d, job.Args.ArenaID)
+	return w.s.Deadline(ctx, job.Args.ArenaID)
 }
 
 // RegisterWorkers adds the arena workers to the job client. Call once,
 // before the client starts.
-func RegisterWorkers(d *deps.Deps) {
-	river.AddWorker(d.Workers, &deadlineWorker{d: d})
+func (s *Service) RegisterWorkers(workers *river.Workers) {
+	river.AddWorker(workers, &deadlineWorker{s: s})
 }
 
 // Deadline ends an arena that ran out of time: the arena is lost, its open
 // fights finish as timeouts, and nobody gets loot. An arena that already
 // ended is left alone.
-func Deadline(ctx context.Context, d *deps.Deps, arenaID uuid.UUID) error {
+func (s *Service) Deadline(ctx context.Context, arenaID uuid.UUID) error {
 	var lost *models.Arena
-	err := d.DB.Tx(ctx, func(tx *models.DB) error {
+	err := s.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		a, err := tx.Arenas.
 			Where(ant.Eq(&models.Arenas.ID, arenaID)).
 			ForUpdate().
@@ -71,7 +70,7 @@ func Deadline(ctx context.Context, d *deps.Deps, arenaID uuid.UUID) error {
 	}
 
 	if lost != nil {
-		if err := EditMessage(ctx, d, lost); err != nil {
+		if err := s.EditMessage(ctx, lost); err != nil {
 			slog.Error("could not update the arena message", "err", err, "arena_id", arenaID)
 		}
 	}

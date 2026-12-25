@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
@@ -312,14 +312,14 @@ func lockLimits(ctx context.Context, tx *models.DB, playerID string) (*models.Pl
 // dispatchLevelUps queues the level-up notifications a granted reward
 // produced. It runs after the transaction commits, so a failed interaction
 // never dispatches for a change that rolled back.
-func dispatchLevelUps(deps *deps.Deps, levels levelUps) {
+func dispatchLevelUps(queue *jobs.Client, levels levelUps) {
 	if levels.winnerCardLevelUp {
-		notifications.DispatchCardLevelUp(deps.Jobs, levels.winnerPlayer, levels.winnerCard)
+		notifications.DispatchCardLevelUp(queue, levels.winnerPlayer, levels.winnerCard)
 	}
 	if levels.loserCardLevelUp {
-		notifications.DispatchCardLevelUp(deps.Jobs, levels.loserPlayer, levels.loserCard)
+		notifications.DispatchCardLevelUp(queue, levels.loserPlayer, levels.loserCard)
 	}
 	if levels.winnerPlayerLevelUp {
-		notifications.DispatchPlayerLevelUp(deps.Jobs, levels.winnerPlayer, levels.winnerLevelBefore)
+		notifications.DispatchPlayerLevelUp(queue, levels.winnerPlayer, levels.winnerLevelBefore)
 	}
 }

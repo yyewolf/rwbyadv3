@@ -7,12 +7,11 @@ import (
 
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
 // playerWithoutCard makes a player with no selected card.
-func playerWithoutCard(t *testing.T, d *deps.Deps) *models.Player {
+func playerWithoutCard(t *testing.T, d *testEnv) *models.Player {
 	t.Helper()
 
 	p := models.NewPlayer(snowflake.New(time.Now()).String(), "arenas-db-test")
@@ -35,7 +34,7 @@ func enterPlayers(t *testing.T, db *models.DB, a *models.Arena, players ...*mode
 // TestEnterCreatesThenReuses: a player's first Enter creates one fight row,
 // and a second Enter reuses it.
 func TestEnterCreatesThenReuses(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -80,7 +79,7 @@ func TestEnterCreatesThenReuses(t *testing.T) {
 
 // TestEnterNoSelectedCard: a player without a selected card is refused.
 func TestEnterNoSelectedCard(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
 	p := playerWithoutCard(t, d)
@@ -92,7 +91,7 @@ func TestEnterNoSelectedCard(t *testing.T) {
 
 // TestEnterOverArena: an arena past its deadline takes no more players.
 func TestEnterOverArena(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 
 	arena := insertArena(t, d, time.Now().Add(-time.Minute))
 	p := startPlayer(t, d, true)
@@ -105,7 +104,7 @@ func TestEnterOverArena(t *testing.T) {
 // TestFlushAddsDamageAndGrowth: a flush adds each player's damage to the
 // pool and grows it by PoolPerPlayer per new hitter.
 func TestFlushAddsDamageAndGrowth(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -148,7 +147,7 @@ func TestFlushAddsDamageAndGrowth(t *testing.T) {
 // TestFlushWinsAndPays: the flush that empties the pool ends the arena,
 // finishes its fights as wins and pays the loot once.
 func TestFlushWinsAndPays(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -206,7 +205,7 @@ func TestFlushWinsAndPays(t *testing.T) {
 // TestFlushPaysLootOnce: a flush after the win changes nothing and pays
 // nothing more.
 func TestFlushPaysLootOnce(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -249,7 +248,7 @@ func TestFlushPaysLootOnce(t *testing.T) {
 // TestFlushAfterEndsAtDropped: damage that lands after EndsAt never reaches
 // the pool.
 func TestFlushAfterEndsAtDropped(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -292,7 +291,7 @@ func TestFlushAfterEndsAtDropped(t *testing.T) {
 // TestActiveForGuildAndNext: ActiveForGuild returns the running arena only,
 // and NextArenaAt is the cooldown after the last one.
 func TestActiveForGuildAndNext(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	guild := snowflake.New(time.Now()).String()
@@ -385,7 +384,7 @@ func TestActiveForGuildAndNext(t *testing.T) {
 // TestFlushSkipsPlayersWithoutRow: damage from a player who never entered
 // the arena reaches neither a row nor the pool.
 func TestFlushSkipsPlayersWithoutRow(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -404,7 +403,7 @@ func TestFlushSkipsPlayersWithoutRow(t *testing.T) {
 // TestFlushArenaDailyCap: a won arena pays a player less once arenas paid
 // them a few times today, and nothing, not even the top box, at the cap.
 func TestFlushArenaDailyCap(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))

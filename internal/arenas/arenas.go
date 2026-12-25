@@ -13,9 +13,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/rest"
+	"github.com/disgoorg/snowflake/v2"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -44,6 +47,35 @@ var (
 	// ErrArenaOver is returned when joining an arena that already ended.
 	ErrArenaOver = errors.New("arenas: the arena is over")
 )
+
+// Deps is what the arena service reads: the arena, fight and guild setting
+// rows from the database, the job client the deadline job is queued on, and
+// Discord to post and redraw the arena's public message. Discord may be nil
+// (tests): the message post and the refreshes are skipped.
+type Deps struct {
+	DB      *models.DB
+	Jobs    *jobs.Client
+	Discord Discord
+}
+
+// Discord posts the arena's public message and redraws it. The bot's REST
+// client is one.
+type Discord interface {
+	CreateMessage(channelID snowflake.ID, messageCreate discord.MessageCreate, opts ...rest.RequestOpt) (*discord.Message, error)
+	UpdateMessage(channelID snowflake.ID, messageID snowflake.ID, message discord.MessageUpdate, opts ...rest.RequestOpt) (*discord.Message, error)
+}
+
+// Service spawns the arenas and runs their deadline. The message handler,
+// the /preprod command and the timeout worker call the same code paths, so
+// a spawn and a deadline behave identically.
+type Service struct {
+	deps Deps
+}
+
+// New builds the arena service.
+func New(d Deps) *Service {
+	return &Service{deps: d}
+}
 
 // MaxHealth is the shared pool an arena starts with.
 func MaxHealth() int {
@@ -114,8 +146,8 @@ func Shares(fights []*models.PveFight, maxHealth int) []Share {
 // MaybeSpawn rolls for an arena spawn on a guild message activity. Spawn
 // re-checks under the guild setting's row lock, so two messages racing
 // spawn at most one arena. It runs in a goroutine from the message handler.
-func MaybeSpawn(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID string) {
-	setting, err := d.DB.GuildSettingFor(ctx, guildID)
+func (s *Service) MaybeSpawn(ctx context.Context, guildID, fallbackChannelID string) {
+	setting, err := s.deps.DB.GuildSettingFor(ctx, guildID)
 	if err != nil {
 		slog.Error("could not load the guild setting for an arena spawn", "err", err, "guild_id", guildID)
 		return
@@ -125,7 +157,7 @@ func MaybeSpawn(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID st
 		return
 	}
 
-	if _, err := Spawn(ctx, d, guildID, fallbackChannelID); err != nil {
+	if _, err := s.Spawn(ctx, guildID, fallbackChannelID); err != nil {
 		slog.Error("could not spawn an arena", "err", err, "guild_id", guildID)
 	}
 }

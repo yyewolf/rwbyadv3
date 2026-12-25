@@ -8,7 +8,6 @@ import (
 
 	"github.com/disgoorg/disgo/events"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/drops"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -149,7 +148,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 
 			// A busy server may spawn an arena from this message's
 			// activity; the check is cheap, the spawn happens on its own.
-			go arenas.MaybeSpawn(ctx, deps, guildID.String(), event.Message.ChannelID.String())
+			go deps.Arenas.MaybeSpawn(ctx, guildID.String(), event.Message.ChannelID.String())
 		})
 	}
 }
