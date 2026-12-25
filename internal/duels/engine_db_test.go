@@ -70,7 +70,7 @@ func duelist(t *testing.T, db *models.DB) *models.Player {
 	t.Helper()
 	ctx := t.Context()
 
-	// Same seed as web/market/api's test, which shares the database.
+	// Same seed as web/market's test, which shares the database.
 	cardType := &models.CardType{ID: "ruby", Name: "Ruby Rose", SCategories: "team rwby;huntress"}
 	if _, err := db.CardTypes.Upsert(ctx, cardType, ant.OnConflict(&models.CardTypes.ID)); err != nil {
 		t.Fatal(err)

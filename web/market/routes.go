@@ -1,4 +1,4 @@
-package api
+package market
 
 import (
 	"context"
@@ -37,9 +37,9 @@ func HandleErrorJson(err error, userMessage string) error {
 	return api.InternalError(userMessage)
 }
 
-// RegisterAPIRoutes serves the market under prefix: its API on humaAPI, its
+// NewMarketHandler serves the market under prefix: its API on humaAPI, its
 // event stream on mux.
-func RegisterAPIRoutes(deps *deps.Deps, humaAPI huma.API, mux *http.ServeMux, prefix string) {
+func NewMarketHandler(deps *deps.Deps, humaAPI huma.API, mux *http.ServeMux, prefix string) {
 	handler := &MarketApiHandler{deps: deps, market: market.New(deps)}
 
 	deps.Events.On(events.NewListing, handler.OnAddListing)
