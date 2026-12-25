@@ -18,7 +18,7 @@ The challenger's card locks when the challenge posts, the opponent's when they a
 
 ## Rewards and ending
 
-A win pays the winner's card XP, the loser's card half of it, and the winner 50 Liens plus 10 per winner level.
+A win pays the winner's card XP, the loser's card half of it, and the winner 50 Liens plus 10 per winner level. The loser's card never gets more than it would earn for a win of its own, so losing to a much higher level card is not a shortcut.
 
 Rewards fade through the day: full for the first three duels, half for the next three, a quarter after that, up to ten rewarded duels a day. Past ten, duels count but pay nothing.
 

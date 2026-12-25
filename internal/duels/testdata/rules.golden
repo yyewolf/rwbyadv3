@@ -48,7 +48,8 @@ after 10: 0
 a day's rewarded fights add up to (% of one full fight): 550
 duel and grimm counters: separate per player: DuelsRewardedToday, GrimmRewardedToday
 a bought XP boost: lifts the winner's card and player XP rolls
-loser card XP: the winner card's roll / 2, rolled with the loser's boost
+loser card XP: the winner card's roll / 2, rolled with the loser's boost, capped at the loser card's own win roll
+loserCardXP(winner roll, own win roll): (120, 100)=60, (120, 40)=40, (0, 40)=0, (120, 0)=0
 scale rounds down: scale(101, 50)=50, scale(3, 50)=1, scale(51, 25)=12
 
 ## Reward lines
