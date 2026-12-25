@@ -136,7 +136,7 @@ func (cmd *shopCommand) view(ctx context.Context, playerID string) (discord.Embe
 	)
 
 	var lines []string
-	var buttons []discord.InteractiveComponent
+	var buttons []discord.ActionRowSubComponent
 	for _, item := range shop.Items {
 		lines = append(lines, shop.Name(item)+" : "+shop.PriceTag(item, currentPlayer.BackpackLevel))
 		if item != shop.ItemSpecialBox {

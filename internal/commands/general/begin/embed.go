@@ -44,7 +44,7 @@ func (cmd *beginCommand) welcome(player *models.Player) discord.Embed {
 // buttons is the welcome's row: Open your box, and the guide on the site
 // when the bot knows its own address.
 func (cmd *beginCommand) buttons() discord.LayoutComponent {
-	row := []discord.InteractiveComponent{discord.NewPrimaryButton("Open your box", openButtonID)}
+	row := []discord.ActionRowSubComponent{discord.NewPrimaryButton("Open your box", openButtonID)}
 	if guide := guideURL(cmd.deps.Config.App.BaseURI); guide != "" {
 		row = append(row, discord.NewLinkButton("Guide", guide))
 	}

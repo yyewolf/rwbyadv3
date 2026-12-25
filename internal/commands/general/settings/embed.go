@@ -26,7 +26,7 @@ func (cmd *settingsCommand) generator(settings *models.PlayerSetting) discord.Em
 }
 
 func (cmd *settingsCommand) components(settings *models.PlayerSetting) discord.LayoutComponent {
-	var buttons []discord.InteractiveComponent
+	var buttons []discord.ActionRowSubComponent
 	for _, t := range shared.PlayerToggles {
 		button := discord.NewSecondaryButton(
 			fmt.Sprintf("%s : %s", t.Label, utils.BoolToString(t.Get(settings))),
