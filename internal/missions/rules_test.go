@@ -66,5 +66,16 @@ func TestRulebook(t *testing.T) {
 			}
 		}
 	}
+
+	b.Section("Mission liens bounds by card level (the level bonus stops at liensLevelCap)")
+	for _, lvl := range []int64{1, 50, 100, 101, 250, 500} {
+		rng := rand.New(rand.NewSource(1))
+		lo, hi := int64(1<<62), int64(0)
+		for range 5_000 {
+			r := rollRewards(rng, models.ExpeditionMission, 100, lvl, 5)
+			lo, hi = min(lo, r.Liens), max(hi, r.Liens)
+		}
+		b.Linef("level %d: %d..%d", lvl, lo, hi)
+	}
 	rulebook.Check(t, "rules", b)
 }

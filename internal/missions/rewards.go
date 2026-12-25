@@ -7,8 +7,8 @@ import (
 )
 
 // The reward parameters: a mission pays card XP at multiplier 2 and liens
-// between two bounds plus a bonus per card level, with a chance of a classic
-// box. A hunt pays three times as much, with better boxes and a chance to
+// between two bounds plus a bonus per card level up to liensLevelCap, with a
+// chance of a classic box. A hunt pays three times as much, with better boxes and a chance to
 // fail and come back with half the XP and no liens.
 const (
 	missionCardXPMultiplier = 2
@@ -17,6 +17,10 @@ const (
 	liensMin      = 80
 	liensMax      = 200
 	liensPerLevel = 10
+	// liensLevelCap is the highest card level the liens bonus counts. Past
+	// it the bonus stays flat: uncapped, a level 500 card earned about
+	// 200,000 liens a day on back to back expeditions.
+	liensLevelCap = 100
 
 	missionClassicBoxChance = 10 // percent
 	huntClassicBoxChance    = 25 // percent
@@ -61,7 +65,7 @@ func rollRewards(rng *rand.Rand, kind models.ExpeditionKind, cardXP int64, cardL
 
 	r := Rewards{
 		CardXP: cardXP * multiplier,
-		Liens:  multiplier * (rng.Int63n(liensMax-liensMin+1) + liensMin + liensPerLevel*cardLevel),
+		Liens:  multiplier * (rng.Int63n(liensMax-liensMin+1) + liensMin + liensPerLevel*min(cardLevel, liensLevelCap)),
 	}
 
 	if percent(rng) < classicChance {
