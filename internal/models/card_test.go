@@ -118,3 +118,37 @@ func TestStringsShowEV(t *testing.T) {
 		t.Errorf("FullString() = %q, want no EV mention", s)
 	}
 }
+
+// TestGiveXPStopsAtMaxLevel: no grant, however large, pushes a card past
+// MaxCardLevel, and a card there gains nothing more.
+func TestGiveXPStopsAtMaxLevel(t *testing.T) {
+	c := &Card{Level: MaxCardLevel - 1}
+	c.ExperiencePointsThreshold = c.GetNextLevelXP()
+	if !c.GiveXP(1 << 40) {
+		t.Fatal("a huge grant at level 499 reported no level up")
+	}
+	if c.Level != MaxCardLevel || c.ExperiencePoints != 0 {
+		t.Fatalf("after a huge grant: level %d, xp %d, want level %d, xp 0", c.Level, c.ExperiencePoints, MaxCardLevel)
+	}
+	if c.GiveXP(1<<40) || c.Level != MaxCardLevel || c.ExperiencePoints != 0 {
+		t.Fatalf("a max level card took more XP: level %d, xp %d", c.Level, c.ExperiencePoints)
+	}
+}
+
+// TestXPBoostIsAFlatMultiplier: a boosted reward is the same roll scaled by
+// XPBoostPercent, for cards and players alike, at every level.
+func TestXPBoostIsAFlatMultiplier(t *testing.T) {
+	defer func(roll func(int) int) { xpRoll = roll }(xpRoll)
+	xpRoll = func(n int) int { return n / 2 }
+
+	for _, lvl := range []int64{1, 50, 250, 499} {
+		c := &Card{Level: lvl}
+		if plain, boosted := c.GetXPReward(5, false), c.GetXPReward(5, true); boosted != plain*XPBoostPercent/100 {
+			t.Errorf("card level %d: boosted %d, want %d", lvl, boosted, plain*XPBoostPercent/100)
+		}
+		p := &Player{Level: lvl}
+		if plain, boosted := p.GetXPReward(1, false), p.GetXPReward(1, true); boosted != plain*XPBoostPercent/100 {
+			t.Errorf("player level %d: boosted %d, want %d", lvl, boosted, plain*XPBoostPercent/100)
+		}
+	}
+}
