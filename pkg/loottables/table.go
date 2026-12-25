@@ -1,132 +1,114 @@
+// Package loottables draws weighted loot. A table lists entries: items,
+// which draw one value, sub tables, which draw several from their own
+// entries, and nothing entries, which draw no value but still use up a
+// draw. Entries can always drop, drop only once, or both.
+//
+// The package knows nothing about the game: a table is typed by the loot
+// it yields, and all randomness comes from the caller's *rand.Rand, so a
+// seeded source gives the same draws every time.
 package loottables
 
-import (
-	"log/slog"
-	"math/rand"
+import "math/rand"
 
-	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
-)
-
-// LootTable represents a list of LootTableEntries.
-type LootTable []LootTableEntry
-
-// LootTableEntry is an interface that all entries in the loot table should implement.
-type LootTableEntry interface {
+// Entry is one line of a loot table. Draws mutate an entry (its weight
+// and whether it may drop again), so a table copies its entries before
+// every draw and stays reusable.
+type Entry[T any] interface {
 	GetWeight() float64
 	SetWeight(weight float64)
-	GetItem(r *rand.Rand) interface{}
+	// Draw returns the loot for one draw: one value for an item, several
+	// for a sub table, none for a nothing entry.
+	Draw(r *rand.Rand) []T
 	GetUnique() bool
 	GetAlways() bool
 	GetEnabled() bool
 	SetEnabled(enabled bool)
-
-	Copy() interface{}
+	Copy() Entry[T]
 }
 
-func FormatResult(result []interface{}) []interface{} {
-	var flatResult []interface{}
+// LootTable is a list of entries drawn from by weight.
+type LootTable[T any] []Entry[T]
 
-	for _, item := range result {
-		if i, ok := item.([]interface{}); ok {
-			flatResult = append(flatResult, i...)
-		} else {
-			flatResult = append(flatResult, item)
-		}
-	}
-
-	for i := 0; i < len(flatResult); i++ {
-		r := flatResult[i]
-		// Remove item.Nothin
-		if _, ok := r.(item.Nothing); ok {
-			flatResult = append(flatResult[:i], flatResult[i+1:]...)
-		}
-	}
-
-	return flatResult
+// New builds a loot table from its entries.
+func New[T any](entries ...Entry[T]) LootTable[T] {
+	return entries
 }
 
-func (lt LootTable) Copy() LootTable {
-	var out LootTable
+// Copy returns a deep copy of the table, so draws can mutate it.
+func (lt LootTable[T]) Copy() LootTable[T] {
+	out := make(LootTable[T], 0, len(lt))
 	for _, entry := range lt {
-		if entry, ok := entry.Copy().(LootTableEntry); ok {
-			out = append(out, entry)
-		} else {
-			slog.Error("Failed to copy loot table entry", "entry", entry)
-		}
+		out = append(out, entry.Copy())
 	}
 	return out
 }
 
-// ChooseRandomItems selects a specified number of random items from the loot table.
-func (lt LootTable) ChooseRandomItems(r *rand.Rand, amount int) []interface{} {
-	// Deep copy the loot table
+// ChooseRandomItems makes amount draws from the table and returns the loot
+// they yield. Always drop entries are drawn first: once if they drop only
+// once, else once per point of weight. The remaining draws pick enabled
+// entries by weight, and every pick lowers the picked entry's weight by
+// one. Drawing stops early when no weight is left.
+func (lt LootTable[T]) ChooseRandomItems(r *rand.Rand, amount int) []T {
 	lt = lt.Copy()
 
-	var result []interface{}
-	var alwaysDropItems []LootTableEntry
+	var draws [][]T
+	done := func() bool { return len(draws) >= amount }
 
-	// Collect always drop items and disable them for future consideration
 	for _, entry := range lt {
-		if entry.GetAlways() {
-			alwaysDropItems = append(alwaysDropItems, entry)
+		if !entry.GetAlways() {
+			continue
+		}
+		if entry.GetUnique() {
+			draws = append(draws, entry.Draw(r))
+			entry.SetEnabled(false)
+			if done() {
+				return flatten(draws)
+			}
+			continue
+		}
+		for i := 0; i < int(entry.GetWeight()); i++ {
+			draws = append(draws, entry.Draw(r))
+			if done() {
+				return flatten(draws)
+			}
+			entry.SetWeight(entry.GetWeight() - 1)
 		}
 	}
 
-	// Add always drop items to the result
-	for _, item := range alwaysDropItems {
-		if item.GetUnique() {
-			// Drop it once
-			result = append(result, item.GetItem(r))
-			item.SetEnabled(false)
-			if len(result) >= amount {
-				return FormatResult(result)
-			}
-		} else {
-			// Drop it multiple times
-			for i := 0; i < int(item.GetWeight()); i++ {
-				result = append(result, item.GetItem(r))
-				if len(result) >= amount {
-					return FormatResult(result)
-				}
-				item.SetWeight(item.GetWeight() - 1)
-			}
-		}
-	}
-
-	// Randomly select additional items if needed
-	for len(result) < amount {
-		totalWeight := 0.0
+	for !done() {
+		total := 0.0
 		for _, entry := range lt {
 			if entry.GetEnabled() {
-				totalWeight += entry.GetWeight()
+				total += entry.GetWeight()
 			}
 		}
-
-		// If no items are left that can be selected, break the loop
-		if totalWeight == 0 {
+		if total == 0 {
 			break
 		}
 
-		randomPoint := r.Float64() * totalWeight
+		point := r.Float64() * total
 		for _, entry := range lt {
-			if entry.GetEnabled() {
-				randomPoint -= entry.GetWeight()
-				if randomPoint <= 0 {
-					item := entry.GetItem(r)
-					result = append(result, item)
-					if entry.GetUnique() {
-						entry.SetEnabled(false)
-					}
-					entry.SetWeight(entry.GetWeight() - 1)
-					break
+			if !entry.GetEnabled() {
+				continue
+			}
+			point -= entry.GetWeight()
+			if point <= 0 {
+				draws = append(draws, entry.Draw(r))
+				if entry.GetUnique() {
+					entry.SetEnabled(false)
 				}
+				entry.SetWeight(entry.GetWeight() - 1)
+				break
 			}
 		}
 	}
-
-	return FormatResult(result)
+	return flatten(draws)
 }
 
-func New(entries ...LootTableEntry) LootTable {
-	return entries
+func flatten[T any](draws [][]T) []T {
+	var out []T
+	for _, d := range draws {
+		out = append(out, d...)
+	}
+	return out
 }
