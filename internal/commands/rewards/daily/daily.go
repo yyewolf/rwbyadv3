@@ -2,6 +2,7 @@ package daily
 
 import (
 	"errors"
+	"fmt"
 	"math/rand"
 
 	"github.com/disgoorg/disgo/discord"
@@ -12,11 +13,9 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
-	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables"
-	"github.com/yyewolf/rwbyadv3/pkg/loottables/item"
 )
 
 const (
@@ -87,13 +86,11 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 			return err
 		}
 
-		for _, loot := range list {
-			if loot, ok := loot.(loots.Loot); ok {
-				if err := loot.PickedUp(event.Ctx, tx, player); err != nil {
-					return err
-				}
-				texts = append(texts, loot.RewardText(list))
+		if amount := liensTotal(list); amount > 0 {
+			if err := ledger.Liens(event.Ctx, tx, player.ID, int64(amount), ledger.SourceDaily); err != nil {
+				return err
 			}
+			texts = append(texts, fmt.Sprintf("You found **%d Ⱡ** (Liens)!", amount))
 		}
 		return nil
 	})
@@ -137,17 +134,38 @@ func (cmd *dailyCommand) notVoted(event *handler.CommandEvent) error {
 		WithEphemeral(true)))
 }
 
+// liens is the daily's one loot: an amount of Liens.
+type liens struct{ amount int }
+
+func (l *liens) SetAmount(n int) { l.amount = n }
+func (l *liens) GetAmount() int  { return l.amount }
+
+// newLiens makes a liens draw. It burns 16 bytes of the source, as the
+// loot it replaced did for an id, so the seeded draws the rulebook pins
+// stay the same.
+func newLiens(r *rand.Rand) *liens {
+	r.Read(make([]byte, 16))
+	return &liens{}
+}
+
 // dailyLoot draws one daily reward: five draws from the loot table, Liens
 // at most once, their amount centred on 120 Ⱡ per day of the weekly streak.
-func dailyLoot(r *rand.Rand, streak int64) []interface{} {
+func dailyLoot(r *rand.Rand, streak int64) []*liens {
 	lootTable := loottables.New(
-		item.New(&loots.Liens{Source: ledger.SourceDaily}, 10).
+		loottables.NewItem(10, newLiens).
 			OnlyDropOnce().
 			WithAmountRange(100, 1500, 1).
-			WithRepartitionFunc(
-				item.RepartitionGaussian(int(120*(streak%7+1)), 50),
-			),
-		item.New(item.Nothing{}, 20),
+			WithDistribution(loottables.Gaussian(int(120*(streak%7+1)), 50)),
+		loottables.Nothing[*liens](20),
 	)
 	return lootTable.ChooseRandomItems(r, 5)
+}
+
+// liensTotal sums the Liens a daily draw pays.
+func liensTotal(list []*liens) int {
+	total := 0
+	for _, l := range list {
+		total += l.amount
+	}
+	return total
 }

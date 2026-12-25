@@ -1,106 +1,56 @@
 package loottables
 
-import (
-	"math/rand"
-)
+import "math/rand"
 
-type SubLootTable struct {
-	Weight float64
-	Count  int
+// SubLootTable is an entry holding its own table: one draw of it makes
+// count draws from its entries.
+type SubLootTable[T any] struct {
+	table LootTable[T]
 
-	Unique  bool
-	Always  bool
-	Enabled bool
-
-	LootTable
+	weight  float64
+	count   int
+	unique  bool
+	always  bool
+	enabled bool
 }
 
-func (lt SubLootTable) GetWeight() float64 {
-	totalWeight := 0.0
-	for _, entry := range lt.LootTable {
-		totalWeight += entry.GetWeight()
-	}
-	return totalWeight
+// NewSubLootTable makes a sub table of the given weight over entries. It
+// makes one draw from them until Drop says otherwise.
+func NewSubLootTable[T any](weight float64, entries ...Entry[T]) *SubLootTable[T] {
+	return &SubLootTable[T]{table: entries, weight: weight, count: 1, enabled: true}
 }
 
-func (lt *SubLootTable) SetWeight(weight float64) {
-	lt.Weight = weight
+// Drop sets how many draws one draw of the sub table makes.
+func (st *SubLootTable[T]) Drop(count int) *SubLootTable[T] {
+	st.count = count
+	return st
 }
 
-func (lt SubLootTable) GetItem(r *rand.Rand) interface{} {
-	return lt.LootTable.ChooseRandomItems(r, lt.Count)
+// AlwaysDrop makes the sub table drop before any weighted draw.
+func (st *SubLootTable[T]) AlwaysDrop() *SubLootTable[T] {
+	st.always = true
+	return st
 }
 
-func (lt SubLootTable) GetUnique() bool {
-	return lt.Unique
+// OnlyDropOnce makes the sub table drop at most once per ChooseRandomItems.
+func (st *SubLootTable[T]) OnlyDropOnce() *SubLootTable[T] {
+	st.unique = true
+	return st
 }
 
-func (lt SubLootTable) GetAlways() bool {
-	return lt.Always
+func (st *SubLootTable[T]) Draw(r *rand.Rand) []T {
+	return st.table.ChooseRandomItems(r, st.count)
 }
 
-func (lt SubLootTable) GetEnabled() bool {
-	return lt.Enabled
-}
+func (st *SubLootTable[T]) GetWeight() float64       { return st.weight }
+func (st *SubLootTable[T]) SetWeight(weight float64) { st.weight = weight }
+func (st *SubLootTable[T]) GetUnique() bool          { return st.unique }
+func (st *SubLootTable[T]) GetAlways() bool          { return st.always }
+func (st *SubLootTable[T]) GetEnabled() bool         { return st.enabled }
+func (st *SubLootTable[T]) SetEnabled(enabled bool)  { st.enabled = enabled }
 
-func (lt *SubLootTable) SetEnabled(enabled bool) {
-	lt.Enabled = enabled
-}
-
-func (lt *SubLootTable) Copy() interface{} {
-	out := SubLootTable{
-		Weight:  lt.Weight,
-		Count:   lt.Count,
-		Unique:  lt.Unique,
-		Always:  lt.Always,
-		Enabled: lt.Enabled,
-	}
-
-	for _, entry := range lt.LootTable {
-		if entry, ok := entry.Copy().(LootTableEntry); ok {
-			out.LootTable = append(out.LootTable, entry)
-		}
-	}
-
-	return &out
-}
-
-func NewSubLootTable(weight float64, opts ...func(*SubLootTable)) *SubLootTable {
-	out := SubLootTable{Weight: weight, Enabled: true}
-
-	for _, opt := range opts {
-		opt(&out)
-	}
-
-	return &out
-}
-
-func WithEntry(entry LootTableEntry) func(*SubLootTable) {
-	return func(lt *SubLootTable) {
-		lt.LootTable = append(lt.LootTable, entry)
-	}
-}
-
-func WithEntries(entries ...LootTableEntry) func(*SubLootTable) {
-	return func(lt *SubLootTable) {
-		lt.LootTable = append(lt.LootTable, entries...)
-	}
-}
-
-func Unique() func(*SubLootTable) {
-	return func(lt *SubLootTable) {
-		lt.Unique = true
-	}
-}
-
-func Drop(count int) func(*SubLootTable) {
-	return func(lt *SubLootTable) {
-		lt.Count = count
-	}
-}
-
-func AlwaysDrop() func(*SubLootTable) {
-	return func(lt *SubLootTable) {
-		lt.Always = true
-	}
+func (st *SubLootTable[T]) Copy() Entry[T] {
+	c := *st
+	c.table = st.table.Copy()
+	return &c
 }

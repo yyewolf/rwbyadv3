@@ -5,7 +5,6 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/yyewolf/rwbyadv3/internal/loots"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
 
@@ -19,15 +18,7 @@ func TestRulebook(t *testing.T) {
 		r := rand.New(rand.NewSource(1))
 		paid, total, lo, hi := 0, 0, 1<<31, 0
 		for range n {
-			items := dailyLoot(r, streak)
-			got := 0
-			for _, it := range items {
-				// The handler pays only loots; the table's Nothing entries
-				// may be left in the list.
-				if l, ok := it.(*loots.Liens); ok {
-					got += l.Amount
-				}
-			}
+			got := liensTotal(dailyLoot(r, streak))
 			if got > 0 {
 				paid++
 				total += got
