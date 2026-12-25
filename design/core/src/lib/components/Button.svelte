@@ -11,6 +11,10 @@
     type?: 'button' | 'submit';
     onclick?: (event: MouseEvent) => void;
     disabled?: boolean;
+    /** Renders a link styled as the button, for actions that navigate. */
+    href?: string;
+    target?: string;
+    rel?: string;
     children: Snippet;
   }
 
@@ -21,6 +25,9 @@
     type = 'button',
     onclick,
     disabled,
+    href,
+    target,
+    rel,
     children,
     class: className,
     style: styleAttr,
@@ -64,6 +71,8 @@
       `ra-btn-${size}`,
       SIZE_CLASSES[size],
       'font-display font-semibold uppercase tracking-wider border rounded-[var(--ra-radius-md)] cursor-pointer select-none transition duration-150 ease-[var(--ra-ease-out)] enabled:hover:brightness-110 enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:saturate-50',
+      // Links have no :enabled state, so they take the hover and press plainly.
+      href == null ? '' : 'inline-flex items-center justify-center hover:brightness-110 active:translate-y-px',
       className,
     ]
       .filter(Boolean)
@@ -71,9 +80,15 @@
   );
 </script>
 
-<button {...rest} {type} {onclick} {disabled} class={buttonClass} style={buttonStyle}>
-  {@render children()}
-</button>
+{#if href != null}
+  <a {href} {target} {rel} class={buttonClass} style={buttonStyle}>
+    {@render children()}
+  </a>
+{:else}
+  <button {...rest} {type} {onclick} {disabled} class={buttonClass} style={buttonStyle}>
+    {@render children()}
+  </button>
+{/if}
 
 <style>
   .ra-btn-rarity:not(:disabled):hover {

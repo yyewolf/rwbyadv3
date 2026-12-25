@@ -3,6 +3,7 @@
 	import { gsap } from 'gsap';
 	import { GameCard, Panel, EASE_OUT } from '@rwby/design-core';
 	import { getCardArtUri } from '#lib/card.js';
+	import SiteHeader from '#lib/site/SiteHeader.svelte';
 
 	// The Go server redirects /invite to the bot's OAuth authorize URL with
 	// the running application's id (preprod runs its own Discord app).
@@ -138,122 +139,126 @@
 	</a>
 {/snippet}
 
-<main class="ra-backdrop font-body min-h-screen">
-	<!-- Hero: name, pitch and a tier ramp of real cards -->
-	<section class="w-full px-4 pt-20 pb-16 sm:pt-28">
-		<div class="hero-content mx-auto max-w-5xl text-center">
-			<h1
-				class="font-display text-ink-hi text-5xl font-bold tracking-tight sm:text-6xl md:text-7xl"
-			>
-				RWBY <span class="text-torch">Adventures</span>
-			</h1>
-			<p class="text-ink mx-auto mt-6 max-w-2xl text-lg sm:text-xl">
-				A Discord card game set in Remnant. Collect your favorite huntsmen, crack boxes, trade with
-				other players and dive into dungeons.
-			</p>
-			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
-				{@render ctaButton(INVITE_URL, 'Add to Discord')}
-				{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
-				{@render ctaButton('/stats/', 'Stats', 'ghost')}
-				{@render ctaButton('/docs/', 'Guide', 'ghost')}
-			</div>
-			<!-- Two-up on phones and tablets, one bottom-aligned row from lg up:
+<div class="ra-backdrop font-body min-h-screen">
+	<SiteHeader />
+
+	<main id="main">
+		<!-- Hero: name, pitch and a tier ramp of real cards -->
+		<section class="w-full px-4 pt-14 pb-16 sm:pt-20">
+			<div class="hero-content mx-auto max-w-5xl text-center">
+				<h1
+					class="font-display text-ink-hi text-5xl font-bold tracking-tight sm:text-6xl md:text-7xl"
+				>
+					RWBY <span class="text-torch">Adventures</span>
+				</h1>
+				<p class="text-ink mx-auto mt-6 max-w-2xl text-lg sm:text-xl">
+					A Discord card game set in Remnant. Collect your favorite huntsmen, crack boxes, trade
+					with other players and dive into dungeons.
+				</p>
+				<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+					{@render ctaButton(INVITE_URL, 'Add to Discord')}
+					{@render ctaButton('/market/listings/', 'Open market', 'ghost')}
+					{@render ctaButton('/stats/', 'Stats', 'ghost')}
+					{@render ctaButton('/docs/', 'Guide', 'ghost')}
+				</div>
+				<!-- Two-up on phones and tablets, one bottom-aligned row from lg up:
 			     the four md cards plus gaps need 840px, which only fits from
 			     there. -->
-			<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 lg:hidden">
-				{#each HERO_CARDS as card (card.name)}
-					<div class="hero-card">
-						<GameCard
-							icon={card.icon}
-							cutout
-							name={card.name}
-							rarity={card.rarity}
-							level={card.level}
-							iv={card.iv}
-							ev={card.ev}
-							size="sm"
-						/>
-					</div>
-				{/each}
-			</div>
-			<div class="mt-14 hidden items-end justify-center gap-6 lg:flex">
-				{#each HERO_CARDS as card (card.name)}
-					<div class="hero-card">
-						<GameCard
-							icon={card.icon}
-							cutout
-							name={card.name}
-							rarity={card.rarity}
-							level={card.level}
-							iv={card.iv}
-							ev={card.ev}
-							size="md"
-						/>
-					</div>
-				{/each}
-			</div>
-		</div>
-	</section>
-
-	<!-- Features: what the bot does -->
-	<section class="w-full px-4 py-16">
-		<div class="mx-auto max-w-6xl">
-			<h2 class="font-display text-ink-hi text-center text-3xl font-bold tracking-tight">
-				Your adventure, in five moves
-			</h2>
-			<div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-				{#each FEATURES as feature (feature.title)}
-					<div class="feature-card">
-						<Panel variant="stone">
-							<div
-								class="text-torch mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--ra-radius-md)] bg-[color-mix(in_oklab,var(--ra-torch)_14%,transparent)]"
-							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke-width="1.5"
-									stroke="currentColor"
-									class="h-6 w-6"
-								>
-									<path stroke-linecap="round" stroke-linejoin="round" d={feature.icon} />
-								</svg>
-							</div>
-							<h3 class="font-display text-ink-hi text-lg font-semibold">{feature.title}</h3>
-							<p class="text-ink mt-2 text-sm leading-relaxed">{feature.body}</p>
-						</Panel>
-					</div>
-				{/each}
-				<!-- The sixth tile is the invitation to the market. -->
-				<div class="feature-card">
-					<Panel variant="void">
-						<h3 class="font-display text-ink-hi text-lg font-semibold">RWBYzon</h3>
-						<p class="text-ink mt-2 text-sm leading-relaxed">
-							The player-run market, straight from the bot: every listing and auction on the web.
-						</p>
-						<div class="mt-4">
-							{@render ctaButton('/market/', 'Browse RWBYzon')}
+				<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 lg:hidden">
+					{#each HERO_CARDS as card (card.name)}
+						<div class="hero-card">
+							<GameCard
+								icon={card.icon}
+								cutout
+								name={card.name}
+								rarity={card.rarity}
+								level={card.level}
+								iv={card.iv}
+								ev={card.ev}
+								size="sm"
+							/>
 						</div>
-					</Panel>
+					{/each}
+				</div>
+				<div class="mt-14 hidden items-end justify-center gap-6 lg:flex">
+					{#each HERO_CARDS as card (card.name)}
+						<div class="hero-card">
+							<GameCard
+								icon={card.icon}
+								cutout
+								name={card.name}
+								rarity={card.rarity}
+								level={card.level}
+								iv={card.iv}
+								ev={card.ev}
+								size="md"
+							/>
+						</div>
+					{/each}
 				</div>
 			</div>
-		</div>
-	</section>
+		</section>
 
-	<!-- Closing call to action -->
-	<section class="cta-section w-full px-4 py-16">
-		<div class="mx-auto max-w-3xl text-center">
-			<h2 class="font-display text-ink-hi text-3xl font-bold tracking-tight">
-				Ready to start your adventure?
-			</h2>
-			<p class="text-ink mx-auto mt-4 max-w-xl text-lg">
-				Add the bot to your server and your first cards are waiting.
-			</p>
-			<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
-				{@render ctaButton(INVITE_URL, 'Add to Discord')}
+		<!-- Features: what the bot does -->
+		<section class="w-full px-4 py-16">
+			<div class="mx-auto max-w-6xl">
+				<h2 class="font-display text-ink-hi text-center text-3xl font-bold tracking-tight">
+					Your adventure, in five moves
+				</h2>
+				<div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+					{#each FEATURES as feature (feature.title)}
+						<div class="feature-card">
+							<Panel variant="stone">
+								<div
+									class="text-torch mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--ra-radius-md)] bg-[color-mix(in_oklab,var(--ra-torch)_14%,transparent)]"
+								>
+									<svg
+										xmlns="http://www.w3.org/2000/svg"
+										fill="none"
+										viewBox="0 0 24 24"
+										stroke-width="1.5"
+										stroke="currentColor"
+										class="h-6 w-6"
+									>
+										<path stroke-linecap="round" stroke-linejoin="round" d={feature.icon} />
+									</svg>
+								</div>
+								<h3 class="font-display text-ink-hi text-lg font-semibold">{feature.title}</h3>
+								<p class="text-ink mt-2 text-sm leading-relaxed">{feature.body}</p>
+							</Panel>
+						</div>
+					{/each}
+					<!-- The sixth tile is the invitation to the market. -->
+					<div class="feature-card">
+						<Panel variant="void">
+							<h3 class="font-display text-ink-hi text-lg font-semibold">RWBYzon</h3>
+							<p class="text-ink mt-2 text-sm leading-relaxed">
+								The player-run market, straight from the bot: every listing and auction on the web.
+							</p>
+							<div class="mt-4">
+								{@render ctaButton('/market/', 'Browse RWBYzon')}
+							</div>
+						</Panel>
+					</div>
+				</div>
 			</div>
-		</div>
-	</section>
+		</section>
+
+		<!-- Closing call to action -->
+		<section class="cta-section w-full px-4 py-16">
+			<div class="mx-auto max-w-3xl text-center">
+				<h2 class="font-display text-ink-hi text-3xl font-bold tracking-tight">
+					Ready to start your adventure?
+				</h2>
+				<p class="text-ink mx-auto mt-4 max-w-xl text-lg">
+					Add the bot to your server and your first cards are waiting.
+				</p>
+				<div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+					{@render ctaButton(INVITE_URL, 'Add to Discord')}
+				</div>
+			</div>
+		</section>
+	</main>
 
 	<footer class="border-line w-full border-t px-4 py-8">
 		<p class="text-ink-faint text-center text-sm">
@@ -277,7 +282,7 @@
 			</a>
 		</p>
 	</footer>
-</main>
+</div>
 
 <style>
 	/* Panels do not take a class yet (rest-props are a design-system follow-up),
