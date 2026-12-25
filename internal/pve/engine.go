@@ -10,7 +10,6 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/duel/ai"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
@@ -47,17 +46,27 @@ type PickOutcome struct {
 	Notes    []string
 }
 
+// Deps is what the fight engine reads: the fight rows and the reward
+// bookkeeping from the database, the job client the timeout jobs and the
+// level up notifications queue on, and the compiled card library the fights
+// run on.
+type Deps struct {
+	DB      *models.DB
+	Jobs    *jobs.Client
+	DuelLib *duel.Library
+}
+
 // Engine carries the shared fight services: the fight cache and the deps.
 // The command handlers and the timeout workers call the same code paths, so
 // a click and a deadline behave identically.
 type Engine struct {
-	deps  *deps.Deps
+	deps  Deps
 	cache *duels.FightCache
 }
 
 // NewEngine builds the engine over the deps' card library. Call
 // RegisterWorkers once with it.
-func NewEngine(d *deps.Deps) (*Engine, error) {
+func NewEngine(d Deps) (*Engine, error) {
 	if d.DuelLib == nil {
 		return nil, errors.New("pve: no card library in deps")
 	}
@@ -248,7 +257,7 @@ func (e *Engine) Pick(ctx context.Context, fightID uuid.UUID, userID, choice str
 		turn := len(out.Fight.Choices.V) + 1
 		e.ScheduleTurn(ctx, out.Fight, turn, out.Fight.TurnDeadline)
 	}
-	dispatchLevelUps(e.deps, levels)
+	dispatchLevelUps(e.deps.Jobs, levels)
 	return out, nil
 }
 
@@ -433,7 +442,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 	if updated == nil {
 		return nil
 	}
-	dispatchLevelUps(e.deps, levels)
+	dispatchLevelUps(e.deps.Jobs, levels)
 	if !finished {
 		next := len(updated.Choices.V) + 1
 		e.ScheduleTurn(ctx, updated, next, updated.TurnDeadline)

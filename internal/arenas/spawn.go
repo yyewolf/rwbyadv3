@@ -10,7 +10,6 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -19,29 +18,29 @@ import (
 // caller has rolled the spawn chance. The
 // fallback channel is where the message goes when the server set no
 // notification channel. It returns nil when this activity must not spawn.
-func Spawn(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID string) (*models.Arena, error) {
-	return spawn(ctx, d, guildID, fallbackChannelID, false)
+func (s *Service) Spawn(ctx context.Context, guildID, fallbackChannelID string) (*models.Arena, error) {
+	return s.spawn(ctx, guildID, fallbackChannelID, false)
 }
 
 // SpawnForced spawns an arena ignoring the toggle and the cooldown, for
 // /preprod arena. The fallback channel is where the message goes when the
 // server set no notification channel.
-func SpawnForced(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID string) (*models.Arena, error) {
-	return spawn(ctx, d, guildID, fallbackChannelID, true)
+func (s *Service) SpawnForced(ctx context.Context, guildID, fallbackChannelID string) (*models.Arena, error) {
+	return s.spawn(ctx, guildID, fallbackChannelID, true)
 }
 
 // spawn inserts the arena under the guild setting's row lock, then posts
 // its message and schedules the deadline job. The message post runs outside
 // the transaction: a failed post keeps the arena row, which the deadline
 // worker still ends.
-func spawn(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID string, force bool) (*models.Arena, error) {
+func (s *Service) spawn(ctx context.Context, guildID, fallbackChannelID string, force bool) (*models.Arena, error) {
 	now := time.Now()
 
 	var (
 		arena     *models.Arena
 		channelID = fallbackChannelID
 	)
-	err := d.DB.Tx(ctx, func(tx *models.DB) error {
+	err := s.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		setting, err := lockGuildSetting(ctx, tx, guildID)
 		if err != nil {
 			return err
@@ -85,8 +84,8 @@ func spawn(ctx context.Context, d *deps.Deps, guildID, fallbackChannelID string,
 		return nil, err
 	}
 
-	postArenaMessage(ctx, d, arena, channelID)
-	scheduleDeadline(ctx, d, arena)
+	postArenaMessage(ctx, s, arena, channelID)
+	scheduleDeadline(ctx, s, arena)
 
 	return arena, nil
 }
@@ -120,9 +119,9 @@ func lockGuildSetting(ctx context.Context, tx *models.DB, guildID string) (*mode
 }
 
 // postArenaMessage posts the arena's public message in the channel, when
-// the app has a Discord client, and records its message id.
-func postArenaMessage(ctx context.Context, d *deps.Deps, a *models.Arena, channelID string) {
-	if d.Client == nil {
+// the service has a Discord client, and records its message id.
+func postArenaMessage(ctx context.Context, s *Service, a *models.Arena, channelID string) {
+	if s.deps.Discord == nil {
 		return
 	}
 
@@ -140,13 +139,13 @@ func postArenaMessage(ctx context.Context, d *deps.Deps, a *models.Arena, channe
 		create = create.AddFiles(file)
 	}
 
-	msg, err := d.Client.Rest.CreateMessage(ch, create)
+	msg, err := s.deps.Discord.CreateMessage(ch, create)
 	if err != nil {
 		slog.Error("could not post the arena message", "err", err, "arena_id", a.ID)
 		return
 	}
 
-	if _, err := d.DB.Arenas.
+	if _, err := s.deps.DB.Arenas.
 		Where(ant.Eq(&models.Arenas.ID, a.ID)).
 		Update(ctx, ant.Set(&models.Arenas.MessageID, msg.ID.String())); err != nil {
 		slog.Error("could not record the arena message", "err", err, "arena_id", a.ID)
@@ -155,8 +154,8 @@ func postArenaMessage(ctx context.Context, d *deps.Deps, a *models.Arena, channe
 
 // scheduleDeadline queues the River job that ends the arena, unique by
 // args, so a restart never doubles it.
-func scheduleDeadline(ctx context.Context, d *deps.Deps, a *models.Arena) {
-	_, err := d.Jobs.Insert(ctx, ArenaDeadlineArgs{ArenaID: a.ID}, &river.InsertOpts{
+func scheduleDeadline(ctx context.Context, s *Service, a *models.Arena) {
+	_, err := s.deps.Jobs.Insert(ctx, ArenaDeadlineArgs{ArenaID: a.ID}, &river.InsertOpts{
 		ScheduledAt: a.EndsAt,
 		UniqueOpts:  river.UniqueOpts{ByArgs: true},
 	})

@@ -397,7 +397,7 @@ func (r *restRenderer) UpdateMessage(ctx context.Context, d *models.Duel, events
 	if err != nil {
 		return
 	}
-	if _, err := r.e.deps.Client.Rest.UpdateMessage(channel, message, update); err != nil {
+	if _, err := r.e.deps.Discord.UpdateMessage(channel, message, update); err != nil {
 		r.e.log().Error("could not update duel message", "err", err, "duel_id", d.ID)
 	}
 }

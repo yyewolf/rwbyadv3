@@ -10,18 +10,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
-// testDeps builds the app deps over a disposable database:
-// TEST_DATABASE_URL=postgres://... The job client queues without running,
-// and no Discord client is attached, so the message posts and refreshes
-// skip themselves.
-func testDeps(t *testing.T) *deps.Deps {
+// testEnv is what the arena tests run against: the arena service and the
+// pve engine over a disposable database: TEST_DATABASE_URL=postgres://...
+// The job client queues without running, and no Discord client is attached,
+// so the message posts and refreshes skip themselves.
+type testEnv struct {
+	svc *Service
+	DB  *models.DB
+}
+
+func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 
 	dsn := os.Getenv("TEST_DATABASE_URL")
@@ -64,18 +68,19 @@ func testDeps(t *testing.T) *deps.Deps {
 		t.Fatalf("compile library: %v", err)
 	}
 
-	d := &deps.Deps{DB: db, Jobs: jc, Workers: workers, DuelLib: lib}
-	e, err := pve.NewEngine(d)
+	pe, err := pve.NewEngine(pve.Deps{DB: db, Jobs: jc, DuelLib: lib})
 	if err != nil {
 		t.Fatal(err)
 	}
-	pve.RegisterWorkers(e)
-	RegisterWorkers(d)
-	return d
+	pe.RegisterWorkers(workers)
+
+	svc := New(Deps{DB: db, Jobs: jc})
+	svc.RegisterWorkers(workers)
+	return &testEnv{svc: svc, DB: db}
 }
 
 // startPlayer makes a player with a selected card, available or not.
-func startPlayer(t *testing.T, d *deps.Deps, available bool) *models.Player {
+func startPlayer(t *testing.T, d *testEnv, available bool) *models.Player {
 	t.Helper()
 	ctx := t.Context()
 
@@ -112,7 +117,7 @@ func startPlayer(t *testing.T, d *deps.Deps, available bool) *models.Player {
 }
 
 // insertArena writes an arena row directly, since Spawn posts a message.
-func insertArena(t *testing.T, d *deps.Deps, endsAt time.Time) *models.Arena {
+func insertArena(t *testing.T, d *testEnv, endsAt time.Time) *models.Arena {
 	t.Helper()
 
 	a := &models.Arena{
@@ -130,7 +135,7 @@ func insertArena(t *testing.T, d *deps.Deps, endsAt time.Time) *models.Arena {
 }
 
 // liensOf reads a player's wallet.
-func liensOf(t *testing.T, d *deps.Deps, playerID string) int64 {
+func liensOf(t *testing.T, d *testEnv, playerID string) int64 {
 	t.Helper()
 	p, err := d.DB.Players.Where(ant.Eq(&models.Players.ID, playerID)).Single(t.Context())
 	if err != nil {
@@ -142,7 +147,7 @@ func liensOf(t *testing.T, d *deps.Deps, playerID string) int64 {
 // TestArenaDeadlineLoses: an arena past its deadline is lost, and its open
 // fights finish as timeouts with no loot.
 func TestArenaDeadlineLoses(t *testing.T) {
-	d := testDeps(t)
+	d := newTestEnv(t)
 	ctx := t.Context()
 
 	arena := insertArena(t, d, time.Now().Add(Duration))
@@ -161,7 +166,7 @@ func TestArenaDeadlineLoses(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := Deadline(ctx, d, arena.ID); err != nil {
+	if err := d.svc.Deadline(ctx, arena.ID); err != nil {
 		t.Fatal(err)
 	}
 

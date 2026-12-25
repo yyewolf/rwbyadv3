@@ -14,7 +14,6 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/yyewolf/rwbyadv3/internal/banner"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -27,15 +26,15 @@ const refreshEvery = 5 * time.Second
 // Refresher redraws the arenas' messages, at most one edit per refreshEvery
 // for each arena. The process has one.
 type Refresher struct {
-	deps *deps.Deps
+	svc *Service
 
 	mu     sync.Mutex
 	timers map[uuid.UUID]*time.Timer
 }
 
 // NewRefresher builds the process's refresher.
-func NewRefresher(d *deps.Deps) *Refresher {
-	return &Refresher{deps: d, timers: map[uuid.UUID]*time.Timer{}}
+func NewRefresher(s *Service) *Refresher {
+	return &Refresher{svc: s, timers: map[uuid.UUID]*time.Timer{}}
 }
 
 // Schedule redraws the arena's message soon, along with whatever else changes
@@ -52,11 +51,11 @@ func (r *Refresher) Schedule(arenaID uuid.UUID) {
 		r.mu.Unlock()
 
 		ctx := context.Background()
-		a, err := r.deps.DB.Arenas.Find(ctx, arenaID)
+		a, err := r.svc.deps.DB.Arenas.Find(ctx, arenaID)
 		if err != nil {
 			return
 		}
-		if err := EditMessage(ctx, r.deps, a); err != nil {
+		if err := r.svc.EditMessage(ctx, a); err != nil {
 			slog.Error("could not refresh the arena message", "err", err, "arena_id", arenaID)
 		}
 	})
@@ -112,9 +111,9 @@ func JoinRow(a *models.Arena) discord.LayoutComponent {
 
 // EditMessage redraws the arena's public message from the row: the pool
 // while it runs, the outcome once it ended. A message that was never
-// posted, or an app without a client, is skipped.
-func EditMessage(ctx context.Context, d *deps.Deps, a *models.Arena) error {
-	if d.Client == nil || a.ChannelID == "" || a.MessageID == "" {
+// posted, or a service without a Discord client, is skipped.
+func (s *Service) EditMessage(ctx context.Context, a *models.Arena) error {
+	if s.deps.Discord == nil || a.ChannelID == "" || a.MessageID == "" {
 		return nil
 	}
 
@@ -129,7 +128,7 @@ func EditMessage(ctx context.Context, d *deps.Deps, a *models.Arena) error {
 
 	embed, _ := arenaEmbed(a, false)
 
-	_, err = d.Client.Rest.UpdateMessage(ch, msg, arenaUpdate(a, embed))
+	_, err = s.deps.Discord.UpdateMessage(ch, msg, arenaUpdate(a, embed))
 	return err
 }
 
