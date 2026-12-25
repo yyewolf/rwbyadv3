@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00030_add_player_first_steps_hidden",
+  "latest": "00031_add_arena_and_chat_reward_counters",
   "tables": [
     {
       "name": "activity_launches",
@@ -1667,6 +1667,14 @@
         },
         {
           "name": "box_drops_today",
+          "type": "bigint"
+        },
+        {
+          "name": "arenas_rewarded_today",
+          "type": "bigint"
+        },
+        {
+          "name": "chat_xp_rewarded_today",
           "type": "bigint"
         }
       ],

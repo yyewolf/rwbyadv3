@@ -87,6 +87,10 @@ type PlayerLimit struct {
 	DuelsRewardedToday int
 	GrimmRewardedToday int
 	BoxDropsToday      int
+	// ArenasRewardedToday and ChatXPRewardedToday count today's arena
+	// payouts and paid chat messages, for their daily caps.
+	ArenasRewardedToday int
+	ChatXPRewardedToday int
 }
 
 func (PlayerLimit) Configure(b *ant.ModelBuilder[PlayerLimit]) {

@@ -21,13 +21,16 @@ const (
 	rateCacheSweepEvery = 10 * time.Minute
 )
 
-// What chatting pays: at most once per messageXPInterval per player, the
-// selected card's XP at multiplier messageCardXPMultiplier and
-// messagePlayerXP player XP.
+// What chatting pays: at most once per messageXPInterval per player and
+// chatXPDailyCap times a day, the selected card's XP at multiplier
+// messageCardXPMultiplier and messagePlayerXP player XP. Chat used to pay
+// every second with no cap, which outpaced every capped reward: a card
+// went from level 1 to 500 in a day of spam.
 const (
-	messageXPInterval       = time.Second
+	messageXPInterval       = time.Minute
 	messageCardXPMultiplier = 3
 	messagePlayerXP         = 1
+	chatXPDailyCap          = 30
 )
 
 // dropRollInterval is how often a player's chatting rolls for a box drop.
@@ -94,82 +97,138 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 		if event.Message.Author.ID == deps.Client.ApplicationID {
 			return
 		}
+		// Only server chat counts: a DM to the bot pays no XP and drops
+		// nothing.
+		guildID := event.Message.GuildID
+		if guildID == nil {
+			return
+		}
 
 		rateLimiter := getRate(event.Message.Author.ID.String())
 
 		rateLimiter.Do(func() {
 			ctx := context.Background()
 
-			currentPlayer, err := deps.DB.LoadPlayer(ctx, event.Message.Author.ID, models.WithSelectedCard)
+			currentPlayer, err := deps.DB.LoadPlayer(ctx, event.Message.Author.ID)
 			if err != nil {
 				return
 			}
 
-			// Box drops need no selected card, and roll on their own, slower
-			// throttle. DMs never drop.
-			if guildID := event.Message.GuildID; guildID != nil {
-				getDropRate(currentPlayer.ID).Do(func() {
-					go drops.MaybeDrop(ctx, deps, currentPlayer.ID, guildID.String(), event.Message.ChannelID.String())
-				})
-			}
+			// Box drops roll on their own, slower throttle and have their
+			// own daily cap.
+			getDropRate(currentPlayer.ID).Do(func() {
+				go drops.MaybeDrop(ctx, deps, currentPlayer.ID, guildID.String(), event.Message.ChannelID.String())
+			})
 
-			if currentPlayer.SelectedCard == nil {
-				// Don't do XP cause no cards are selected
-				return
-			}
-
-			db := deps.DB
-			card := currentPlayer.SelectedCard
-
-			experience := card.GetXPReward(messageCardXPMultiplier, currentPlayer.XPBoostActive(time.Now()))
-			cardLevelUp := card.GiveXP(experience)
-
-			_, err = db.Cards.UpdateMany(ctx, []*models.Card{card},
-				ant.F(&models.Cards.ExperiencePoints),
-				ant.F(&models.Cards.ExperiencePointsThreshold),
-				ant.F(&models.Cards.Level),
-			)
+			paid, err := payChatXP(ctx, deps.DB, currentPlayer.ID, time.Now())
 			if err != nil {
-				slog.Error("could not save card xp", "err", err, "card_id", card.ID)
-				return
-			}
-
-			if cardLevelUp {
-				notifications.DispatchCardLevelUp(deps, currentPlayer, card)
-			}
-
-			levelBefore := currentPlayer.Level
-			playerLevelUp := currentPlayer.GiveXP(messagePlayerXP)
-
-			_, err = db.Players.UpdateMany(ctx, []*models.Player{currentPlayer},
-				ant.F(&models.Players.ExperiencePoints),
-				ant.F(&models.Players.ExperiencePointsThreshold),
-				ant.F(&models.Players.Level),
-			)
-			if err != nil {
-				slog.Error("could not save player xp", "err", err, "user_id", currentPlayer.ID)
-				return
-			}
-
-			if playerLevelUp {
-				notifications.DispatchPlayerLevelUp(deps, currentPlayer, levelBefore)
+				slog.Error("could not pay chat xp", "err", err, "user_id", currentPlayer.ID)
+			} else if paid.paid {
+				if paid.cardLevelUp {
+					notifications.DispatchCardLevelUp(deps, paid.player, paid.card)
+				}
+				if paid.playerLevelUp {
+					notifications.DispatchPlayerLevelUp(deps, paid.player, paid.levelBefore)
+				}
+				slog.Debug("chat xp paid",
+					"user_id", currentPlayer.ID,
+					"xp", paid.xp,
+					"card", paid.card.ID,
+					"cardlevel", paid.card.Level,
+				)
 			}
 
 			// A busy server may spawn an arena from this message's
 			// activity; the check is cheap, the spawn happens on its own.
-			if guildID := event.Message.GuildID; guildID != nil {
-				go arenas.MaybeSpawn(ctx, deps, guildID.String(), event.Message.ChannelID.String())
-			}
-
-			// add debug log
-			slog.Debug("semi-passive xp gain",
-				"user_id", event.Message.Author.ID,
-				"xp", experience,
-				"level", currentPlayer.Level,
-				"card", currentPlayer.SelectedCard.ID,
-				"cardxp", currentPlayer.SelectedCard.ExperiencePoints,
-				"cardlevel", currentPlayer.SelectedCard.Level,
-			)
+			go arenas.MaybeSpawn(ctx, deps, guildID.String(), event.Message.ChannelID.String())
 		})
 	}
+}
+
+// chatXP is what one paid message changed, for the notifications sent after
+// the transaction commits.
+type chatXP struct {
+	paid          bool
+	player        *models.Player
+	card          *models.Card
+	xp            int64
+	cardLevelUp   bool
+	playerLevelUp bool
+	levelBefore   int64
+}
+
+// payChatXP pays one message's XP to the player's selected card and the
+// player, unless they reached chatXPDailyCap today or have no card
+// selected. The limit, player and card rows are held, so a duel or mission
+// paying the same card at the same time cannot overwrite this grant, nor
+// this one theirs.
+func payChatXP(ctx context.Context, db *models.DB, playerID string, now time.Time) (chatXP, error) {
+	var out chatXP
+	err := db.Tx(ctx, func(tx *models.DB) error {
+		limits, err := tx.LockLimits(ctx, playerID)
+		if err != nil {
+			return err
+		}
+		if limits.ChatXPRewardedToday >= chatXPDailyCap {
+			return nil
+		}
+
+		player, err := tx.Players.
+			Where(ant.Eq(&models.Players.ID, playerID)).
+			ForUpdate().
+			Single(ctx)
+		if err != nil {
+			return err
+		}
+		if player.SelectedCardID == nil {
+			return nil
+		}
+		card, err := tx.Cards.
+			Where(ant.Eq(&models.Cards.ID, *player.SelectedCardID)).
+			ForUpdate().
+			Single(ctx)
+		if models.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if card.PlayerID != player.ID {
+			return nil
+		}
+
+		out.xp = card.GetXPReward(messageCardXPMultiplier, player.XPBoostActive(now))
+		out.cardLevelUp = card.GiveXP(out.xp)
+		if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card},
+			ant.F(&models.Cards.ExperiencePoints),
+			ant.F(&models.Cards.ExperiencePointsThreshold),
+			ant.F(&models.Cards.Level),
+		); err != nil {
+			return err
+		}
+
+		out.levelBefore = player.Level
+		out.playerLevelUp = player.GiveXP(messagePlayerXP)
+		if _, err := tx.Players.UpdateMany(ctx, []*models.Player{player},
+			ant.F(&models.Players.ExperiencePoints),
+			ant.F(&models.Players.ExperiencePointsThreshold),
+			ant.F(&models.Players.Level),
+		); err != nil {
+			return err
+		}
+
+		limits.ChatXPRewardedToday++
+		if _, err := tx.PlayerLimits.UpdateMany(ctx, []*models.PlayerLimit{limits},
+			ant.F(&models.PlayerLimits.ChatXPRewardedToday),
+		); err != nil {
+			return err
+		}
+
+		out.paid, out.player, out.card = true, player, card
+		return nil
+	})
+	if err != nil {
+		return chatXP{}, err
+	}
+	return out, nil
 }
