@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // now pins the weighted pick's date: the test cards have no release date
@@ -40,7 +40,7 @@ func TestEveryTenLevelsPaysDust(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stats.Seed(2987)
+			dice.Seed(2987)
 			rewards := rollRewards(tt.level, tt.levelBefore, now)
 			if rewards.Dust != tt.wantDust {
 				t.Errorf("rollRewards(%d, %d): got %d dust crystal(s), want %d",
@@ -75,7 +75,7 @@ func TestRulebook(t *testing.T) {
 
 	b.Section("Per single level-up over 10000 seeded ones: boxes, rare boxes, dust, backpacks, special boxes (totals)")
 	for _, lvl := range []int64{9, 10, 11, 20, 25, 50, 100} {
-		stats.Seed(1)
+		dice.Seed(1)
 		var sum PlayerLevelUpRewards
 		var special int
 		for range 10_000 {

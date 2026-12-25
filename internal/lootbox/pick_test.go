@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // mustTime parses a pinned date at UTC midnight, the shape every test
@@ -85,7 +85,7 @@ func TestPickWeights(t *testing.T) {
 	cs := map[string]*cards.Card{"common": common, "rare": rare}
 
 	now := mustTime(t, "2026-03-01")
-	stats.Seed(1)
+	dice.Seed(1)
 
 	const n = 40_000
 	hits := 0
@@ -115,7 +115,7 @@ func TestPickFamilyNotVariantCount(t *testing.T) {
 	}
 
 	now := mustTime(t, "2026-07-15")
-	stats.Seed(1)
+	dice.Seed(1)
 
 	const n = 40_000
 	familyA := 0
@@ -141,7 +141,7 @@ func TestPickSeasonal(t *testing.T) {
 
 	// Out of season a tier pick never returns the variant.
 	now := mustTime(t, "2026-03-01")
-	stats.Seed(1)
+	dice.Seed(1)
 	for range n {
 		if Pick(cs, "", now).ID == "x/summer" {
 			t.Fatal("a tier pick on 2026-03-01 returned the summer variant")
@@ -150,7 +150,7 @@ func TestPickSeasonal(t *testing.T) {
 
 	// In season it does.
 	now = mustTime(t, "2026-07-15")
-	stats.Seed(1)
+	dice.Seed(1)
 	saw := false
 	for range n {
 		if Pick(cs, "", now).ID == "x/summer" {
@@ -165,7 +165,7 @@ func TestPickSeasonal(t *testing.T) {
 	// A set pick ignores the season: the variant is part of what makes
 	// the set box worth having.
 	now = mustTime(t, "2026-03-01")
-	stats.Seed(1)
+	dice.Seed(1)
 	saw = false
 	for range n {
 		if Pick(cs, "S", now).ID == "x/summer" {
@@ -222,7 +222,7 @@ func TestPickSkipsUnlootable(t *testing.T) {
 	cs := map[string]*cards.Card{"x": x, "y": y, "z": z}
 
 	now := mustTime(t, "2026-03-01")
-	stats.Seed(1)
+	dice.Seed(1)
 	for range 20_000 {
 		if got := Pick(cs, "", now); got.ID == "x" {
 			t.Fatal("a tier pick returned the unlootable card x")
@@ -255,14 +255,14 @@ func TestPickSkipsUnlootable(t *testing.T) {
 func TestFloors(t *testing.T) {
 	c := &cards.Card{ID: "c", Name: "C", Scarcity: 3}
 
-	stats.Seed(1)
+	dice.Seed(1)
 	for range 20_000 {
 		if got := Roll(Rare, c); got.Rarity < 1 {
 			t.Fatalf("rare box rolled rarity %d, floor is 1", got.Rarity)
 		}
 	}
 
-	stats.Seed(1)
+	dice.Seed(1)
 	for range 20_000 {
 		if got := Roll(Special, c); got.Rarity < 2 {
 			t.Fatalf("special box rolled rarity %d, floor is 2", got.Rarity)

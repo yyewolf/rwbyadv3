@@ -1,4 +1,4 @@
-package stats
+package dice
 
 type NormalParams struct {
 	Mean   float64

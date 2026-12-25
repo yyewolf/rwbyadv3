@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // TestRulebook pins the box odds over the real card library: the rarity
@@ -32,7 +32,7 @@ func TestRulebook(t *testing.T) {
 		{"rare", Rare},
 		{"special", Special},
 	} {
-		stats.Seed(1)
+		dice.Seed(1)
 		var rarity [6]int
 		ivSum, ivLo, ivHi := 0.0, math.Inf(1), math.Inf(-1)
 		for range n {
@@ -53,7 +53,7 @@ func TestRulebook(t *testing.T) {
 
 	b.Section(fmt.Sprintf("Pick share per scarcity step over %d seeded picks (every card is scarcity 3 until the owner sets them)", n))
 	now := mustTime(t, "2026-03-01")
-	stats.Seed(1)
+	dice.Seed(1)
 	var share [6]int
 	for range n {
 		share[Pick(cs, "", now).BaseScarcity()]++
@@ -65,7 +65,7 @@ func TestRulebook(t *testing.T) {
 	b.Section(fmt.Sprintf("Seasonal variants seen in %d classic picks", n))
 	for _, d := range []string{"2026-03-01", "2026-07-15"} {
 		now := mustTime(t, d)
-		stats.Seed(1)
+		dice.Seed(1)
 		seen := 0
 		for range n {
 			if Pick(cs, "", now).Parent != nil {
@@ -77,7 +77,7 @@ func TestRulebook(t *testing.T) {
 
 	b.Section(fmt.Sprintf("Team RWBY set picks over %d seeded opens on 2026-03-01: share landing on out-of-season variants", n))
 	now = mustTime(t, "2026-03-01")
-	stats.Seed(1)
+	dice.Seed(1)
 	variants := 0
 	for range n {
 		if c := Pick(cs, "Team RWBY", now); c.Parent != nil {

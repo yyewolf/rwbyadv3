@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 )
 
 // family is one base card with the members eligible for this pick.
@@ -19,7 +19,7 @@ type family struct {
 // Pick draws one card in two steps: a family (a base card and its
 // variants) weighted by the base card's effective scarcity, then a
 // member of that family weighted by the member's own. Every draw walks
-// cumulative weights from stats.RandN, so stats.Seed replays it exactly.
+// cumulative weights from dice.RandN, so dice.Seed replays it exactly.
 //
 // A set id restricts step 2 to members carrying that set in their
 // categories, in season or not — including seasonal variants, which is
@@ -99,7 +99,7 @@ func weightedPick[T any](items []T, weight func(T) int) T {
 		total += weight(item)
 	}
 
-	n := stats.RandN(0, total)
+	n := dice.RandN(0, total)
 	for _, item := range items {
 		n -= weight(item)
 		if n < 0 {

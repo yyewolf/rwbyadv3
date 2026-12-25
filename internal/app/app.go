@@ -15,6 +15,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
+	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
@@ -30,7 +31,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
-	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/web"
 )
@@ -92,7 +92,7 @@ func New(options ...Option) *App {
 	// The Github client serves /bugs (bot commands) and the Github login
 	// (web): the game module alone never needs it.
 	if app.modules.Has(ModuleBot) || app.modules.Has(ModuleWeb) {
-		github, err := repo.NewGithubClient(app.deps.Config)
+		github, err := bugtracker.NewGithubClient(app.deps.Config)
 		if err != nil {
 			slog.Error("could not create github client", "error", err)
 			os.Exit(1)

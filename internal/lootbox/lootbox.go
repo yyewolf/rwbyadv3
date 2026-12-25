@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/stats"
 )
 
 // Roll turns a picked card into a level-1 inventory card with the
@@ -20,8 +20,8 @@ func Roll(t Tier, card *cards.Card) *models.Card {
 		OwnedAt:         time.Now(),
 		Metadata:        models.CardMetadata{Location: "inventory"},
 		CardType:        card.ID,
-		IndividualValue: stats.Roll(t.IVDie),
-		Rarity:          int(math.Ceil(stats.Roll(t.RarityDie)/(100.0/6.0)) - 1),
+		IndividualValue: dice.Roll(t.IVDie),
+		Rarity:          int(math.Ceil(dice.Roll(t.RarityDie)/(100.0/6.0)) - 1),
 	}
 	if c.Rarity < t.Floor {
 		c.Rarity = t.Floor

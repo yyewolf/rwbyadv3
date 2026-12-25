@@ -1,4 +1,4 @@
-package stats
+package dice
 
 type ExponentialParams struct {
 	Rate float64

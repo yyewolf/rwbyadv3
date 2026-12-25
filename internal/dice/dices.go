@@ -1,4 +1,4 @@
-package stats
+package dice
 
 var (
 	// Used when roll are under 0 or over 100 to keep them near their first value (-1 will likely be around 0)
