@@ -84,17 +84,17 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 			return nil, huma.Error500InternalServerError("Internal Server Error")
 		}
 
-		daily.Streak = nextStreak(daily.Streak, daily.LastVoteAt, time.Now())
+		now := time.Now()
+		daily.Streak = nextStreak(daily.Streak, daily.LastVoteAt, now)
 
-		_, err = deps.DB.Dailies.Where(ant.Eq(&models.Dailies.ID, daily.ID)).Update(ctx,
-			ant.Set(&models.Dailies.HasVoted, true),
-			ant.Set(&models.Dailies.LastVoteAt, time.Now()),
-			ant.Set(&models.Dailies.Streak, daily.Streak),
-		)
-
+		counted, err := recordVote(ctx, deps.DB, daily, now)
 		if err != nil {
 			slog.Error("Can't store vote into database.", "from", "topgg", "req", req, "err", err)
 			return nil, huma.Error500InternalServerError("Internal Server Error")
+		}
+		if !counted {
+			slog.Warn("Ignored a repeated top.gg vote.", "from", "topgg", "player", req.Data.User.PlatformID)
+			return ok, nil
 		}
 
 		slog.Info("Got vote from player.", "from", "topgg", "player", req.Data.User.PlatformID)
@@ -117,6 +117,29 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 		return ok, nil
 	}
 }
+
+// recordVote arms /daily for a vote and stores its streak. top.gg takes one
+// vote per user every 12 hours, so a vote recorded less than minVoteGap ago
+// is a retried or replayed delivery: the condition makes it a no-op, and
+// it neither re-arms /daily nor bumps the streak. It reports whether the
+// vote counted.
+func recordVote(ctx context.Context, db *models.DB, daily *models.Daily, now time.Time) (bool, error) {
+	n, err := db.Dailies.
+		Where(
+			ant.Eq(&models.Dailies.ID, daily.ID),
+			ant.Lt(&models.Dailies.LastVoteAt, now.Add(-minVoteGap)),
+		).
+		Update(ctx,
+			ant.Set(&models.Dailies.HasVoted, true),
+			ant.Set(&models.Dailies.LastVoteAt, now),
+			ant.Set(&models.Dailies.Streak, daily.Streak),
+		)
+	return n > 0, err
+}
+
+// minVoteGap is the shortest time between two votes the bot counts. top.gg's
+// own cooldown is 12 hours; the margin absorbs clock skew.
+const minVoteGap = 11 * time.Hour
 
 // nextStreak is a vote's new streak: one more than the last, or a fresh
 // start when the last vote is more than a day old.
