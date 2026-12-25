@@ -1,0 +1,60 @@
+# Local setup
+
+You need Go (the version in `go.mod`), Node with npm, Docker for the database, and [Task](https://taskfile.dev). A Discord application is only needed to run the real bot. The web app and most tests run without one.
+
+## First run
+
+```sh
+git submodule update --init   # card data in cards/
+npm ci                        # root workspace: www and the design system
+cp .env.example .env          # then fill it in
+task compose -- up -d         # Postgres, pgAdmin on :8888, River UI
+task build-www                # the site the Go server embeds
+go run ./cmd/bot
+```
+
+`.env` holds the database credentials, the Discord token and app IDs, the Activity OAuth app, GitHub credentials for `/report`, the web port and `APP_CARDS_LOCATION`. The bot migrates the database itself when it starts.
+
+With `MODE=dev` the bot logs more and serves the site from `www/build-dev` on disk instead of the build compiled into the binary. Keep `npm run build-dev -w www` running in another terminal: it rebuilds on every change, and a page reload shows it.
+
+## Running the tests
+
+| What | Command |
+| --- | --- |
+| Go tests | `go test -p 1 ./...` |
+| Go vet | `go vet -p 1 ./...` |
+| antvet (ant query mistakes the compiler misses) | `go vet -vettool="$(go tool -n antvet)" ./...` |
+| Rulebooks only | `task rules` |
+| Web unit tests | `npm run test -w www` |
+| Web type check | `npm run check -w www` |
+| Web formatting | `npm run lint -w www`, fix with `npx prettier --write <file>` |
+
+Keep `-p 1` on Go builds and tests: parallel compilation of the whole module uses more memory than a 16 GB machine has.
+
+Files named `*_db_test.go` skip unless `TEST_DATABASE_URL` points at a Postgres database. The compose database works. The tests insert rows with random ids and are safe to run against it.
+
+## Working on the web app
+
+```sh
+npm run dev -w www
+```
+
+The dev server serves card art and sounds from `cards/img` and `media/sfx`, so pages show real images. It has no Go backend behind it. To see a screen without the bot, open its preview route, a page with a canned fake server:
+
+- `/activity/duel-preview/` (try `?scene=victory`, `?scene=grimm`, `?spectator=1`)
+- `/activity/forge-preview/`, `/activity/dungeon-preview/`, `/activity/trade-preview/`
+- `/activity/home-preview/`, `/activity/welcome-preview/`, `/activity/rooms-preview/`
+- `/activity/card-art-preview/`
+
+Preview routes render nothing in a production build.
+
+For full site screenshots: `npm run build -w www`, then `npm run shots -w www`.
+
+## Card tooling
+
+```sh
+go run ./cmd/duelsim check                     # what the bot checks at boot
+go run ./cmd/duelsim fight ruby nora --seed 1  # one fight, every event
+go run ./cmd/duelsim bench ruby nora -n 10000  # win rate between two cards
+go run ./cmd/duelsim matrix -n 1000            # every card against every card
+```

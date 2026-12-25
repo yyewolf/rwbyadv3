@@ -1,4 +1,4 @@
-import { DOC_PAGES } from '#lib/docs/manifest.js';
+import { DEV_DOC_PAGES, DOC_PAGES } from '#lib/docs/manifest.js';
 import { SITE_URL } from '#lib/site.js';
 
 // Generated at build time from the docs manifest, so the sitemap never
@@ -10,6 +10,8 @@ export const GET = () => {
 		{ path: '/', priority: '1.0' },
 		{ path: '/docs/', priority: '0.8' },
 		...DOC_PAGES.map((page) => ({ path: `/docs/${page.slug}/`, priority: '0.6' })),
+		{ path: '/docs/developer/', priority: '0.4' },
+		...DEV_DOC_PAGES.map((page) => ({ path: `/docs/developer/${page.slug}/`, priority: '0.3' })),
 		{ path: '/market/', priority: '0.8' },
 		{ path: '/stats/', priority: '0.5' },
 		{ path: '/changelog/', priority: '0.5' }

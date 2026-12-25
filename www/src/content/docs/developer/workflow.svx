@@ -1,0 +1,75 @@
+<script>
+	import ReleaseFlow from '#lib/docs/developer/ReleaseFlow.svelte';
+</script>
+
+# Changes and releases
+
+All work lands on `main` through pull requests, merged with a squash merge. Merging ships a release candidate to preprod. Shipping to prod means merging the promotion PR.
+
+<ReleaseFlow />
+
+## Commits and pull requests
+
+Commit messages and PR titles are [conventional commits](https://www.conventionalcommits.org), lowercase, with no dashes in the prose: `fix(forge): keep the art inside its frame`. The squash merge turns the PR title and body into the commit message, so they end up in the history and the changelog.
+
+If players will notice the change, put a `player:` line in the PR body, written for players:
+
+```
+player: losing a duel to a much higher level card no longer floods your card with XP
+```
+
+`tools/changelog.py` reads these lines from the merged commits. It builds the `/changelog/` page and the Discord patch notes. `git-cliff` builds the developer facing `CHANGELOG.md` from the commit titles. Leave the line out for internal work.
+
+## Checks
+
+CI runs on every PR:
+
+| Job | Runs |
+| --- | --- |
+| Go | `go vet`, `go test`, and `go test -race` on the concurrent packages |
+| Web | `svelte-check`, prettier, the design system and www tests, the www and design docs builds |
+| Helm | chart lint and render |
+| Docker build | the image |
+
+Everything must pass, not only the files you touched. Run them locally first (see [Local setup](/docs/developer/setup/)). When you change ant queries, also run antvet.
+
+## Rulebooks
+
+Game constants and formulas are pinned by rulebook tests: each package with game rules has a `TestRulebook` that writes its rules as text and compares them with `testdata/rules.golden`. A change to a timeout, a reward formula or a drop rate then shows up in review as a readable diff.
+
+```sh
+task rules                                        # check
+go test -p 1 ./internal/duels -run TestRulebook -update   # accept a change
+```
+
+Review the golden diff before committing: sections you did not mean to change must stay byte for byte the same. Mention the rule change in the commit body.
+
+## Schema changes
+
+1. Change the structs in `internal/models`.
+2. Run `go run -p 1 ./cmd/migrate diff <name>` (or `task db-migrate name=<name>`). It compares the models with `schema.snapshot.json` and writes a new SQL migration.
+3. Edit the SQL by hand when existing rows need a real value: the generator always writes `DEFAULT 0`.
+4. `go run -p 1 ./cmd/migrate check` must report that models, snapshot and migrations agree. Commit the migration with the snapshot.
+
+The bot applies migrations at startup, under a Postgres lock, so two instances never migrate at once.
+
+## Determinism
+
+Some systems rebuild their state from a seed, so their logic is effectively frozen once it ships:
+
+- Fights replay their stored moves, so a change to the combat math changes how fights in progress continue (see [Duels and the fight engine](/docs/developer/duels/)).
+- Dungeon floors regenerate from their seed. New generation code goes behind a new floor version (`dungeons.GenerateVersion`), and `TestShippedFloorsFrozen` fingerprints the versions that already shipped.
+
+## Releases
+
+| Step | Trigger | Result |
+| --- | --- | --- |
+| Release candidate | Every push to `main` | Tag `X.Y.Z-rc.N`, images and chart published, preprod picks it up |
+| Promotion PR | Every push to `main` | The `promotion` branch is rebuilt as `main` plus a cut commit that stamps `X.Y.Z` in the changelogs. Its body lists the player notes and commits. |
+| Stable release | Merging the promotion PR | Release publishes the rc of the cut, then Promote retags it as `X.Y.Z` after the prod environment approval |
+
+Never open or cut the promotion PR by hand: the workflow owns it. A manual run of the Promote workflow is the escape hatch.
+
+The next version number comes from the conventional commits since the last stable tag: `feat` bumps the minor version, a breaking change bumps the major one, anything else the patch.
+
+Deployment is pull based. Flux in the separate infra repo follows the Helm chart: preprod accepts release candidates, prod only stable versions.
