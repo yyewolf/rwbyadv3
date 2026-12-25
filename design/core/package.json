@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@sveltejs/package": "^3",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/cli": "^4.3.5",
     "@testing-library/svelte": "^5.4.2",
     "jsdom": "^31.2.0",
