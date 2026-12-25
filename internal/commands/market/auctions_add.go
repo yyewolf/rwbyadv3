@@ -1,0 +1,99 @@
+package market
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"uuid"
+
+	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/handler"
+	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/commands/cardref"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
+	"github.com/yyewolf/rwbyadv3/internal/models"
+)
+
+// Add asks the seller to confirm: an auction cannot be called off.
+func (a *Auctions) Add(event *handler.CommandEvent) error {
+	currentPlayer, err := a.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
+
+	data := event.SlashCommandInteractionData()
+
+	card, err := cardref.Find(event.Ctx, a.deps.DB, currentPlayer.ID, data.String("card"))
+	if msg, ok := cardref.Explain(err); ok {
+		return event.CreateMessage(ui.Ephemeral(msg))
+	}
+	if err != nil {
+		return err
+	}
+
+	duration := data.Int("duration")
+
+	// The confirmation carries the card itself: the n-th card in the
+	// inventory may have changed by the time the player confirms.
+	return a.addConfirmation.AskForConfirmation(
+		event,
+		strings.Join([]string{
+			fmt.Sprintf("Card: `%s`", card.FullString()),
+			fmt.Sprintf("Duration: %s", durationName(duration)),
+			"Are you sure that you want to put this card into auction ? This is **irreversible**.",
+		}, "\n"),
+		fmt.Sprintf(addConfirmationFormat, card.ID, duration),
+	)
+}
+
+func (a *Auctions) confirmed(data discord.ButtonInteractionData, event *handler.ComponentEvent) error {
+	currentPlayer, err := a.deps.DB.LoadPlayer(event.Ctx, event.User().ID)
+	if err != nil {
+		return err
+	}
+
+	cardID, err := uuid.Parse(event.Vars["card_id"])
+	if err != nil {
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Sorry, this confirmation is no longer valid...").
+			WithEphemeral(true),
+		)
+	}
+
+	card, err := a.deps.DB.Cards.
+		Where(
+			ant.Eq(&models.Cards.ID, cardID),
+			ant.Eq(&models.Cards.PlayerID, currentPlayer.ID),
+			ant.Eq(&models.Cards.Available, true),
+		).
+		Single(event.Ctx)
+	if err != nil {
+		if models.IsNotFound(err) {
+			return event.CreateMessage(discord.NewMessageCreate().
+				WithContent("Sorry, you do not have this card available anymore...").
+				WithEphemeral(true),
+			)
+		}
+		return err
+	}
+
+	duration, err := strconv.Atoi(event.Vars["duration"])
+	if err != nil || !a.durationOffered(duration) {
+		return event.CreateMessage(ui.Ephemeral("Sorry, this confirmation is no longer valid..."))
+	}
+
+	auction, err := a.market.StartAuction(event.Ctx, currentPlayer, card, durationOf(duration), guildID(event))
+	if errors.Is(err, models.ErrCardUnavailable) {
+		return event.CreateMessage(discord.NewMessageCreate().
+			WithContent("Sorry, you do not have this card available anymore...").
+			WithEphemeral(true),
+		)
+	}
+	if err != nil {
+		return err
+	}
+
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf(
+		"**%s** is up for auction, it ends <t:%d:R>.", card.FullString(), auction.EndsAt.Unix())))
+}
