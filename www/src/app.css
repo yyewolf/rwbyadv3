@@ -46,3 +46,122 @@
 	display: table;
 	width: 100%;
 }
+
+/* Docs diagrams: inline SVG figures in the developer docs. Every color is a
+   kit token, so the diagrams follow the palette. Wide diagrams scroll
+   sideways on a phone instead of shrinking their text away. */
+.ra-diagram {
+	margin-block: 1.75em;
+	overflow-x: auto;
+	border: 1px solid var(--ra-line);
+	border-radius: var(--ra-radius-md);
+	background: var(--ra-canvas-1);
+	padding: 1rem;
+}
+
+.ra-diagram svg {
+	display: block;
+	width: 100%;
+	min-width: 40rem;
+	height: auto;
+	margin: 0;
+}
+
+.ra-diagram-narrow svg {
+	max-width: 26rem;
+	min-width: 0;
+}
+
+.ra-diagram figcaption {
+	margin-top: 0.75rem;
+	color: var(--ra-ink-faint);
+	font-size: 0.85em;
+}
+
+.ra-diagram text {
+	fill: var(--ra-ink);
+	font-family: var(--ra-font-body);
+}
+
+.ra-diagram .title {
+	fill: var(--ra-ink-hi);
+	font-weight: 600;
+}
+
+.ra-diagram .label {
+	fill: var(--ra-ink-lo);
+	font-family: var(--ra-font-mono);
+	font-size: 11px;
+}
+
+.ra-diagram .label-accent {
+	fill: var(--ra-torch-bright);
+	font-size: 12px;
+}
+
+.ra-diagram :is(.box, .box-torch, .box-danger, .box-link, .box-success, .box-dust) {
+	stroke-width: 1.2;
+}
+
+.ra-diagram .box {
+	fill: var(--ra-surface);
+	stroke: var(--ra-line);
+}
+
+.ra-diagram .box-torch {
+	fill: color-mix(in oklab, var(--ra-torch) 14%, var(--ra-canvas-1));
+	stroke: var(--ra-torch);
+}
+
+.ra-diagram .box-danger {
+	fill: color-mix(in oklab, var(--ra-danger) 14%, var(--ra-canvas-1));
+	stroke: var(--ra-danger);
+}
+
+.ra-diagram .box-link {
+	fill: color-mix(in oklab, var(--ra-link) 14%, var(--ra-canvas-1));
+	stroke: var(--ra-link);
+}
+
+.ra-diagram .box-success {
+	fill: color-mix(in oklab, var(--ra-success) 14%, var(--ra-canvas-1));
+	stroke: var(--ra-success);
+}
+
+.ra-diagram .box-dust {
+	fill: color-mix(in oklab, var(--ra-dust) 14%, var(--ra-canvas-1));
+	stroke: var(--ra-dust);
+}
+
+.ra-diagram .band {
+	fill: color-mix(in oklab, var(--ra-dust) 18%, transparent);
+}
+
+.ra-diagram .lifeline {
+	stroke: var(--ra-line);
+	stroke-dasharray: 3 4;
+}
+
+.ra-diagram .edge {
+	fill: none;
+	stroke: var(--ra-ink-lo);
+	stroke-width: 1.4;
+}
+
+.ra-diagram .edge-accent {
+	fill: none;
+	stroke: var(--ra-torch);
+	stroke-width: 1.6;
+}
+
+.ra-diagram .dashed {
+	stroke-dasharray: 4 4;
+}
+
+.ra-diagram .arrowhead {
+	fill: var(--ra-ink-lo);
+}
+
+.ra-diagram .arrowhead-accent {
+	fill: var(--ra-torch);
+}

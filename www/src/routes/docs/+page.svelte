@@ -20,7 +20,10 @@
 
 <header class="max-w-2xl">
 	<h1 class="font-display text-ink-hi text-4xl font-bold tracking-tight">The guide</h1>
-	<p class="text-ink mt-3">How the game works. New players: start with Getting started.</p>
+	<p class="text-ink mt-3">
+		How the game works. New players: start with Getting started. Working on the game itself: read
+		the <a href="/docs/developer/" class="text-link underline">developer docs</a>.
+	</p>
 </header>
 
 {#each DOC_GROUPS as group (group)}

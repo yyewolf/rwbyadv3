@@ -1,9 +1,10 @@
 export type DocGroup = 'Start' | 'Activities' | 'Economy' | 'Reference';
+export type DevDocGroup = 'Start here' | 'Systems' | 'Workflow';
 
-export interface DocPage {
+export interface DocPage<G extends string = DocGroup> {
 	slug: string;
 	title: string;
-	group: DocGroup;
+	group: G;
 	blurb: string;
 }
 
@@ -75,14 +76,66 @@ export const DOC_PAGES: DocPage[] = [
 	}
 ];
 
+export const DEV_DOC_GROUPS: DevDocGroup[] = ['Start here', 'Systems', 'Workflow'];
+
+// The developer docs, served under /docs/developer/. Same rules as the guide:
+// one entry per page under src/content/docs/developer, in reading order.
+export const DEV_DOC_PAGES: DocPage<DevDocGroup>[] = [
+	{
+		slug: 'overview',
+		title: 'Architecture',
+		group: 'Start here',
+		blurb: 'One Go binary, three modules, Postgres for everything. How a click travels.'
+	},
+	{
+		slug: 'setup',
+		title: 'Local setup',
+		group: 'Start here',
+		blurb: 'Run the bot, the web app and the tests on your machine.'
+	},
+	{
+		slug: 'duels',
+		title: 'Duels and the fight engine',
+		group: 'Systems',
+		blurb: 'The deterministic fight simulator, card scripts, and the duel service around it.'
+	},
+	{
+		slug: 'frontend',
+		title: 'Web app and design system',
+		group: 'Systems',
+		blurb: 'SvelteKit, the Activity, design tokens and the preview routes.'
+	},
+	{
+		slug: 'workflow',
+		title: 'Changes and releases',
+		group: 'Workflow',
+		blurb: 'Branches, checks, rulebooks, migrations, patch notes and shipping to prod.'
+	}
+];
+
 export function docHref(slug: string): string {
 	return `/docs/${slug}/`;
 }
 
-export function docNeighbors(slug: string): { prev?: DocPage; next?: DocPage } {
-	const i = DOC_PAGES.findIndex((p) => p.slug === slug);
+export function devDocHref(slug: string): string {
+	return `/docs/developer/${slug}/`;
+}
+
+function neighbors<P extends { slug: string }>(pages: P[], slug: string): { prev?: P; next?: P } {
+	const i = pages.findIndex((p) => p.slug === slug);
 	return {
-		prev: i > 0 ? DOC_PAGES[i - 1] : undefined,
-		next: i >= 0 && i < DOC_PAGES.length - 1 ? DOC_PAGES[i + 1] : undefined
+		prev: i > 0 ? pages[i - 1] : undefined,
+		next: i >= 0 && i < pages.length - 1 ? pages[i + 1] : undefined
 	};
+}
+
+export function docNeighbors(slug: string): { prev?: DocPage; next?: DocPage } {
+	return neighbors(DOC_PAGES, slug);
+}
+
+export function devDocNeighbors(slug: string): {
+	prev?: DocPage<DevDocGroup>;
+	next?: DocPage<DevDocGroup>;
+} {
+	return neighbors(DEV_DOC_PAGES, slug);
 }

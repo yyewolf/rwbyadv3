@@ -1,0 +1,55 @@
+# Web app and design system
+
+The site, the market, the docs and the Discord Activity are one SvelteKit app in `www/`. It builds to static files (`adapter-static`, every page prerendered) that the Go binary embeds from `www/build` and serves at `/`. Data comes from the Go API under `/apis/`, so the frontend has no server code of its own.
+
+## Stack
+
+- Svelte 5 with runes (`$state`, `$derived`, `$props`).
+- SvelteKit 3. There is no `svelte.config.js`: Kit and Svelte options sit inline on the `sveltekit()` call in `www/vite.config.ts`. The `$lib` alias is gone too, so imports use `#lib/...`.
+- Tailwind 4, themed by the design system tokens.
+- mdsvex for the docs, a Vite plugin that compiles `.svx` markdown into Svelte components.
+
+## The Activity
+
+Discord loads the app in an iframe when a player opens the Activity. The Go server sends that first request (it carries a `frame_id`) to `/activity/`. The app authenticates through the Discord Embedded App SDK and calls `/apis/activity/*`. Fights also open a websocket to the live hub.
+
+The screens live in `www/src/lib/` by area: `activity`, `duel`, `dungeon`, `forge`, `trade`, `arena`, `missions`. They take their data through small feed or API modules, which is what lets the preview routes swap in a fake server.
+
+## Preview routes
+
+Every Activity screen has a dev only route under `www/src/routes/activity/*-preview/` that drives it with canned data. Use them to build and review UI without the bot, the database or Discord:
+
+```sh
+npm run dev -w www
+# then open /activity/duel-preview/?scene=victory
+```
+
+Ship every UI change with a way to see it: a preview scene, or a sample page on the dev server that a reviewer can open from their own device.
+
+## The design system
+
+`design/core` is the `@rwby/design-core` package: tokens, CSS primitives and Svelte components, consumed from source, so edits show up live. `design/docs` is its style guide (`task build-design-docs`).
+
+UI code takes its colors, radii, fonts and motion from the `--ra-*` variables, or from the Tailwind utilities generated from them (`bg-canvas-3`, `text-ink-hi`, `text-torch`...). Raw color values do not pass review. Animations need a reduced version, or none at all, under `prefers-reduced-motion`.
+
+When a feature needs something the design system lacks, add it to `design/core` (or the shared CSS) first, then build the feature on it.
+
+Card art comes from `cards/img/<id>/`. Thumbnails are `icon.webp` with an `icon@2x.webp` beside it; large displays use `battle.png`. Both are generated transparent cutouts, so a display paints its own tier light behind them (`GameCard`, or `img.ra-cutout`).
+
+## Docs pages
+
+Player docs live in `www/src/content/docs/*.svx`, developer docs in `www/src/content/docs/developer/*.svx`. Each page needs an entry in `www/src/lib/docs/manifest.ts` (`DOC_PAGES` or `DEV_DOC_PAGES`), which drives the sidebar, the index, the previous and next links and the sitemap. A test fails if an entry has no file.
+
+A page can import Svelte components in a script block at its top. The diagrams on these pages are components in `www/src/lib/docs/developer/` styled by `.ra-diagram` in `app.css`.
+
+The commands page is generated: `go run ./cmd/docsgen` rewrites `www/src/lib/content/commands.generated.ts` from the bot's command registry. Run it after changing a command.
+
+## Checks
+
+```sh
+npm run check -w www   # svelte-check and types
+npm run test -w www    # vitest
+npm run lint -w www    # prettier, enforced in CI
+```
+
+Format the files you touched with `npx prettier --write <file>`. Running prettier from the repo root on `design/core` files rewrites their quotes, so format only `www` files that way.

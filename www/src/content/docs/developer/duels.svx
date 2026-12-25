@@ -1,0 +1,192 @@
+<script>
+	import DuelPackages from '#lib/docs/developer/DuelPackages.svelte';
+	import DuelLifecycle from '#lib/docs/developer/DuelLifecycle.svelte';
+	import DuelSequence from '#lib/docs/developer/DuelSequence.svelte';
+	import ClashTriangle from '#lib/docs/developer/ClashTriangle.svelte';
+	import DamagePipeline from '#lib/docs/developer/DamagePipeline.svelte';
+	import DuelRendering from '#lib/docs/developer/DuelRendering.svelte';
+</script>
+
+# Duels and the fight engine
+
+Fights are split across two packages that are easy to confuse:
+
+- `internal/duel` is the engine, a deterministic fight simulator. Give it two fighters, a seed and the moves, and it returns events. It never touches the database, Discord or the clock.
+- `internal/duels` is the service that runs player vs player duels on top of it: the database row and its locks, River timeout jobs, rewards, the Discord message and the Activity's JSON.
+
+Grimm fights (`internal/pve`), arenas and the `duelsim` tool use the same engine.
+
+<DuelPackages />
+
+## Cards become fighters
+
+A card is YAML in `cards/yml`: base stats, four attacks, an optional semblance, and optionally a Starlark script. Ruby, for example:
+
+```yaml
+attacks:
+  - { id: scythe_sweep, kind: melee, power: 85, speed: 10 }
+  - { id: petal_dash, kind: dash, power: 45, speed: 25, stun: 25 }
+  - { id: take_cover, kind: melee, power: 0, speed: 30, aura_gain: 15,
+      effects: [{ status: guard, target: self, strength: 40, turns: 1 }] }
+  - { id: sniper_shot, kind: ranged, power: 95, speed: 5, aura_cost: 20 }
+semblance: { name: Petal Burst, aura_cost: 30, speed: 15 }
+script: ruby.star
+```
+
+```python
+# ruby.star
+def semblance(ctx):
+    ctx.apply(ctx.self, "buff", 40, 2, stat="speed")
+    ctx.damage(ctx.foe, ctx.self.damage * 6 // 10)
+```
+
+At startup the bot runs `duel.Check`, which fights every card against a reference dummy with 3 seeds on each side, using every move. Then `duel.NewLibrary` compiles every script once. The compiled library goes into `deps.DuelLib` and every fight reuses it. A card that fails either step stops the bot from starting.
+
+The library refuses a script that calls `load`, defines an `on_*` function that is not a known hook, points an attack at a function the script lacks, or gives a semblance both YAML effects and a script (or neither).
+
+## The duel lifecycle
+
+<DuelLifecycle />
+
+`state.go` holds the transitions as pure functions: `FromDuel(row)` copies the state fields out, a transition such as `Accept`, `RecordChoice` or `TimeoutTurn` returns a new state, and `Apply(row)` writes it back. None of them touch the database, so they are table tested.
+
+A player can have one open duel at a time. `CreateChallenge` checks both players inside a transaction.
+
+## A duel, step by step
+
+<DuelSequence />
+
+Every change follows the same shape: begin a transaction, `SELECT ... FOR UPDATE` the duel row, run the transition, save, commit. Only after the commit come the side effects: the message edit, level up DMs, scheduling the next timeout job.
+
+Two picks landing at the same moment are safe. The second `Pick` waits on the row lock, then sees the first player's pending choice and resolves the turn. A turn resolves exactly once.
+
+## Storage is inputs plus replay
+
+The engine's state is never saved. A duel row stores what went into the fight:
+
+| Column | Holds |
+| --- | --- |
+| `fighters` | Both cards as they were at accept: card type, level, IV, rarity, buffs. Training the card later does not change the fight. |
+| `seed` | A random positive int64 from `crypto/rand`, rolled at accept. It seeds the fight's only RNG. |
+| `choices` | One pair of moves per resolved turn, like `["scythe_sweep", "overcharge"]`. |
+| `pending_a`, `pending_b` | This turn's locked pick, null until picked. |
+| `missed_a`, `missed_b` | Consecutive missed deadlines. Any real pick resets it. |
+| `status`, `winner_id`, `end_reason` | The outcome. A finished duel with no winner is a draw. |
+
+To get the fight back, `BuildFight` creates a new `duel.Fight` from the fighters and seed, then replays every stored pair through `Resolve`. The same inputs always give the same fight, so any process can pick a duel up after a restart.
+
+`FightCache` keeps built fights in memory, keyed by row id. A cached fight is reused only when it has played as many turns as the row has choices. After a failed transaction or a finished duel the entry is dropped. The row is always the source of truth.
+
+If a fighter's card no longer exists in `cards/yml`, the rebuild fails with `ErrCardMissing` and the duel ends as a draw with reason `script_error`.
+
+## Resolving one turn
+
+`Fight.Resolve(a, b)` checks both choices first, so a rejected call leaves the fight unchanged. Then it runs these phases in order, adding events as it goes:
+
+1. Each card's `on_turn_start` hook runs. Both fighters regain 5% of their max aura, burn ticks, and the engine checks for a knockout.
+2. The two attack types clash. If one beats the other, the engine emits a `clash` event and calls `on_clash(ctx, won)` on both scripts.
+3. The engine works out who acts first (see below).
+4. Each side acts in that order. A knocked out fighter is skipped. Bleed ticks first, then a stunned fighter loses its action; anyone else performs theirs. A knockout check follows every step.
+5. Every status counts down by one, and the ones at zero expire. At turn 50 the fight stops and the fighter with the higher share of health left wins.
+
+Inside an action, the engine pays the aura cost and then resolves the strike in this order: dodge roll, damage, stun roll, heal, aura gain, then the YAML effects. A dodge skips the effects aimed at the foe but keeps the ones on the attacker. Then the cooldown starts and the attack's script runs, dodged or not.
+
+If the other side drained your aura before your action, you fall back to your first legal move and a `log` event says so. Every card has a free attack, so the fallback always exists.
+
+```
+dodge %  = clamp(5 + 2 × (defender speed − attacker speed), 0, 30)
+damage   = power × attacker damage / 100     (before armor)
+heal     = heal × attacker healing / 100
+priority = move speed + fighter speed        (ties: a seeded coin flip)
+```
+
+## Clash and turn order
+
+<ClashTriangle />
+
+An attack's clash type is its `clash:` field if set, `none` when its power is 0, and otherwise its `kind`. When one type beats the other, the winner's own action deals 10% more damage. The bonus is applied before any hook sees the hit. A winner who is stunned or knocked out before acting loses the bonus. `Rules.Clash.FirstStrike` exists but is off: winning a clash does not change who acts first.
+
+## Damage
+
+<DamagePipeline />
+
+All damage goes through `applyDamage`, whether it comes from an attack, a semblance, burn, bleed or a script. That is the one place where armor, guard and the hooks apply. A hook that deals damage re-enters the pipeline one level deeper, and from depth 3 on the hooks are skipped, so two scripts cannot bounce damage forever.
+
+Worked example from `go run ./cmd/duelsim fight ruby nora --seed 1`, where Ruby has 97 damage and Nora 56 armor:
+
+```
+plain Scythe Sweep:   85 × 97 / 100 = 82    82 × 100 / 156 = 52
+after winning clash:  82 × 110 / 100 = 90   90 × 100 / 156 = 57
+```
+
+Both numbers match the damage events in the log.
+
+## Statuses
+
+| Status | When | Effect |
+| --- | --- | --- |
+| `burn` | Turn start | Strength damage, ignores armor. Both fighters burning out on the same tick is a draw. |
+| `bleed` | The fighter's action slot, stunned or not | Strength damage through armor. |
+| `guard` | Passive | Cuts incoming attack, script and semblance damage by strength %. Stacks, capped at 100. |
+| `buff`, `debuff` | Passive | Plus or minus strength % on one stat: damage, armor, speed or healing. |
+| `stun` | The next action | The action is lost. A fighter cannot be stunned again on the turn it lost an action or the turn after. |
+
+Applying a status the fighter already has keeps the longer duration and the higher strength. Statuses do not stack.
+
+## Card scripts
+
+Scripts are [Starlark](https://github.com/google/starlark-go), a small Python dialect. Each fight runs a card's program in a fresh thread, so fights never share globals.
+
+| Hook | Called |
+| --- | --- |
+| `on_turn_start(ctx)` | At the start of every turn |
+| `on_clash(ctx, won)` | After a clash, for both sides |
+| `before_hit(ctx, hit)` | Before armor; may change `hit.amount` |
+| `on_hit(ctx, hit)`, `on_damaged(ctx, hit)` | After damage lands, with the final amount |
+| `on_death(ctx)` | Once, when the fighter reaches 0 health |
+| `semblance(ctx)` | When the semblance is used |
+| any name | When an attack with that `script:` is used |
+
+`ctx` offers `self` and `foe` (read only views of health, aura, stats and statuses), `turn`, `state`, `roll(pct)`, `randint(lo, hi)`, `damage`, `heal`, `apply`, `cleanse`, `aura`, `resource`, `add_resource` and `log`. Targets must be `ctx.self` or `ctx.foe`.
+
+Scripts are sandboxed. There is no `load`, and each hook call is limited to 100,000 Starlark steps. Globals are frozen, so mutable state goes in `ctx.state`, which only has the keys declared in the card's `state:` YAML, typed by their default values. Randomness only comes from `ctx`, which keeps replays deterministic. Any script error ends the fight as a draw with no rewards.
+
+## Timeouts
+
+| River job | When | Does |
+| --- | --- | --- |
+| `duel_expire` | 5 minutes after the challenge | Pending becomes expired. Does nothing if the challenge was accepted. |
+| `duel_turn_timeout` | 2 minutes for turn 1, then 30 seconds | Fills in a move for each side that did not pick and counts the miss. |
+
+Each job is unique per duel and turn. The worker locks the row and checks the duel is still on that turn, so a stale job does nothing. A side that misses plays its first legal move. Two misses in a row lose the duel. If both sides reach two at once, it is a draw.
+
+## Rewards
+
+Rewards are granted inside the transaction that finishes the duel, after locking both players' `player_limits` rows, so two duels ending at once cannot both slip past the daily cap. Draws and script errors pay nothing.
+
+| Reward | Amount |
+| --- | --- |
+| Winner card XP | `winnerCard.GetXPReward(5, boost)` |
+| Loser card XP | Half of the winner card's roll, but never more than the loser card's own win roll |
+| Winner player XP | `GetXPReward(1, boost)` |
+| Winner Liens | 50 + 10 × winner level, through the ledger |
+
+Each player's rewarded duels per day pay 100% for the first 3, 50% for the next 3, then 25%, and nothing after 10. Grimm fights use the same curve with their own counter. Level up DMs go out after the commit.
+
+## Rendering
+
+<DuelRendering />
+
+The Discord message is a small scoreboard: Accept and Decline while pending, health bars and a Join duel button while active, the outcome and a recap line when finished. The fight itself is played in the Activity.
+
+The live hub's duel room polls `DuelVersion(row)` every second. When it changes, the room replays the duel and sends each viewer their own `state` message plus the last `turn` and, at the end, the `end` message. Only the viewing fighter receives their own `choices`. The opponent's pick is never sent, only whether they have locked in.
+
+## Pitfalls
+
+Resuming a duel, the Activity view, the recap and the cache all assume that the same seed and moves give the same fight. Iterating over a Go map during a turn, or drawing from any RNG other than the fight's, breaks every replay.
+
+A rule change reaches duels already in progress: their stored moves replay under the new combat math, and the outcome can shift. The rulebook goldens (`testdata/rules.golden`, `replays.golden`) put such changes in front of the reviewer.
+
+The live room rebuilds the whole fight on every version change. With the 50 turn cap that stays cheap, but it is not free.
+
+Keep side effects after the commit. A rolled back pick must not send a message or a DM.

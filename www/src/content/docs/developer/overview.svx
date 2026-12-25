@@ -1,0 +1,62 @@
+<script>
+	import Architecture from '#lib/docs/developer/Architecture.svelte';
+</script>
+
+# Architecture
+
+RWBY Adventures is one Go program, `cmd/bot`, with a SvelteKit site built into it. Postgres holds the game data, the job queue and the migration history. Nothing else runs next to it: no Redis, no message broker.
+
+<Architecture />
+
+## Modules
+
+The binary runs up to three modules, picked with `-modules` (default `bot,web,game`, all of them in one process):
+
+| Module | Owns |
+| --- | --- |
+| `bot` | The Discord gateway, slash commands and buttons, and the River job workers (DMs, timeouts, auction ends, cleanups). |
+| `web` | The HTTP server: the API under `/apis/`, Discord and GitHub logins, the SSE streams, the card CDN, and the static `www` build at `/`. |
+| `game` | The live hub: websocket rooms for arenas, duels and Grimm fights. Mounted on the web server, or served on its own when `web` is not in the process. |
+
+The wiring lives in `internal/app/app.go`. Every module gets the same `deps.Deps` (database, Discord client, job client, config, the compiled card library), so a package never reaches for a global.
+
+## What happens at startup
+
+`cmd/bot/main.go`, in order:
+
+1. Load `.env` and the config (`internal/env`).
+2. Open one `pgxpool` and run the migrations: ant/goose for the models, then River's own tables.
+3. Parse the cards from `cards/yml` and check every card has its images.
+4. Smoke test every card in a few fights (`duel.Check`) and compile the card scripts (`duel.NewLibrary`). A broken card stops the bot here, not mid duel.
+5. Upsert the card types, build the job client and the public stats feed.
+6. Build the app for the chosen modules and start it. `SIGINT` or `SIGTERM` lets running jobs finish before the pool closes.
+
+## Where the code lives
+
+| Path | What is there |
+| --- | --- |
+| `cmd/` | Entry points: `bot`, plus tools: `duelsim` (fight simulator), `migrate`, `docsgen`, `cardlook`, `veterans`, `presence` |
+| `internal/models` | Plain structs mapped with [ant](https://github.com/skudra-go/ant), the migrations and their schema snapshot |
+| `internal/commands` | Discord command and button handlers, one folder per area |
+| `web/` | HTTP handlers, one folder per area (`market`, `trades`, `activity`, `auth`...) |
+| `internal/<domain>` | Game rules: `market`, `trades`, `dungeons`, `missions`, `shop`, `duels`, `pve`, `arenas`, `upgrade`... |
+| `internal/duel` | The fight simulator shared by duels, Grimm fights, arenas and `duelsim` |
+| `internal/live` | The websocket hub and its rooms |
+| `internal/ledger` | Every Lien movement, with a source and a reference |
+| `www/` | The SvelteKit site and the Discord Activity |
+| `design/` | The design system: tokens, components, brand |
+| `cards/` | Card data, a git submodule |
+
+Game rules live in the domain packages. `internal/commands/*` and `web/*` only translate between Discord or HTTP and those packages, and `web` never imports `internal/commands`. Engines are passed in explicitly (`commands.Engines`, `web.WithGrimm`), never as package globals.
+
+## How a click travels
+
+A slash command or button arrives on the gateway. disgo routes it to a handler in `internal/commands`, which loads the player, calls a domain package and answers the interaction. Anything slow or delayed (a DM, a timeout, an auction end) goes through a River job instead of a goroutine, so it survives a restart.
+
+A web request hits `web/`, which checks the session, calls the same domain packages and returns JSON. The market page also listens on an SSE stream fed by an in process event bus. That bus is also why the bot runs as a single replica.
+
+The Activity is the `www` app loaded in an iframe inside Discord. It authenticates through Discord's OAuth, calls `/apis/activity/*`, and opens a websocket to the live hub for fights. Picks go to the same engines the Discord buttons use.
+
+## State and time
+
+State that matters is never kept only in memory. Fights are stored as their inputs and replayed (see [Duels and the fight engine](/docs/developer/duels/)), timeouts are River jobs with a scheduled time, and caches are rebuilt from rows when they miss. You can restart the bot in the middle of a fight without losing it.

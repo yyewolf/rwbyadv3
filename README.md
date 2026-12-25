@@ -14,7 +14,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white&style=for-the-badge)](internal/models)
 [![Helm](https://img.shields.io/badge/Helm-0F1689?logo=helm&logoColor=white&style=for-the-badge)](charts/rwbyadv3)
 
-[Player docs](docs/index.md) · [Roadmap](https://github.com/yyewolf/rwbyadv3/issues?q=is%3Aissue+is%3Aopen+label%3Aroadmap) · [Releases](https://github.com/yyewolf/rwbyadv3/releases) · [Issues](https://github.com/yyewolf/rwbyadv3/issues) · [Design system](design/README.md) · [Helm chart](charts/rwbyadv3)
+[Player docs](docs/index.md) · [Developer docs](https://rwbyadventures.com/docs/developer/) · [Roadmap](https://github.com/yyewolf/rwbyadv3/issues?q=is%3Aissue+is%3Aopen+label%3Aroadmap) · [Releases](https://github.com/yyewolf/rwbyadv3/releases) · [Issues](https://github.com/yyewolf/rwbyadv3/issues) · [Design system](design/README.md) · [Helm chart](charts/rwbyadv3)
 
 </div>
 
@@ -40,7 +40,9 @@ serves (`www/`, SvelteKit), the design system (`design/`), and the card data as 
 | ⚔️ **Duels** | Turn-based fights against other players |
 | 🎨 **Design system** | Shared tokens and Svelte components for every web surface |
 
-New players: start with the [player documentation](docs/index.md).
+New players: start with the [player documentation](docs/index.md). Contributors: start with the
+[developer docs](https://rwbyadventures.com/docs/developer/), whose sources live in
+[`www/src/content/docs/developer`](www/src/content/docs/developer).
 
 ## Repository layout
 
@@ -110,7 +112,7 @@ All work lands on `main`, through pull requests (CI: `Go`, `Web`, `Helm`, `Docke
 | Step | Trigger | Result |
 |---|---|---|
 | Release candidate | every push to `main` | tag `X.Y.Z-rc.N` (GitHub pre-release), images and chart published, deployed to **beta** |
-| Stable release | manual run of the **Promote** workflow | the chosen rc (latest by default) is tagged `X.Y.Z`, its images retagged, chart republished, deployed to **prod** |
+| Stable release | merging the **promotion PR** (`promotion` → `main`) | the **Promote** workflow tags the rc of the release cut `X.Y.Z` after the prod approval, retags its images, republishes the chart; deployed to **prod** |
 
 The next version comes from the conventional commits since the last stable tag
 (`feat` → minor, `type!:` / `BREAKING CHANGE` → major, anything else → patch), see
