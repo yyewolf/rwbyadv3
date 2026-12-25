@@ -51,7 +51,7 @@ var emojis = []*discord.Emoji{
 func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, prefix string) error {
 	var correct = rand.Intn(len(emojis))
 
-	var buttons []discord.InteractiveComponent
+	var buttons []discord.ActionRowSubComponent
 
 	for i, emoji := range emojis {
 		customID := buttonID(prefix, i, correct)
