@@ -9,9 +9,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -34,7 +32,7 @@ func newStreamsTestApp(t *testing.T) *WebApp {
 	config.Discord.App.BaseURI = "http://localhost/auth/discord"
 	config.Github.App.BaseURI = "http://localhost/auth/github"
 
-	return NewWebApp(WithDeps(&deps.Deps{Config: config, Events: events.New(), DB: db}))
+	return NewWebApp(WithDeps(testDeps(config, db)))
 }
 
 // TestWithStreamsEndsWithClientAndStop: a stream's context follows the

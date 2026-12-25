@@ -1,11 +1,11 @@
 ## Dice
-normal IV die: stats.NormalParams{Mean:50 StdDev:15}
-rare IV die: stats.NormalParams{Mean:55 StdDev:15}
-limited IV die: stats.NormalParams{Mean:62 StdDev:15}
-normal rarity die: stats.ExponentialParams{Rate:0.1}
-rare rarity die: stats.ExponentialParams{Rate:0.09}
-limited rarity die: stats.ExponentialParams{Rate:0.08}
-reconciliation die: stats.NormalParams{Mean:0 StdDev:1}
+normal IV die: dice.NormalParams{Mean:50 StdDev:15}
+rare IV die: dice.NormalParams{Mean:55 StdDev:15}
+limited IV die: dice.NormalParams{Mean:62 StdDev:15}
+normal rarity die: dice.ExponentialParams{Rate:0.1}
+rare rarity die: dice.ExponentialParams{Rate:0.09}
+limited rarity die: dice.ExponentialParams{Rate:0.08}
+reconciliation die: dice.NormalParams{Mean:0 StdDev:1}
 a roll is folded back into [0, 100] with the reconciliation die: true
 
 ## IV spread by decile over 100000 seeded rolls

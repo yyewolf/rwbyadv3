@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yyewolf/rwbyadv3/internal/market"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
@@ -62,7 +64,7 @@ func newSharedServer() (*httptest.Server, error) {
 	config.TopGg.WebhookSecret = "whs_secret"
 
 	// The database is unreachable: every query fails.
-	w := NewWebApp(WithDeps(&deps.Deps{Config: config, Events: events.New(), DB: db}))
+	w := NewWebApp(WithDeps(testDeps(config, db)))
 
 	return httptest.NewServer(w.Mux), nil
 }
@@ -253,4 +255,16 @@ func doTopgg(t *testing.T, srv *httptest.Server, signature, body string) (*http.
 		t.Fatal(err)
 	}
 	return resp, b
+}
+
+// testDeps is the web app's deps over db: the event bus and the market
+// service the app builds, without Discord or jobs.
+func testDeps(config *env.Config, db *models.DB) *deps.Deps {
+	bus := events.New()
+	return &deps.Deps{
+		Config: config,
+		Events: bus,
+		DB:     db,
+		Market: market.New(market.Deps{DB: db, Events: bus, Config: config}),
+	}
 }
