@@ -7,6 +7,7 @@ pool health at start: 9000
 pool growth per new damage dealer: 5000
 smallest share that earns loot (%): 2
 share card XP multiplier (card.GetXPReward): 5
+won arenas a day that pay a player, on the duel falloff curve: 10
 
 ## Spawning: enabled, last arena, roll -> spawns
 true 0s 0 -> true

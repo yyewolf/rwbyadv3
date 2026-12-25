@@ -6,6 +6,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -13,9 +14,16 @@ import (
 // arenaCardXPMultiplier gives a share's card the XP of a duel win.
 const arenaCardXPMultiplier = 5
 
+// MaxRewardsPerDay is how many won arenas a day pay a player, on the same
+// falloff curve as duels and Grimm fights. The spawn cooldown is per server,
+// so without a per player cap joining arenas across many servers paid
+// without limit.
+const MaxRewardsPerDay = 10
+
 // payLootTx pays a won arena's loot, inside the transaction that ended it:
 // Liens and card XP by share of damage, a classic box for the top
-// contributor. Every fight of the arena counts, so a player who fled after
+// contributor, each scaled by how many arenas already paid the player
+// today. Every fight of the arena counts, so a player who fled after
 // dealing damage keeps their share.
 func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 	fights, err := tx.PveFights.
@@ -40,11 +48,20 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 			return err
 		}
 
-		if err := ledger.Liens(ctx, tx, s.PlayerID, s.Liens, ledger.SourceArena, ledger.WithRef(a.ID.String())); err != nil {
+		limits, err := tx.LockLimits(ctx, s.PlayerID)
+		if err != nil {
+			return err
+		}
+		percent := duels.RewardPercent(limits.ArenasRewardedToday, MaxRewardsPerDay)
+		if percent == 0 {
+			continue // the daily cap is reached: this arena pays them nothing
+		}
+
+		if err := ledger.Liens(ctx, tx, s.PlayerID, s.Liens*percent/100, ledger.SourceArena, ledger.WithRef(a.ID.String())); err != nil {
 			return err
 		}
 
-		if err := giveArenaXPTx(ctx, tx, fightByPlayer[s.PlayerID], player); err != nil {
+		if err := giveArenaXPTx(ctx, tx, fightByPlayer[s.PlayerID], player, percent); err != nil {
 			return err
 		}
 
@@ -64,15 +81,22 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 				return err
 			}
 		}
+
+		limits.ArenasRewardedToday++
+		if _, err := tx.PlayerLimits.UpdateMany(ctx, []*models.PlayerLimit{limits},
+			ant.F(&models.PlayerLimits.ArenasRewardedToday),
+		); err != nil {
+			return err
+		}
 	}
 
 	return nil
 }
 
 // giveArenaXPTx grants one participant's fight card the XP of a duel win,
-// inside the loot transaction. The card may be gone or sold since: a player
-// who no longer owns it keeps the Liens.
-func giveArenaXPTx(ctx context.Context, tx *models.DB, f *models.PveFight, player *models.Player) error {
+// scaled by percent, inside the loot transaction. The card may be gone or
+// sold since: a player who no longer owns it keeps the Liens.
+func giveArenaXPTx(ctx context.Context, tx *models.DB, f *models.PveFight, player *models.Player, percent int64) error {
 	if f == nil {
 		return nil
 	}
@@ -88,7 +112,7 @@ func giveArenaXPTx(ctx context.Context, tx *models.DB, f *models.PveFight, playe
 		return nil
 	}
 
-	card.GiveXP(card.GetXPReward(arenaCardXPMultiplier, player.XPBoostActive(time.Now())))
+	card.GiveXP(card.GetXPReward(arenaCardXPMultiplier, player.XPBoostActive(time.Now())) * percent / 100)
 
 	return updateCardXPTx(ctx, tx, card)
 }
