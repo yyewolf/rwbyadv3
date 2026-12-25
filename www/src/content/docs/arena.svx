@@ -22,6 +22,8 @@ Empty the pool before the deadline and the arena is won. When the deadline passe
 
 On a win, loot goes by damage share. You need at least 2 percent of the pool to earn one. A share pays Liens scaled to your damage. The top contributor takes a classic loot box, and every share's card gains the XP of a duel win. Leaving after dealing damage keeps your share.
 
+Arena rewards fade through the day like duels: full for the first three won arenas, half for the next three, a quarter after that, up to ten a day. Past ten, a won arena pays you nothing, not even the top contributor's box.
+
 ## Commands
 
 The arena has no slash commands. Joining runs through the arena message's Join button, and you only need a card equipped:

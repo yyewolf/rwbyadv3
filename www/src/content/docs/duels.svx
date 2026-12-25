@@ -22,7 +22,7 @@ A win pays the winner's card XP, the loser's card half of it, and the winner 50 
 
 Rewards fade through the day: full for the first three duels, half for the next three, a quarter after that, up to ten rewarded duels a day. Past ten, duels count but pay nothing.
 
-`/duel forfeit` ends your active duel. `/duel status` re-posts the duel message when it scrolls away. A duel survives bot restarts.
+`/duel forfeit` ends your active duel. Giving up, by forfeit or by missing two turns, pays the other side only, and a duel given up in its first 3 turns pays nobody. `/duel status` re-posts the duel message when it scrolls away. A duel survives bot restarts.
 
 ## Commands
 
