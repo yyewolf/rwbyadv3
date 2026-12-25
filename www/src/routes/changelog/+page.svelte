@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { RELEASES } from '#lib/content/changelog.generated.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
+	import SiteFooter from '#lib/site/SiteFooter.svelte';
 </script>
 
 <svelte:head>
@@ -50,4 +51,5 @@
 			</section>
 		{/each}
 	</main>
+	<SiteFooter />
 </div>

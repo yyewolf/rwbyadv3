@@ -1,6 +1,7 @@
 <!--
-	The one header every public page wears: brand, the site sections and
-	the invite. Pages with their own account or tools pass them through
+	The one header every public page wears: brand, the market, the player
+	guide and the invite. Stats, changelog and developer docs live in
+	SiteFooter. Pages with their own account or tools pass them through
 	wideActions (the bar, from lg up) and menu (the foot of the menu below
 	lg). The links fold into the menu below lg: with the invite and an
 	account beside them they do not fit a tablet.
@@ -22,13 +23,15 @@
 
 	const ITEMS: NavItem[] = [
 		{ label: 'Market', href: '/market/' },
-		{ label: 'Stats', href: '/stats/' },
-		{ label: 'Guide', href: '/docs/' },
-		{ label: 'Changelog', href: '/changelog/' }
+		{ label: 'Guide', href: '/docs/' }
 	];
+
+	// The developer docs sit under /docs/ but belong to the footer: on their
+	// pages no header item is current.
+	const path = $derived(page.url.pathname.startsWith('/docs/developer/') ? '' : page.url.pathname);
 </script>
 
-<TopNav items={ITEMS} path={page.url.pathname} {width} {wideActions} collapse="lg" skipTo="#main">
+<TopNav items={ITEMS} {path} {width} {wideActions} collapse="lg" skipTo="#main">
 	{#snippet brand()}
 		<!-- The wordmark names the link; the mark beside it is decoration. -->
 		<span class="shrink-0" aria-hidden="true"><Mark id="rose" size={28} /></span>

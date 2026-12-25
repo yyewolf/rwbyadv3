@@ -18,6 +18,7 @@
 	import { StatsWall, type StatsShown } from '#lib/stats/queue.js';
 	import type { FeedEventKind, FeedMessage, FeedPull } from '#lib/stats/types.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
+	import SiteFooter from '#lib/site/SiteFooter.svelte';
 
 	// The pure wall holds the state; these runes mirror it for the template.
 	const wall = new StatsWall();
@@ -395,6 +396,7 @@
 			</div>
 		{/if}
 	</main>
+	<SiteFooter />
 </div>
 
 <style>
