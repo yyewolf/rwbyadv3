@@ -62,6 +62,7 @@ func TestRulebook(t *testing.T) {
 	b.Rule("loser card XP", "the winner card's roll / 2, rolled with the loser's boost, capped at the loser card's own win roll")
 	b.Linef("loserCardXP(winner roll, own win roll): (120, 100)=%d, (120, 40)=%d, (0, 40)=%d, (120, 0)=%d",
 		loserCardXP(120, 100), loserCardXP(120, 40), loserCardXP(0, 40), loserCardXP(120, 0))
+	b.Rule("a forfeit or two missed turns", fmt.Sprintf("pay nobody before %d resolved turns, then the winner only", minTurnsForQuitRewards))
 	b.Linef("scale rounds down: scale(101, 50)=%d, scale(3, 50)=%d, scale(51, 25)=%d",
 		scale(101, 50), scale(3, 50), scale(51, 25))
 
@@ -71,6 +72,7 @@ func TestRulebook(t *testing.T) {
 		{WinnerCapped: true, LoserCardXP: 50},
 		{WinnerCapped: true, LoserCapped: true},
 		{WinnerCardXP: 50, LoserCardXP: 12, WinnerPlayerXP: 15, WinnerLiens: 30, WinnerPercent: 50, LoserPercent: 25},
+		{WinnerCardXP: 100, WinnerPlayerXP: 30, WinnerLiens: 60, LoserQuit: true},
 	} {
 		b.Rule(fmt.Sprintf("%+v", r), r.Lines())
 	}

@@ -347,12 +347,16 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 		state = state.Forfeit(side)
 		state.Apply(d)
 
-		rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(1-side))
-		if err != nil {
-			return err
+		if len(d.Choices.V) < minTurnsForQuitRewards {
+			notes = []string{quitTooEarlyNote}
+		} else {
+			rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(1-side), true)
+			if err != nil {
+				return err
+			}
+			notes = rewards.Lines()
+			levels = granted
 		}
-		notes = rewards.Lines()
-		levels = granted
 
 		if err := saveDuel(ctx, tx, d); err != nil {
 			return err
@@ -510,7 +514,7 @@ func (e *Engine) resolveLockedTx(ctx context.Context, tx *models.DB, d *models.D
 		state.Apply(d)
 
 		if result.Reason != duel.EndScriptError && result.Winner >= 0 {
-			rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(result.Winner))
+			rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(result.Winner), false)
 			if err != nil {
 				return nil, nil, levelUps{}, err
 			}
@@ -641,12 +645,16 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 				notes = append(notes, "Both fighters missed too many turns: the duel is a draw.")
 			} else {
 				notes = append(notes, "A fighter missed too many turns and forfeited.")
-				rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(state.Winner))
-				if err != nil {
-					return err
+				if len(d.Choices.V) < minTurnsForQuitRewards {
+					notes = append(notes, quitTooEarlyNote)
+				} else {
+					rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(state.Winner), true)
+					if err != nil {
+						return err
+					}
+					notes = append(notes, rewards.Lines()...)
+					levels = granted
 				}
-				notes = append(notes, rewards.Lines()...)
-				levels = granted
 			}
 		} else {
 			// The turn resolves with the pair now locked: the real picks
@@ -681,6 +689,10 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 	}
 	return nil
 }
+
+// quitTooEarlyNote tells both players why a duel given up early paid
+// nothing.
+const quitTooEarlyNote = "No rewards: the duel was given up in its first 3 turns."
 
 // fallbackChoices is each side's first legal choice, the move a side that
 // lets its deadline pass plays.

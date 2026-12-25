@@ -62,9 +62,17 @@ const (
 // losing to a stronger card still pays more, but never more than the losing
 // card would roll for a win of its own. Without the cap a low level card
 // losing to a much higher one would gain many levels from one lost fight.
+// Half of its own roll is the floor, so losing to a level 500 card, whose
+// roll is 0, still pays something.
 func loserCardXP(winnerRoll, ownWinRoll int64) int64 {
-	return min(winnerRoll/2, ownWinRoll)
+	return min(max(winnerRoll, ownWinRoll)/2, ownWinRoll)
 }
+
+// minTurnsForQuitRewards is how many turns a duel must have resolved before
+// a forfeit or two missed turns pay the winner. Before it nobody is paid,
+// so two accounts cannot farm the daily rewards by challenging and giving
+// up at once.
+const minTurnsForQuitRewards = 3
 
 // Rewards is what a finished duel hands out, already scaled by each side's
 // reward percentage. A capped side receives nothing and its counter does not
@@ -80,6 +88,9 @@ type Rewards struct {
 	// reward. Zero means 100 (a Rewards built without them).
 	WinnerPercent int64
 	LoserPercent  int64
+	// LoserQuit is a loser who forfeited or missed their turns: they get
+	// nothing and their daily counter does not move.
+	LoserQuit bool
 }
 
 // reduced renders a reduced share as a short note, empty for a full one.
@@ -102,9 +113,12 @@ func (r Rewards) Lines() []string {
 	} else {
 		out = append(out, fmt.Sprintf("Winner card +**%d** XP, winner +**%d** XP and **%d** Ⱡ%s.", r.WinnerCardXP, r.WinnerPlayerXP, r.WinnerLiens, reduced(r.WinnerPercent)))
 	}
-	if r.LoserCapped {
+	switch {
+	case r.LoserQuit:
+		out = append(out, "Loser: no rewards for giving up.")
+	case r.LoserCapped:
 		out = append(out, "Loser: daily reward cap reached, no rewards.")
-	} else {
+	default:
 		out = append(out, fmt.Sprintf("Loser card +**%d** XP%s.", r.LoserCardXP, reduced(r.LoserPercent)))
 	}
 	return out
@@ -126,9 +140,10 @@ type levelUps struct {
 
 // grantRewardsTx hands the rewards of a finished duel to its players, inside
 // the transaction that finishes it. winnerSide is the winning fighter; a
-// draw or a script error grants nothing. The daily cap is checked per player
-// under a row lock, so two duels finishing at once cannot both pass it.
-func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSide Side) (Rewards, levelUps, error) {
+// draw or a script error grants nothing. loserQuit leaves the loser unpaid,
+// for a forfeit or missed turns. The daily cap is checked per player under a
+// row lock, so two duels finishing at once cannot both pass it.
+func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSide Side, loserQuit bool) (Rewards, levelUps, error) {
 	loserSide := SideOpponent
 	if winnerSide == SideOpponent {
 		loserSide = SideChallenger
@@ -197,6 +212,9 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 		WinnerPercent:  winnerPercent,
 		LoserPercent:   loserPercent,
 	}
+	if loserQuit {
+		out.LoserCardXP, out.LoserCapped, out.LoserQuit = 0, false, true
+	}
 
 	levels := levelUps{
 		winnerCard:   winnerCard,
@@ -228,7 +246,7 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 		levels.winnerCardLevelUp = levelUp
 
 		levels.winnerLevelBefore = winner.Level
-		winner.GiveXP(out.WinnerPlayerXP)
+		levels.winnerPlayerLevelUp = winner.GiveXP(out.WinnerPlayerXP)
 		if _, err := tx.Players.UpdateMany(ctx, []*models.Player{winner},
 			ant.F(&models.Players.ExperiencePoints),
 			ant.F(&models.Players.ExperiencePointsThreshold),
@@ -242,11 +260,10 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 			return Rewards{}, levelUps{}, err
 		}
 		winner.Liens += out.WinnerLiens
-		levels.winnerPlayerLevelUp = true
 
 		winnerLimit.DuelsRewardedToday++
 	}
-	if !out.LoserCapped {
+	if !out.LoserCapped && !out.LoserQuit {
 		levelUp, err := grantCard(loserCard, out.LoserCardXP)
 		if err != nil {
 			return Rewards{}, levelUps{}, err
