@@ -58,6 +58,14 @@ const (
 	liensPerWinnerLevel    = 10
 )
 
+// loserCardXP is the losing card's XP: half of the winner card's roll, so
+// losing to a stronger card still pays more, but never more than the losing
+// card would roll for a win of its own. Without the cap a low level card
+// losing to a much higher one would gain many levels from one lost fight.
+func loserCardXP(winnerRoll, ownWinRoll int64) int64 {
+	return min(winnerRoll/2, ownWinRoll)
+}
+
 // Rewards is what a finished duel hands out, already scaled by each side's
 // reward percentage. A capped side receives nothing and its counter does not
 // move.
@@ -177,8 +185,11 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 	winnerPercent := RewardPercent(winnerLimit.DuelsRewardedToday, MaxRewardsPerDay)
 	loserPercent := RewardPercent(loserLimit.DuelsRewardedToday, MaxRewardsPerDay)
 	out := Rewards{
-		WinnerCardXP:   scale(winnerCard.GetXPReward(winnerCardXPMultiplier, winnerBoost), winnerPercent),
-		LoserCardXP:    scale(winnerCard.GetXPReward(winnerCardXPMultiplier, loserBoost)/2, loserPercent),
+		WinnerCardXP: scale(winnerCard.GetXPReward(winnerCardXPMultiplier, winnerBoost), winnerPercent),
+		LoserCardXP: scale(loserCardXP(
+			winnerCard.GetXPReward(winnerCardXPMultiplier, loserBoost),
+			loserCard.GetXPReward(winnerCardXPMultiplier, loserBoost),
+		), loserPercent),
 		WinnerPlayerXP: scale(winner.GetXPReward(playerXPDifficulty, winnerBoost), winnerPercent),
 		WinnerLiens:    scale(liensBase+liensPerWinnerLevel*winner.Level, winnerPercent),
 		WinnerCapped:   winnerPercent == 0,

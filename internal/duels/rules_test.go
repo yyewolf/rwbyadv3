@@ -59,7 +59,9 @@ func TestRulebook(t *testing.T) {
 	b.Rule("a day's rewarded fights add up to (% of one full fight)", total)
 	b.Rule("duel and grimm counters", "separate per player: DuelsRewardedToday, GrimmRewardedToday")
 	b.Rule("a bought XP boost", "lifts the winner's card and player XP rolls")
-	b.Rule("loser card XP", "the winner card's roll / 2, rolled with the loser's boost")
+	b.Rule("loser card XP", "the winner card's roll / 2, rolled with the loser's boost, capped at the loser card's own win roll")
+	b.Linef("loserCardXP(winner roll, own win roll): (120, 100)=%d, (120, 40)=%d, (0, 40)=%d, (120, 0)=%d",
+		loserCardXP(120, 100), loserCardXP(120, 40), loserCardXP(0, 40), loserCardXP(120, 0))
 	b.Linef("scale rounds down: scale(101, 50)=%d, scale(3, 50)=%d, scale(51, 25)=%d",
 		scale(101, 50), scale(3, 50), scale(51, 25))
 
