@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"math/rand"
 	"path"
+	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 type Handler struct {
@@ -74,11 +74,11 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 				discord.NewEmbed().
 					WithTitle("Confirmation").
 					WithDescription(
-						utils.Joinln(
+						strings.Join([]string{
 							danger,
 							"",
 							fmt.Sprintf("You must click on %s to continue.", emojis[correct].Name),
-						),
+						}, "\n"),
 					).
 					WithColor(c.deps.Config.App.BotColor).
 					WithEmbedFooter(c.deps.Footer()),

@@ -3,10 +3,10 @@ package begin
 import (
 	"fmt"
 	"net/url"
+	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
 
@@ -27,7 +27,7 @@ func (cmd *beginCommand) welcome(player *models.Player) discord.Embed {
 		WithColor(cmd.deps.Config.App.BotColor).
 		WithEmbedFooter(cmd.deps.Footer()).
 		WithTitle("Welcome to RWBY Adventures").
-		WithDescription(utils.Joinln(
+		WithDescription(strings.Join([]string{
 			fmt.Sprintf("Your account is ready: **%dⱠ** and a classic box to open.", player.Liens),
 			"",
 			"**1.** Open the box. Your first card becomes your fighter.",
@@ -38,7 +38,7 @@ func (cmd *beginCommand) welcome(player *models.Player) discord.Embed {
 				cmd.deps.CommandMention("play"), cmd.deps.CommandMention("help")),
 			"",
 			disclaimer,
-		))
+		}, "\n"))
 }
 
 // buttons is the welcome's row: Open your box, and the guide on the site

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"math"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
@@ -17,7 +18,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/stats"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // PlayerLevelUpArgs grants the rewards of the levels a player just gained,
@@ -201,7 +201,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
 				WithDescriptionf(
-					utils.Joinln(
+					strings.Join([]string{
 						"<@%s>, you leveled up!",
 						"Level : **%d**.",
 						"XP : **%d/%d**",
@@ -213,7 +213,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 						"%d Ⱡ (Liens)",
 						"%d Backpack(s)",
 						"%d Dust crystal(s)",
-					),
+					}, "\n"),
 					job.Args.PlayerID,
 					player.Level,
 					player.ExperiencePoints, player.ExperiencePointsThreshold,

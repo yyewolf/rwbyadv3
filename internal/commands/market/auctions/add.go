@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
@@ -12,7 +13,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // Add asks the seller to confirm: an auction cannot be called off.
@@ -38,11 +38,11 @@ func (a *Auctions) Add(event *handler.CommandEvent) error {
 	// inventory may have changed by the time the player confirms.
 	return a.addConfirmation.AskForConfirmation(
 		event,
-		utils.Joinln(
+		strings.Join([]string{
 			fmt.Sprintf("Card: `%s`", card.FullString()),
 			fmt.Sprintf("Duration: %s", durationName(duration)),
 			"Are you sure that you want to put this card into auction ? This is **irreversible**.",
-		),
+		}, "\n"),
 		fmt.Sprintf(addConfirmationFormat, card.ID, duration),
 	)
 }

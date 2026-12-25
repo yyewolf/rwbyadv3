@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math/rand"
+	"strings"
 	"time"
 	"uuid"
 
@@ -17,7 +18,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // ExpeditionEndArgs completes one expedition: it grants the rewards, makes
@@ -243,11 +243,11 @@ func dispatchResult(d *deps.Deps, result expeditionResult) {
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Your card is back !").
-					WithDescription(utils.Joinln(
+					WithDescription(strings.Join([]string{
 						fmt.Sprintf("`%s`", result.card.FullString()),
 						"",
-						utils.Joinln(RewardStory(result.kind, result.flavor, result.rewards)...),
-					)).
+						strings.Join(RewardStory(result.kind, result.flavor, result.rewards), "\n"),
+					}, "\n")).
 					WithThumbnail(cards.IconURI(d.Config.App.BaseURI, result.card.CardType)).
 					WithColor(d.Config.App.BotColor),
 			),

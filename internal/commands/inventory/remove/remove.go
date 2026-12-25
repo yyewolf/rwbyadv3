@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
@@ -12,11 +13,10 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/inventory/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui/confirmation"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
-	"github.com/yyewolf/rwbyadv3/internal/utils/confirmation"
 )
 
 const (
@@ -96,11 +96,11 @@ func (cmd *removeCommand) HandleCommand(event *handler.CommandEvent) error {
 
 	return cmd.confirmation.AskForConfirmation(
 		event,
-		utils.Joinln(
+		strings.Join([]string{
 			fmt.Sprintf("Card : `%s`", card.FullString()),
 			fmt.Sprintf("You will earn **%d**Ⱡ.", Payout(card)),
 			"Are you sure that you want to remove this card ? This is **irreversible**.",
-		),
+		}, "\n"),
 		fmt.Sprintf(removeConfirmationFormat, card.ID),
 	)
 }
@@ -215,10 +215,10 @@ func (cmd *removeCommand) removeAfterValidation(data discord.ButtonInteractionDa
 	return event.Respond(
 		discord.InteractionResponseTypeCreateMessage,
 		discord.NewMessageCreate().
-			WithContent(utils.Joinln(
+			WithContent(strings.Join([]string{
 				fmt.Sprintf("You removed :\n`%s`", card.FullString()),
 				fmt.Sprintf("You earned **%d**Ⱡ.", payout),
-			)).
+			}, "\n")).
 			WithEphemeral(true),
 	)
 }

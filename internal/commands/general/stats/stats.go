@@ -12,7 +12,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -111,29 +110,29 @@ func (cmd *statsCommand) HandleCommand(event *handler.CommandEvent) error {
 		WithColor(cmd.deps.Config.App.BotColor).
 		AddField(
 			"Players :",
-			utils.Joinln(
+			strings.Join([]string{
 				fmt.Sprintf("Players : **%d**", players),
 				fmt.Sprintf("Cards : **%d**", totalCards),
-				"By rarity : "+rarityBreakdown(byRarity),
-			),
+				"By rarity : " + rarityBreakdown(byRarity),
+			}, "\n"),
 			true,
 		).
 		AddField(
 			"Activity :",
-			utils.Joinln(
+			strings.Join([]string{
 				fmt.Sprintf("Active listings : **%d**", listings),
 				fmt.Sprintf("Active auctions : **%d**", auctions),
 				fmt.Sprintf("Duels finished today : **%d**", duelsToday),
-			),
+			}, "\n"),
 			true,
 		).
 		AddField(
 			"Runtime :",
-			utils.Joinln(
+			strings.Join([]string{
 				fmt.Sprintf("Servers : **%d**", guilds),
 				fmt.Sprintf("Uptime : **%s**", formatUptime(time.Since(startedAt))),
 				fmt.Sprintf("Version : **%s**", versionLabel(cmd.deps.Config.App.Version)),
-			),
+			}, "\n"),
 			true,
 		).
 		WithEmbedFooter(cmd.deps.Footer())

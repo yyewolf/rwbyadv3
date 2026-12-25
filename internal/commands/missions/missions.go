@@ -3,6 +3,7 @@ package missions
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
@@ -12,7 +13,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/missions"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -123,5 +123,5 @@ func (cmd *expeditionCommands) status(event *handler.CommandEvent) error {
 		))
 	}
 
-	return event.CreateMessage(ui.Ephemeral(utils.Joinln(lines...)))
+	return event.CreateMessage(ui.Ephemeral(strings.Join(lines, "\n")))
 }

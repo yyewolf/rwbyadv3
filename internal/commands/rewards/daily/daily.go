@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand"
+	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
@@ -14,7 +15,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 	"github.com/yyewolf/rwbyadv3/pkg/loottables"
 )
 
@@ -109,12 +109,12 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 					WithTitlef("Daily Reward : (%d 🔥)", daily.Streak).
 					WithColor(cmd.deps.Config.App.BotColor).
 					WithDescription(
-						utils.Joinln(
+						strings.Join([]string{
 							"Thank you for your vote!",
 							"Here's what you got :",
 							"",
-							utils.Joinln(texts...),
-						),
+							strings.Join(texts, "\n"),
+						}, "\n"),
 					).
 					WithEmbedFooter(cmd.deps.Footer()),
 			).
