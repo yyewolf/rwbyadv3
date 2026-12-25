@@ -8,8 +8,6 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/commands/market/auctions"
-	"github.com/yyewolf/rwbyadv3/internal/commands/market/listings"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
@@ -26,8 +24,8 @@ func Commands(deps *deps.Deps) []builder.Command {
 
 // MarketCommand builds /market.
 func MarketCommand(deps *deps.Deps) builder.Command {
-	l := listings.New(deps)
-	a := auctions.New(deps)
+	l := newListings(deps)
+	a := newAuctions(deps)
 
 	return builder.Command{
 		Menu: "Market",
