@@ -9,7 +9,15 @@ export default defineConfig({
     tailwindcss(),
     sveltekit({
       adapter: adapter(),
-      preprocess: vitePreprocess()
+      preprocess: vitePreprocess(),
+      prerender: {
+        // The TopNav and NavBar playground links to made up /demo/ paths
+        // that its click handler routes in place; only those may 404.
+        handleHttpError: ({ path, referrer, message }) => {
+          if (path.startsWith('/demo/') && referrer === '/components') return;
+          throw new Error(message);
+        }
+      }
     })
   ]
 });
