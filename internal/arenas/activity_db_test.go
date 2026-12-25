@@ -400,3 +400,52 @@ func TestFlushSkipsPlayersWithoutRow(t *testing.T) {
 		t.Fatalf("dealt %d, want 100: a stranger's damage counted", res.DamageDealt)
 	}
 }
+
+// TestFlushArenaDailyCap: a won arena pays a player less once arenas paid
+// them a few times today, and nothing, not even the top box, at the cap.
+func TestFlushArenaDailyCap(t *testing.T) {
+	d := testDeps(t)
+	ctx := t.Context()
+
+	arena := insertArena(t, d, time.Now().Add(Duration))
+	capped, half := startPlayer(t, d, true), startPlayer(t, d, true)
+	enterPlayers(t, d.DB, arena, capped, half)
+	for id, paid := range map[string]int{capped.ID: MaxRewardsPerDay, half.ID: 3} {
+		if _, err := d.DB.PlayerLimits.Upsert(ctx,
+			&models.PlayerLimit{PlayerID: id, DungeonsLeft: models.MaxDungeons, ArenasRewardedToday: paid},
+			ant.OnConflict(&models.PlayerLimits.PlayerID),
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+	liensCapped, liensHalf := liensOf(t, d, capped.ID), liensOf(t, d, half.ID)
+
+	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{capped.ID: 8000, half.ID: 6000}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != models.ArenaWon {
+		t.Fatalf("status = %q, want won", res.Status)
+	}
+	shareOf := map[string]int64{}
+	for _, s := range res.Shares {
+		shareOf[s.PlayerID] = s.Liens
+	}
+
+	if got := liensOf(t, d, capped.ID); got != liensCapped {
+		t.Errorf("capped player liens = %d, want %d: the cap pays nothing", got, liensCapped)
+	}
+	if n, err := d.DB.LootBoxes.Where(ant.Eq(&models.LootBoxes.PlayerID, capped.ID)).Count(ctx); err != nil || n != 0 {
+		t.Errorf("capped top player boxes = %d (%v), want 0", n, err)
+	}
+	if got, want := liensOf(t, d, half.ID), liensHalf+shareOf[half.ID]*50/100; got != want {
+		t.Errorf("player after 3 paid arenas: liens = %d, want %d (half the share)", got, want)
+	}
+	limits, err := d.DB.PlayerLimits.Where(ant.Eq(&models.PlayerLimits.PlayerID, half.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if limits.ArenasRewardedToday != 4 {
+		t.Errorf("arenas rewarded today = %d, want 4", limits.ArenasRewardedToday)
+	}
+}

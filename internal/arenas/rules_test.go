@@ -27,6 +27,7 @@ func TestRulebook(t *testing.T) {
 	b.Rule("pool growth per new damage dealer", PoolPerPlayer)
 	b.Rule("smallest share that earns loot (%)", MinSharePct)
 	b.Rule("share card XP multiplier (card.GetXPReward)", arenaCardXPMultiplier)
+	b.Rule("won arenas a day that pay a player, on the duel falloff curve", MaxRewardsPerDay)
 
 	b.Section("Spawning: enabled, last arena, roll -> spawns")
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
