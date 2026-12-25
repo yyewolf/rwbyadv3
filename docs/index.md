@@ -36,7 +36,8 @@ Grimm.
 the Activity, and anyone in the channel can open it to watch. Each turn, both players pick an
 attack or their semblance at the same time; attacks clash, and the winner of the clash hits
 harder. Aura absorbs damage before Health and pays for strong attacks and semblances, so spending
-it leaves you exposed. Two missed turns in a row lose the duel. Winning gives XP and Liens: the
+it leaves you exposed. Two missed turns in a row lose the duel. Giving up pays only the other
+side, and a duel given up in its first 3 turns pays nobody. Winning gives XP and Liens: the
 first 3 rewarded duels of the day pay in full, the next 3 pay half, the rest a quarter, and
 nothing after 10.
 

@@ -10,7 +10,7 @@ Auctions cannot be undone. `/market auctions add` confirms the card and a durati
 
 Bidding happens on the website. The first bid costs at least 50 liens; each later bid beats the highest by at least 49. A bid is held out of your wallet and refunded when you are outbid. A bid near the end pushes the end back a little. The highest bidder takes the card, and the seller keeps the whole winning bid. With no bids, the card returns to the seller.
 
-The shop sells for liens and Dust crystals. `/shop view` shows prices next to your wallet, XP boost and boxes. It sells an hourly XP boost, classic and rare boxes in packs, a special box for Dust that names one card, a box exchange (10 classic boxes into a rare one) and a backpack extension. Boxes need backpack room: open some or buy an extension when it is full. Buy with the buttons on `/shop view`, or up to 100 at once with `/shop buy`.
+The shop sells for liens and Dust crystals. `/shop view` shows prices next to your wallet, XP boost and boxes. It sells an hourly XP boost (one and a half times the XP from fights, missions and chat), classic and rare boxes in packs, a special box for Dust that names one card, a box exchange (10 classic boxes into a rare one) and a backpack extension. Boxes need backpack room: open some or buy an extension when it is full. Buy with the buttons on `/shop view`, or up to 100 at once with `/shop buy`.
 
 ## Commands
 

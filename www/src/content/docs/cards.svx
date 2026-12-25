@@ -24,7 +24,7 @@ EV is trained on top at the forge, up to +15. A card fights with IV + EV, which 
 
 ## Levels
 
-Cards earn XP from fights: dungeons, duels, Grimm fights and arenas. Every level raises the card's stats. The XP needed grows with each level, up to a cap of 500.
+Cards earn XP from fights (dungeons, duels, Grimm fights and arenas), from missions and hunts, and from chatting in a server: one message a minute pays your selected card, up to 30 messages a day. Every level raises the card's stats. The XP needed grows with each level, up to a cap of 500.
 
 ## Choosing and comparing
 

@@ -162,16 +162,16 @@ Each job is unique per duel and turn. The worker locks the row and checks the du
 
 ## Rewards
 
-Rewards are granted inside the transaction that finishes the duel, after locking both players' `player_limits` rows, so two duels ending at once cannot both slip past the daily cap. Draws and script errors pay nothing.
+Rewards are granted inside the transaction that finishes the duel, after locking both players' `player_limits` rows, so two duels ending at once cannot both slip past the daily cap. Draws and script errors pay nothing. A forfeit or two missed turns pays the winner only, and nobody when the duel resolved fewer than 3 turns (`minTurnsForQuitRewards`), so two accounts cannot farm the daily rewards by challenging and giving up.
 
 | Reward | Amount |
 | --- | --- |
 | Winner card XP | `winnerCard.GetXPReward(5, boost)` |
-| Loser card XP | Half of the winner card's roll, but never more than the loser card's own win roll |
+| Loser card XP | Half of the higher of the two cards' rolls, but never more than the loser card's own win roll. Nothing when the loser gave up |
 | Winner player XP | `GetXPReward(1, boost)` |
 | Winner Liens | 50 + 10 × winner level, through the ledger |
 
-Each player's rewarded duels per day pay 100% for the first 3, 50% for the next 3, then 25%, and nothing after 10. Grimm fights use the same curve with their own counter. Level up DMs go out after the commit.
+Each player's rewarded duels per day pay 100% for the first 3, 50% for the next 3, then 25%, and nothing after 10. Grimm fights and arenas use the same curve with their own counters. Level up DMs go out after the commit.
 
 ## Rendering
 
