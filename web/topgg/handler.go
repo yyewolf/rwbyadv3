@@ -99,7 +99,7 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 
 		slog.Info("Got vote from player.", "from", "topgg", "player", req.Data.User.PlatformID)
 
-		notifications.DispatchDm(deps, player, notifications.DmCategoryDaily, discord.NewMessageCreate().
+		notifications.DispatchDm(deps.Jobs, player, notifications.DmCategoryDaily, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Daily Reward :").

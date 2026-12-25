@@ -125,10 +125,10 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 				slog.Error("could not pay chat xp", "err", err, "user_id", currentPlayer.ID)
 			} else if paid.paid {
 				if paid.cardLevelUp {
-					notifications.DispatchCardLevelUp(deps, paid.player, paid.card)
+					notifications.DispatchCardLevelUp(deps.Jobs, paid.player, paid.card)
 				}
 				if paid.playerLevelUp {
-					notifications.DispatchPlayerLevelUp(deps, paid.player, paid.levelBefore)
+					notifications.DispatchPlayerLevelUp(deps.Jobs, paid.player, paid.levelBefore)
 				}
 				slog.Debug("chat xp paid",
 					"user_id", currentPlayer.ID,

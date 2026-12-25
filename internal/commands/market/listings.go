@@ -18,7 +18,7 @@ type Listings struct {
 }
 
 func newListings(deps *deps.Deps) *Listings {
-	return &Listings{deps: deps, market: market.New(deps)}
+	return &Listings{deps: deps, market: deps.Market}
 }
 
 // Group is the /market listings subcommand group.

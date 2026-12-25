@@ -209,7 +209,7 @@ func endExpedition(ctx context.Context, d *deps.Deps, id uuid.UUID) error {
 	// The rewards are committed: from here on, never fail the job, or a
 	// retry would grant them again.
 	if result.levelUp {
-		notifications.DispatchCardLevelUp(d, result.player, result.card)
+		notifications.DispatchCardLevelUp(d.Jobs, result.player, result.card)
 	}
 
 	dispatchResult(d, result)
@@ -238,7 +238,7 @@ func finishExpedition(ctx context.Context, tx *models.DB, expedition *models.Exp
 
 // dispatchResult queues the DM that tells the player their card is back.
 func dispatchResult(d *deps.Deps, result expeditionResult) {
-	notifications.DispatchDm(d, result.player, notifications.DmCategoryMissions,
+	notifications.DispatchDm(d.Jobs, result.player, notifications.DmCategoryMissions,
 		discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().

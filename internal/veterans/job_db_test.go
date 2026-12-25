@@ -59,7 +59,7 @@ func testDeps(t *testing.T) (*deps.Deps, *pgxpool.Pool) {
 	d := &deps.Deps{DB: db, Jobs: jc, Workers: workers, Config: &env.Config{}}
 	// The DM worker registers on the same bundle: DispatchDm refuses to
 	// insert a job kind the client does not know.
-	notifications.RegisterWorkers(d)
+	notifications.RegisterWorkers(d.Workers, notifications.Deps{DB: d.DB, Config: d.Config, Jobs: d.Jobs})
 
 	return d, pool
 }

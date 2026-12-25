@@ -11,7 +11,9 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 )
@@ -41,13 +43,36 @@ const (
 	inAuctions  = "auctions"
 )
 
-// Service runs the market. It holds no state of its own.
-type Service struct {
-	deps *deps.Deps
+// Deps is what the market reads: the database, the job client its auction
+// ends and DMs go through, the bus the live market pages listen on, the
+// backpack size and embed color from the config, and Discord for the
+// seller's end of auction DM and the server announcements. Discord and
+// Footer may be nil (tests): the DM and the announcements are skipped and
+// the embeds go without a footer.
+type Deps struct {
+	DB      *models.DB
+	Jobs    *jobs.Client
+	Events  *events.Bus
+	Config  *env.Config
+	Discord notifications.Messenger
+	Footer  func() *discord.EmbedFooter
 }
 
-func New(d *deps.Deps) *Service {
+// Service runs the market. It holds no state of its own.
+type Service struct {
+	deps Deps
+}
+
+func New(d Deps) *Service {
 	return &Service{deps: d}
+}
+
+// footer is the embeds' footer, none without a Footer.
+func (s *Service) footer() *discord.EmbedFooter {
+	if s.deps.Footer == nil {
+		return nil
+	}
+	return s.deps.Footer()
 }
 
 // Listings is the listings with what the market shows of them, newest first.
@@ -125,13 +150,13 @@ func handOver(ctx context.Context, tx *models.DB, card *models.Card, playerID st
 
 // tell queues a market DM.
 func (s *Service) tell(p *models.Player, title, format string, args ...any) {
-	notifications.DispatchDm(s.deps, p, notifications.DmCategoryMarket, discord.NewMessageCreate().
+	notifications.DispatchDm(s.deps.Jobs, p, notifications.DmCategoryMarket, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle(title).
 				WithColor(s.deps.Config.App.BotColor).
 				WithDescriptionf(format, args...).
-				WithEmbedFooter(s.deps.Footer()),
+				WithEmbedFooter(s.footer()),
 		),
 	)
 }

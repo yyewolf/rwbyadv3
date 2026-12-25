@@ -10,7 +10,6 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -149,13 +148,13 @@ func TestMarketNoopCases(t *testing.T) {
 	msg := discord.NewMessageCreate().WithContent("hello")
 
 	t.Run("a nil guild is a DM start", func(t *testing.T) {
-		// A nil client would panic below the guard, so a nil deps with a
-		// nil guild must return before touching it.
-		Market(t.Context(), nil, nil, msg)
+		// The sender would be used below the guard, so a nil guild must
+		// return before touching it.
+		Market(t.Context(), &fakeSender{}, nil, nil, msg)
 	})
 
-	t.Run("a nil client is a dry run", func(t *testing.T) {
+	t.Run("a nil sender is a dry run", func(t *testing.T) {
 		guild := "g"
-		Market(t.Context(), &deps.Deps{}, &guild, msg)
+		Market(t.Context(), nil, nil, &guild, msg)
 	})
 }

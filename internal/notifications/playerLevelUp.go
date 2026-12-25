@@ -12,7 +12,6 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
@@ -31,8 +30,9 @@ type PlayerLevelUpArgs struct {
 
 func (PlayerLevelUpArgs) Kind() string { return "notify_player_level_up" }
 
-func DispatchPlayerLevelUp(deps *deps.Deps, p *models.Player, levelBefore int64) {
-	_, err := deps.Jobs.Insert(context.Background(), PlayerLevelUpArgs{
+// DispatchPlayerLevelUp queues the job granting the levels' rewards.
+func DispatchPlayerLevelUp(queue *jobs.Client, p *models.Player, levelBefore int64) {
+	_, err := queue.Insert(context.Background(), PlayerLevelUpArgs{
 		PlayerID:    p.ID,
 		LevelBefore: levelBefore,
 		Level:       p.Level,
@@ -111,14 +111,14 @@ func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 
 type playerLevelUpWorker struct {
 	river.WorkerDefaults[PlayerLevelUpArgs]
-	n *notifier
+	d Deps
 }
 
 func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {
 	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore, time.Now())
 
 	var player *models.Player
-	err := w.n.deps.DB.Tx(ctx, func(tx *models.DB) error {
+	err := w.d.DB.Tx(ctx, func(tx *models.DB) error {
 		boxes := make([]*models.LootBox, 0, rewards.Boxes+rewards.RareBoxes)
 		for range rewards.Boxes {
 			boxes = append(boxes, &models.LootBox{PlayerID: job.Args.PlayerID, Type: models.LootBoxClassic})
@@ -196,7 +196,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 
 	// The rewards are committed: from here on, never fail the job, or a retry
 	// would grant them again.
-	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, DmCategoryLevelUp, discord.NewMessageCreate().
+	dispatchDm(ctx, w.d.Jobs, job.Args.PlayerID, DmCategoryLevelUp, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
@@ -224,7 +224,7 @@ func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLev
 					rewards.Backpacks,
 					rewards.Dust,
 				).
-				WithColor(w.n.deps.Config.App.BotColor),
+				WithColor(w.d.Config.App.BotColor),
 		),
 	)
 

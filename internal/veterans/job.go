@@ -151,7 +151,7 @@ func claimOne(ctx context.Context, db *models.DB, discordID string, cs map[strin
 // cancelled — the badge and the boxes are already theirs, for /profile and
 // /open to show.
 func welcomeDm(deps *deps.Deps, player *models.Player, claimed *Claimed) {
-	notifications.DispatchDm(deps, player, notifications.DmCategoryDaily,
+	notifications.DispatchDm(deps.Jobs, player, notifications.DmCategoryDaily,
 		discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().

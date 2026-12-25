@@ -46,7 +46,7 @@ type Auctions struct {
 
 // newAuctions builds the auctions part of /market.
 func newAuctions(deps *deps.Deps) *Auctions {
-	a := &Auctions{deps: deps, market: market.New(deps)}
+	a := &Auctions{deps: deps, market: deps.Market}
 	a.addConfirmation = confirmation.NewHandler(deps, addConfirmationId, a.confirmed)
 	return a
 }

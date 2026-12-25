@@ -33,7 +33,7 @@ func (n *DMNotifier) Offered(ctx context.Context, t *models.Trade) {
 	}
 	msg, rows := offeredMessage(t, sender.Username, n.avatarURL(t.InitiatorID))
 	n.withColor(&msg)
-	notifications.DispatchDm(n.Deps, receiver, notifications.DmCategoryTrades, msg, notifications.MarshalComponents(rows)...)
+	notifications.DispatchDm(n.Deps.Jobs, receiver, notifications.DmCategoryTrades, msg, notifications.MarshalComponents(rows)...)
 }
 
 // Closed DMs the sender when their offer was accepted, declined or failed.
@@ -48,7 +48,7 @@ func (n *DMNotifier) Closed(ctx context.Context, t *models.Trade) {
 		return
 	}
 	n.withColor(&msg)
-	notifications.DispatchDm(n.Deps, sender, notifications.DmCategoryTrades, msg)
+	notifications.DispatchDm(n.Deps.Jobs, sender, notifications.DmCategoryTrades, msg)
 }
 
 // avatarURL is a player's Discord avatar, empty when it cannot be fetched:
