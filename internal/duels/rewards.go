@@ -314,12 +314,12 @@ func lockLimits(ctx context.Context, tx *models.DB, playerID string) (*models.Pl
 // never dispatches for a change that rolled back.
 func dispatchLevelUps(deps *deps.Deps, levels levelUps) {
 	if levels.winnerCardLevelUp {
-		notifications.DispatchCardLevelUp(deps, levels.winnerPlayer, levels.winnerCard)
+		notifications.DispatchCardLevelUp(deps.Jobs, levels.winnerPlayer, levels.winnerCard)
 	}
 	if levels.loserCardLevelUp {
-		notifications.DispatchCardLevelUp(deps, levels.loserPlayer, levels.loserCard)
+		notifications.DispatchCardLevelUp(deps.Jobs, levels.loserPlayer, levels.loserCard)
 	}
 	if levels.winnerPlayerLevelUp {
-		notifications.DispatchPlayerLevelUp(deps, levels.winnerPlayer, levels.winnerLevelBefore)
+		notifications.DispatchPlayerLevelUp(deps.Jobs, levels.winnerPlayer, levels.winnerLevelBefore)
 	}
 }

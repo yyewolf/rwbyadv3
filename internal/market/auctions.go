@@ -56,7 +56,7 @@ func (s *Service) StartAuction(ctx context.Context, seller *models.Player, card 
 
 	// A server without market announcements gets nothing, and a failed one
 	// must not fail the auction.
-	announce.Market(ctx, s.deps, auction.GuildID, discord.NewMessageCreate().WithContent(
+	announce.Market(ctx, s.deps.Discord, s.deps.DB, auction.GuildID, discord.NewMessageCreate().WithContent(
 		fmt.Sprintf("%s put %s up for auction, ends <t:%d:R>", mention(auction.PlayerID), cardName(card), auction.EndsAt.Unix()),
 	))
 	return auction, nil

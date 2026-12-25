@@ -15,7 +15,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/announce"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
@@ -47,9 +46,8 @@ func (w *auctionEndWorker) Work(ctx context.Context, job *river.Job[AuctionEndAr
 // for every open one: a database kept from before the bot ran its own job
 // queue has auctions without one, and unique inserts skip the others. Call
 // once, before the job client starts.
-func RegisterWorkers(d *deps.Deps) {
-	s := New(d)
-	river.AddWorker(d.Workers, &auctionEndWorker{market: s})
+func (s *Service) RegisterWorkers(workers *river.Workers) {
+	river.AddWorker(workers, &auctionEndWorker{market: s})
 	s.scheduleOpenEnds(context.Background())
 }
 
@@ -178,18 +176,19 @@ func (s *Service) endAuction(ctx context.Context, id uuid.UUID) error {
 	// from. A DM start or a server without market announcements gets
 	// nothing, and a failed announcement must not fail the job.
 	if announceText != "" {
-		announce.Market(ctx, s.deps, auction.GuildID,
+		announce.Market(ctx, s.deps.Discord, s.deps.DB, auction.GuildID,
 			discord.NewMessageCreate().WithContent(announceText))
 	}
 
 	// The auction is closed: a failed DM must not fail the job
-	c := s.deps.Client
-	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(auction.PlayerID))
-	if err == nil {
-		_, err = c.Rest.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContent(message))
-	}
-	if err != nil {
-		logger.Warn("could not tell the seller their auction ended", "err", err)
+	if s.deps.Discord != nil {
+		ch, err := s.deps.Discord.CreateDMChannel(snowflake.MustParse(auction.PlayerID))
+		if err == nil {
+			_, err = s.deps.Discord.CreateMessage(ch.ID(), discord.NewMessageCreate().WithContent(message))
+		}
+		if err != nil {
+			logger.Warn("could not tell the seller their auction ended", "err", err)
+		}
 	}
 
 	return nil

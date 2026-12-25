@@ -9,7 +9,6 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -23,8 +22,9 @@ type CardLevelUpArgs struct {
 
 func (CardLevelUpArgs) Kind() string { return "notify_card_level_up" }
 
-func DispatchCardLevelUp(deps *deps.Deps, p *models.Player, c *models.Card) {
-	_, err := deps.Jobs.Insert(context.Background(), CardLevelUpArgs{
+// DispatchCardLevelUp queues the DM telling the player their card leveled up.
+func DispatchCardLevelUp(queue *jobs.Client, p *models.Player, c *models.Card) {
+	_, err := queue.Insert(context.Background(), CardLevelUpArgs{
 		PlayerID: p.ID,
 		CardID:   c.ID,
 		Level:    c.Level,
@@ -36,11 +36,11 @@ func DispatchCardLevelUp(deps *deps.Deps, p *models.Player, c *models.Card) {
 
 type cardLevelUpWorker struct {
 	river.WorkerDefaults[CardLevelUpArgs]
-	n *notifier
+	d Deps
 }
 
 func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUpArgs]) error {
-	card, err := w.n.deps.DB.Cards.Find(ctx, job.Args.CardID)
+	card, err := w.d.DB.Cards.Find(ctx, job.Args.CardID)
 	if err != nil {
 		if models.IsNotFound(err) {
 			return nil
@@ -50,7 +50,7 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 
 	primitive := card.Primitive()
 
-	dispatchDm(ctx, w.n.deps, job.Args.PlayerID, DmCategoryCardLevelUp, discord.NewMessageCreate().
+	dispatchDm(ctx, w.d.Jobs, job.Args.PlayerID, DmCategoryCardLevelUp, discord.NewMessageCreate().
 		WithEmbeds(
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
@@ -64,8 +64,8 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 					card.Level,
 					card.ExperiencePoints, card.ExperiencePointsThreshold,
 				).
-				WithThumbnail(cards.IconURI(w.n.deps.Config.App.BaseURI, card.CardType)).
-				WithColor(w.n.deps.Config.App.BotColor),
+				WithThumbnail(cards.IconURI(w.d.Config.App.BaseURI, card.CardType)).
+				WithColor(w.d.Config.App.BotColor),
 		),
 	)
 

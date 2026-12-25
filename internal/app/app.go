@@ -133,6 +133,14 @@ func New(options ...Option) *App {
 			BackpackSize: app.deps.Config.App.BackpackSize,
 			Notify:       &tradescmd.DMNotifier{Deps: app.deps},
 		}
+		app.deps.Market = market.New(market.Deps{
+			DB:      app.deps.DB,
+			Jobs:    app.deps.Jobs,
+			Events:  app.deps.Events,
+			Config:  app.deps.Config,
+			Discord: app.deps.Client.Rest,
+			Footer:  app.deps.Footer,
+		})
 	}
 
 	// One of each fight engine, whichever modules run.
@@ -154,12 +162,17 @@ func New(options ...Option) *App {
 		arenas.RegisterWorkers(app.deps)
 		dungeons.RegisterWorkers(app.deps)
 
-		market.RegisterWorkers(app.deps)
+		app.deps.Market.RegisterWorkers(app.deps.Workers)
 		missions.RegisterWorkers(app.deps)
 
 		// The web module sells cards before the gateway is ready, and its
 		// DMs go through these.
-		notifications.RegisterWorkers(app.deps)
+		notifications.RegisterWorkers(app.deps.Workers, notifications.Deps{
+			DB:      app.deps.DB,
+			Config:  app.deps.Config,
+			Jobs:    app.deps.Jobs,
+			Discord: app.deps.Client.Rest,
+		})
 
 		app.registerPeriodicJobs()
 	}

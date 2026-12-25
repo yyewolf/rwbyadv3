@@ -10,7 +10,7 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -55,12 +55,13 @@ func MarshalComponents(components []discord.LayoutComponent) []discord.Unmarshal
 	return unmarshalComponents
 }
 
-func DispatchDm(deps *deps.Deps, p *models.Player, category string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
-	dispatchDm(context.Background(), deps, p.ID, category, m, components...)
+// DispatchDm queues a DM to the player on the job client.
+func DispatchDm(queue *jobs.Client, p *models.Player, category string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+	dispatchDm(context.Background(), queue, p.ID, category, m, components...)
 }
 
-func dispatchDm(ctx context.Context, deps *deps.Deps, playerID string, category string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
-	_, err := deps.Jobs.Insert(ctx, SendDmArgs{
+func dispatchDm(ctx context.Context, queue *jobs.Client, playerID string, category string, m discord.MessageCreate, components ...discord.UnmarshalComponent) {
+	_, err := queue.Insert(ctx, SendDmArgs{
 		PlayerID:   playerID,
 		Category:   category,
 		Message:    m,
@@ -121,11 +122,11 @@ func loadSettings(ctx context.Context, db *models.DB, playerID string) (*models.
 
 type sendDmWorker struct {
 	river.WorkerDefaults[SendDmArgs]
-	n *notifier
+	d Deps
 }
 
 func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) error {
-	settings, err := loadSettings(ctx, w.n.deps.DB, job.Args.PlayerID)
+	settings, err := loadSettings(ctx, w.d.DB, job.Args.PlayerID)
 	if err != nil {
 		return err
 	}
@@ -133,9 +134,7 @@ func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) err
 		return nil
 	}
 
-	c := w.n.deps.Client
-
-	ch, err := c.Rest.CreateDMChannel(snowflake.MustParse(job.Args.PlayerID))
+	ch, err := w.d.Discord.CreateDMChannel(snowflake.MustParse(job.Args.PlayerID))
 	if err != nil {
 		if dmRefused(err) {
 			return river.JobCancel(err)
@@ -148,7 +147,7 @@ func (w *sendDmWorker) Work(ctx context.Context, job *river.Job[SendDmArgs]) err
 		msg.Components = UnmarshalComponents(job.Args.Components)
 	}
 
-	_, err = c.Rest.CreateMessage(ch.ID(), msg)
+	_, err = w.d.Discord.CreateMessage(ch.ID(), msg)
 	if err != nil {
 		slog.Error("Failed to send DM message", "err", err, "channel_id", ch.ID())
 		if dmRefused(err) {

@@ -430,7 +430,7 @@ func (cmd *adminCommand) GiveXP(event *handler.CommandEvent) error {
 	}
 
 	if levelUp {
-		notifications.DispatchPlayerLevelUp(cmd.deps, player, levelBefore)
+		notifications.DispatchPlayerLevelUp(cmd.deps.Jobs, player, levelBefore)
 	}
 
 	logAction(adminID, player.ID, "give_xp", "amount", amount)

@@ -40,7 +40,7 @@ func HandleErrorJson(err error, userMessage string) error {
 // NewMarketHandler serves the market under prefix: its API on humaAPI, its
 // event stream on mux.
 func NewMarketHandler(deps *deps.Deps, humaAPI huma.API, mux *http.ServeMux, prefix string) {
-	handler := &MarketApiHandler{deps: deps, market: market.New(deps)}
+	handler := &MarketApiHandler{deps: deps, market: deps.Market}
 
 	deps.Events.On(events.NewListing, handler.OnAddListing)
 	deps.Events.On(events.RemoveListing, handler.OnRemoveListing)

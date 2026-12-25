@@ -11,7 +11,6 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -29,14 +28,15 @@ type Settings interface {
 
 // Market posts a market announcement to the guild's announcement channel,
 // when that guild turned market announcements on and set one. A nil guild
-// (an auction started from a DM) gets nothing. The message always goes out
-// with no allowed mentions, and every error is logged, never returned.
-func Market(ctx context.Context, d *deps.Deps, guildID *string, msg discord.MessageCreate) {
-	if d == nil || d.Client == nil || guildID == nil || *guildID == "" {
+// (an auction started from a DM) or a nil sender (tests) gets nothing. The
+// message always goes out with no allowed mentions, and every error is
+// logged, never returned.
+func Market(ctx context.Context, sender Sender, settings Settings, guildID *string, msg discord.MessageCreate) {
+	if sender == nil || guildID == nil || *guildID == "" {
 		return
 	}
 
-	post(ctx, d.Client.Rest, d.DB, *guildID, msg)
+	post(ctx, sender, settings, *guildID, msg)
 }
 
 // post resolves the channel from the guild's settings and sends the message

@@ -10,14 +10,12 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -26,14 +24,9 @@ import (
 
 const testBackpack = 20
 
-// stubRest answers the rest calls the market makes: the bot's user for the
-// footers, and a refusal for the DM channel. Everything else panics: it must
-// not be called.
+// stubRest answers the rest calls the market makes: a refusal for the DM
+// channel. Everything else panics: it must not be called.
 type stubRest struct{ rest.Rest }
-
-func (stubRest) GetCurrentUser(string, ...rest.RequestOpt) (*discord.OAuth2User, error) {
-	return &discord.OAuth2User{User: discord.User{ID: 1, Username: "test-bot", Discriminator: "0"}}, nil
-}
 
 func (stubRest) CreateDMChannel(snowflake.ID, ...rest.RequestOpt) (*discord.DMChannel, error) {
 	return nil, errors.New("no DMs in tests")
@@ -64,7 +57,7 @@ func testService(t *testing.T) *Service {
 	if err != nil {
 		t.Fatal(err)
 	}
-	jc, workers, err := jobs.New(pool)
+	jc, _, err := jobs.New(pool)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,9 +73,9 @@ func testService(t *testing.T) *Service {
 
 	cfg := &env.Config{}
 	cfg.App.BackpackSize = testBackpack
-	return New(&deps.Deps{
-		DB: db, Jobs: jc, Workers: workers, Events: events.New(), Config: cfg,
-		Client: &bot.Client{Rest: stubRest{}},
+	return New(Deps{
+		DB: db, Jobs: jc, Events: events.New(), Config: cfg,
+		Discord: stubRest{},
 	})
 }
 
