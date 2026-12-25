@@ -4,6 +4,7 @@
 	import { GameCard, Panel, EASE_OUT } from '@rwby/design-core';
 	import { getCardArtUri } from '#lib/card.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
+	import SiteFooter from '#lib/site/SiteFooter.svelte';
 
 	// The Go server redirects /invite to the bot's OAuth authorize URL with
 	// the running application's id (preprod runs its own Discord app).
@@ -260,28 +261,7 @@
 		</section>
 	</main>
 
-	<footer class="border-line w-full border-t px-4 py-8">
-		<p class="text-ink-faint text-center text-sm">
-			© {new Date().getFullYear()} RWBY Adventures, made by Yewolf.
-			<a href="/stats/" class="text-ink-lo hover:text-torch underline-offset-2 hover:underline">
-				Stats
-			</a>
-			<a
-				href="/changelog/"
-				class="text-ink-lo hover:text-torch ml-3 underline-offset-2 hover:underline"
-			>
-				Changelog
-			</a>
-			<a
-				href="https://discord.gg/adJGyVxv7H"
-				target="_blank"
-				rel="noreferrer"
-				class="text-ink-lo hover:text-torch ml-3 underline-offset-2 hover:underline"
-			>
-				Support server
-			</a>
-		</p>
-	</footer>
+	<SiteFooter />
 </div>
 
 <style>

@@ -9,6 +9,7 @@
 		docHref
 	} from '#lib/docs/manifest.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
+	import SiteFooter from '#lib/site/SiteFooter.svelte';
 
 	let { children } = $props();
 
@@ -142,4 +143,5 @@
 			{@render children()}
 		</main>
 	</div>
+	<SiteFooter />
 </div>

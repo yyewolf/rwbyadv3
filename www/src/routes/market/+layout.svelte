@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { getMe, signInHref, signOutHref, type Me } from '#lib/account.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
+	import SiteFooter from '#lib/site/SiteFooter.svelte';
 
 	// The market grids drive their entrance with ScrollTrigger.
 	gsap.registerPlugin(ScrollTrigger);
@@ -57,8 +58,6 @@
 				<div class="flex items-center gap-3">
 					{#if me}
 						<span class="text-ink-lo max-w-[10rem] truncate text-sm" title="Signed in as {me.name}">
-							<span class="bg-success mr-1.5 inline-block h-2 w-2 rounded-full" aria-hidden="true"
-							></span>
 							{me.name}
 						</span>
 						<a href={signOut} data-sveltekit-reload class={accountLink}>Sign out</a>
@@ -73,8 +72,6 @@
 				<div class="mb-3 flex items-center justify-between gap-3 px-2">
 					{#if me}
 						<span class="text-ink-lo min-w-0 truncate text-sm">
-							<span class="bg-success mr-1.5 inline-block h-2 w-2 rounded-full" aria-hidden="true"
-							></span>
 							{me.name}
 						</span>
 						<a href={signOut} data-sveltekit-reload class={accountLink}>Sign out</a>
@@ -133,35 +130,5 @@
 		{@render children()}
 	</main>
 
-	<!-- Footer -->
-	<footer class="border-line w-full border-t">
-		<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-			<div class="flex flex-col items-start justify-between gap-8 md:flex-row">
-				<div class="max-w-md">
-					<span class="font-display text-torch text-xl font-bold">RWBYzon</span>
-					<p class="text-ink-faint mt-2 text-sm">
-						The player-run market for RWBY cards. Find rare pulls, complete your collection and
-						trade with other hunters.
-					</p>
-				</div>
-				<div>
-					<h3
-						class="font-display text-ink-faint text-[10px] font-semibold tracking-wider uppercase"
-					>
-						Resources
-					</h3>
-					<ul role="list" class="mt-4 space-y-2">
-						<li>
-							<a href="/docs/" class="text-ink-lo hover:text-torch text-sm"> Guide </a>
-						</li>
-					</ul>
-				</div>
-			</div>
-			<div class="border-line mt-10 border-t pt-6">
-				<p class="text-ink-faint text-center text-sm">
-					© {new Date().getFullYear()} RWBY Adventures
-				</p>
-			</div>
-		</div>
-	</footer>
+	<SiteFooter />
 </div>
