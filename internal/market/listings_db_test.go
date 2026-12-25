@@ -142,6 +142,9 @@ func TestBuyRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := s.Buy(ctx, seller, listing.ID); !errors.Is(err, ErrOwnSale) {
+		t.Errorf("the seller buying their own listing = %v, want ErrOwnSale", err)
+	}
 	if err := s.Buy(ctx, newPlayer(t, db, 99), listing.ID); !errors.Is(err, ErrNotEnoughLiens) {
 		t.Errorf("poor buyer = %v, want ErrNotEnoughLiens", err)
 	}

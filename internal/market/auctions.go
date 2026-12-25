@@ -91,6 +91,9 @@ func (s *Service) Bid(ctx context.Context, bidder *models.Player, auctionID uuid
 		if !locked.EndsAt.After(time.Now()) {
 			return ErrAuctionGone
 		}
+		if locked.PlayerID == bidder.ID {
+			return ErrOwnSale
+		}
 
 		highest, err := tx.AuctionBids.
 			Where(ant.Eq(&models.AuctionBids.AuctionID, auction.ID)).

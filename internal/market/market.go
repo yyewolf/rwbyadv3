@@ -28,6 +28,10 @@ var (
 	// ErrNotEnoughLiens and ErrNotEnoughSlots refuse a buyer.
 	ErrNotEnoughLiens = errors.New("market: not enough liens")
 	ErrNotEnoughSlots = errors.New("market: not enough slots in the backpack")
+	// ErrOwnSale refuses a seller bidding on their own auction or buying
+	// their own listing: it would undo a sale that cannot be called off, or
+	// push a real bidder's price up.
+	ErrOwnSale = errors.New("market: you cannot buy your own card")
 )
 
 // Where a card's metadata says it is.
