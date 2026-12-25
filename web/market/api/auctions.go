@@ -82,6 +82,8 @@ func (h *MarketApiHandler) BidOnAuction(ctx context.Context, in *BidOnAuctionInp
 		return nil, api.NotFound("This auction is over.")
 	case errors.Is(err, market.ErrOutbid):
 		return nil, api.Conflict("Someone else bid on this auction meanwhile, please try again.")
+	case errors.Is(err, market.ErrOwnSale):
+		return nil, api.ValidationError("You cannot bid on your own auction.", nil)
 	case errors.Is(err, market.ErrBidTooLow):
 		return nil, api.ValidationError("You need to bid a bit more.", nil)
 	case errors.Is(err, market.ErrNotEnoughLiens):

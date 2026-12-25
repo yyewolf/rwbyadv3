@@ -88,6 +88,9 @@ func (s *Service) Buy(ctx context.Context, buyer *models.Player, listingID uuid.
 	if err != nil {
 		return err
 	}
+	if listing.PlayerID == buyer.ID {
+		return ErrOwnSale
+	}
 	seller := listing.OwnedBy
 	fee := listing.Price - SellerShare(listing.Price)
 

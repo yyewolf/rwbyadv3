@@ -102,8 +102,12 @@ func TestAuctionWithoutBidsGivesTheCardBack(t *testing.T) {
 func TestBidRefuses(t *testing.T) {
 	s := testService(t)
 	db, ctx := s.deps.DB, t.Context()
-	_, _, auction := startAuction(t, s, 24*time.Hour)
+	seller, _, auction := startAuction(t, s, 24*time.Hour)
 	bidder := newPlayer(t, db, 500)
+
+	if err := s.Bid(ctx, seller, auction.ID, 100); !errors.Is(err, ErrOwnSale) {
+		t.Errorf("the seller bidding on their own auction = %v, want ErrOwnSale", err)
+	}
 
 	if err := s.Bid(ctx, bidder, auction.ID, 49); !errors.Is(err, ErrBidTooLow) {
 		t.Errorf("a bid under the floor = %v, want ErrBidTooLow", err)

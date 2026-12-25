@@ -59,6 +59,8 @@ func (h *MarketApiHandler) PurchaseListing(ctx context.Context, in *PurchaseList
 		return api.OK(true), nil
 	case errors.Is(err, market.ErrListingGone):
 		return nil, api.NotFound("This listing is no longer available.")
+	case errors.Is(err, market.ErrOwnSale):
+		return nil, api.ValidationError("You cannot buy your own listing. Remove it instead.", nil)
 	case errors.Is(err, market.ErrNotEnoughLiens):
 		return nil, api.ValidationError("You do not have enough liens to purchase this card.", nil)
 	case errors.Is(err, market.ErrNotEnoughSlots):
