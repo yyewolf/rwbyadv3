@@ -6,21 +6,20 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
-func auctionsIn(mode values.Mode) *Auctions {
+func auctionsIn(mode env.Mode) *Auctions {
 	return &Auctions{deps: &deps.Deps{Config: &env.Config{Mode: mode}}}
 }
 
 func TestOneMinuteAuctionsStayOutOfProd(t *testing.T) {
-	if auctionsIn(values.Prod).durationOffered(testDuration) {
+	if auctionsIn(env.Prod).durationOffered(testDuration) {
 		t.Error("prod offers the one-minute test auction")
 	}
-	if !auctionsIn(values.Preprod).durationOffered(testDuration) {
+	if !auctionsIn(env.Preprod).durationOffered(testDuration) {
 		t.Error("preprod lost the one-minute test auction")
 	}
-	for _, c := range auctionsIn(values.Prod).choices() {
+	for _, c := range auctionsIn(env.Prod).choices() {
 		if c.Value == testDuration {
 			t.Error("prod lists the one-minute test auction")
 		}
@@ -34,7 +33,7 @@ func TestDurations(t *testing.T) {
 	if got := durationOf(24); got != 24*time.Hour {
 		t.Errorf("a day lasts %v", got)
 	}
-	if auctionsIn(values.Prod).durationOffered(5) {
+	if auctionsIn(env.Prod).durationOffered(5) {
 		t.Error("a forged duration is accepted")
 	}
 }

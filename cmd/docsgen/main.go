@@ -23,7 +23,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // Menus that exist for operators or the bot itself, not for players reading
@@ -132,7 +131,7 @@ func main() {
 	// The same construction the command validity test uses: no database, no
 	// gateway, prod mode so preprod-only commands stay out of the docs.
 	deps := &deps.Deps{
-		Config:  &env.Config{Mode: values.Prod},
+		Config:  &env.Config{Mode: env.Prod},
 		Workers: river.NewWorkers(),
 	}
 	cmds := commands.Commands(deps, commands.Engines{})

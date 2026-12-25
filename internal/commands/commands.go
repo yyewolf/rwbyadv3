@@ -24,8 +24,8 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/trades"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	duelengine "github.com/yyewolf/rwbyadv3/internal/duels"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 var menus = []builder.Menu{
@@ -96,7 +96,7 @@ func Commands(deps *deps.Deps, engines Engines) []builder.Command {
 	cmds = append(cmds, system.Commands(deps)...)
 	cmds = append(cmds, bugs.Commands(deps)...)
 
-	if deps.Config.Mode != values.Prod {
+	if deps.Config.Mode != env.Prod {
 		cmds = append(cmds, preprod.Commands(deps)...)
 	}
 

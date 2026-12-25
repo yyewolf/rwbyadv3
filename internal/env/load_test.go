@@ -4,16 +4,14 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 func TestLogLevelByMode(t *testing.T) {
-	cases := map[values.Mode]slog.Level{
-		values.Dev:     slog.LevelDebug,
-		values.Preprod: slog.LevelDebug,
-		values.Prod:    slog.LevelInfo,
-		values.Unset:   slog.LevelInfo, // Unset never reaches this in main; safe default
+	cases := map[Mode]slog.Level{
+		Dev:     slog.LevelDebug,
+		Preprod: slog.LevelDebug,
+		Prod:    slog.LevelInfo,
+		Unset:   slog.LevelInfo, // Unset never reaches this in main; safe default
 	}
 	for mode, want := range cases {
 		cfg := &Config{Mode: mode}
@@ -29,8 +27,8 @@ func TestLoadReturnsConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() returned error: %v", err)
 	}
-	if cfg.Mode != values.Prod {
-		t.Errorf("Load().Mode = %q, want %q", cfg.Mode, values.Prod)
+	if cfg.Mode != Prod {
+		t.Errorf("Load().Mode = %q, want %q", cfg.Mode, Prod)
 	}
 }
 

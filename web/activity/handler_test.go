@@ -23,7 +23,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
@@ -53,7 +52,7 @@ func (f fakeOAuth) User(ctx context.Context, accessToken string) (OAuthUser, err
 // newActivityServer builds the Activity handler on its own mux, over a
 // disposable Postgres given by TEST_DATABASE_URL (the tests skip without
 // it), with a fake OAuth. It returns the server and the database.
-func newActivityServer(t *testing.T, mode values.Mode, oauth OAuth, opts ...Option) (*httptest.Server, *models.DB) {
+func newActivityServer(t *testing.T, mode env.Mode, oauth OAuth, opts ...Option) (*httptest.Server, *models.DB) {
 	t.Helper()
 
 	dsn := os.Getenv("TEST_DATABASE_URL")
@@ -173,7 +172,7 @@ func doJSON(t *testing.T, srv *httptest.Server, method, path, body string) (*htt
 }
 
 func TestTokenCreatesSession(t *testing.T) {
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: "42"})
 	makePlayer(t, db, "42", "tokentest")
 
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/token", `{"code":"the-code"}`)
@@ -209,7 +208,7 @@ func TestTokenCreatesSession(t *testing.T) {
 }
 
 func TestTokenUnknownPlayer(t *testing.T) {
-	srv, _ := newActivityServer(t, values.Dev, fakeOAuth{userID: "43"})
+	srv, _ := newActivityServer(t, env.Dev, fakeOAuth{userID: "43"})
 
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/token", `{"code":"c"}`)
 	if resp.StatusCode != http.StatusNotFound {
@@ -254,7 +253,7 @@ func cleanupStarted(t *testing.T, db *models.DB, id string) {
 // TestBeginCreatesPlayer: Begin on the welcome screen creates the player
 // under their Discord name, with the starter box, and logs them in.
 func TestBeginCreatesPlayer(t *testing.T) {
-	srv, db := newActivityServer(t, values.Prod, fakeOAuth{userID: "4400000000000000044", username: "newcomer"})
+	srv, db := newActivityServer(t, env.Prod, fakeOAuth{userID: "4400000000000000044", username: "newcomer"})
 	cleanupStarted(t, db, "4400000000000000044")
 
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{"accessToken":"tok"}`)
@@ -305,7 +304,7 @@ func TestBeginCreatesPlayer(t *testing.T) {
 
 // TestBeginRefusesBadToken: a token Discord does not know creates nothing.
 func TestBeginRefusesBadToken(t *testing.T) {
-	srv, _ := newActivityServer(t, values.Prod, fakeOAuth{userErr: io.ErrUnexpectedEOF})
+	srv, _ := newActivityServer(t, env.Prod, fakeOAuth{userErr: io.ErrUnexpectedEOF})
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/begin", `{"accessToken":"forged"}`)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("got %d %s, want 403", resp.StatusCode, body)
@@ -318,13 +317,13 @@ func TestBeginRefusesBadToken(t *testing.T) {
 
 // TestDevBeginOnlyInDev: the dev start exists in dev mode only.
 func TestDevBeginOnlyInDev(t *testing.T) {
-	srv, _ := newActivityServer(t, values.Prod, fakeOAuth{})
+	srv, _ := newActivityServer(t, env.Prod, fakeOAuth{})
 	resp, _ := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-begin", `{"playerId":"1"}`)
 	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("prod dev-begin got %d, want no route", resp.StatusCode)
 	}
 
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{})
 	cleanupStarted(t, db, "4500000000000000045")
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-begin", `{"playerId":"4500000000000000045"}`)
 	if resp.StatusCode != http.StatusOK {
@@ -333,7 +332,7 @@ func TestDevBeginOnlyInDev(t *testing.T) {
 }
 
 func TestBearerSessionAuthorizesAPI(t *testing.T) {
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: "42"})
 	makePlayer(t, db, "42", "bearerfan")
 	giveSelectedCard(t, db, "42")
 
@@ -394,7 +393,7 @@ func TestBearerSessionAuthorizesAPI(t *testing.T) {
 }
 
 func TestDevLoginOnlyInDev(t *testing.T) {
-	srv, _ := newActivityServer(t, values.Preprod, fakeOAuth{userID: "42"})
+	srv, _ := newActivityServer(t, env.Preprod, fakeOAuth{userID: "42"})
 
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-login", `{"playerId":"42"}`)
 	if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
@@ -403,7 +402,7 @@ func TestDevLoginOnlyInDev(t *testing.T) {
 }
 
 func TestDevLoginWorksInDev(t *testing.T) {
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: "42"})
 	makePlayer(t, db, "42", "devtester")
 
 	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-login", `{"playerId":"42"}`)
@@ -432,7 +431,7 @@ func TestDevLoginWorksInDev(t *testing.T) {
 }
 
 func TestActivityConfig(t *testing.T) {
-	srv, _ := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"})
+	srv, _ := newActivityServer(t, env.Dev, fakeOAuth{userID: "42"})
 
 	resp, body := doJSON(t, srv, http.MethodGet, "/apis/activity/config", "")
 	if resp.StatusCode != http.StatusOK {
@@ -456,7 +455,7 @@ func TestActivityConfig(t *testing.T) {
 // TestLaunchOpensTheGameOnce: a game launch of the instance names its game
 // once; another instance, a trade launch, or a second read name none.
 func TestLaunchOpensTheGameOnce(t *testing.T) {
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "43"})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: "43"})
 	makePlayer(t, db, "43", "launchfan")
 	t.Cleanup(func() {
 		_, _ = db.ActivityLaunches.Where(ant.Eq(&models.ActivityLaunches.PlayerID, "43")).Delete(context.Background())
@@ -523,7 +522,7 @@ func TestLaunchOpensTheGameOnce(t *testing.T) {
 // through /launch like the other game launches do.
 func TestLaunchGrimmIsAGameLaunch(t *testing.T) {
 	id := snowflake.New(time.Now()).String()
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: id})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: id})
 	makePlayer(t, db, id, "grimmlauncher")
 	t.Cleanup(func() {
 		_, _ = db.ActivityLaunches.Where(ant.Eq(&models.ActivityLaunches.PlayerID, id)).Delete(context.Background())
@@ -605,7 +604,7 @@ func meFirstSteps(t *testing.T, srv *httptest.Server, session string) *firstStep
 // which ticks off from what they own; a player past the window gets none.
 func TestMeFirstSteps(t *testing.T) {
 	const id = "4600000000000000046"
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: id, username: "stepper"})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: id, username: "stepper"})
 	cleanupStarted(t, db, id)
 	t.Cleanup(func() {
 		_, _ = db.Cards.Where(ant.Eq(&models.Cards.PlayerID, id)).Delete(context.Background())

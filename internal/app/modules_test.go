@@ -18,7 +18,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 func TestParseModulesDefault(t *testing.T) {
@@ -132,7 +131,7 @@ func TestStandaloneServesArena(t *testing.T) {
 	hub := live.NewHub(gameStore{}, live.HubOptions{})
 	t.Cleanup(hub.Stop)
 
-	srv := live.NewStandaloneServer("127.0.0.1:0", hub, &env.Config{Mode: values.Dev})
+	srv := live.NewStandaloneServer("127.0.0.1:0", hub, &env.Config{Mode: env.Dev})
 	ts := httptest.NewServer(srv.Handler)
 	t.Cleanup(ts.Close)
 

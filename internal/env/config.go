@@ -4,11 +4,10 @@ import (
 	"strings"
 
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 type Config struct {
-	Mode values.Mode `env:"MODE" envDefault:"unset"`
+	Mode Mode `env:"MODE" envDefault:"unset"`
 
 	// AdminIDs is the comma-separated list of Discord user ids allowed to
 	// use /admin.

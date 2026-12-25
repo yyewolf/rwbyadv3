@@ -13,9 +13,9 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/settings"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
@@ -90,7 +90,7 @@ func errorCode(t *testing.T, body []byte) string {
 func devSession(t *testing.T, opts ...Option) (*httptest.Server, *models.DB, string) {
 	t.Helper()
 
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: "42"}, opts...)
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: "42"}, opts...)
 	makePlayer(t, db, "42", "settingsfan")
 
 	session, err := websession.CreateSession(t.Context(), db, "42")
