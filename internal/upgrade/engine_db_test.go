@@ -15,7 +15,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -59,8 +58,8 @@ func testEngine(t *testing.T) (*Engine, *models.DB) {
 		t.Fatal(err)
 	}
 
-	e := NewEngine(&deps.Deps{DB: db, Jobs: jc, Workers: workers})
-	RegisterWorkers(e)
+	e := NewEngine(Deps{DB: db, Jobs: jc})
+	e.RegisterWorkers(workers)
 	e.now = func() time.Time { return testNow }
 	return e, db
 }

@@ -160,10 +160,18 @@ func New(options ...Option) *App {
 		// Arenas extend PvE fights with the shared boss pool, and dungeon
 		// runs post their result message through a job.
 		arenas.RegisterWorkers(app.deps)
-		dungeons.RegisterWorkers(app.deps)
+		dungeons.RegisterWorkers(app.deps.Workers, dungeons.Deps{
+			DB:      app.deps.DB,
+			Jobs:    app.deps.Jobs,
+			Discord: app.deps.Client.Rest,
+		})
 
 		app.deps.Market.RegisterWorkers(app.deps.Workers)
-		missions.RegisterWorkers(app.deps)
+		missions.RegisterWorkers(app.deps.Workers, missions.Deps{
+			DB:     app.deps.DB,
+			Jobs:   app.deps.Jobs,
+			Config: app.deps.Config,
+		})
 
 		// The web module sells cards before the gateway is ready, and its
 		// DMs go through these.

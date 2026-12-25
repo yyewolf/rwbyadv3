@@ -14,7 +14,7 @@ import (
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -42,9 +42,10 @@ var (
 )
 
 // Start sends card away on an expedition of kind: the card becomes
-// unavailable for the kind's duration and an end job is scheduled for when
-// it comes back. StartRefusal words the errors a player can cause.
-func Start(ctx context.Context, d *deps.Deps, currentPlayer *models.Player, card *models.Card, kind models.ExpeditionKind) (*models.Expedition, Flavor, error) {
+// unavailable for the kind's duration and an end job is scheduled on the
+// queue for when it comes back. StartRefusal words the errors a player can
+// cause.
+func Start(ctx context.Context, db *models.DB, queue *jobs.Client, currentPlayer *models.Player, card *models.Card, kind models.ExpeditionKind) (*models.Expedition, Flavor, error) {
 	duration := Durations[kind]
 
 	// Hunts send a Grimm, missions a character: refuse the wrong kind
@@ -64,7 +65,7 @@ func Start(ctx context.Context, d *deps.Deps, currentPlayer *models.Player, card
 	// The v2 story the card is living; shown on start and in the DM.
 	flavor := PickFlavor(kind, rand.New(rand.NewSource(time.Now().UnixNano())))
 
-	err := d.DB.Tx(ctx, func(tx *models.DB) error {
+	err := db.Tx(ctx, func(tx *models.DB) error {
 		// Hold the player's row so two starts cannot both pass the
 		// one-expedition-per-kind check.
 		if _, err := tx.Players.
@@ -119,7 +120,7 @@ func Start(ctx context.Context, d *deps.Deps, currentPlayer *models.Player, card
 		}
 
 		// Schedule end
-		return scheduleEnd(ctx, d, expedition.ID, expedition.EndsAt)
+		return scheduleEnd(ctx, queue, expedition.ID, expedition.EndsAt)
 	})
 	if models.IsNotFound(err) {
 		err = ErrCardGone

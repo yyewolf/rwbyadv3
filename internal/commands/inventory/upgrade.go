@@ -45,8 +45,8 @@ func UpgradeCommand(deps *deps.Deps) builder.Command {
 	var cmd upgradeCommand
 
 	cmd.deps = deps
-	engine := upgrade.NewEngine(deps)
-	upgrade.RegisterWorkers(engine)
+	engine := upgrade.NewEngine(upgrade.Deps{DB: deps.DB, Jobs: deps.Jobs})
+	engine.RegisterWorkers(deps.Workers)
 
 	return builder.Command{
 		Menu: "Inventory",

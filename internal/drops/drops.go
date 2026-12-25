@@ -10,7 +10,6 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -30,6 +29,17 @@ type Sender interface {
 	CreateMessage(channelID snowflake.ID, messageCreate discord.MessageCreate, opts ...rest.RequestOpt) (*discord.Message, error)
 }
 
+// Deps is what a box drop reads: the guild setting and the grant from the
+// database, the Discord REST client the announcement goes out through, and
+// the command mentions for the /open link. Discord may be nil (tests): the
+// box is still granted, only the announcement is skipped. So may
+// CommandMention: the link falls back to plain /open.
+type Deps struct {
+	DB             *models.DB
+	Discord        Sender
+	CommandMention func(string) string
+}
+
 // Roll turns two dice into a drop: drop is uniform in [0, 1000), rare in
 // [0, 100).
 func Roll(drop, rare int) (models.LootBoxType, bool) {
@@ -44,17 +54,13 @@ func Roll(drop, rare int) (models.LootBoxType, bool) {
 
 // MaybeDrop rolls a drop for one chat message and announces it. It runs in a
 // goroutine from the message handler.
-func MaybeDrop(ctx context.Context, d *deps.Deps, playerID, guildID, channelID string) {
-	var sender Sender
-	if d.Client != nil {
-		sender = d.Client.Rest
-	}
-	drop(ctx, d, sender, playerID, guildID, channelID, dice.RandN(0, 1000), dice.RandN(0, 100))
+func MaybeDrop(ctx context.Context, d Deps, playerID, guildID, channelID string) {
+	drop(ctx, d, playerID, guildID, channelID, dice.RandN(0, 1000), dice.RandN(0, 100))
 }
 
 // drop is MaybeDrop with its dice already thrown. The dice come first: almost
 // every message ends there, without a query.
-func drop(ctx context.Context, d *deps.Deps, sender Sender, playerID, guildID, channelID string, dropRoll, rareRoll int) {
+func drop(ctx context.Context, d Deps, playerID, guildID, channelID string, dropRoll, rareRoll int) {
 	boxType, ok := Roll(dropRoll, rareRoll)
 	if !ok {
 		return
@@ -74,7 +80,7 @@ func drop(ctx context.Context, d *deps.Deps, sender Sender, playerID, guildID, c
 		slog.Error("could not grant a dropped box", "err", err, "user_id", playerID)
 		return
 	}
-	if !granted || sender == nil {
+	if !granted || d.Discord == nil {
 		return
 	}
 
@@ -84,11 +90,13 @@ func drop(ctx context.Context, d *deps.Deps, sender Sender, playerID, guildID, c
 		return
 	}
 
-	open := d.CommandMention("open")
-	if open == "" {
-		open = "`/open`"
+	open := "`/open`"
+	if d.CommandMention != nil {
+		if mention := d.CommandMention("open"); mention != "" {
+			open = mention
+		}
 	}
-	if _, err := sender.CreateMessage(channel, Announcement(playerID, boxType, open), rest.WithCtx(ctx)); err != nil {
+	if _, err := d.Discord.CreateMessage(channel, Announcement(playerID, boxType, open), rest.WithCtx(ctx)); err != nil {
 		slog.Error("could not announce a dropped box", "err", err, "guild_id", guildID)
 	}
 }

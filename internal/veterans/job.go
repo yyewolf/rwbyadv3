@@ -9,7 +9,8 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/env"
+	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 )
@@ -22,10 +23,19 @@ type JobArgs struct{}
 
 func (JobArgs) Kind() string { return "veterans" }
 
+// Deps is what the veterans job reads: the veterans and players from the
+// database, the job client the welcome DM queues on, and the embed color
+// from the config.
+type Deps struct {
+	DB     *models.DB
+	Jobs   *jobs.Client
+	Config *env.Config
+}
+
 // JobWorker answers JobArgs.
 type JobWorker struct {
 	river.WorkerDefaults[JobArgs]
-	Deps *deps.Deps
+	Deps Deps
 }
 
 func (w *JobWorker) Work(ctx context.Context, _ *river.Job[JobArgs]) error {
@@ -65,9 +75,9 @@ type JobCounts struct {
 // row lock keeps both from granting twice — then deletes the unclaimed rows
 // older than ClaimWindow. A single claim's error is logged and its row left
 // for the next run; only listing the rows or the purge fails the job.
-func RunJob(ctx context.Context, deps *deps.Deps, cs map[string]*cards.Card, now time.Time) (JobCounts, error) {
+func RunJob(ctx context.Context, d Deps, cs map[string]*cards.Card, now time.Time) (JobCounts, error) {
 	var counts JobCounts
-	db := deps.DB
+	db := d.DB
 
 	rows, err := db.Veterans.
 		Where(
@@ -116,7 +126,7 @@ func RunJob(ctx context.Context, deps *deps.Deps, cs map[string]*cards.Card, now
 		}
 
 		counts.Claimed++
-		welcomeDm(deps, player, claimed)
+		welcomeDm(d, player, claimed)
 	}
 
 	purged, err := db.Veterans.
@@ -150,13 +160,13 @@ func claimOne(ctx context.Context, db *models.DB, discordID string, cs map[strin
 // /begin reply adds. If the player closed their DMs the send job is
 // cancelled — the badge and the boxes are already theirs, for /profile and
 // /open to show.
-func welcomeDm(deps *deps.Deps, player *models.Player, claimed *Claimed) {
-	notifications.DispatchDm(deps.Jobs, player, notifications.DmCategoryDaily,
+func welcomeDm(d Deps, player *models.Player, claimed *Claimed) {
+	notifications.DispatchDm(d.Jobs, player, notifications.DmCategoryDaily,
 		discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
 					WithTitle("Welcome back :").
-					WithColor(deps.Config.App.BotColor).
+					WithColor(d.Config.App.BotColor).
 					WithDescription(WelcomeBack(claimed)),
 			),
 	)

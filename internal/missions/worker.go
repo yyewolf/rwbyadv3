@@ -13,7 +13,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -29,33 +29,42 @@ type ExpeditionEndArgs struct {
 
 func (ExpeditionEndArgs) Kind() string { return "expedition_end" }
 
+// Deps is what the mission workers read: the expeditions, cards and players
+// from the database, the job client the ends and the result DM are queued
+// on, and the backpack size and card art from the config.
+type Deps struct {
+	DB     *models.DB
+	Jobs   *jobs.Client
+	Config *env.Config
+}
+
 type expeditionEndWorker struct {
 	river.WorkerDefaults[ExpeditionEndArgs]
-	deps *deps.Deps
+	d Deps
 }
 
 func (w *expeditionEndWorker) Work(ctx context.Context, job *river.Job[ExpeditionEndArgs]) error {
-	return endExpedition(ctx, w.deps, job.Args.ExpeditionID)
+	return endExpedition(ctx, w.d, job.Args.ExpeditionID)
 }
 
 // RegisterWorkers adds the worker that brings the cards back, and queues an
 // end for every active expedition: a restart may have lost some, and unique
 // inserts skip those that still have one. Call once, before the job client
 // starts.
-func RegisterWorkers(d *deps.Deps) {
-	river.AddWorker(d.Workers, &expeditionEndWorker{deps: d})
+func RegisterWorkers(workers *river.Workers, d Deps) {
+	river.AddWorker(workers, &expeditionEndWorker{d: d})
 	scheduleActiveEnds(context.Background(), d)
 }
 
 // scheduleEnd queues the end of an expedition; inserting it twice is a no-op.
-func scheduleEnd(ctx context.Context, d *deps.Deps, id uuid.UUID, endsAt time.Time) error {
-	_, err := d.Jobs.Insert(ctx, ExpeditionEndArgs{ExpeditionID: id}, jobs.UniqueAt(endsAt))
+func scheduleEnd(ctx context.Context, queue *jobs.Client, id uuid.UUID, endsAt time.Time) error {
+	_, err := queue.Insert(ctx, ExpeditionEndArgs{ExpeditionID: id}, jobs.UniqueAt(endsAt))
 
 	return err
 }
 
 // scheduleActiveEnds queues an end job for every active expedition.
-func scheduleActiveEnds(ctx context.Context, d *deps.Deps) {
+func scheduleActiveEnds(ctx context.Context, d Deps) {
 	expeditions, err := d.DB.Expeditions.
 		Where(ant.Eq(&models.Expeditions.Status, models.ExpeditionActive)).
 		All(ctx)
@@ -65,7 +74,7 @@ func scheduleActiveEnds(ctx context.Context, d *deps.Deps) {
 	}
 
 	for _, expedition := range expeditions {
-		if err := scheduleEnd(ctx, d, expedition.ID, expedition.EndsAt); err != nil {
+		if err := scheduleEnd(ctx, d.Jobs, expedition.ID, expedition.EndsAt); err != nil {
 			slog.Error("could not schedule the end of an expedition", "err", err, "expedition_id", expedition.ID)
 		}
 	}
@@ -74,7 +83,7 @@ func scheduleActiveEnds(ctx context.Context, d *deps.Deps) {
 // endExpedition settles one expedition. The rewards are granted in one
 // transaction, together with the card coming back and the expedition being
 // marked done.
-func endExpedition(ctx context.Context, d *deps.Deps, id uuid.UUID) error {
+func endExpedition(ctx context.Context, d Deps, id uuid.UUID) error {
 	// Advisory read, only to wait for the right time without opening a
 	// transaction. The transaction below re-reads everything it settles.
 	expedition, err := d.DB.Expeditions.
@@ -237,7 +246,7 @@ func finishExpedition(ctx context.Context, tx *models.DB, expedition *models.Exp
 }
 
 // dispatchResult queues the DM that tells the player their card is back.
-func dispatchResult(d *deps.Deps, result expeditionResult) {
+func dispatchResult(d Deps, result expeditionResult) {
 	notifications.DispatchDm(d.Jobs, result.player, notifications.DmCategoryMissions,
 		discord.NewMessageCreate().
 			WithEmbeds(

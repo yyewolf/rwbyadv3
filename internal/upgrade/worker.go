@@ -35,6 +35,6 @@ func (w *autoBankWorker) Work(ctx context.Context, job *river.Job[AutoBankArgs])
 
 // RegisterWorkers adds the auto-bank worker to the job client. Call once,
 // before the client starts.
-func RegisterWorkers(e *Engine) {
-	river.AddWorker(e.deps.Workers, &autoBankWorker{e: e})
+func (e *Engine) RegisterWorkers(workers *river.Workers) {
+	river.AddWorker(workers, &autoBankWorker{e: e})
 }

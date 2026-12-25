@@ -142,8 +142,15 @@ func rollupJobArgs() (river.JobArgs, *river.InsertOpts) {
 func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &cleanupWorker{deps: a.deps})
 	river.AddWorker(a.deps.Workers, &restoreLimitsWorker{deps: a.deps})
-	river.AddWorker(a.deps.Workers, &dungeons.AbandonWorker{Deps: a.deps})
-	river.AddWorker(a.deps.Workers, &veterans.JobWorker{Deps: a.deps})
+	river.AddWorker(a.deps.Workers, &dungeons.AbandonWorker{Deps: dungeons.Deps{
+		DB:   a.deps.DB,
+		Jobs: a.deps.Jobs,
+	}})
+	river.AddWorker(a.deps.Workers, &veterans.JobWorker{Deps: veterans.Deps{
+		DB:     a.deps.DB,
+		Jobs:   a.deps.Jobs,
+		Config: a.deps.Config,
+	}})
 	river.AddWorker(a.deps.Workers, &badges.BackfillWorker{DB: a.deps.DB})
 	river.AddWorker(a.deps.Workers, &monitor.RollupWorker{DB: a.deps.DB})
 	river.AddWorker(a.deps.Workers, &monitor.AltsWorker{DB: a.deps.DB})
