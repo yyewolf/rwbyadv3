@@ -78,7 +78,7 @@ func startPlayer(t *testing.T, db *models.DB, available bool) (*models.Player, *
 	ctx := t.Context()
 
 	// The cards table carries a foreign key to card_types. The seed matches
-	// web/market/api's, which shares the database: whichever test runs first
+	// web/market's, which shares the database: whichever test runs first
 	// writes the same row.
 	cardType := &models.CardType{ID: "ruby", Name: "Ruby Rose", SCategories: "team rwby;huntress"}
 	if _, err := db.CardTypes.Upsert(ctx, cardType, ant.OnConflict(&models.CardTypes.ID)); err != nil {

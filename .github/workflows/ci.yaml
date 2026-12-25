@@ -59,7 +59,7 @@ jobs:
     # The packages where goroutines share state; the whole suite would take
     # too long to build with the race detector.
     - name: Race
-      run: go test -race -p 1 ./internal/stats ./internal/deps ./internal/events ./internal/live ./internal/pulls ./internal/monitor ./web/sse
+      run: go test -race -p 1 ./internal/dice ./internal/deps ./internal/events ./internal/live ./internal/pulls ./internal/monitor ./web/sse
 
   web:
     name: Web
