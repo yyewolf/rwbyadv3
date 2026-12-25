@@ -7,7 +7,6 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // TestCommandsAreValid builds the real command list, preprod commands
@@ -15,7 +14,7 @@ import (
 // command makes Discord reject the whole bulk overwrite, so this runs in CI.
 func TestCommandsAreValid(t *testing.T) {
 	cmds := Commands(&deps.Deps{
-		Config:  &env.Config{Mode: values.Preprod},
+		Config:  &env.Config{Mode: env.Preprod},
 		Workers: river.NewWorkers(),
 	}, Engines{})
 	if len(cmds) == 0 {

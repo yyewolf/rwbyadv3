@@ -6,8 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // Start runs the app until Shutdown, or until a part it cannot run without
@@ -169,12 +167,16 @@ func (a *App) startGame() {
 	}
 }
 
+// ErrAppAlreadyClosed is what Shutdown returns once a shutdown is already
+// under way.
+var ErrAppAlreadyClosed = errors.New("app already closed")
+
 func (a *App) Shutdown() error {
 	select {
 	case a.shutdown <- struct{}{}:
 		return nil
 	default:
-		return values.ErrAppAlreadyClosed
+		return ErrAppAlreadyClosed
 	}
 }
 

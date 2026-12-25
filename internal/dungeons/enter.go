@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 var (
@@ -99,8 +99,8 @@ func EnterRun(ctx context.Context, db *models.DB, playerID, guildID, channelID s
 // ResetWindow is how long after a player's first dungeon of a window their
 // dungeons come back: a day in production, five minutes elsewhere so
 // testers are not locked out.
-func ResetWindow(mode values.Mode) time.Duration {
-	if mode != values.Prod {
+func ResetWindow(mode env.Mode) time.Duration {
+	if mode != env.Prod {
 		return 5 * time.Minute
 	}
 	return 24 * time.Hour

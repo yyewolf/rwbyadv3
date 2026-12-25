@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/env"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 const proxyNowUnix int64 = 1700000000
@@ -145,7 +144,7 @@ func okHandler() http.Handler {
 }
 
 func TestRequireProxyDevWithoutKey(t *testing.T) {
-	cfg := &env.Config{Mode: values.Dev}
+	cfg := &env.Config{Mode: env.Dev}
 
 	h := RequireProxy(cfg)(okHandler())
 
@@ -158,7 +157,7 @@ func TestRequireProxyDevWithoutKey(t *testing.T) {
 
 func TestRequireProxyWithoutHeaders(t *testing.T) {
 	pub, _ := generateKey(t)
-	cfg := &env.Config{Mode: values.Preprod}
+	cfg := &env.Config{Mode: env.Preprod}
 	cfg.Discord.App.PublicKey = hex.EncodeToString(pub)
 
 	h := RequireProxy(cfg)(okHandler())
@@ -173,7 +172,7 @@ func TestRequireProxyWithoutHeaders(t *testing.T) {
 func TestRequireProxyBadSignature(t *testing.T) {
 	pub, _ := generateKey(t)
 	_, other := generateKey(t)
-	cfg := &env.Config{Mode: values.Preprod}
+	cfg := &env.Config{Mode: env.Preprod}
 	cfg.Discord.App.PublicKey = hex.EncodeToString(pub)
 
 	h := RequireProxy(cfg)(okHandler())

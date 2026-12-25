@@ -9,8 +9,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/settings"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
@@ -171,7 +171,7 @@ func (h *Handler) guildOf(ctx context.Context, instance, playerID string) (strin
 		return "", badRequest("the instance query parameter is required")
 	}
 
-	guildID, err := activities.GuildOf(ctx, h.instances, instance, playerID, h.deps.Config.Mode == values.Dev)
+	guildID, err := activities.GuildOf(ctx, h.instances, instance, playerID, h.deps.Config.Mode == env.Dev)
 	if err != nil {
 		if errors.Is(err, activities.ErrForeignInstance) || errors.Is(err, activities.ErrNoInstance) {
 			return "", api.NewStatusError(http.StatusForbidden,

@@ -9,8 +9,8 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui/confirmation"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/market"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // Custom ids. They predate /market: messages already sent still carry them.
@@ -53,7 +53,7 @@ func New(deps *deps.Deps) *Auctions {
 
 // choices are the durations offered in this mode.
 func (a *Auctions) choices() []discord.ApplicationCommandOptionChoiceInt {
-	if a.deps.Config.Mode == values.Prod {
+	if a.deps.Config.Mode == env.Prod {
 		return durations
 	}
 	return append([]discord.ApplicationCommandOptionChoiceInt{testChoice}, durations...)

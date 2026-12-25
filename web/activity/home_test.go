@@ -13,8 +13,8 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
@@ -25,7 +25,7 @@ func homePlayer(t *testing.T) (*httptest.Server, *models.DB, string, string) {
 
 	loadCards(t)
 	id := snowflake.New(time.Now()).String()
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: id})
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: id})
 	makePlayer(t, db, id, "homefan")
 	session, err := websession.CreateSession(t.Context(), db, id)
 	if err != nil {

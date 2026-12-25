@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/yyewolf/rwbyadv3/internal/values"
-
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
 )
@@ -20,7 +18,7 @@ func Load() (*Config, error) {
 	}
 
 	switch cfg.Mode {
-	case values.Dev, values.Preprod, values.Prod:
+	case Dev, Preprod, Prod:
 	default:
 		return nil, fmt.Errorf("MODE is not set, be sure to have a .env file or set the environment variables")
 	}
@@ -30,7 +28,7 @@ func Load() (*Config, error) {
 
 func (c *Config) LogLevel() slog.Level {
 	switch c.Mode {
-	case values.Dev, values.Preprod:
+	case Dev, Preprod:
 		return slog.LevelDebug
 	default:
 		return slog.LevelInfo

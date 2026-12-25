@@ -17,11 +17,11 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/discordproxy"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/settings"
 	"github.com/yyewolf/rwbyadv3/internal/upgrade"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
@@ -132,7 +132,7 @@ func (h *Handler) register(api huma.API, mux *http.ServeMux) {
 	mux.Handle("GET /apis/activity/config", h.proxy(http.HandlerFunc(h.config)))
 	mux.Handle("POST /apis/activity/token", h.proxy(http.HandlerFunc(h.token)))
 	mux.Handle("POST /apis/activity/begin", h.proxy(http.HandlerFunc(h.begin)))
-	if h.deps.Config.Mode == values.Dev {
+	if h.deps.Config.Mode == env.Dev {
 		// A dev shortcut to open the Activity in a plain browser, logged
 		// in as any player, or starting one: it never exists outside dev
 		// mode.
@@ -213,7 +213,7 @@ type activityConfig struct {
 func (h *Handler) config(rw http.ResponseWriter, r *http.Request) {
 	writeJSON(rw, http.StatusOK, activityConfig{
 		ClientID: h.deps.Config.Discord.App.ClientID,
-		Dev:      h.deps.Config.Mode == values.Dev,
+		Dev:      h.deps.Config.Mode == env.Dev,
 	})
 }
 

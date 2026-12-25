@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 )
 
 // TestRulebook pins the dungeon floors and payout: the run constants, every
@@ -108,7 +108,7 @@ func TestRulebook(t *testing.T) {
 	}
 
 	b.Section("Dungeon refill window by mode")
-	for _, m := range []values.Mode{values.Prod, values.Preprod, values.Dev} {
+	for _, m := range []env.Mode{env.Prod, env.Preprod, env.Dev} {
 		b.Rule(string(m), ResetWindow(m))
 	}
 

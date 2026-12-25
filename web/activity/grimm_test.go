@@ -14,9 +14,9 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
@@ -46,7 +46,7 @@ func grimmPlayer(t *testing.T) (*httptest.Server, *models.DB, string, string) {
 	t.Helper()
 
 	id := snowflake.New(time.Now()).String()
-	srv, db := newActivityServer(t, values.Dev, fakeOAuth{userID: id}, withGrimm(t))
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: id}, withGrimm(t))
 	makePlayer(t, db, id, "grimmfan")
 	// The fights outlive the player's other rows in the shared database:
 	// take them back out before makePlayer's cleanup drops the player.

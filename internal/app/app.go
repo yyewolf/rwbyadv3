@@ -22,6 +22,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
+	"github.com/yyewolf/rwbyadv3/internal/env"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/market"
@@ -31,7 +32,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/internal/repo"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
-	"github.com/yyewolf/rwbyadv3/internal/values"
 	"github.com/yyewolf/rwbyadv3/web"
 )
 
@@ -178,7 +178,7 @@ func New(options ...Option) *App {
 	// The game module owns the arena fights.
 	if app.modules.Has(ModuleGame) {
 		refresher := arenas.NewRefresher(app.deps)
-		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == values.Dev, app.deps.Jobs, refresher.Schedule)
+		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == env.Dev, app.deps.Jobs, refresher.Schedule)
 
 		hubOptions := live.HubOptions{Logger: slog.Default()}
 		if app.engines.Duels != nil {
@@ -242,11 +242,11 @@ func (app *App) OnReady(_ *events.Ready) {
 
 	// Set status depending on mode :
 	switch app.deps.Config.Mode {
-	case values.Dev:
+	case env.Dev:
 		app.deps.Client.SetPresence(context.TODO(), gateway.WithPlayingActivity("/help for help - dev"))
-	case values.Preprod:
+	case env.Preprod:
 		app.deps.Client.SetPresence(context.TODO(), gateway.WithPlayingActivity("/help for help - preprod"))
-	case values.Prod:
+	case env.Prod:
 		app.deps.Client.SetPresence(context.TODO(), gateway.WithPlayingActivity("/help for help"))
 	}
 }
