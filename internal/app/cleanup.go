@@ -43,8 +43,8 @@ func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) err
 		return err
 	}
 
-	// The per-day counters start over: duels and Grimm fights reward again,
-	// and chat drops boxes again.
+	// The per-day counters start over: duels, Grimm fights and arenas reward
+	// again, and chat pays XP and drops boxes again.
 	if _, err := w.deps.DB.PlayerLimits.
 		Where(ant.Gt(&models.PlayerLimits.DuelsRewardedToday, 0)).
 		Update(ctx, ant.Set(&models.PlayerLimits.DuelsRewardedToday, 0)); err != nil {
@@ -58,6 +58,16 @@ func (w *cleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) err
 	if _, err := w.deps.DB.PlayerLimits.
 		Where(ant.Gt(&models.PlayerLimits.BoxDropsToday, 0)).
 		Update(ctx, ant.Set(&models.PlayerLimits.BoxDropsToday, 0)); err != nil {
+		return err
+	}
+	if _, err := w.deps.DB.PlayerLimits.
+		Where(ant.Gt(&models.PlayerLimits.ArenasRewardedToday, 0)).
+		Update(ctx, ant.Set(&models.PlayerLimits.ArenasRewardedToday, 0)); err != nil {
+		return err
+	}
+	if _, err := w.deps.DB.PlayerLimits.
+		Where(ant.Gt(&models.PlayerLimits.ChatXPRewardedToday, 0)).
+		Update(ctx, ant.Set(&models.PlayerLimits.ChatXPRewardedToday, 0)); err != nil {
 		return err
 	}
 
