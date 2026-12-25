@@ -2,6 +2,7 @@ package compare
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
@@ -10,7 +11,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -127,7 +127,7 @@ func side(card *models.Card, other *models.Card) string {
 		rarity = "**" + rarity + "**"
 	}
 
-	return utils.Joinln(
+	return strings.Join([]string{
 		fmt.Sprintf("Name : %s", name),
 		fmt.Sprintf("Rarity : %s", rarity),
 		fmt.Sprintf("Level : %s", marked(card.Level, other.Level, "%d")),
@@ -138,7 +138,7 @@ func side(card *models.Card, other *models.Card) string {
 		fmt.Sprintf("Aura : %s", marked(int64(stats.Aura), int64(otherStats.Aura), "%d")),
 		fmt.Sprintf("Armor : %s", marked(int64(stats.Armor), int64(otherStats.Armor), "%d")),
 		fmt.Sprintf("Damage : %s", marked(int64(stats.Damage), int64(otherStats.Damage), "%d")),
-	)
+	}, "\n")
 }
 
 // marked formats one value of the comparison and bolds it when it beats the

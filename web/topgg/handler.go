@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -14,7 +15,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // webhookEvent is a top.gg v1 webhook delivery. Only the fields the bot uses
@@ -105,10 +105,10 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 					WithTitle("Daily Reward :").
 					WithColor(deps.Config.App.BotColor).
 					WithDescription(
-						utils.Joinln(
+						strings.Join([]string{
 							"Thank you for your vote !",
 							fmt.Sprintf("You can claim your reward with %s !", deps.CommandMention("daily")),
-						),
+						}, "\n"),
 					).
 					WithEmbedFooter(deps.Footer()),
 			),

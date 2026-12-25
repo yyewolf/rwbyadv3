@@ -9,7 +9,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // badgeNames are the held badges' names, for the banner's badge chips:
@@ -64,18 +63,18 @@ func (cmd *profileCommand) fallbackEmbed(user discord.User, p *models.Player, he
 	return embed.
 		AddField("Player :", cmd.numbersText(p, n), false).
 		AddField("Badges :", badgeLine(held), true).
-		AddField("Activities :", utils.Joinln(status...), true)
+		AddField("Activities :", strings.Join(status, "\n"), true)
 }
 
 // numbersText is the banner's numbers as text, for when it cannot be drawn.
 func (cmd *profileCommand) numbersText(p *models.Player, n numbers) string {
-	return utils.Joinln(
+	return strings.Join([]string{
 		fmt.Sprintf("Level : **%d** (%d/%d XP)", p.Level, p.ExperiencePoints, p.ExperiencePointsThreshold),
 		fmt.Sprintf("Liens : **%d**Ⱡ (**%d** in auctions)", p.Liens, p.LiensInAuction),
 		fmt.Sprintf("Dust : **%d** ✨", p.Dust),
 		fmt.Sprintf("Cards : **%d**/**%d**", n.cards, p.MaxSlots(cmd.deps.Config.App.BackpackSize)),
 		fmt.Sprintf("Boxes : **%d**/**%d**", n.boxes, p.BackpackLevel),
-	)
+	}, "\n")
 }
 
 // badgeLine renders the fallback's Badges field: the held badges' emojis

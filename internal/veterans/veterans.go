@@ -7,9 +7,8 @@ package veterans
 
 import (
 	"fmt"
+	"strings"
 	"time"
-
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -52,10 +51,10 @@ func WelcomeBack(c *Claimed) string {
 		box = fmt.Sprintf("Here's a %s box.", c.SetID)
 	}
 
-	return utils.Joinln(
+	return strings.Join([]string{
 		"Welcome back, hunter. You played RWBY Adventures before: here's a 🎖️ Veteran badge and a pack to start again.",
 		"Your pack :",
 		fmt.Sprintf("- 1 special set box, %d rare boxes, %d classic boxes and %dⱠ.", PackRare, PackClassic, PackLiens),
 		box,
-	)
+	}, "\n")
 }

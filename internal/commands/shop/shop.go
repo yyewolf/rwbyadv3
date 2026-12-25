@@ -17,7 +17,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/shop"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 const (
@@ -124,14 +123,14 @@ func (cmd *shopCommand) view(ctx context.Context, playerID string) (discord.Embe
 
 	embed = embed.AddField(
 		"Your wallet :",
-		utils.Joinln(
+		strings.Join([]string{
 			fmt.Sprintf("Liens : **%d**Ⱡ", currentPlayer.Liens),
 			fmt.Sprintf("Dust : **%d** ✨", currentPlayer.Dust),
 			boostLine,
 			fmt.Sprintf("Boxes : **%d**/**%d** (%d classic, %d rare, %d special)",
 				len(currentPlayer.Lootboxes), currentPlayer.BackpackLevel,
 				counts[models.LootBoxClassic], counts[models.LootBoxRare], counts[models.LootBoxSpecial]),
-		),
+		}, "\n"),
 		false,
 	)
 
@@ -144,7 +143,7 @@ func (cmd *shopCommand) view(ctx context.Context, playerID string) (discord.Embe
 		}
 	}
 
-	embed = embed.AddField("Items :", utils.Joinln(lines...), false)
+	embed = embed.AddField("Items :", strings.Join(lines, "\n"), false)
 
 	return embed, []discord.LayoutComponent{discord.NewActionRow(buttons...)}, nil
 }

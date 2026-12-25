@@ -3,6 +3,7 @@ package notifications
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"uuid"
 
 	"github.com/disgoorg/disgo/discord"
@@ -11,7 +12,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/internal/utils"
 )
 
 // CardLevelUpArgs tells a player that their card reached a new level.
@@ -55,11 +55,11 @@ func (w *cardLevelUpWorker) Work(ctx context.Context, job *river.Job[CardLevelUp
 			discord.NewEmbed().
 				WithTitle("Congratulations !").
 				WithDescriptionf(
-					utils.Joinln(
+					strings.Join([]string{
 						"<@%s>, your **%s** has leveled up!",
 						"Level : **%d**.",
 						"XP : **%d/%d**",
-					),
+					}, "\n"),
 					job.Args.PlayerID, primitive.Name,
 					card.Level,
 					card.ExperiencePoints, card.ExperiencePointsThreshold,
