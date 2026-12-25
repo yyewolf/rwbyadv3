@@ -72,6 +72,13 @@ Prerequisites: Node >= 22. The kit lives in the rwbyadv3 monorepo as an npm work
   `var(--ra-rarity-*)` string, so use it in `style=`, not in SVG presentation
   attributes like `fill=`.
 - www keeps GSAP; use `motion.ts` exports to stay in the kit's motion language
+- Navigation: `TopNav` is the site header (brand, links, actions; the links
+  fold into a drop down menu below `collapse`, md by default), `NavBar` the
+  section bar under it (sideways scrolling with edge fades, or a sidebar with
+  `orientation="vertical"`/`"responsive"`). Both take `path` and light the
+  longest matching `NavItem` (`activeNavHref` in `nav.ts`). Public www pages
+  wear `www/src/lib/site/SiteHeader.svelte`, which wraps `TopNav` with the
+  site links; `Button href` renders a link styled as a button.
 
 ## Fonts
 

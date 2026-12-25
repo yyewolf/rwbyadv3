@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { RELEASES } from '#lib/content/changelog.generated.js';
+	import SiteHeader from '#lib/site/SiteHeader.svelte';
 </script>
 
 <svelte:head>
@@ -14,8 +15,9 @@
 	<meta property="og:url" content="https://rwbyadventures.com/changelog/" />
 </svelte:head>
 
-<main class="ra-backdrop font-body min-h-screen">
-	<div class="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+<div class="ra-backdrop font-body min-h-screen">
+	<SiteHeader />
+	<main id="main" class="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
 		<h1 class="font-display text-ink-hi text-4xl font-bold tracking-tight">Changelog</h1>
 		<p class="text-ink mt-3">What each release changed, in plain words.</p>
 
@@ -47,5 +49,5 @@
 				</ul>
 			</section>
 		{/each}
-	</div>
-</main>
+	</main>
+</div>

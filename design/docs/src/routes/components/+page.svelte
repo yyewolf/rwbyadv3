@@ -6,6 +6,7 @@
 		Input,
 		LienAmount,
 		Modal,
+		NavBar,
 		Panel,
 		ProgressBar,
 		RarityBadge,
@@ -14,6 +15,7 @@
 		Tabs,
 		TileGrid,
 		Toaster,
+		TopNav,
 		toasts,
 		tierName
 	} from '@rwby/design-core';
@@ -77,6 +79,43 @@
 		{ id: 'yang', label: 'Yang' }
 	];
 	let activeTab = $state('ruby');
+
+	// TopNav and NavBar. Demo links point under /demo/ and the click handler
+	// below plays the router, so following one stays on this page.
+	const NAV_ITEMS = [
+		{ label: 'Market', href: '/demo/market/' },
+		{ label: 'Stats', href: '/demo/stats/' },
+		{ label: 'Guide', href: '/demo/guide/' },
+		{ label: 'Changelog', href: '/demo/changelog/' },
+		{ label: 'Support', href: 'https://discord.gg/adJGyVxv7H', external: true }
+	];
+	const SECTION_ITEMS = [
+		{ label: 'Home', href: '/demo/market/' },
+		{ label: 'Listings', href: '/demo/market/listings/' },
+		{ label: 'Auctions', href: '/demo/market/auctions/' },
+		{ label: 'My trades', href: '/demo/market/trades/' },
+		{ label: 'Watchlist', href: '/demo/market/watch/' },
+		{ label: 'History', href: '/demo/market/history/' }
+	];
+	let navPath = $state('/demo/market/listings/');
+	let navCollapse = $state<'md' | 'lg'>('md');
+	let navBadge = $state(true);
+	let navOpen = $state(false);
+	let navOrientation = $state<'horizontal' | 'vertical'>('horizontal');
+	function demoRoute(event: MouseEvent): void {
+		const link = (event.target as Element).closest('a');
+		const href = link?.getAttribute('href');
+		if (!href?.startsWith('/demo/')) return;
+		event.preventDefault();
+		navPath = href;
+	}
+	let sectionItems = $derived(
+		navBadge
+			? SECTION_ITEMS.map((item) =>
+					item.label === 'My trades' ? { ...item, badge: 3 } : item
+				)
+			: SECTION_ITEMS
+	);
 
 	// Input
 	let inputValue = $state('');
@@ -466,6 +505,95 @@
 			>
 				Plain toast
 			</Button>
+		</div>
+	</Panel>
+</section>
+
+<section class="mt-12">
+	<Panel>
+		{#snippet header()}
+			<h2
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
+			>
+				TopNav and NavBar
+			</h2>
+			<p class="mt-1 text-xs text-[var(--ra-ink-faint)]">
+				The site header and the section bar under it. Narrow the window past
+				the breakpoint to fold the header links into the menu; the section bar
+				scrolls sideways with faded edges instead. Both take the current path
+				and light the longest matching link.
+			</p>
+		{/snippet}
+		<div class="mb-4 flex flex-wrap items-end gap-3">
+			<label class="flex flex-col gap-1">
+				<span class={LABEL_CLASS}>Current path</span>
+				<select class={FIELD_CLASS} bind:value={navPath}>
+					{#each SECTION_ITEMS as item (item.href)}
+						<option value={item.href}>{item.href}</option>
+					{/each}
+					<option value="/demo/stats/">/demo/stats/</option>
+					<option value="/demo/guide/">/demo/guide/</option>
+				</select>
+			</label>
+			<label class="flex flex-col gap-1">
+				<span class={LABEL_CLASS}>Collapse below</span>
+				<select class={FIELD_CLASS} bind:value={navCollapse}>
+					<option value="md">md</option>
+					<option value="lg">lg</option>
+				</select>
+			</label>
+			<label class="flex flex-col gap-1">
+				<span class={LABEL_CLASS}>Section bar</span>
+				<select class={FIELD_CLASS} bind:value={navOrientation}>
+					<option value="horizontal">horizontal</option>
+					<option value="vertical">vertical</option>
+				</select>
+			</label>
+			<label class="flex items-center gap-1.5 pb-1.5">
+				<input type="checkbox" class={CHECK_CLASS} bind:checked={navBadge} />
+				<span class={LABEL_CLASS}>Badge</span>
+			</label>
+			<span class="pb-1.5 font-mono text-xs text-[var(--ra-ink-lo)]">menu open: {navOpen}</span>
+		</div>
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div
+			class="rounded-[var(--ra-radius-md)] border border-[var(--ra-line)] bg-[var(--ra-canvas-0)]"
+			onclick={demoRoute}
+		>
+			<TopNav
+				items={NAV_ITEMS}
+				path={navPath.startsWith('/demo/market/') ? '/demo/market/' : navPath}
+				collapse={navCollapse}
+				width="full"
+				label="Demo"
+				class="!relative"
+				bind:open={navOpen}
+			>
+				{#snippet brand()}
+					<span class="font-display text-lg font-bold tracking-tight text-[var(--ra-ink-hi)]">
+						RWBY <span class="text-[var(--ra-torch)]">Adventures</span>
+					</span>
+				{/snippet}
+				{#snippet actions()}
+					<div class="hidden sm:block"><Button size="sm">Add to Discord</Button></div>
+				{/snippet}
+				{#snippet wideActions()}
+					<span class="text-sm text-[var(--ra-ink-lo)]">Ruby</span>
+				{/snippet}
+				{#snippet menu()}
+					<Button class="w-full">Add to Discord</Button>
+				{/snippet}
+			</TopNav>
+			<div class="border-b border-[var(--ra-line)] px-4 py-2 {navOrientation === 'vertical' ? 'w-56' : ''}">
+				<NavBar
+					items={sectionItems}
+					path={navPath}
+					label="Demo sections"
+					title="Market"
+					orientation={navOrientation}
+				/>
+			</div>
+			<p class="px-4 py-6 text-sm text-[var(--ra-ink-lo)]">Page content.</p>
 		</div>
 	</Panel>
 </section>

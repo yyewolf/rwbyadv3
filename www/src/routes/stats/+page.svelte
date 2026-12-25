@@ -17,9 +17,7 @@
 	import { formatRelative } from '#lib/stats/relativeTime.js';
 	import { StatsWall, type StatsShown } from '#lib/stats/queue.js';
 	import type { FeedEventKind, FeedMessage, FeedPull } from '#lib/stats/types.js';
-
-	// The Go server redirects /invite to the bot's OAuth authorize URL.
-	const INVITE_URL = '/invite';
+	import SiteHeader from '#lib/site/SiteHeader.svelte';
 
 	// The pure wall holds the state; these runes mirror it for the template.
 	const wall = new StatsWall();
@@ -183,236 +181,221 @@
 	<meta property="og:url" content="https://rwbyadventures.com/stats/" />
 </svelte:head>
 
-{#snippet ghostLink(href: string, label: string)}
-	<a
-		{href}
-		class="border-line bg-surface text-ink font-display inline-flex items-center justify-center rounded-[var(--ra-radius-md)] border px-4 py-2 text-xs font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] select-none hover:brightness-110"
-	>
-		{label}
-	</a>
-{/snippet}
+<div class="ra-backdrop font-body min-h-screen">
+	<SiteHeader />
 
-<main class="ra-backdrop font-body min-h-screen">
-	<header class="border-line w-full border-b">
-		<div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-			<a
-				href="/"
-				class="font-display text-torch text-lg font-bold tracking-tight transition hover:brightness-110"
-			>
-				RWBY Adventures
-			</a>
-			{@render ghostLink(INVITE_URL, 'Add to Discord')}
-		</div>
-	</header>
+	<main id="main">
+		<div class="mx-auto max-w-6xl px-4 py-10">
+			<section class="stats-intro">
+				<h1 class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl">
+					Stats
+				</h1>
 
-	<div class="mx-auto max-w-6xl px-4 py-10">
-		<section class="stats-intro">
-			<h1 class="font-display text-ink-hi text-3xl font-bold tracking-tight sm:text-4xl">Stats</h1>
-
-			<div class="mt-8 grid items-end gap-8 lg:grid-cols-2 lg:gap-12">
-				<div>
-					<p class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-						Cards pulled today
-					</p>
-					{#if shown}
-						<span
-							class="text-ink-hi mt-2 inline-block origin-bottom-left font-mono text-7xl leading-none font-bold tabular-nums sm:text-8xl {pulsing
-								? 'number-pulse'
-								: ''}"
-						>
-							{#key shown.today}
-								<span class="inline-block {landed.size ? 'number-tick' : ''}">
-									{count.format(shown.today)}
-								</span>
-							{/key}
-						</span>
-					{:else}
-						<Skeleton variant="block" class="mt-2 h-18 w-56 sm:h-24" />
-					{/if}
-				</div>
-
-				<!-- Today's split by rarity: one thin bar in the tier colours, all six named. -->
-				<div>
-					<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-						Today by rarity
-					</h2>
-					{#if shown}
-						<div class="border-line bg-canvas-3 mt-4 flex h-2 overflow-hidden rounded-full">
-							{#each shown.byRarity as tally, rarity (rarity)}
-								<div
-									class="rarity-segment"
-									style="background: var({tierToken(rarity)}); width: {rarityTotal
-										? (tally / rarityTotal) * 100
-										: 0}%;"
-								></div>
-							{/each}
-						</div>
-						<div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
-							{#each shown.byRarity as tally, rarity (rarity)}
-								<div class="flex items-center gap-2">
-									<span
-										class="h-2.5 w-2.5 shrink-0 rounded-full"
-										style="background: var({tierToken(rarity)})"
-										aria-hidden="true"
-									></span>
-									<span class="text-ink text-sm">{tierName(rarity)}</span>
-									<span class="text-ink-hi ml-auto font-mono text-sm tabular-nums">
-										{count.format(tally)}
+				<div class="mt-8 grid items-end gap-8 lg:grid-cols-2 lg:gap-12">
+					<div>
+						<p class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+							Cards pulled today
+						</p>
+						{#if shown}
+							<span
+								class="text-ink-hi mt-2 inline-block origin-bottom-left font-mono text-7xl leading-none font-bold tabular-nums sm:text-8xl {pulsing
+									? 'number-pulse'
+									: ''}"
+							>
+								{#key shown.today}
+									<span class="inline-block {landed.size ? 'number-tick' : ''}">
+										{count.format(shown.today)}
 									</span>
-								</div>
-							{/each}
+								{/key}
+							</span>
+						{:else}
+							<Skeleton variant="block" class="mt-2 h-18 w-56 sm:h-24" />
+						{/if}
+					</div>
+
+					<!-- Today's split by rarity: one thin bar in the tier colours, all six named. -->
+					<div>
+						<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+							Today by rarity
+						</h2>
+						{#if shown}
+							<div class="border-line bg-canvas-3 mt-4 flex h-2 overflow-hidden rounded-full">
+								{#each shown.byRarity as tally, rarity (rarity)}
+									<div
+										class="rarity-segment"
+										style="background: var({tierToken(rarity)}); width: {rarityTotal
+											? (tally / rarityTotal) * 100
+											: 0}%;"
+									></div>
+								{/each}
+							</div>
+							<div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+								{#each shown.byRarity as tally, rarity (rarity)}
+									<div class="flex items-center gap-2">
+										<span
+											class="h-2.5 w-2.5 shrink-0 rounded-full"
+											style="background: var({tierToken(rarity)})"
+											aria-hidden="true"
+										></span>
+										<span class="text-ink text-sm">{tierName(rarity)}</span>
+										<span class="text-ink-hi ml-auto font-mono text-sm tabular-nums">
+											{count.format(tally)}
+										</span>
+									</div>
+								{/each}
+							</div>
+						{:else}
+							<Skeleton variant="block" class="mt-4 h-2" />
+							<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+								{#each Array.from({ length: 6 }) as _, index (index)}
+									<Skeleton variant="text" />
+								{/each}
+							</div>
+						{/if}
+					</div>
+				</div>
+			</section>
+
+			<!-- Three facts, no players attached to them. Above the
+		     list: nothing below an endless one can be reached. -->
+			<section class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3">
+				<Panel class="col-span-2 md:col-span-1">
+					<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+						Best IV today
+					</h2>
+					{#if shown === null}
+						<Skeleton variant="text" class="mt-4" />
+					{:else if shown.bestToday}
+						<div class="mt-4 flex items-center gap-3">
+							<img
+								src={getCardIconUri(shown.bestToday.cardType)}
+								alt=""
+								class="border-line h-12 w-12 rounded-[var(--ra-radius-md)] border object-cover"
+							/>
+							<div class="min-w-0">
+								<p class="text-ink-hi truncate text-sm font-semibold">{shown.bestToday.name}</p>
+								<p class="text-ink-lo font-mono text-sm tabular-nums">
+									IV {formatIv(shown.bestToday.iv)}%
+								</p>
+							</div>
+							<span class="ml-auto shrink-0">
+								<RarityBadge rarity={shown.bestToday.rarity} grimm={shown.bestToday.grimm} />
+							</span>
 						</div>
 					{:else}
-						<Skeleton variant="block" class="mt-4 h-2" />
-						<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-							{#each Array.from({ length: 6 }) as _, index (index)}
-								<Skeleton variant="text" />
-							{/each}
-						</div>
+						<p class="text-ink-lo mt-4 text-sm">None yet</p>
 					{/if}
-				</div>
-			</div>
-		</section>
+				</Panel>
 
-		<!-- Three facts, no players attached to them. Above the
-		     list: nothing below an endless one can be reached. -->
-		<section class="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3">
-			<Panel class="col-span-2 md:col-span-1">
-				<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-					Best IV today
-				</h2>
-				{#if shown === null}
-					<Skeleton variant="text" class="mt-4" />
-				{:else if shown.bestToday}
-					<div class="mt-4 flex items-center gap-3">
-						<img
-							src={getCardIconUri(shown.bestToday.cardType)}
-							alt=""
-							class="border-line h-12 w-12 rounded-[var(--ra-radius-md)] border object-cover"
-						/>
-						<div class="min-w-0">
-							<p class="text-ink-hi truncate text-sm font-semibold">{shown.bestToday.name}</p>
-							<p class="text-ink-lo font-mono text-sm tabular-nums">
-								IV {formatIv(shown.bestToday.iv)}%
+				<Panel>
+					<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+						Last Collector
+					</h2>
+					{#if shown === null}
+						<Skeleton variant="text" class="mt-4" />
+					{:else if shown.lastCollector}
+						<div class="mt-4 flex items-center gap-3">
+							<img
+								src={getCardIconUri(shown.lastCollector.cardType)}
+								alt=""
+								class="border-line h-12 w-12 rounded-[var(--ra-radius-md)] border object-cover"
+							/>
+							<div class="min-w-0">
+								<p class="text-ink-hi truncate text-sm font-semibold">{shown.lastCollector.name}</p>
+								<p class="text-ink-lo text-sm">{formatRelative(shown.lastCollector.at, now)}</p>
+							</div>
+						</div>
+					{:else}
+						<p class="text-ink-lo mt-4 text-sm">None yet</p>
+					{/if}
+				</Panel>
+
+				<Panel>
+					<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
+						Pulled this week
+					</h2>
+					{#if shown === null}
+						<Skeleton variant="text" class="mt-4" />
+					{:else}
+						<div class="mt-4">
+							<p class="text-ink-hi font-mono text-3xl leading-none font-bold tabular-nums">
+								{count.format(shown.week)}
 							</p>
 						</div>
-						<span class="ml-auto shrink-0">
-							<RarityBadge rarity={shown.bestToday.rarity} grimm={shown.bestToday.grimm} />
-						</span>
-					</div>
-				{:else}
-					<p class="text-ink-lo mt-4 text-sm">None yet</p>
-				{/if}
-			</Panel>
-
-			<Panel>
-				<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-					Last Collector
-				</h2>
-				{#if shown === null}
-					<Skeleton variant="text" class="mt-4" />
-				{:else if shown.lastCollector}
-					<div class="mt-4 flex items-center gap-3">
-						<img
-							src={getCardIconUri(shown.lastCollector.cardType)}
-							alt=""
-							class="border-line h-12 w-12 rounded-[var(--ra-radius-md)] border object-cover"
-						/>
-						<div class="min-w-0">
-							<p class="text-ink-hi truncate text-sm font-semibold">{shown.lastCollector.name}</p>
-							<p class="text-ink-lo text-sm">{formatRelative(shown.lastCollector.at, now)}</p>
-						</div>
-					</div>
-				{:else}
-					<p class="text-ink-lo mt-4 text-sm">None yet</p>
-				{/if}
-			</Panel>
-
-			<Panel>
-				<h2 class="font-display text-ink-lo text-xs font-semibold tracking-wider uppercase">
-					Pulled this week
-				</h2>
-				{#if shown === null}
-					<Skeleton variant="text" class="mt-4" />
-				{:else}
-					<div class="mt-4">
-						<p class="text-ink-hi font-mono text-3xl leading-none font-bold tabular-nums">
-							{count.format(shown.week)}
-						</p>
-					</div>
-				{/if}
-			</Panel>
-		</section>
-
-		<section class="mt-12">
-			<h2
-				bind:this={listHead}
-				class="font-display text-ink-hi scroll-mt-6 text-xl font-bold tracking-tight"
-			>
-				Recent pulls
-			</h2>
-			{#if shown === null}
-				<div
-					class="mt-6 grid grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
-				>
-					{#each Array.from({ length: 6 }) as _, index (index)}
-						<Skeleton variant="card" class="w-36" />
-					{/each}
-				</div>
-			{:else if cards.length === 0}
-				<p class="text-ink-lo mt-6">No pulls yet.</p>
-			{:else}
-				<ol
-					class="mt-6 grid list-none grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
-				>
-					{#each cards as pull (pull.key)}
-						<!-- flip stays on the li with an explicit duration; the entrance
-						     animates the inner element, so the two never fight. -->
-						<li animate:flip={{ duration: reducedMotion ? 0 : 350 }}>
-							<div
-								class={landed.has(pull.key) ? (pull.rarity >= 4 ? 'land land-big' : 'land') : ''}
-								style="--tier: var({tierToken(pull.rarity, pull.grimm)})"
-							>
-								<GameCard
-									icon={getCardIconUri(pull.cardType)}
-									cutout
-									name={pull.name}
-									rarity={pull.rarity}
-									grimm={pull.grimm}
-									iv={pull.iv}
-									size="sm"
-								>
-									{#snippet footer()}
-										<time datetime={pull.at} class="text-ink-lo text-xs">
-											{formatRelative(pull.at, now)}
-										</time>
-									{/snippet}
-								</GameCard>
-							</div>
-						</li>
-					{/each}
-				</ol>
-				<div bind:this={listEnd} class="text-ink-lo mt-8 flex justify-center text-sm">
-					{#if complete}
-						<p>No older pulls.</p>
-					{:else if olderFailed}
-						<Button variant="ghost" size="sm" onclick={loadOlder}>Load more</Button>
-					{:else}
-						<p>Loading older pulls</p>
 					{/if}
-				</div>
-			{/if}
-		</section>
-	</div>
+				</Panel>
+			</section>
 
-	{#if waitingAbove > 0}
-		<div class="fixed inset-x-0 top-4 z-10 flex justify-center">
-			<Button size="sm" onclick={showNewest}>
-				{count.format(waitingAbove)} new {waitingAbove === 1 ? 'pull' : 'pulls'}
-			</Button>
+			<section class="mt-12">
+				<h2
+					bind:this={listHead}
+					class="font-display text-ink-hi scroll-mt-6 text-xl font-bold tracking-tight"
+				>
+					Recent pulls
+				</h2>
+				{#if shown === null}
+					<div
+						class="mt-6 grid grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
+					>
+						{#each Array.from({ length: 6 }) as _, index (index)}
+							<Skeleton variant="card" class="w-36" />
+						{/each}
+					</div>
+				{:else if cards.length === 0}
+					<p class="text-ink-lo mt-6">No pulls yet.</p>
+				{:else}
+					<ol
+						class="mt-6 grid list-none grid-cols-[repeat(2,auto)] justify-around gap-y-4 sm:grid-cols-[repeat(3,auto)] sm:justify-between md:grid-cols-[repeat(4,auto)] lg:grid-cols-[repeat(6,auto)]"
+					>
+						{#each cards as pull (pull.key)}
+							<!-- flip stays on the li with an explicit duration; the entrance
+						     animates the inner element, so the two never fight. -->
+							<li animate:flip={{ duration: reducedMotion ? 0 : 350 }}>
+								<div
+									class={landed.has(pull.key) ? (pull.rarity >= 4 ? 'land land-big' : 'land') : ''}
+									style="--tier: var({tierToken(pull.rarity, pull.grimm)})"
+								>
+									<GameCard
+										icon={getCardIconUri(pull.cardType)}
+										cutout
+										name={pull.name}
+										rarity={pull.rarity}
+										grimm={pull.grimm}
+										iv={pull.iv}
+										size="sm"
+									>
+										{#snippet footer()}
+											<time datetime={pull.at} class="text-ink-lo text-xs">
+												{formatRelative(pull.at, now)}
+											</time>
+										{/snippet}
+									</GameCard>
+								</div>
+							</li>
+						{/each}
+					</ol>
+					<div bind:this={listEnd} class="text-ink-lo mt-8 flex justify-center text-sm">
+						{#if complete}
+							<p>No older pulls.</p>
+						{:else if olderFailed}
+							<Button variant="ghost" size="sm" onclick={loadOlder}>Load more</Button>
+						{:else}
+							<p>Loading older pulls</p>
+						{/if}
+					</div>
+				{/if}
+			</section>
 		</div>
-	{/if}
-</main>
+
+		{#if waitingAbove > 0}
+			<div class="fixed inset-x-0 top-4 z-10 flex justify-center">
+				<Button size="sm" onclick={showNewest}>
+					{count.format(waitingAbove)} new {waitingAbove === 1 ? 'pull' : 'pulls'}
+				</Button>
+			</div>
+		{/if}
+	</main>
+</div>
 
 <style>
 	/* A Legendary or Collector holds the stage: the ring breathes once in the
