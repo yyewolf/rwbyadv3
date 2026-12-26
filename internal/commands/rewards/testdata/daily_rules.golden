@@ -1,10 +1,16 @@
 ## Daily reward over 20000 seeded claims: Liens chance, min, mean, max
-streak 0: 89.5% 100 131 314
-streak 1: 89.5% 100 239 434
-streak 2: 89.5% 155 359 554
-streak 3: 89.5% 275 479 674
-streak 4: 89.5% 395 599 794
-streak 5: 89.5% 515 719 914
-streak 6: 89.5% 635 839 1034
-streak 7: 89.5% 100 131 314
-streak 8: 89.5% 100 239 434
+streak 0: 89.1% 100 131 320
+streak 1: 89.1% 100 239 440
+streak 2: 89.1% 165 359 560
+streak 3: 89.1% 285 479 680
+streak 4: 89.1% 405 599 800
+streak 5: 89.1% 525 719 920
+streak 6: 89.1% 645 839 1040
+streak 7: 89.1% 100 131 320
+streak 8: 89.1% 100 239 440
+
+## Daily table on streak days 1 and 7
+chance 89%
+  liens × clamp(normal(120, 50), 100, 1500)
+chance 89%
+  liens × clamp(normal(840, 50), 100, 1500)

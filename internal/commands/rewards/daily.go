@@ -3,19 +3,19 @@ package rewards
 import (
 	"errors"
 	"fmt"
-	"math/rand"
 	"strings"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
-	"github.com/yyewolf/rwbyadv3/pkg/loottables"
 )
 
 const (
@@ -57,7 +57,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 		return cmd.notVoted(event)
 	}
 
-	list := dailyLoot(rand.New(rand.NewSource(rand.Int63())), daily.Streak)
+	amount := dailyLiens(dice.Source(), daily.Streak)
 
 	texts := make([]string, 0)
 
@@ -86,7 +86,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 			return err
 		}
 
-		if amount := liensTotal(list); amount > 0 {
+		if amount > 0 {
 			if err := ledger.Liens(event.Ctx, tx, player.ID, int64(amount), ledger.SourceDaily); err != nil {
 				return err
 			}
@@ -134,38 +134,19 @@ func (cmd *dailyCommand) notVoted(event *handler.CommandEvent) error {
 		WithEphemeral(true)))
 }
 
-// liens is the daily's one loot: an amount of Liens.
-type liens struct{ amount int }
+// dailyLiensChance is how often a claim pays Liens. It is the 89% the old
+// five draw table paid, rounded.
+const dailyLiensChance = 0.89
 
-func (l *liens) SetAmount(n int) { l.amount = n }
-func (l *liens) GetAmount() int  { return l.amount }
-
-// newLiens makes a liens draw. It burns 16 bytes of the source, as the
-// loot it replaced did for an id, so the seeded draws the rulebook pins
-// stay the same.
-func newLiens(r *rand.Rand) *liens {
-	r.Read(make([]byte, 16))
-	return &liens{}
+// dailyTable is one claim's loot: a chance of Liens centred on 120 Ⱡ per
+// day of the weekly streak, held between 100 and 1500.
+func dailyTable(streak int64) lootkit.Entry[string] {
+	mean := float64(120 * (streak%7 + 1))
+	return lootkit.Chance(dailyLiensChance, lootkit.Amount("liens", lootkit.Clamp(lootkit.Normal(mean, 50), 100, 1500)))
 }
 
-// dailyLoot draws one daily reward: five draws from the loot table, Liens
-// at most once, their amount centred on 120 Ⱡ per day of the weekly streak.
-func dailyLoot(r *rand.Rand, streak int64) []*liens {
-	lootTable := loottables.New(
-		loottables.NewItem(10, newLiens).
-			OnlyDropOnce().
-			WithAmountRange(100, 1500, 1).
-			WithDistribution(loottables.Gaussian(int(120*(streak%7+1)), 50)),
-		loottables.Nothing[*liens](20),
-	)
-	return lootTable.ChooseRandomItems(r, 5)
-}
-
-// liensTotal sums the Liens a daily draw pays.
-func liensTotal(list []*liens) int {
-	total := 0
-	for _, l := range list {
-		total += l.amount
-	}
-	return total
+// dailyLiens rolls one claim from r and returns the Liens it pays, 0 when
+// it pays none.
+func dailyLiens(r lootkit.Source, streak int64) int {
+	return lootkit.Count(lootkit.Roll(r, dailyTable(streak)), "liens")
 }
