@@ -5,7 +5,7 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
-## Unreleased
+## [2.0.0] - 2026-12-26
 ### Added
 
 - Added report command
@@ -300,6 +300,10 @@ by tools/changelog.py.
 - **art:** Write a 256px icon@2x thumbnail beside every icon
 - **changelog:** Player patch notes from commit trailers ([#148](https://github.com/yyewolf/rwbyadv3/pull/148))
 - **onboarding:** Welcome screen in the activity, one shared start, first steps on home ([#150](https://github.com/yyewolf/rwbyadv3/pull/150))
+- **duels:** Every character has a dash, melee and ranged clash type
+- **stats:** Show the running version
+- **design:** Responsive top navigation and section bar
+- **site:** Move stats, changelog and developer docs to a shared footer ([#176](https://github.com/yyewolf/rwbyadv3/pull/176))
 ### Changed
 
 - Smooth out auctions
@@ -329,6 +333,28 @@ by tools/changelog.py.
 - **dust:** Rename gold stars to dust crystals
 - **duels:** View builders take fighters, not a duel row
 - **profilecard:** The paint and faces move to a shared banner package
+- **www:** The arena and the dungeon share the player's side of a fight
+- **live:** One file per kind of room
+- The market, missions, shop and dungeon rules leave the command and web layers
+- Pass the fight engines and the arena refresher instead of globals
+- **loottables:** Make the loot table library generic and standalone
+- Drop the utils package
+- Move the run mode into env and drop the values package
+- Rename stats to dice and repo to bugtracker
+- **web:** Fold the market api package into web/market
+- **commands:** One package per menu area
+- **market:** Take explicit dependencies instead of deps.Deps
+- **deps:** Drops, veterans, missions, upgrade and dungeons declare their dependencies
+- **duels:** Take explicit dependencies instead of deps.Deps
+- **dungeons:** Sunset floor versions 1 and 2, every run builds today's floor
+- **drops:** Roll chat drops from a lootkit table
+- **daily:** Roll the daily reward from lootkit, drop pkg/loottables
+- **levels:** Roll level up rewards from lootkit tables
+- **missions:** Roll expedition rewards from lootkit tables
+- **lootbox:** Pick cards from lootkit tables
+- **dungeons:** Roll room loot from lootkit tables
+- **dice:** Replace internal/dice with an injected lootkit source
+- **rand:** Roll XP, Grimm levels, the Forge, /roll and mission flavor with lootkit
 ### Fixed
 
 - Modified semver rules for bumping major
@@ -499,6 +525,19 @@ by tools/changelog.py.
 - **design:** Game cards offer the 2x thumbnail to hidpi screens
 - **www:** The duel finale shows the full art
 - **changelog:** Wrapped player notes keep their whole text
+- **changelog:** Player notes start with a capital
+- **app:** Lock the dice, keep early dms, survive a missing avatar, exit when the gateway fails
+- **market:** Search card types through a nested relation again ([#161](https://github.com/yyewolf/rwbyadv3/pull/161))
+- **duels:** Cap the loser card xp at its own win roll
+- **models:** Flat 1.5x xp boost and a level 500 ceiling
+- **chat:** Pay xp once a minute, 30 messages a day, never in dms
+- **arenas:** Daily reward falloff per player
+- **missions:** Count card level up to 100 in the liens bonus
+- **duels:** No rewards for giving up early, nothing for the quitter
+- **market:** Refuse bids on and purchases of your own sale
+- **topgg:** Ignore a vote delivered again within 11 hours
+- **design:** Let the nav playground demo links skip prerender
+- **levels:** Roll box amounts from the level reached, as before
 ### Reverted
 
 - **www:** Take back unfinished arena/dungeon edits pushed by mistake in 590d260
@@ -521,4 +560,5 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.0.0]: https://github.com/yyewolf/rwbyadv3/compare/1.0.0...2.0.0
 
