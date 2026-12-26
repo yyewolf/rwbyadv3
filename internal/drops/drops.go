@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -40,31 +41,36 @@ type Deps struct {
 	CommandMention func(string) string
 }
 
-// Roll turns two dice into a drop: drop is uniform in [0, 1000), rare in
-// [0, 100).
-func Roll(drop, rare int) (models.LootBoxType, bool) {
-	if drop >= ChancePermille {
+// dropTable is what one chat message rolls: a ChancePermille in 1000 chance
+// of a box, RarePct in 100 of them rare.
+func dropTable() lootkit.Entry[models.LootBoxType] {
+	return lootkit.Chance(ChancePermille/1000.0, lootkit.OneOf(
+		lootkit.Weight(100-RarePct, lootkit.Item(models.LootBoxClassic)),
+		lootkit.Weight(RarePct, lootkit.Item(models.LootBoxRare)),
+	))
+}
+
+// Roll rolls one chat message's drop from r: the box type, or false when
+// the message drops nothing.
+func Roll(r lootkit.Source) (models.LootBoxType, bool) {
+	drops := lootkit.Roll(r, dropTable())
+	if len(drops) == 0 {
 		return "", false
 	}
-	if rare < RarePct {
-		return models.LootBoxRare, true
-	}
-	return models.LootBoxClassic, true
+	return drops[0].Item, true
 }
 
 // MaybeDrop rolls a drop for one chat message and announces it. It runs in a
-// goroutine from the message handler.
+// goroutine from the message handler. The roll comes first: almost every
+// message ends there, without a query.
 func MaybeDrop(ctx context.Context, d Deps, playerID, guildID, channelID string) {
-	drop(ctx, d, playerID, guildID, channelID, dice.RandN(0, 1000), dice.RandN(0, 100))
+	if boxType, ok := Roll(dice.Source()); ok {
+		drop(ctx, d, playerID, guildID, channelID, boxType)
+	}
 }
 
-// drop is MaybeDrop with its dice already thrown. The dice come first: almost
-// every message ends there, without a query.
-func drop(ctx context.Context, d Deps, playerID, guildID, channelID string, dropRoll, rareRoll int) {
-	boxType, ok := Roll(dropRoll, rareRoll)
-	if !ok {
-		return
-	}
+// drop grants and announces a box the dice already dropped.
+func drop(ctx context.Context, d Deps, playerID, guildID, channelID string, boxType models.LootBoxType) {
 
 	setting, err := d.DB.GuildSettingFor(ctx, guildID)
 	if err != nil {
