@@ -39,7 +39,7 @@ func TestRewardCap(t *testing.T) {
 // TestGrimmSnapshotShape checks the Grimm's snapshot: the rolled type and
 // level, a middle IV and a rarity like a normal box roll, in [0, 5].
 func TestGrimmSnapshotShape(t *testing.T) {
-	snap := grimmSnapshot("beowolf", 7)
+	snap := grimmSnapshot(seeded, "beowolf", 7)
 	if snap.CardType != "beowolf" || snap.Level != 7 || snap.IV != 50 {
 		t.Fatalf("snapshot = %+v, want beowolf at level 7 with IV 50", snap)
 	}

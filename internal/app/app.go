@@ -3,9 +3,11 @@ package app
 import (
 	"context"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -13,6 +15,7 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
@@ -73,7 +76,9 @@ type App struct {
 
 func New(options ...Option) *App {
 	var app = &App{
-		deps: &deps.Deps{},
+		// The game's one random source, seeded from the clock and locked
+		// for the many goroutines that roll it.
+		deps: &deps.Deps{Rand: lootkit.Locked(rand.NewPCG(uint64(time.Now().UnixNano()), 0))},
 		// No WithModules means everything runs here, as before the flag.
 		modules: Modules{ModuleBot: true, ModuleWeb: true, ModuleGame: true},
 	}
@@ -145,6 +150,7 @@ func New(options ...Option) *App {
 		// One arena service for the bot's spawns and deadline worker, and
 		// the game module's message refresher.
 		app.deps.Arenas = arenas.New(arenas.Deps{
+			Rand:    app.deps.Rand,
 			DB:      app.deps.DB,
 			Jobs:    app.deps.Jobs,
 			Discord: app.deps.Client.Rest,
@@ -176,6 +182,7 @@ func New(options ...Option) *App {
 
 		app.deps.Market.RegisterWorkers(app.deps.Workers)
 		missions.RegisterWorkers(app.deps.Workers, missions.Deps{
+			Rand:   app.deps.Rand,
 			DB:     app.deps.DB,
 			Jobs:   app.deps.Jobs,
 			Config: app.deps.Config,
@@ -184,6 +191,7 @@ func New(options ...Option) *App {
 		// The web module sells cards before the gateway is ready, and its
 		// DMs go through these.
 		notifications.RegisterWorkers(app.deps.Workers, notifications.Deps{
+			Rand:    app.deps.Rand,
 			DB:      app.deps.DB,
 			Config:  app.deps.Config,
 			Jobs:    app.deps.Jobs,
@@ -254,6 +262,7 @@ func (app *App) buildEngines() {
 		os.Exit(1)
 	}
 	grimmEngine, err := pve.NewEngine(pve.Deps{
+		Rand:    app.deps.Rand,
 		DB:      app.deps.DB,
 		Jobs:    app.deps.Jobs,
 		DuelLib: app.deps.DuelLib,

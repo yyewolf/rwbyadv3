@@ -1,7 +1,7 @@
 ## Rolls over 20000 seeded boxes per tier: rarity common..collector, IV mean, IV range
-classic:  81.33% 15.04% 3.00% 0.51% 0.10% 0.01%, 50.0, 0.2..99.9
-rare:  0.00% 95.04% 3.93% 0.81% 0.18% 0.04%, 55.0, 0.2..100.0
-special:  0.00% 0.00% 98.19% 1.39% 0.32% 0.12%, 62.0, 2.2..100.0
+classic:  80.77% 15.72% 2.85% 0.49% 0.12% 0.05%, 50.0, 0.0..99.1
+rare:  0.00% 94.92% 4.00% 0.79% 0.21% 0.08%, 55.0, 0.1..99.7
+special:  0.00% 0.00% 98.18% 1.30% 0.36% 0.15%, 61.9, 1.2..100.0
 
 ## Pick share per scarcity step over 20000 seeded picks (every card is scarcity 3 until the owner sets them)
 scarcity 1: 0.00%
@@ -12,11 +12,32 @@ scarcity 5: 0.00%
 
 ## Seasonal variants seen in 20000 classic picks
 2026-03-01: 0
-2026-07-15: 3228
+2026-07-15: 3138
 
 ## Team RWBY set picks over 20000 seeded opens on 2026-03-01: share landing on out-of-season variants
-out-of-season variants: 78.57%
+out-of-season variants: 78.50%
 
 ## Newness boost at fixed dates
 released 2026-02-15 on 2026-03-01 (day 14): 4
 released 2026-02-15 on 2026-03-08 (day 21): 3
+
+## Tier dists, each folded into [0, 100]
+classic IV: reflect(normalf(50, 15), 0, 100)
+classic rarity: reflect(exponentialf(0.1), 0, 100)
+rare IV: reflect(normalf(55, 15), 0, 100)
+rare rarity: reflect(exponentialf(0.09), 0, 100)
+special IV: reflect(normalf(62, 15), 0, 100)
+special rarity: reflect(exponentialf(0.08), 0, 100)
+
+## IV spread by decile over 100000 seeded rolls
+classic: 0.38% 1.95% 6.94% 16.23% 24.86% 24.61% 16.02% 6.71% 1.93% 0.37%
+rare: 0.12% 0.87% 3.88% 11.17% 21.14% 26.12% 20.96% 11.01% 3.76% 0.97%
+special: 0.03% 0.21% 1.45% 5.55% 14.16% 23.70% 25.36% 18.19% 8.31% 3.02%
+
+## Rarity spread (common..collector) over 100000 seeded rolls, before the floor
+classic: 81.12% 15.41% 2.85% 0.50% 0.10% 0.02%
+classic rarity -1 (a roll of exactly 0): 0
+rare: 77.73% 17.32% 3.90% 0.81% 0.19% 0.04%
+rare rarity -1 (a roll of exactly 0): 0
+special: 73.79% 19.25% 5.19% 1.33% 0.33% 0.11%
+special rarity -1 (a roll of exactly 0): 0

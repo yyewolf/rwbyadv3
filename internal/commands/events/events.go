@@ -96,7 +96,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 	// database, announce through the bot's REST client and name /open
 	// through the command mentions. A nil client (tests) grants the boxes
 	// without announcing them.
-	toDrop := drops.Deps{DB: deps.DB, CommandMention: deps.CommandMention}
+	toDrop := drops.Deps{Rand: deps.Rand, DB: deps.DB, CommandMention: deps.CommandMention}
 	if deps.Client != nil {
 		toDrop.Discord = deps.Client.Rest
 	}

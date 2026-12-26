@@ -8,24 +8,24 @@ hunt takes character/grimm/untyped/unknown: false true false false
 hunt flavors: 6
 
 ## Rewards over 20000 seeded rolls with 100 card XP: fail%, xp, liens min/mean/max, classic%, rare%
-mission level 1 room 5: 0.0% xp[100] liens 90/149/210 classic 9.6% rare 0.0% dropped 0
-mission level 1 room 1: 0.0% xp[100] liens 90/149/210 classic 9.6% rare 0.0% dropped 0
-mission level 1 room 0: 0.0% xp[100] liens 90/149/210 classic 0.0% rare 0.0% dropped 1927
-mission level 10 room 5: 0.0% xp[100] liens 180/239/300 classic 9.6% rare 0.0% dropped 0
-mission level 10 room 1: 0.0% xp[100] liens 180/239/300 classic 9.6% rare 0.0% dropped 0
-mission level 10 room 0: 0.0% xp[100] liens 180/239/300 classic 0.0% rare 0.0% dropped 1927
-mission level 50 room 5: 0.0% xp[100] liens 580/639/700 classic 9.6% rare 0.0% dropped 0
-mission level 50 room 1: 0.0% xp[100] liens 580/639/700 classic 9.6% rare 0.0% dropped 0
-mission level 50 room 0: 0.0% xp[100] liens 580/639/700 classic 0.0% rare 0.0% dropped 1927
-hunt level 1 room 5: 9.6% xp[150 300] liens 270/449/630 classic 22.7% rare 4.7% dropped 0
-hunt level 1 room 1: 9.6% xp[150 300] liens 270/449/630 classic 22.7% rare 3.5% dropped 236
-hunt level 1 room 0: 9.6% xp[150 300] liens 270/449/630 classic 0.0% rare 0.0% dropped 5243
-hunt level 10 room 5: 9.6% xp[150 300] liens 540/719/900 classic 22.7% rare 4.7% dropped 0
-hunt level 10 room 1: 9.6% xp[150 300] liens 540/719/900 classic 22.7% rare 3.5% dropped 236
-hunt level 10 room 0: 9.6% xp[150 300] liens 540/719/900 classic 0.0% rare 0.0% dropped 5243
-hunt level 50 room 5: 9.6% xp[150 300] liens 1740/1919/2100 classic 22.7% rare 4.7% dropped 0
-hunt level 50 room 1: 9.6% xp[150 300] liens 1740/1919/2100 classic 22.7% rare 3.5% dropped 236
-hunt level 50 room 0: 9.6% xp[150 300] liens 1740/1919/2100 classic 0.0% rare 0.0% dropped 5243
+mission level 1 room 5: 0.0% xp[100] liens 90/149/210 classic 9.9% rare 0.0% dropped 0
+mission level 1 room 1: 0.0% xp[100] liens 90/149/210 classic 9.9% rare 0.0% dropped 0
+mission level 1 room 0: 0.0% xp[100] liens 90/149/210 classic 0.0% rare 0.0% dropped 1980
+mission level 10 room 5: 0.0% xp[100] liens 180/239/300 classic 9.9% rare 0.0% dropped 0
+mission level 10 room 1: 0.0% xp[100] liens 180/239/300 classic 9.9% rare 0.0% dropped 0
+mission level 10 room 0: 0.0% xp[100] liens 180/239/300 classic 0.0% rare 0.0% dropped 1980
+mission level 50 room 5: 0.0% xp[100] liens 580/639/700 classic 9.9% rare 0.0% dropped 0
+mission level 50 room 1: 0.0% xp[100] liens 580/639/700 classic 9.9% rare 0.0% dropped 0
+mission level 50 room 0: 0.0% xp[100] liens 580/639/700 classic 0.0% rare 0.0% dropped 1980
+hunt level 1 room 5: 10.0% xp[150 300] liens 270/450/630 classic 22.6% rare 4.7% dropped 0
+hunt level 1 room 1: 10.0% xp[150 300] liens 270/450/630 classic 22.6% rare 3.6% dropped 226
+hunt level 1 room 0: 10.0% xp[150 300] liens 270/450/630 classic 0.0% rare 0.0% dropped 5228
+hunt level 10 room 5: 10.0% xp[150 300] liens 540/720/900 classic 22.6% rare 4.7% dropped 0
+hunt level 10 room 1: 10.0% xp[150 300] liens 540/720/900 classic 22.6% rare 3.6% dropped 226
+hunt level 10 room 0: 10.0% xp[150 300] liens 540/720/900 classic 0.0% rare 0.0% dropped 5228
+hunt level 50 room 5: 10.0% xp[150 300] liens 1740/1920/2100 classic 22.6% rare 4.7% dropped 0
+hunt level 50 room 1: 10.0% xp[150 300] liens 1740/1920/2100 classic 22.6% rare 3.6% dropped 226
+hunt level 50 room 0: 10.0% xp[150 300] liens 1740/1920/2100 classic 0.0% rare 0.0% dropped 5228
 
 ## Mission liens bounds by card level (the level bonus stops at liensLevelCap)
 level 1: 90..210

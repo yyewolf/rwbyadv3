@@ -8,6 +8,7 @@ import (
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
@@ -23,6 +24,11 @@ import (
 )
 
 type Deps struct {
+	// Rand is the one random source every live roll draws from: loot,
+	// card stats and picks. app.New builds it locked, so commands, workers
+	// and web handlers roll it at once; tests pass a seeded one.
+	Rand lootkit.Source
+
 	DB      *models.DB
 	Client  *bot.Client
 	Events  *events.Bus

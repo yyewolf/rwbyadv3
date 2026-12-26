@@ -12,9 +12,10 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
+	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -116,20 +117,20 @@ func GrimmLevel(cardLevel int64, rng *rand.Rand) int64 {
 }
 
 // grimmSnapshot builds the Grimm's fighter snapshot: the rolled type and
-// level, a middle IV and a rarity rolled like a normal box.
-func grimmSnapshot(grimmType string, grimmLevel int64) models.DuelFighter {
+// level, a middle IV and a rarity rolled like a classic box.
+func grimmSnapshot(r lootkit.Source, grimmType string, grimmLevel int64) models.DuelFighter {
 	return models.DuelFighter{
 		CardType: grimmType,
 		Level:    grimmLevel,
 		IV:       50,
-		Rarity:   rollGrimmRarity(),
+		Rarity:   rollGrimmRarity(r),
 	}
 }
 
-// rollGrimmRarity rolls a Grimm's rarity with a normal box's die, mapped
-// like a loot box roll.
-func rollGrimmRarity() int {
-	return int(math.Ceil(dice.Roll(dice.NormalLootExp)/(100.0/6.0)) - 1)
+// rollGrimmRarity rolls a Grimm's rarity with a classic box's rarity
+// dist, mapped like a loot box roll.
+func rollGrimmRarity(r lootkit.Source) int {
+	return int(math.Ceil(lootbox.Classic.RarityDie.Float(r)/(100.0/6.0)) - 1)
 }
 
 // snapshot builds a fighter snapshot from a card, the same fields a duel

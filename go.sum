@@ -127,6 +127,8 @@ github.com/xyproto/randomstring v1.0.5 h1:YtlWPoRdgMu3NZtP45drfy1GKoojuR7hmRcnhZ
 github.com/xyproto/randomstring v1.0.5/go.mod h1:rgmS5DeNXLivK7YprL0pY+lTuhNQW3iGxZ18UQApw/E=
 github.com/yyewolf/lootkit v0.1.0 h1:URqhLVGxmMPtS4bjWIgTp2+ZkGUHt9dZTV8Q1hi1kg8=
 github.com/yyewolf/lootkit v0.1.0/go.mod h1:Mv46GO0sl6MMwvJZYxt+e92stW5RtE6t6kAUAbfrfFY=
+github.com/yyewolf/lootkit v0.2.0 h1:DEN188AdXrfnQAeZ3UByuiCG7toqrSsn+CpLp+c/TEE=
+github.com/yyewolf/lootkit v0.2.0/go.mod h1:Mv46GO0sl6MMwvJZYxt+e92stW5RtE6t6kAUAbfrfFY=
 go.starlark.net v0.0.0-20261221180255-43101ead1d42 h1:wRVoGafKFJGPHtZ1OG0+SBVtZrlf1No3UP2H1O6UW4Q=
 go.starlark.net v0.0.0-20261221180255-43101ead1d42/go.mod h1:Iue6g6iirlfLoVi/DYCi5/x0h/bAOuWF3dULTKpt2Vo=
 go.uber.org/goleak v1.3.0 h1:2K3zAYmnTNqV73imy9J1T3WC+gmCePx2hEGkimedGto=

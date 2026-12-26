@@ -12,7 +12,6 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -57,7 +56,7 @@ func (cmd *dailyCommand) HandleCommand(event *handler.CommandEvent) error {
 		return cmd.notVoted(event)
 	}
 
-	amount := dailyLiens(dice.Source(), daily.Streak)
+	amount := dailyLiens(cmd.deps.Rand, daily.Streak)
 
 	texts := make([]string, 0)
 

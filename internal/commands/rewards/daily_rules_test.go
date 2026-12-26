@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/yyewolf/lootkit"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
 
@@ -16,10 +15,10 @@ func TestRulebook(t *testing.T) {
 	b.Section("Daily reward over 20000 seeded claims: Liens chance, min, mean, max")
 	const n = 20_000
 	for streak := int64(0); streak <= 8; streak++ {
-		dice.Seed(1)
+		seed(1)
 		paid, total, lo, hi := 0, 0, 1<<31, 0
 		for range n {
-			got := dailyLiens(dice.Source(), streak)
+			got := dailyLiens(seeded, streak)
 			if got > 0 {
 				paid++
 				total += got

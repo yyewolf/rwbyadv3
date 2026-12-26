@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yyewolf/rwbyadv3/internal/dice/dicetest"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -23,7 +23,7 @@ func TestRoll(t *testing.T) {
 		{0.0151, 0, "", false},
 		{0.999, 0.99, "", false},
 	} {
-		got, ok := Roll(dicetest.At(c.drop, c.rare))
+		got, ok := Roll(lootkittest.At(c.drop, c.rare))
 		if got != c.want || ok != c.dropped {
 			t.Errorf("Roll(%v, %v) = %q, %v; want %q, %v", c.drop, c.rare, got, ok, c.want, c.dropped)
 		}

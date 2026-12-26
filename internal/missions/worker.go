@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"math/rand"
 	"strings"
 	"time"
 	"uuid"
@@ -12,6 +11,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -33,6 +33,8 @@ func (ExpeditionEndArgs) Kind() string { return "expedition_end" }
 // from the database, the job client the ends and the result DM are queued
 // on, and the backpack size and card art from the config.
 type Deps struct {
+	// Rand rolls the expedition rewards; RegisterWorkers refuses a nil one.
+	Rand   lootkit.Source
 	DB     *models.DB
 	Jobs   *jobs.Client
 	Config *env.Config
@@ -52,6 +54,9 @@ func (w *expeditionEndWorker) Work(ctx context.Context, job *river.Job[Expeditio
 // inserts skip those that still have one. Call once, before the job client
 // starts.
 func RegisterWorkers(workers *river.Workers, d Deps) {
+	if d.Rand == nil {
+		panic("missions: RegisterWorkers without a random source")
+	}
 	river.AddWorker(workers, &expeditionEndWorker{d: d})
 	scheduleActiveEnds(context.Background(), d)
 }
@@ -150,7 +155,7 @@ func endExpedition(ctx context.Context, d Deps, id uuid.UUID) error {
 		boxesLeft := max(player.FreeSlots(d.Config.App.BackpackSize, count), 0)
 
 		cardXP := card.GetXPReward(missionCardXPMultiplier, player.XPBoostActive(time.Now()))
-		rewards := rollRewards(rand.New(rand.NewSource(time.Now().UnixNano())), locked.Kind, cardXP, card.Level, boxesLeft)
+		rewards := rollRewards(d.Rand, locked.Kind, cardXP, card.Level, boxesLeft)
 
 		levelUp := card.GiveXP(rewards.CardXP)
 		if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card},
