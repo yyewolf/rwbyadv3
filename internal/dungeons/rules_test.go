@@ -77,12 +77,11 @@ func TestRulebook(t *testing.T) {
 	b.Rule("mean boss depth ×100", bossDepth*100/n)
 
 	// The mine pass: the first seed that rolls one, drawn in full, then the
-	// rate over many seeds. Version 1 floors never run the pass, so the
-	// sections above stay exactly as they were.
-	b.Section("A floor with a dust mine (version 2)")
+	// rate over many seeds.
+	b.Section("A floor with a dust mine")
 	mineSeed := int64(-1)
 	for seed := int64(1); seed <= 1000; seed++ {
-		if GenerateVersion(seed, 2).Dust >= 0 {
+		if Generate(seed).Dust >= 0 {
 			mineSeed = seed
 			break
 		}
@@ -90,21 +89,21 @@ func TestRulebook(t *testing.T) {
 	if mineSeed < 0 {
 		t.Fatal("no floor of seeds 1..1000 rolls a dust mine")
 	}
-	drawFloor(b, GenerateVersion(mineSeed, 2))
+	drawFloor(b, Generate(mineSeed))
 
 	b.Section(fmt.Sprintf("Dust mines over seeds 1..%d", n))
 	mines := 0
 	for seed := int64(1); seed <= n; seed++ {
-		if GenerateVersion(seed, 2).Dust >= 0 {
+		if Generate(seed).Dust >= 0 {
 			mines++
 		}
 	}
 	b.Rule("floors with a dust mine", mines)
 	b.Rule("mine rate ×1000", mines*1000/n)
 
-	b.Section("Floors of seeds 1..3 (version 3)")
+	b.Section("Floors of seeds 1..3")
 	for seed := int64(1); seed <= 3; seed++ {
-		drawFloor(b, GenerateVersion(seed, 3))
+		drawFloor(b, Generate(seed))
 	}
 
 	b.Section("Dungeon refill window by mode")

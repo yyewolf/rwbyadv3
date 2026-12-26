@@ -232,8 +232,8 @@ func TestEmbeddedRoomsValid(t *testing.T) {
 	}
 
 	for _, role := range []Role{RoleFight, RoleBoss, RoleStart, RoleTreasure, RoleAmbrosius, RoleSecret, RoleDust} {
-		if len(RoomsFor(role, FloorVersion)) != counts[role] {
-			t.Errorf("RoomsFor(%s) = %d rooms, want %d", role, len(RoomsFor(role, FloorVersion)), counts[role])
+		if len(RoomsFor(role)) != counts[role] {
+			t.Errorf("RoomsFor(%s) = %d rooms, want %d", role, len(RoomsFor(role)), counts[role])
 		}
 	}
 }
