@@ -19,6 +19,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	appenv "github.com/yyewolf/rwbyadv3/internal/env"
@@ -139,6 +141,7 @@ func newEnv(t *testing.T) *env {
 	announcer := &fakeAnnouncer{}
 	h := &BoxesApiHandler{
 		deps: &deps.Deps{
+			Rand:   lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)),
 			DB:     db,
 			Config: cfg,
 		},

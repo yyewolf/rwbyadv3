@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"math/rand"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -50,8 +51,9 @@ func Friendly(err error) string {
 	return ""
 }
 
-// randomGrimm is a grimm card's id, picked uniformly.
-func randomGrimm() (string, bool) {
+// randomGrimm is a grimm card's id, picked uniformly from r. The ids are
+// sorted so a seeded source picks the same Grimm every time.
+func randomGrimm(r lootkit.Source) (string, bool) {
 	var ids []string
 	for id, def := range cards.Cards {
 		if def.Type == cards.CardTypeGrimm {
@@ -61,7 +63,8 @@ func randomGrimm() (string, bool) {
 	if len(ids) == 0 {
 		return "", false
 	}
-	return ids[dice.RandN(0, len(ids))], true
+	sort.Strings(ids)
+	return ids[lootkit.Uniform(0, len(ids)-1).Int(r)], true
 }
 
 // StartSolo returns the player's active solo fight when one exists, else
@@ -94,7 +97,7 @@ func (e *Engine) StartSolo(ctx context.Context, playerID string) (f *models.PveF
 		return nil, false, ErrNoSelectedCard
 	}
 
-	grimmType, ok := randomGrimm()
+	grimmType, ok := randomGrimm(e.deps.Rand)
 	if !ok {
 		return nil, false, ErrNoGrimm
 	}

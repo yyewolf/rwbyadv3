@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/duel/ai"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
@@ -32,10 +31,10 @@ func TestRulebook(t *testing.T) {
 		}
 		b.Rule(fmt.Sprint("card level ", lvl), seen)
 	}
-	dice.Seed(1)
+	seed(1)
 	rarity := map[string]int{}
 	for range 10_000 {
-		rarity[fmt.Sprint(rollGrimmRarity())]++
+		rarity[fmt.Sprint(rollGrimmRarity(seeded))]++
 	}
 	b.Rule("Grimm rarity over 10000 seeded rolls", rarity)
 	b.Rule("Grimm snapshot", fmt.Sprintf("%+v", grimmSnapshotNoRarity()))
@@ -100,7 +99,7 @@ func TestRulebook(t *testing.T) {
 }
 
 func grimmSnapshotNoRarity() models.DuelFighter {
-	s := grimmSnapshot("beowolf", 7)
+	s := grimmSnapshot(seeded, "beowolf", 7)
 	s.Rarity = 0
 	return s
 }

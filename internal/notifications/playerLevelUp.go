@@ -12,7 +12,6 @@ import (
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
@@ -98,7 +97,7 @@ func rollRewards(r lootkit.Source, level, levelBefore int64, now time.Time) Play
 		rewards.Backpacks += lootkit.Count(drops, backpackLoot)
 
 		if gained%25 == 0 {
-			if card := lootbox.Pick(cards.Cards, "", now); card != nil {
+			if card := lootbox.Pick(r, cards.Cards, "", now); card != nil {
 				rewards.SpecialBoxes = append(rewards.SpecialBoxes, card.ID)
 			}
 		}
@@ -112,7 +111,7 @@ type playerLevelUpWorker struct {
 }
 
 func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {
-	rewards := rollRewards(dice.Source(), job.Args.Level, job.Args.LevelBefore, time.Now())
+	rewards := rollRewards(w.d.Rand, job.Args.Level, job.Args.LevelBefore, time.Now())
 
 	var player *models.Player
 	err := w.d.DB.Tx(ctx, func(tx *models.DB) error {

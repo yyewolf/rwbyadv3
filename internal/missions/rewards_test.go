@@ -3,7 +3,7 @@ package missions
 import (
 	"testing"
 
-	"github.com/yyewolf/rwbyadv3/internal/dice/dicetest"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -107,7 +107,7 @@ func TestRollRewards(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := rollRewards(dicetest.At(tt.rolls...), tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft)
+			got := rollRewards(lootkittest.At(tt.rolls...), tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft)
 			if got != tt.want {
 				t.Errorf("rollRewards(%v, %s, xp %d, level %d, boxes %d) = %+v, want %+v",
 					tt.rolls, tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft, got, tt.want)

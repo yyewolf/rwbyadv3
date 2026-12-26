@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
@@ -110,6 +112,7 @@ func openTestBox(t *testing.T, db *models.DB, playerID string, box *models.LootB
 
 func openReq(playerID string, kind Kind, count, backpackSize int) OpenRequest {
 	return OpenRequest{
+		Rand:         lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)),
 		PlayerID:     playerID,
 		Kind:         kind,
 		Count:        count,

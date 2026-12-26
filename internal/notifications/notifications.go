@@ -5,6 +5,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/riverqueue/river"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -15,6 +16,8 @@ import (
 // client the level up workers queue their DM on, and Discord to open the
 // DM channels and send.
 type Deps struct {
+	// Rand rolls the level up rewards; RegisterWorkers refuses a nil one.
+	Rand    lootkit.Source
 	DB      *models.DB
 	Config  *env.Config
 	Jobs    *jobs.Client
@@ -31,6 +34,9 @@ type Messenger interface {
 // RegisterWorkers adds the notification workers to the job client. Call once,
 // before the client starts.
 func RegisterWorkers(workers *river.Workers, d Deps) {
+	if d.Rand == nil {
+		panic("notifications: RegisterWorkers without a random source")
+	}
 	river.AddWorker(workers, &sendDmWorker{d: d})        // Some component needs to send a DM
 	river.AddWorker(workers, &cardLevelUpWorker{d: d})   // A card just leveled up
 	river.AddWorker(workers, &playerLevelUpWorker{d: d}) // A player just leveled up

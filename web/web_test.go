@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/market"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -262,6 +264,7 @@ func doTopgg(t *testing.T, srv *httptest.Server, signature, body string) (*http.
 func testDeps(config *env.Config, db *models.DB) *deps.Deps {
 	bus := events.New()
 	return &deps.Deps{
+		Rand:   lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)),
 		Config: config,
 		Events: bus,
 		DB:     db,

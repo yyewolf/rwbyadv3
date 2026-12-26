@@ -16,8 +16,8 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -53,6 +53,8 @@ var (
 // Discord to post and redraw the arena's public message. Discord may be nil
 // (tests): the message post and the refreshes are skipped.
 type Deps struct {
+	// Rand rolls spawns and bosses; New refuses a nil one.
+	Rand    lootkit.Source
 	DB      *models.DB
 	Jobs    *jobs.Client
 	Discord Discord
@@ -74,6 +76,9 @@ type Service struct {
 
 // New builds the arena service.
 func New(d Deps) *Service {
+	if d.Rand == nil {
+		panic("arenas: New without a random source")
+	}
 	return &Service{deps: d}
 }
 
@@ -153,7 +158,7 @@ func (s *Service) MaybeSpawn(ctx context.Context, guildID, fallbackChannelID str
 		return
 	}
 
-	if !ShouldSpawn(setting, time.Now(), dice.RandN(0, 100)) {
+	if !ShouldSpawn(setting, time.Now(), lootkit.Uniform(0, 99).Int(s.deps.Rand)) {
 		return
 	}
 
@@ -163,8 +168,9 @@ func (s *Service) MaybeSpawn(ctx context.Context, guildID, fallbackChannelID str
 }
 
 // pickBoss is a random Grimm card id, preferring the Limited category half
-// the time. v2 has ten Classic and one Limited Grimm, no Rare.
-func pickBoss() (string, bool) {
+// the time, rolled from r. v2 has ten Classic and one Limited Grimm, no
+// Rare.
+func pickBoss(r lootkit.Source) (string, bool) {
 	var all, limited []string
 	for id, def := range cards.Cards {
 		if def.Type != cards.CardTypeGrimm {
@@ -182,11 +188,15 @@ func pickBoss() (string, bool) {
 	if len(all) == 0 {
 		return "", false
 	}
-	// In id order, so seeded dice pick the same boss every time.
+	// In id order, so a seeded source picks the same boss every time.
 	sort.Strings(all)
 	sort.Strings(limited)
-	if len(limited) > 0 && dice.RandN(0, 2) == 0 {
-		return limited[dice.RandN(0, len(limited))], true
+	pick := func(ids []string) lootkit.Entry[string] {
+		return lootkit.OneOfBy(ids, func(string) float64 { return 1 }, lootkit.Item[string])
 	}
-	return all[dice.RandN(0, len(all))], true
+	table := pick(all)
+	if len(limited) > 0 {
+		table = lootkit.OneOf(lootkit.Weight(1, pick(limited)), lootkit.Weight(1, table))
+	}
+	return lootkit.Roll(r, table)[0].Item, true
 }

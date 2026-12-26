@@ -63,6 +63,7 @@ func (h *BoxesApiHandler) Open(ctx context.Context, in *OpenInput) (*api.Output[
 	me := session.GetSessionFromContext(ctx).PlayerID
 
 	res, err := h.open(ctx, h.deps.DB, lootbox.OpenRequest{
+		Rand:         h.deps.Rand,
 		PlayerID:     me,
 		Kind:         lootbox.Kind(in.Body.Kind),
 		Count:        in.Body.Count,

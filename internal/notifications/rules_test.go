@@ -6,9 +6,8 @@ import (
 	"time"
 
 	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
-	"github.com/yyewolf/rwbyadv3/internal/dice/dicetest"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
 
@@ -41,7 +40,7 @@ func TestEveryTenLevelsPaysDust(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rewards := rollRewards(dicetest.At(dicetest.Top), tt.level, tt.levelBefore, now)
+			rewards := rollRewards(lootkittest.At(lootkittest.Top), tt.level, tt.levelBefore, now)
 			if rewards.Dust != tt.wantDust {
 				t.Errorf("rollRewards(%d, %d): got %d dust crystal(s), want %d",
 					tt.level, tt.levelBefore, rewards.Dust, tt.wantDust)
@@ -61,8 +60,8 @@ func TestRulebook(t *testing.T) {
 	b := rulebook.New()
 	b.Section("Liens for reaching a level (min..max)")
 	for _, lvl := range []int64{2, 5, 10, 25, 50, 100, 200} {
-		lo := rollRewards(dicetest.At(0), lvl, lvl-1, now).Liens
-		hi := rollRewards(dicetest.At(dicetest.Top), lvl, lvl-1, now).Liens
+		lo := rollRewards(lootkittest.At(0), lvl, lvl-1, now).Liens
+		hi := rollRewards(lootkittest.At(lootkittest.Top), lvl, lvl-1, now).Liens
 		b.Rule(fmt.Sprint("level ", lvl), fmt.Sprintf("%d..%d", lo, hi))
 	}
 
@@ -71,11 +70,11 @@ func TestRulebook(t *testing.T) {
 
 	b.Section("Per single level-up over 10000 seeded ones: boxes, rare boxes, dust, backpacks, special boxes (totals)")
 	for _, lvl := range []int64{9, 10, 11, 20, 25, 50, 100} {
-		dice.Seed(1)
+		seed(1)
 		var sum PlayerLevelUpRewards
 		var special int
 		for range 10_000 {
-			r := rollRewards(dice.Source(), lvl, lvl-1, now)
+			r := rollRewards(seeded, lvl, lvl-1, now)
 			sum.Boxes += r.Boxes
 			sum.RareBoxes += r.RareBoxes
 			sum.Dust += r.Dust

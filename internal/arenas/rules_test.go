@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
@@ -77,7 +76,7 @@ func TestRulebook(t *testing.T) {
 	sort.Strings(limited)
 	b.Rule("candidates", all)
 	b.Rule("limited, picked half the time", limited)
-	dice.Seed(1)
+	seed(1)
 	isLimited := map[string]bool{}
 	for _, id := range limited {
 		isLimited[id] = true
@@ -85,7 +84,7 @@ func TestRulebook(t *testing.T) {
 	hits := 0
 	const n = 10_000
 	for range n {
-		id, _ := pickBoss()
+		id, _ := pickBoss(seeded)
 		if isLimited[id] {
 			hits++
 		}

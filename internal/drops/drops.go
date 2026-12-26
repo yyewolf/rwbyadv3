@@ -11,7 +11,6 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/lootkit"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -36,6 +35,8 @@ type Sender interface {
 // box is still granted, only the announcement is skipped. So may
 // CommandMention: the link falls back to plain /open.
 type Deps struct {
+	// Rand rolls the drops. A nil one (a wiring bug) logs and drops nothing.
+	Rand           lootkit.Source
 	DB             *models.DB
 	Discord        Sender
 	CommandMention func(string) string
@@ -64,7 +65,11 @@ func Roll(r lootkit.Source) (models.LootBoxType, bool) {
 // goroutine from the message handler. The roll comes first: almost every
 // message ends there, without a query.
 func MaybeDrop(ctx context.Context, d Deps, playerID, guildID, channelID string) {
-	if boxType, ok := Roll(dice.Source()); ok {
+	if d.Rand == nil {
+		slog.Error("chat drops have no random source")
+		return
+	}
+	if boxType, ok := Roll(d.Rand); ok {
 		drop(ctx, d, playerID, guildID, channelID, boxType)
 	}
 }

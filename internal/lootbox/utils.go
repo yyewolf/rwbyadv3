@@ -1,24 +1,35 @@
 package lootbox
 
 import (
-	"github.com/yyewolf/rwbyadv3/internal/dice"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// Tier is how a box tier rolls: its IV and rarity dice, plus the rarity
-// floor clamping the roll up. Floors: classic none, rare Uncommon,
+// Tier is how a box tier rolls: its IV and rarity dists, both folded into
+// [0, 100], plus the rarity floor clamping the roll up. Floors: classic none, rare Uncommon,
 // special Rare. Clamping keeps the top rarities at the dice's own odds
 // where re-rolling would inflate them.
 type Tier struct {
-	IVDie     dice.Dice
-	RarityDie dice.Dice
+	IVDie     lootkit.FloatDist
+	RarityDie lootkit.FloatDist
 	Floor     int
 }
 
+// tier builds a tier from its IV mean and rarity rate. Both rolls are
+// reflected into [0, 100]: a roll past a bound folds back near it, so no
+// IV piles up on exactly 100.
+func tier(ivMean, rarityRate float64, floor int) Tier {
+	return Tier{
+		IVDie:     lootkit.Reflect(lootkit.NormalFloat(ivMean, 15), 0, 100),
+		RarityDie: lootkit.Reflect(lootkit.ExponentialFloat(rarityRate), 0, 100),
+		Floor:     floor,
+	}
+}
+
 var (
-	Classic = Tier{IVDie: dice.NormalLootDie, RarityDie: dice.NormalLootExp, Floor: 0}
-	Rare    = Tier{IVDie: dice.RareLootDie, RarityDie: dice.RareLootExp, Floor: 1}
-	Special = Tier{IVDie: dice.LimitedLootDie, RarityDie: dice.LimitedLootExp, Floor: 2}
+	Classic = tier(50, 0.1, 0)
+	Rare    = tier(55, 0.09, 1)
+	Special = tier(62, 0.08, 2)
 )
 
 // TierOf maps a box row's type to its tier. Every type is a tier since the

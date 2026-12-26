@@ -6,7 +6,6 @@ import (
 
 	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
@@ -33,8 +32,8 @@ func TestRulebook(t *testing.T) {
 	for _, k := range []models.ExpeditionKind{models.ExpeditionMission, models.ExpeditionHunt} {
 		for _, lvl := range []int64{1, 10, 50} {
 			for _, left := range []int64{5, 1, 0} {
-				dice.Seed(1)
-				rng := dice.Source()
+				seed(1)
+				rng := seeded
 				var failed, classic, rare, dropped int
 				var xps = map[int64]bool{}
 				lo, hi, sum, paid := int64(1<<62), int64(0), int64(0), 0
@@ -71,8 +70,8 @@ func TestRulebook(t *testing.T) {
 
 	b.Section("Mission liens bounds by card level (the level bonus stops at liensLevelCap)")
 	for _, lvl := range []int64{1, 50, 100, 101, 250, 500} {
-		dice.Seed(1)
-		rng := dice.Source()
+		seed(1)
+		rng := seeded
 		lo, hi := int64(1<<62), int64(0)
 		for range 5_000 {
 			r := rollRewards(rng, models.ExpeditionMission, 100, lvl, 5)

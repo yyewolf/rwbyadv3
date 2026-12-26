@@ -8,7 +8,6 @@ import (
 
 	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
-	"github.com/yyewolf/rwbyadv3/internal/dice"
 )
 
 // family is one base card with the members eligible for this pick.
@@ -19,8 +18,7 @@ type family struct {
 
 // Pick draws one card in two steps: a family (a base card and its
 // variants) weighted by the base card's effective scarcity, then a
-// member of that family weighted by the member's own. It rolls pickTable
-// from the shared dice, so dice.Seed replays it exactly.
+// member of that family weighted by the member's own, rolled from r.
 //
 // A set id restricts step 2 to members carrying that set in their
 // categories, in season or not — including seasonal variants, which is
@@ -29,7 +27,7 @@ type family struct {
 //
 // A tier pick (setID == "") only sees base cards and variants whose
 // season is running at now.
-func Pick(cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
+func Pick(r lootkit.Source, cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
 	table := pickTable(cs, setID, now)
 	if table == nil && setID != "" {
 		table = pickTable(cs, "", now)
@@ -37,7 +35,7 @@ func Pick(cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
 	if table == nil {
 		return nil
 	}
-	return lootkit.Roll(dice.Source(), table)[0].Item
+	return lootkit.Roll(r, table)[0].Item
 }
 
 // pickTable is the two step pick as a lootkit table, nil when no card is

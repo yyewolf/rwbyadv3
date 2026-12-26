@@ -59,6 +59,7 @@ Some systems rebuild their state from a seed or from stored moves, so changing t
 
 - Fights replay their stored moves, so a change to the combat math changes how fights in progress continue (see [Duels and the fight engine](/docs/developer/duels/)).
 - Dungeon floors regenerate from their seed and room loot from the room's seed. Until v2.0.0 there is no compatibility layer: every stored floor version builds today's floor, so a generation or loot change moves runs in progress. Runs still record `FloorVersion`, which is where `dungeons.GenerateVersion` would branch if old layouts ever need to come back.
+- Live rolls (loot boxes, drops, rewards, Grimm and arena picks) draw from `deps.Deps.Rand`, one locked lootkit source built in `app.New`; packages receive it through their own `Deps`. Tests pass a seeded source, or script each roll with `lootkittest.At`.
 
 ## Releases
 
