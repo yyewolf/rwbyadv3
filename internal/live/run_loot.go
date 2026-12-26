@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"strings"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -64,82 +65,9 @@ func (r *Run) buildRoom(i int) {
 // roomLoot draws one room's loot from its seed: kill-drop amounts keyed by
 // spawn-marker order, and the pickups lying on their markers — Liens spots,
 // the chest's boxes, Ambrosius's offers, the secret room's rare box, the
-// mine room's Dust crystal.
+// mine room's Dust crystal. What was taken (or declined) is left out.
 func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
-	fr := r.floor.Rooms[i]
-	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
-	secret := fr.Role == dungeons.RoleSecret
-	scale := lootScale(fr.Template.Difficulty)
-
-	var out []pickup
-	var drops []dropInfo
-	spots, offers := 0, 0
-	for y, row := range fr.Template.Rows {
-		for x := 0; x < len(row); x++ {
-			switch row[x] {
-			case 'g', 'G', 'f', 'B':
-				drops = append(drops, dropInfo{
-					id:  fmt.Sprintf("r%d-k%d", i, len(drops)),
-					amt: int(float64(10+rng.Intn(31)) * scale),
-				})
-			case '$':
-				amt := int(float64(30+rng.Intn(91)) * scale)
-				if secret {
-					amt *= 2 // the secret room pays double
-				}
-				out = append(out, pickup{
-					ID: fmt.Sprintf("r%d-s%d", i, spots), Kind: kindLiens, Amount: amt,
-					Pos: tileCentre(r, x, y),
-				})
-				spots++
-			case 'C':
-				n := 1 + rng.Intn(3)
-				classic, grimm := 0, 0
-				for range n {
-					if rng.Intn(2) == 0 {
-						classic++
-					} else {
-						grimm++
-					}
-				}
-				// Grimm boxes merged into the classic ones: one pickup
-				// carries both counts, in the same draw order as before.
-				if classic+grimm > 0 {
-					out = append(out, pickup{
-						ID: fmt.Sprintf("r%d-c", i), Kind: kindBoxClassic, Amount: classic + grimm,
-						Pos: tileCentre(r, x, y),
-					})
-				}
-			case 'o':
-				p := pickup{ID: fmt.Sprintf("r%d-o%d", i, offers), Pos: tileCentre(r, x, y)}
-				offers++
-				if rng.Float64() < 0.5 {
-					p.Kind, p.Amount = kindLiens, 100+rng.Intn(351)
-				} else {
-					p.Kind, p.Amount = kindBoxClassic, 1+rng.Intn(3)
-				}
-				out = append(out, p)
-			case '*':
-				// The mine's crystal: one Dust, or two on the roll. It only
-				// appears in dust templates, so the draw order here moves
-				// no other room's loot.
-				amt := 1
-				if rng.Float64() < dungeons.DustDoubleChance {
-					amt = 2
-				}
-				out = append(out, pickup{
-					ID: fmt.Sprintf("r%d-d", i), Kind: kindDust, Amount: amt,
-					Pos: tileCentre(r, x, y),
-				})
-			}
-		}
-	}
-	if secret && rng.Float64() < rareBoxChance {
-		out = append(out, pickup{
-			ID: fmt.Sprintf("r%d-b", i), Kind: kindBoxRare, Amount: 1,
-			Pos: vec{float64(dungeons.RoomW) * TileSize / 2, float64(dungeons.RoomH) * TileSize / 2},
-		})
-	}
+	out, drops := r.drawLoot(i)
 
 	// A declined set of Ambrosius offers never comes back: once any offer of
 	// the room was taken, the whole set is gone for good. Pickups already
@@ -163,6 +91,91 @@ func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
 		kept = append(kept, p)
 	}
 	return kept, drops
+}
+
+// markerTable is the loot one template marker rolls,
+// nil for a marker that holds none. scale is the room's loot multiplier;
+// a secret room pays its Liens spots double.
+func markerTable(marker byte, scale float64, secret bool) lootkit.Entry[string] {
+	switch marker {
+	case 'g', 'G', 'f', 'B':
+		return lootkit.Amount(kindLiens, lootkit.Scale(lootkit.Uniform(10, 40), scale))
+	case '$':
+		spot := lootkit.Scale(lootkit.Uniform(30, 120), scale)
+		if secret {
+			spot = lootkit.Scale(spot, 2)
+		}
+		return lootkit.Amount(kindLiens, spot)
+	case 'C':
+		return lootkit.Amount(kindBoxClassic, lootkit.Uniform(1, 3))
+	case 'o':
+		return lootkit.OneOf(
+			lootkit.Weight(1, lootkit.Amount(kindLiens, lootkit.Uniform(100, 450))),
+			lootkit.Weight(1, lootkit.Amount(kindBoxClassic, lootkit.Uniform(1, 3))),
+		)
+	case '*':
+		return lootkit.All(lootkit.Item(kindDust), lootkit.Chance(dungeons.DustDoubleChance, lootkit.Item(kindDust)))
+	}
+	return nil
+}
+
+// secretTable is the rare box a secret room may hold.
+func secretTable() lootkit.Entry[string] {
+	return lootkit.Chance(rareBoxChance, lootkit.Item(kindBoxRare))
+}
+
+// drawLoot rolls one room's marker tables in marker order from the room's
+// loot seed, so a rebuild offers the same amounts, and lays each drop on
+// its marker.
+func (r *Run) drawLoot(i int) ([]pickup, []dropInfo) {
+	fr := r.floor.Rooms[i]
+	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
+	secret := fr.Role == dungeons.RoleSecret
+	scale := lootScale(fr.Template.Difficulty)
+
+	var out []pickup
+	var drops []dropInfo
+	spots, offers := 0, 0
+	for y, row := range fr.Template.Rows {
+		for x := 0; x < len(row); x++ {
+			table := markerTable(row[x], scale, secret)
+			if table == nil {
+				continue
+			}
+			rolled := lootkit.Roll(rng, table)
+			pos := tileCentre(r, x, y)
+			switch row[x] {
+			case 'g', 'G', 'f', 'B':
+				drops = append(drops, dropInfo{
+					id:  fmt.Sprintf("r%d-k%d", i, len(drops)),
+					amt: lootkit.Count(rolled, kindLiens),
+				})
+			case '$':
+				for _, d := range rolled {
+					out = append(out, pickup{ID: fmt.Sprintf("r%d-s%d", i, spots), Kind: d.Item, Amount: d.N, Pos: pos})
+				}
+				spots++
+			case 'C':
+				for _, d := range rolled {
+					out = append(out, pickup{ID: fmt.Sprintf("r%d-c", i), Kind: d.Item, Amount: d.N, Pos: pos})
+				}
+			case 'o':
+				for _, d := range rolled {
+					out = append(out, pickup{ID: fmt.Sprintf("r%d-o%d", i, offers), Kind: d.Item, Amount: d.N, Pos: pos})
+				}
+				offers++
+			case '*':
+				out = append(out, pickup{ID: fmt.Sprintf("r%d-d", i), Kind: kindDust, Amount: lootkit.Count(rolled, kindDust), Pos: pos})
+			}
+		}
+	}
+	if secret && len(lootkit.Roll(rng, secretTable())) > 0 {
+		out = append(out, pickup{
+			ID: fmt.Sprintf("r%d-b", i), Kind: kindBoxRare, Amount: 1,
+			Pos: vec{float64(dungeons.RoomW) * TileSize / 2, float64(dungeons.RoomH) * TileSize / 2},
+		})
+	}
+	return out, drops
 }
 
 // take records a pickup as taken: it joins the run's Taken list, the

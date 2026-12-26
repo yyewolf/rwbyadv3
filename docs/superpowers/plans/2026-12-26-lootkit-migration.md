@@ -13,8 +13,8 @@
 ## Design decisions
 
 1. **Daily reward odds become `Percent(89)`.** Today's 89.12% is an accident of the old table (five draws, a nothing entry that wears down, Liens at most once). The amount stays `Clamp(Normal(120*(streak%7+1), 50), 100, 1500)`; lootkit's Normal rounds, so amounts rise half a Lien on average.
-2. **The dungeon chest becomes `Amount(boxClassic, Uniform(1, 3))`** on version 4 floors. The old coin flips between classic and grimm boxes were kept only to preserve draw order after grimm boxes merged into classic; the drop is identical.
-3. **Dungeon loot is versioned with the floor.** `dungeons.FloorVersion` goes to 4 with no layout change; version 1 to 3 rooms keep today's `roomLoot` untouched as `roomLootV3`. Runs abandon after 30 idle minutes, so a follow-up may delete `roomLootV3` one release later; not in this plan.
+2. **The dungeon chest becomes `Amount(boxClassic, Uniform(1, 3))`**. The old coin flips between classic and grimm boxes were kept only to preserve draw order after grimm boxes merged into classic; the drop is identical.
+3. **Dungeon loot is versioned with the floor.** `dungeons.FloorVersion` goes to 4 with no layout change; version 1 to 3 rooms keep today's `roomLoot` untouched as `roomLootV3`. Superseded during review: the owner sunset the old loot, since only preprod runs. Every floor rolls the lootkit tables, `FloorVersion` stays 3, and `roomLootV3` with its pin is gone.
 4. **No player line.** Every distribution keeps its range and odds (the daily chance moves 0.12 points). Commits carry no `player:` line.
 5. **Out of scope:** the IV and rarity dice in `lootbox.Roll` and `pve`, the arena and Grimm opponent picks. They are not loot tables.
 
