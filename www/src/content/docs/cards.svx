@@ -30,7 +30,7 @@ Cards earn XP from fights (dungeons, duels, Grimm fights and arenas), from missi
 
 `/select card` equips a card. Dungeons, duels and Grimm fights all use the selected card.
 
-`/info card` shows one card in detail: banner, stats, rarity, Value, buffs. Without a card it shows the selected one.
+`/info card` shows one card in detail: banner, stats, rarity, Value, buffs. Without a card it shows the selected one. On your own card, the `⋯` menu beside the Upgrade and Buff buttons selects it, adds or removes it from your favorites, or releases it.
 
 `/compare card1 card2` puts two cards side by side and bolds the winner of each line.
 

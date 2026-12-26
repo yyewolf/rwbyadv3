@@ -60,6 +60,7 @@ func RemoveCommand(deps *deps.Deps) builder.Command {
 		Handler: cmd.HandleCommand,
 		Register: func(r handler.Router) {
 			cmd.confirmation.SetupMux(r)
+			r.MenuActionItemComponent(cardMenuReleaseId, cmd.HandleMenu)
 		},
 	}
 }
@@ -83,15 +84,33 @@ func (cmd *removeCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	refusal, err := cmd.removableRefusal(event.Ctx, currentPlayer, card.ID)
+	return cmd.ask(event.Ctx, event, currentPlayer, card)
+}
+
+// HandleMenu asks to release the card from the /info card menu. The menu
+// already disables the item on a card that cannot go, but it may be stale.
+func (cmd *removeCommand) HandleMenu(_ discord.MenuActionItemInteractionData, event *handler.ComponentEvent) error {
+	card, err := menuCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
+		return err
+	}
+
+	currentPlayer, err := cmd.deps.DB.LoadPlayer(event.Ctx, event.User().ID, models.WithSelectedCard)
+	if err != nil {
+		return err
+	}
+
+	return cmd.ask(event.Ctx, event, currentPlayer, card)
+}
+
+// ask shows the release confirmation for the card, or why it cannot go.
+func (cmd *removeCommand) ask(ctx context.Context, event ui.Replier, currentPlayer *models.Player, card *models.Card) error {
+	refusal, err := cmd.removableRefusal(ctx, currentPlayer, card.ID)
 	if err != nil {
 		return err
 	}
 	if refusal != "" {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent(refusal).
-			WithEphemeral(true),
-		)
+		return event.CreateMessage(ui.Ephemeral(refusal))
 	}
 
 	return cmd.confirmation.AskForConfirmation(

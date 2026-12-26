@@ -52,7 +52,8 @@ func Apply(msg discord.MessageCreate) discord.MessageCreate {
 // given, so the rules differ a little from a create:
 //
 //   - Embeds absent: nothing to convert, the edit goes out as it is.
-//   - Components set to rows: they fold into the last container.
+//   - Components set to rows: they fold into the last container. So does
+//     any other container child passed there, like a collapsible.
 //   - Components set to an empty slice, the bot's "clear the buttons"
 //     idiom: the containers go out without rows, which clears the buttons
 //     while keeping the card a V2 message needs.
@@ -312,37 +313,44 @@ func truncate(text string, max int) string {
 	return string([]rune(text)[:max])
 }
 
-// walkText visits every text display in the tree. A visitor rewrites a
-// display by returning its new content with true; the walk splices the
-// change back into the tree.
+// walkText visits every text display in the tree, those inside sections and
+// collapsibles included. A visitor rewrites a display by returning its new
+// content with true; the walk splices the change back into the tree.
 func walkText(tree []discord.LayoutComponent, visit func(content string) (string, bool)) {
 	for i, component := range tree {
-		switch c := component.(type) {
-		case discord.TextDisplayComponent:
-			if content, changed := visit(c.Content); changed {
-				tree[i] = c.WithContent(content)
-			}
-		case discord.ContainerComponent:
-			for j, sub := range c.Components {
-				switch s := sub.(type) {
-				case discord.TextDisplayComponent:
-					if content, changed := visit(s.Content); changed {
-						c.Components[j] = s.WithContent(content)
-					}
-				case discord.SectionComponent:
-					for k, part := range s.Components {
-						if display, ok := part.(discord.TextDisplayComponent); ok {
-							if content, changed := visit(display.Content); changed {
-								s.Components[k] = display.WithContent(content)
-							}
-						}
-					}
-					c.Components[j] = s
-				}
-			}
-			tree[i] = c
-		}
+		tree[i] = rewriteText(component, visit).(discord.LayoutComponent)
 	}
+}
+
+// rewriteText runs the visitor over one component and everything nested in
+// it, returning the component with the changes spliced in. It hands back the
+// same concrete type it was given, so callers can assert it back into the
+// slot it came from.
+func rewriteText(component discord.Component, visit func(content string) (string, bool)) discord.Component {
+	switch c := component.(type) {
+	case discord.TextDisplayComponent:
+		if content, changed := visit(c.Content); changed {
+			return c.WithContent(content)
+		}
+	case discord.ContainerComponent:
+		for j, sub := range c.Components {
+			c.Components[j] = rewriteText(sub, visit).(discord.ContainerSubComponent)
+		}
+		return c
+	case discord.SectionComponent:
+		for k, part := range c.Components {
+			c.Components[k] = rewriteText(part, visit).(discord.SectionSubComponent)
+		}
+		return c
+	case discord.CollapsibleComponent:
+		for i := range c.Items {
+			for j, sub := range c.Items[i].Components {
+				c.Items[i].Components[j] = rewriteText(sub, visit).(discord.CollapsibleSubComponent)
+			}
+		}
+		return c
+	}
+	return component
 }
 
 // totalText counts the characters across every text display in the tree.
@@ -359,29 +367,43 @@ func totalText(tree []discord.LayoutComponent) int {
 // the way Discord caps a V2 message at 40.
 func countComponents(tree []discord.LayoutComponent) int {
 	count := 0
-	countSubs := func(subs []discord.ContainerSubComponent) int {
-		n := 0
-		for _, sub := range subs {
-			n++
-			if section, ok := sub.(discord.SectionComponent); ok {
-				n += len(section.Components) + 1
-			}
-			if row, ok := sub.(discord.ActionRowComponent); ok {
-				n += len(row.Components)
-			}
-		}
-		return n
-	}
 	for _, component := range tree {
-		count++
-		switch c := component.(type) {
-		case discord.ContainerComponent:
-			count += countSubs(c.Components)
-		case discord.ActionRowComponent:
-			count += len(c.Components)
-		case discord.SectionComponent:
-			count += len(c.Components) + 1
-		}
+		count += countComponent(component)
 	}
 	return count
+}
+
+// countComponent counts one component and everything nested in it: a
+// section's accessory, a row's buttons, an overflow menu's items and a
+// collapsible's contents all count toward the cap.
+func countComponent(component discord.Component) int {
+	n := 1
+	switch c := component.(type) {
+	case discord.ContainerComponent:
+		for _, sub := range c.Components {
+			n += countComponent(sub)
+		}
+	case discord.SectionComponent:
+		for _, part := range c.Components {
+			n += countComponent(part)
+		}
+		if c.Accessory != nil {
+			n += countComponent(c.Accessory)
+		}
+	case discord.ActionRowComponent:
+		for _, sub := range c.Components {
+			n += countComponent(sub)
+		}
+	case discord.OverflowMenuComponent:
+		for _, group := range c.Groups {
+			n += len(group.Components)
+		}
+	case discord.CollapsibleComponent:
+		for _, item := range c.Items {
+			for _, sub := range item.Components {
+				n += countComponent(sub)
+			}
+		}
+	}
+	return n
 }
