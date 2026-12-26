@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 )
@@ -18,8 +19,8 @@ type family struct {
 
 // Pick draws one card in two steps: a family (a base card and its
 // variants) weighted by the base card's effective scarcity, then a
-// member of that family weighted by the member's own. Every draw walks
-// cumulative weights from dice.RandN, so dice.Seed replays it exactly.
+// member of that family weighted by the member's own. It rolls pickTable
+// from the shared dice, so dice.Seed replays it exactly.
 //
 // A set id restricts step 2 to members carrying that set in their
 // categories, in season or not — including seasonal variants, which is
@@ -29,14 +30,19 @@ type family struct {
 // A tier pick (setID == "") only sees base cards and variants whose
 // season is running at now.
 func Pick(cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
-	card := pick(cs, setID, now)
-	if card == nil && setID != "" {
-		card = pick(cs, "", now)
+	table := pickTable(cs, setID, now)
+	if table == nil && setID != "" {
+		table = pickTable(cs, "", now)
 	}
-	return card
+	if table == nil {
+		return nil
+	}
+	return lootkit.Roll(dice.Source(), table)[0].Item
 }
 
-func pick(cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
+// pickTable is the two step pick as a lootkit table, nil when no card is
+// eligible.
+func pickTable(cs map[string]*cards.Card, setID string, now time.Time) lootkit.Entry[*cards.Card] {
 	byBase := make(map[string]*family, len(cs))
 	families := make([]*family, 0, len(cs))
 
@@ -62,18 +68,19 @@ func pick(cs map[string]*cards.Card, setID string, now time.Time) *cards.Card {
 	sort.Slice(families, func(i, j int) bool {
 		return families[i].base.ID < families[j].base.ID
 	})
+	for _, f := range families {
+		slices.SortFunc(f.members, func(a, b *cards.Card) int {
+			return strings.Compare(a.ID, b.ID)
+		})
+	}
 
-	f := weightedPick(families, func(f *family) int {
-		return Weight(EffectiveScarcity(f.base, now))
-	})
-
-	slices.SortFunc(f.members, func(a, b *cards.Card) int {
-		return strings.Compare(a.ID, b.ID)
-	})
-
-	return weightedPick(f.members, func(c *cards.Card) int {
-		return Weight(EffectiveScarcity(c, now))
-	})
+	weight := func(c *cards.Card) float64 { return float64(Weight(EffectiveScarcity(c, now))) }
+	return lootkit.OneOfBy(families,
+		func(f *family) float64 { return weight(f.base) },
+		func(f *family) lootkit.Entry[*cards.Card] {
+			return lootkit.OneOfBy(f.members, weight, lootkit.Item[*cards.Card])
+		},
+	)
 }
 
 // eligible says whether a card may come out of this pick: for a tier
@@ -89,25 +96,4 @@ func eligible(c *cards.Card, setID string, now time.Time) bool {
 		return c.Parent == nil || InSeason(c.SeasonKind(), now)
 	}
 	return slices.Contains(c.Categories, setID)
-}
-
-// weightedPick draws one entry by cumulative weight: n lands somewhere
-// in [0, total), and the entry whose weight covers n wins.
-func weightedPick[T any](items []T, weight func(T) int) T {
-	total := 0
-	for _, item := range items {
-		total += weight(item)
-	}
-
-	n := dice.RandN(0, total)
-	for _, item := range items {
-		n -= weight(item)
-		if n < 0 {
-			return item
-		}
-	}
-
-	// RandN never returns total, and every weight is positive; this is
-	// only here for the compiler.
-	return items[len(items)-1]
 }
