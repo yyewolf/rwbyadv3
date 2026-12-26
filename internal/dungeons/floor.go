@@ -22,11 +22,14 @@ type FloorRoom struct {
 
 // Floor is a generated dungeon floor; Rooms[0] is the start room.
 type Floor struct {
-	Seed   int64
-	Rooms  []*FloorRoom
-	Boss   int
-	Secret int // -1 when none
-	Dust   int // the dust mine's room, -1 when none
+	Seed int64
+	// Version is the generator version that built the floor; a run's rooms
+	// roll the loot of that version.
+	Version int
+	Rooms   []*FloorRoom
+	Boss    int
+	Secret  int // -1 when none
+	Dust    int // the dust mine's room, -1 when none
 }
 
 // dirDelta holds the grid step per Dir: 0 N, 1 E, 2 S, 3 W.
@@ -37,10 +40,12 @@ func opposite(d Dir) Dir { return Dir((int(d) + 2) % 4) }
 
 // The floor generator's version. Version 1 is the layout the game shipped
 // with; version 2 adds the rare dust mine pass; version 3 draws from the
-// rooms added since and avoids showing a template twice on one floor. A run stores the version
+// rooms added since and avoids showing a template twice on one floor;
+// version 4 keeps version 3's layouts and rolls room loot from lootkit
+// tables. A run stores the version
 // that built its floor, so a rebuild mid-run always draws what the player
 // saw when the run started.
-const FloorVersion = 3
+const FloorVersion = 4
 
 // DustRoomChance is how often a version 2 floor hides a dust mine.
 const DustRoomChance = 0.10
@@ -82,6 +87,7 @@ func GenerateVersion(seed int64, version int) *Floor {
 		return nil
 	}
 	f.Seed = seed
+	f.Version = version
 	if version >= 2 {
 		addDustMine(f, version)
 	}

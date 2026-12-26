@@ -42,3 +42,44 @@ func TestV3LootUnchanged(t *testing.T) {
 	}
 	rulebook.CheckString(t, "loot_v3", b.String())
 }
+
+// TestV4LootRanges rolls version 4 rooms from their lootkit tables: every
+// pickup stays in its table's range, and the loot differs from version 3
+// on the same layouts, so the new tables are the ones rolling.
+func TestV4LootRanges(t *testing.T) {
+	loadCards(t)
+	for seed := int64(1); seed <= 200; seed++ {
+		floor := dungeons.GenerateVersion(seed, 4)
+		r := NewRun(fighter("p", "ruby"), floor, nil)
+		for i, fr := range floor.Rooms {
+			scale := lootScale(fr.Template.Difficulty)
+			pickups, drops := r.roomLoot(i)
+			for _, d := range drops {
+				if lo, hi := int(10*scale), int(40*scale); d.amt < lo || d.amt > hi {
+					t.Errorf("seed %d room %d kill drop %d, want %d..%d", seed, i, d.amt, lo, hi)
+				}
+			}
+			for _, p := range pickups {
+				lo, hi := 1, 1
+				switch {
+				case strings.Contains(p.ID, "-s"):
+					lo, hi = int(30*scale), 2*int(120*scale)
+				case strings.HasSuffix(p.ID, "-c"):
+					lo, hi = 1, 3
+				case strings.Contains(p.ID, "-o") && p.Kind == kindLiens:
+					lo, hi = 100, 450
+				case strings.Contains(p.ID, "-o"):
+					lo, hi = 1, 3
+				case strings.HasSuffix(p.ID, "-d"):
+					lo, hi = 1, 2
+				}
+				if p.Amount < lo || p.Amount > hi {
+					t.Errorf("seed %d room %d pickup %s %s = %d, want %d..%d", seed, i, p.ID, p.Kind, p.Amount, lo, hi)
+				}
+			}
+		}
+	}
+	if lootFixture(t, 4) == lootFixture(t, 3) {
+		t.Error("version 4 rolls the same loot as version 3")
+	}
+}

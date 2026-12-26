@@ -6,6 +6,7 @@ import (
 	"math/rand"
 	"strings"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -64,8 +65,130 @@ func (r *Run) buildRoom(i int) {
 // roomLoot draws one room's loot from its seed: kill-drop amounts keyed by
 // spawn-marker order, and the pickups lying on their markers — Liens spots,
 // the chest's boxes, Ambrosius's offers, the secret room's rare box, the
-// mine room's Dust crystal.
+// mine room's Dust crystal. The floor's version picks the draw; what was
+// taken (or declined) is left out.
 func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
+	var out []pickup
+	var drops []dropInfo
+	if r.floor.Version >= 4 {
+		out, drops = r.roomLootV4(i)
+	} else {
+		out, drops = r.roomLootV3(i)
+	}
+
+	// A declined set of Ambrosius offers never comes back: once any offer of
+	// the room was taken, the whole set is gone for good. Pickups already
+	// recorded are left out too.
+	prefix := fmt.Sprintf("r%d-o", i)
+	declined := false
+	for _, p := range r.taken {
+		if strings.HasPrefix(p.ID, prefix) {
+			declined = true
+			break
+		}
+	}
+	kept := out[:0]
+	for _, p := range out {
+		if declined && strings.HasPrefix(p.ID, prefix) {
+			continue
+		}
+		if r.takenKey[p.ID+"|"+p.Kind] {
+			continue
+		}
+		kept = append(kept, p)
+	}
+	return kept, drops
+}
+
+// markerTable is the loot one template marker rolls on a version 4 floor,
+// nil for a marker that holds none. scale is the room's loot multiplier;
+// a secret room pays its Liens spots double.
+func markerTable(marker byte, scale float64, secret bool) lootkit.Entry[string] {
+	switch marker {
+	case 'g', 'G', 'f', 'B':
+		return lootkit.Amount(kindLiens, lootkit.Scale(lootkit.Uniform(10, 40), scale))
+	case '$':
+		spot := lootkit.Scale(lootkit.Uniform(30, 120), scale)
+		if secret {
+			spot = lootkit.Scale(spot, 2)
+		}
+		return lootkit.Amount(kindLiens, spot)
+	case 'C':
+		return lootkit.Amount(kindBoxClassic, lootkit.Uniform(1, 3))
+	case 'o':
+		return lootkit.OneOf(
+			lootkit.Weight(1, lootkit.Amount(kindLiens, lootkit.Uniform(100, 450))),
+			lootkit.Weight(1, lootkit.Amount(kindBoxClassic, lootkit.Uniform(1, 3))),
+		)
+	case '*':
+		return lootkit.All(lootkit.Item(kindDust), lootkit.Chance(dungeons.DustDoubleChance, lootkit.Item(kindDust)))
+	}
+	return nil
+}
+
+// secretTable is the rare box a secret room may hold.
+func secretTable() lootkit.Entry[string] {
+	return lootkit.Chance(rareBoxChance, lootkit.Item(kindBoxRare))
+}
+
+// roomLootV4 rolls one room's marker tables in marker order from the
+// room's loot seed, so a rebuild offers the same amounts, and lays each
+// drop on its marker.
+func (r *Run) roomLootV4(i int) ([]pickup, []dropInfo) {
+	fr := r.floor.Rooms[i]
+	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
+	secret := fr.Role == dungeons.RoleSecret
+	scale := lootScale(fr.Template.Difficulty)
+
+	var out []pickup
+	var drops []dropInfo
+	spots, offers := 0, 0
+	for y, row := range fr.Template.Rows {
+		for x := 0; x < len(row); x++ {
+			table := markerTable(row[x], scale, secret)
+			if table == nil {
+				continue
+			}
+			rolled := lootkit.Roll(rng, table)
+			pos := tileCentre(r, x, y)
+			switch row[x] {
+			case 'g', 'G', 'f', 'B':
+				drops = append(drops, dropInfo{
+					id:  fmt.Sprintf("r%d-k%d", i, len(drops)),
+					amt: lootkit.Count(rolled, kindLiens),
+				})
+			case '$':
+				for _, d := range rolled {
+					out = append(out, pickup{ID: fmt.Sprintf("r%d-s%d", i, spots), Kind: d.Item, Amount: d.N, Pos: pos})
+				}
+				spots++
+			case 'C':
+				for _, d := range rolled {
+					out = append(out, pickup{ID: fmt.Sprintf("r%d-c", i), Kind: d.Item, Amount: d.N, Pos: pos})
+				}
+			case 'o':
+				for _, d := range rolled {
+					out = append(out, pickup{ID: fmt.Sprintf("r%d-o%d", i, offers), Kind: d.Item, Amount: d.N, Pos: pos})
+				}
+				offers++
+			case '*':
+				out = append(out, pickup{ID: fmt.Sprintf("r%d-d", i), Kind: kindDust, Amount: lootkit.Count(rolled, kindDust), Pos: pos})
+			}
+		}
+	}
+	if secret && len(lootkit.Roll(rng, secretTable())) > 0 {
+		out = append(out, pickup{
+			ID: fmt.Sprintf("r%d-b", i), Kind: kindBoxRare, Amount: 1,
+			Pos: vec{float64(dungeons.RoomW) * TileSize / 2, float64(dungeons.RoomH) * TileSize / 2},
+		})
+	}
+	return out, drops
+}
+
+// roomLootV3 draws one room's loot as floors before version 4 did, kept
+// unchanged so a run started on such a floor rebuilds the pickups its
+// player saw.
+func (r *Run) roomLootV3(i int) ([]pickup, []dropInfo) {
 	fr := r.floor.Rooms[i]
 	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
 	secret := fr.Role == dungeons.RoleSecret
@@ -141,28 +264,7 @@ func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
 		})
 	}
 
-	// A declined set of Ambrosius offers never comes back: once any offer of
-	// the room was taken, the whole set is gone for good. Pickups already
-	// recorded are left out too.
-	prefix := fmt.Sprintf("r%d-o", i)
-	declined := false
-	for _, p := range r.taken {
-		if strings.HasPrefix(p.ID, prefix) {
-			declined = true
-			break
-		}
-	}
-	kept := out[:0]
-	for _, p := range out {
-		if declined && strings.HasPrefix(p.ID, prefix) {
-			continue
-		}
-		if r.takenKey[p.ID+"|"+p.Kind] {
-			continue
-		}
-		kept = append(kept, p)
-	}
-	return kept, drops
+	return out, drops
 }
 
 // take records a pickup as taken: it joins the run's Taken list, the

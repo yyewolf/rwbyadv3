@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
@@ -52,6 +53,14 @@ func TestRulebook(t *testing.T) {
 	for d := 0; d <= 3; d++ {
 		b.Rule(fmt.Sprint("difficulty ", d), lootScale(d))
 	}
+
+	b.Section("Version 4 marker loot at difficulty 0")
+	for _, m := range []byte{'g', '$', 'C', 'o', '*'} {
+		b.Linef("marker %c:", m)
+		b.Lines(lootkit.Explain(markerTable(m, lootScale(0), false)))
+	}
+	b.Linef("secret room:")
+	b.Lines(lootkit.Explain(secretTable()))
 
 	rulebook.Check(t, "rules", b)
 
