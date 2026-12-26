@@ -52,6 +52,12 @@ func (b *Book) Linef(format string, a ...any) {
 	b.lines = append(b.lines, fmt.Sprintf(format, a...))
 }
 
+// Lines records a block of text line by line, without its final newline:
+// a lootkit.Explain tree pinned under a section.
+func (b *Book) Lines(text string) {
+	b.lines = append(b.lines, strings.Split(strings.TrimSuffix(text, "\n"), "\n")...)
+}
+
 // String renders the book, newline-terminated.
 func (b *Book) String() string { return strings.Join(b.lines, "\n") + "\n" }
 

@@ -4,25 +4,28 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yyewolf/rwbyadv3/internal/dice/dicetest"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
+// TestRoll scripts the two rolls a chat message makes: the 1.5% drop
+// chance, then the rare share among dropped boxes.
 func TestRoll(t *testing.T) {
 	for _, c := range []struct {
-		drop, rare int
+		drop, rare float64
 		want       models.LootBoxType
 		dropped    bool
 	}{
-		{0, 0, models.LootBoxRare, true},
-		{14, 4, models.LootBoxRare, true},
-		{14, 5, models.LootBoxClassic, true},
-		{14, 99, models.LootBoxClassic, true},
-		{15, 0, "", false},
-		{999, 99, "", false},
+		{0, 0.99, models.LootBoxRare, true},
+		{0.0149, 0.95, models.LootBoxRare, true},
+		{0.0149, 0.9499, models.LootBoxClassic, true},
+		{0.0149, 0, models.LootBoxClassic, true},
+		{0.0151, 0, "", false},
+		{0.999, 0.99, "", false},
 	} {
-		got, ok := Roll(c.drop, c.rare)
+		got, ok := Roll(dicetest.At(c.drop, c.rare))
 		if got != c.want || ok != c.dropped {
-			t.Errorf("Roll(%d, %d) = %q, %v; want %q, %v", c.drop, c.rare, got, ok, c.want, c.dropped)
+			t.Errorf("Roll(%v, %v) = %q, %v; want %q, %v", c.drop, c.rare, got, ok, c.want, c.dropped)
 		}
 	}
 }
