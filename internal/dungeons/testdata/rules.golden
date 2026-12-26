@@ -3,7 +3,7 @@ dungeons per reset: 3
 an idle run is abandoned after: 30m0s
 win bonus liens: 500
 card XP per cleared room: 20
-floor version: 4
+floor version: 3
 dust room chance: 0.1
 dust double chance: 0.25
 room size: 15x9

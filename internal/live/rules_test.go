@@ -54,7 +54,7 @@ func TestRulebook(t *testing.T) {
 		b.Rule(fmt.Sprint("difficulty ", d), lootScale(d))
 	}
 
-	b.Section("Version 4 marker loot at difficulty 0")
+	b.Section("Marker loot at difficulty 0")
 	for _, m := range []byte{'g', '$', 'C', 'o', '*'} {
 		b.Linef("marker %c:", m)
 		b.Lines(lootkit.Explain(markerTable(m, lootScale(0), false)))

@@ -120,7 +120,7 @@ difficulty 1: 1.25
 difficulty 2: 1.5
 difficulty 3: 1.75
 
-## Version 4 marker loot at difficulty 0
+## Marker loot at difficulty 0
 marker g:
 liens × scale(uniform(10, 40), 1)
 marker $:

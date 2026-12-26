@@ -65,16 +65,9 @@ func (r *Run) buildRoom(i int) {
 // roomLoot draws one room's loot from its seed: kill-drop amounts keyed by
 // spawn-marker order, and the pickups lying on their markers — Liens spots,
 // the chest's boxes, Ambrosius's offers, the secret room's rare box, the
-// mine room's Dust crystal. The floor's version picks the draw; what was
-// taken (or declined) is left out.
+// mine room's Dust crystal. What was taken (or declined) is left out.
 func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
-	var out []pickup
-	var drops []dropInfo
-	if r.floor.Version >= 4 {
-		out, drops = r.roomLootV4(i)
-	} else {
-		out, drops = r.roomLootV3(i)
-	}
+	out, drops := r.drawLoot(i)
 
 	// A declined set of Ambrosius offers never comes back: once any offer of
 	// the room was taken, the whole set is gone for good. Pickups already
@@ -100,7 +93,7 @@ func (r *Run) roomLoot(i int) ([]pickup, []dropInfo) {
 	return kept, drops
 }
 
-// markerTable is the loot one template marker rolls on a version 4 floor,
+// markerTable is the loot one template marker rolls,
 // nil for a marker that holds none. scale is the room's loot multiplier;
 // a secret room pays its Liens spots double.
 func markerTable(marker byte, scale float64, secret bool) lootkit.Entry[string] {
@@ -131,10 +124,10 @@ func secretTable() lootkit.Entry[string] {
 	return lootkit.Chance(rareBoxChance, lootkit.Item(kindBoxRare))
 }
 
-// roomLootV4 rolls one room's marker tables in marker order from the
-// room's loot seed, so a rebuild offers the same amounts, and lays each
-// drop on its marker.
-func (r *Run) roomLootV4(i int) ([]pickup, []dropInfo) {
+// drawLoot rolls one room's marker tables in marker order from the room's
+// loot seed, so a rebuild offers the same amounts, and lays each drop on
+// its marker.
+func (r *Run) drawLoot(i int) ([]pickup, []dropInfo) {
 	fr := r.floor.Rooms[i]
 	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
 	secret := fr.Role == dungeons.RoleSecret
@@ -182,88 +175,6 @@ func (r *Run) roomLootV4(i int) ([]pickup, []dropInfo) {
 			Pos: vec{float64(dungeons.RoomW) * TileSize / 2, float64(dungeons.RoomH) * TileSize / 2},
 		})
 	}
-	return out, drops
-}
-
-// roomLootV3 draws one room's loot as floors before version 4 did, kept
-// unchanged so a run started on such a floor rebuilds the pickups its
-// player saw.
-func (r *Run) roomLootV3(i int) ([]pickup, []dropInfo) {
-	fr := r.floor.Rooms[i]
-	rng := rand.New(rand.NewSource(fr.Seed ^ lootSeed))
-	secret := fr.Role == dungeons.RoleSecret
-	scale := lootScale(fr.Template.Difficulty)
-
-	var out []pickup
-	var drops []dropInfo
-	spots, offers := 0, 0
-	for y, row := range fr.Template.Rows {
-		for x := 0; x < len(row); x++ {
-			switch row[x] {
-			case 'g', 'G', 'f', 'B':
-				drops = append(drops, dropInfo{
-					id:  fmt.Sprintf("r%d-k%d", i, len(drops)),
-					amt: int(float64(10+rng.Intn(31)) * scale),
-				})
-			case '$':
-				amt := int(float64(30+rng.Intn(91)) * scale)
-				if secret {
-					amt *= 2 // the secret room pays double
-				}
-				out = append(out, pickup{
-					ID: fmt.Sprintf("r%d-s%d", i, spots), Kind: kindLiens, Amount: amt,
-					Pos: tileCentre(r, x, y),
-				})
-				spots++
-			case 'C':
-				n := 1 + rng.Intn(3)
-				classic, grimm := 0, 0
-				for range n {
-					if rng.Intn(2) == 0 {
-						classic++
-					} else {
-						grimm++
-					}
-				}
-				// Grimm boxes merged into the classic ones: one pickup
-				// carries both counts, in the same draw order as before.
-				if classic+grimm > 0 {
-					out = append(out, pickup{
-						ID: fmt.Sprintf("r%d-c", i), Kind: kindBoxClassic, Amount: classic + grimm,
-						Pos: tileCentre(r, x, y),
-					})
-				}
-			case 'o':
-				p := pickup{ID: fmt.Sprintf("r%d-o%d", i, offers), Pos: tileCentre(r, x, y)}
-				offers++
-				if rng.Float64() < 0.5 {
-					p.Kind, p.Amount = kindLiens, 100+rng.Intn(351)
-				} else {
-					p.Kind, p.Amount = kindBoxClassic, 1+rng.Intn(3)
-				}
-				out = append(out, p)
-			case '*':
-				// The mine's crystal: one Dust, or two on the roll. It only
-				// appears in dust templates, so the draw order here moves
-				// no other room's loot.
-				amt := 1
-				if rng.Float64() < dungeons.DustDoubleChance {
-					amt = 2
-				}
-				out = append(out, pickup{
-					ID: fmt.Sprintf("r%d-d", i), Kind: kindDust, Amount: amt,
-					Pos: tileCentre(r, x, y),
-				})
-			}
-		}
-	}
-	if secret && rng.Float64() < rareBoxChance {
-		out = append(out, pickup{
-			ID: fmt.Sprintf("r%d-b", i), Kind: kindBoxRare, Amount: 1,
-			Pos: vec{float64(dungeons.RoomW) * TileSize / 2, float64(dungeons.RoomH) * TileSize / 2},
-		})
-	}
-
 	return out, drops
 }
 
