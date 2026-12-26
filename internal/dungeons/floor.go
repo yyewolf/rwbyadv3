@@ -35,14 +35,14 @@ var dirDelta = [4][2]int{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}
 // opposite returns the direction facing back.
 func opposite(d Dir) Dir { return Dir((int(d) + 2) % 4) }
 
-// The floor generator's version. Version 1 is the layout the game shipped
-// with; version 2 adds the rare dust mine pass; version 3 draws from the
-// rooms added since and avoids showing a template twice on one floor. A run stores the version
-// that built its floor, so a rebuild mid-run always draws what the player
-// saw when the run started.
+// FloorVersion is the floor generator's version, recorded on every run.
+// Versions 1 and 2 are sunset: every stored version builds today's floor,
+// with the dust mine pass and templates kept fresh across a floor. The
+// stored version stays as the hook for a compatibility layer, should one be
+// needed after v2.0.0; until then a layout change moves runs in progress.
 const FloorVersion = 3
 
-// DustRoomChance is how often a version 2 floor hides a dust mine.
+// DustRoomChance is how often a floor hides a dust mine.
 const DustRoomChance = 0.10
 
 // DustDoubleChance is the chance a mine's crystal is worth two instead of
@@ -53,49 +53,47 @@ const DustDoubleChance = 0.25
 // rng: adding the pass changed no floor without a mine.
 const dustSeed int64 = 0xd0575eed
 
-// Generate builds a floor from a seed at version 1: 8–12 rooms laid out by
-// an Isaac-style random walk, a boss in the deepest dead end, a treasure and
-// an Ambrosius room, the rest fight rooms, and a secret room on about half
-// the floors. The same seed always yields the same floor, and no version
-// change ever moves a room.
+// Generate builds a floor from a seed: 8–12 rooms laid out by an
+// Isaac-style random walk, a boss in the deepest dead end, a treasure and
+// an Ambrosius room, the rest fight rooms, a secret room on about half the
+// floors and a dust mine on one in ten. The same seed always yields the
+// same floor.
 func Generate(seed int64) *Floor {
-	return GenerateVersion(seed, 1)
+	return GenerateVersion(seed, FloorVersion)
 }
 
-// GenerateVersion builds the floor of seed as a run of floor version saw it:
-// the layout of Generate, plus the post passes later versions add.
+// GenerateVersion builds the floor of seed for a run that stored version.
+// Every version builds today's floor (see FloorVersion); the parameter is
+// where a compatibility layer would branch.
 func GenerateVersion(seed int64, version int) *Floor {
-	version = max(version, 1) // a run saved without a version is a first one
 	rng := rand.New(rand.NewSource(seed))
 	var f *Floor
 	for try := 0; try < 16; try++ {
-		if f = buildFloor(rng, false, version); f != nil {
+		if f = buildFloor(rng, false); f != nil {
 			break
 		}
 	}
 	// The Isaac walk keeps the room graph a tree, so a dead end to host the
 	// boss always exists; this last pass falls back to the deepest room.
 	if f == nil {
-		f = buildFloor(rng, true, version)
+		f = buildFloor(rng, true)
 	}
 	if f == nil {
 		return nil
 	}
 	f.Seed = seed
-	if version >= 2 {
-		addDustMine(f, version)
-	}
+	addDustMine(f)
 	return f
 }
 
-// addDustMine is the post pass of version 2 and up: on one floor in ten it turns a
+// addDustMine is the post pass that, on one floor in ten, turns a
 // fight room into a dust mine, keeping the room's seed and position so its
 // Grimm and loot redraw exactly as before the swap. A dead end is preferred,
 // so the mine feels tucked away; a floor whose dead ends are all taken by
 // the boss and the special rooms falls back to any other fight room, so the
 // mine keeps its one in ten rate. The roll uses its own generator, so the
 // layout's rolls are untouched.
-func addDustMine(f *Floor, version int) {
+func addDustMine(f *Floor) {
 	rng := rand.New(rand.NewSource(f.Seed ^ dustSeed))
 	if rng.Float64() >= DustRoomChance {
 		return
@@ -126,7 +124,7 @@ func addDustMine(f *Floor, version int) {
 	}
 	r := f.Rooms[cands[rng.Intn(len(cands))]]
 	r.Role = RoleDust
-	templates := RoomsFor(RoleDust, version)
+	templates := RoomsFor(RoleDust)
 	r.Template = templates[rng.Intn(len(templates))]
 	f.Dust = r.Index
 }
@@ -163,7 +161,7 @@ func layout(rng *rand.Rand, n int) map[Pos]bool {
 	return cells
 }
 
-func buildFloor(rng *rand.Rand, forceBoss bool, version int) *Floor {
+func buildFloor(rng *rand.Rand, forceBoss bool) *Floor {
 	cells := layout(rng, 8+rng.Intn(5))
 	if cells == nil {
 		return nil
@@ -328,13 +326,10 @@ func buildFloor(rng *rand.Rand, forceBoss bool, version int) *Floor {
 	}
 
 	// Templates: fight rooms by depth (farther = harder), everything else
-	// from its role's list. Version 3 prefers templates the floor has not
-	// used yet.
+	// from its role's list, preferring templates the floor has not used
+	// yet.
 	used := map[*Room]bool{}
 	fresh := func(list []*Room) []*Room {
-		if version < 3 {
-			return list
-		}
 		var out []*Room
 		for _, tmpl := range list {
 			if !used[tmpl] {
@@ -348,15 +343,12 @@ func buildFloor(rng *rand.Rand, forceBoss bool, version int) *Floor {
 	}
 	for _, r := range f.Rooms {
 		if r.Role == RoleFight {
-			minDiff, maxDiff := 1, min(3, 1+r.Depth/2)
-			if version >= 3 {
-				// The boss sits about four rooms deep: ramp faster and
-				// leave the easy rooms behind, or the hard ones never show.
-				maxDiff = min(3, r.Depth)
-				minDiff = max(1, maxDiff-1)
-			}
+			// The boss sits about four rooms deep: ramp fast and leave the
+			// easy rooms behind, or the hard ones never show.
+			maxDiff := min(3, r.Depth)
+			minDiff := max(1, maxDiff-1)
 			var cands []*Room
-			for _, tmpl := range RoomsFor(RoleFight, version) {
+			for _, tmpl := range RoomsFor(RoleFight) {
 				if tmpl.Difficulty >= minDiff && tmpl.Difficulty <= maxDiff {
 					cands = append(cands, tmpl)
 				}
@@ -366,7 +358,7 @@ func buildFloor(rng *rand.Rand, forceBoss bool, version int) *Floor {
 			used[r.Template] = true
 			continue
 		}
-		list := RoomsFor(r.Role, version)
+		list := RoomsFor(r.Role)
 		r.Template = list[rng.Intn(len(list))]
 	}
 

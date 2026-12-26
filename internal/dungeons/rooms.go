@@ -59,7 +59,7 @@ type Room struct {
 	Name       string
 	Roles      []Role
 	Difficulty int      // 1..3, fight rooms
-	Since      int      // first floor version that may draw it
+	Since      int      // the floor version the room arrived in, for the rooms preview
 	Rows       []string // RoomH rows of RoomW bytes
 }
 
@@ -304,13 +304,12 @@ func Rooms() []*Room {
 	return roomList
 }
 
-// RoomsFor returns every template a floor of the version may draw for the
-// role, sorted by Name. Shipped templates are frozen: active runs redraw them
-// from the seed, so a new room carries `since:` with a new FloorVersion.
-func RoomsFor(role Role, version int) []*Room {
+// RoomsFor returns every template a floor may draw for the role, sorted by
+// Name.
+func RoomsFor(role Role) []*Room {
 	var out []*Room
 	for _, room := range Rooms() {
-		if room.Has(role) && room.Since <= version {
+		if room.Has(role) {
 			out = append(out, room)
 		}
 	}
