@@ -19,6 +19,15 @@ func TestFormat(t *testing.T) {
 	}
 }
 
+func TestLines(t *testing.T) {
+	b := New()
+	b.Section("t")
+	b.Lines("one\n  two\n")
+	if got, want := b.String(), "## t\none\n  two\n"; got != want {
+		t.Errorf("String() = %q, want %q", got, want)
+	}
+}
+
 func TestDiff(t *testing.T) {
 	got := Diff("a\nb\nc\nd\n", "a\nb\nC\nd\n")
 	want := "  b\n- c\n+ C\n  d"
