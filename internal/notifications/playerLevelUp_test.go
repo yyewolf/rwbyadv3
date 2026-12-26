@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
+	"github.com/yyewolf/rwbyadv3/internal/dice"
 )
 
 var testNow = time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
@@ -35,7 +36,7 @@ func TestRollRewardsSpecialBoxes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rewards := rollRewards(tt.level, tt.levelBefore, testNow)
+			rewards := rollRewards(dice.Source(), tt.level, tt.levelBefore, testNow)
 
 			if len(rewards.SpecialBoxes) != tt.wantBoxes {
 				t.Errorf("rollRewards(%d, %d): got %d special box(es), want %d",
@@ -57,9 +58,22 @@ func TestRollRewardsSpecialBoxWithoutCards(t *testing.T) {
 	cards.Cards = nil
 	defer func() { cards.Cards = previousCards }()
 
-	rewards := rollRewards(25, 24, testNow)
+	rewards := rollRewards(dice.Source(), 25, 24, testNow)
 	if len(rewards.SpecialBoxes) != 0 {
 		t.Errorf("rollRewards with no loaded cards: got %d special box(es), want 0",
 			len(rewards.SpecialBoxes))
 	}
+}
+
+// TestLevelOneAndZero rolls the smallest levels, where the box amount's
+// range is a single value: neither may panic.
+func TestLevelOneAndZero(t *testing.T) {
+	previousCards := cards.Cards
+	cards.Cards = map[string]*cards.Card{"ruby": {ID: "ruby"}}
+	defer func() { cards.Cards = previousCards }()
+
+	if r := rollRewards(dice.Source(), 1, 0, testNow); r.Liens < 54 {
+		t.Errorf("reaching level 1 paid %d Liens, want at least 54", r.Liens)
+	}
+	levelTable(0)
 }

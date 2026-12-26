@@ -5,8 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
+	"github.com/yyewolf/rwbyadv3/internal/dice/dicetest"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
 
@@ -16,9 +18,8 @@ var now = time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 
 // TestEveryTenLevelsPaysDust pins the guaranteed dust crystal: reaching
 // every tenth level always pays one, on top of which the 17.5% roll can
-// grant one more. Seed 2987 is probed so that no chance roll passes with
-// it, which leaves the guaranteed crystal as the only possible source of
-// dust and keeps the expected amounts exact.
+// grant one more. Every roll lands at the top of the dice, so no chance
+// passes and the guaranteed crystal is the only possible source of dust.
 func TestEveryTenLevelsPaysDust(t *testing.T) {
 	previous := cards.Cards
 	cards.Cards = map[string]*cards.Card{"ruby": {ID: "ruby"}}
@@ -40,8 +41,7 @@ func TestEveryTenLevelsPaysDust(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dice.Seed(2987)
-			rewards := rollRewards(tt.level, tt.levelBefore, now)
+			rewards := rollRewards(dicetest.At(dicetest.Top), tt.level, tt.levelBefore, now)
 			if rewards.Dust != tt.wantDust {
 				t.Errorf("rollRewards(%d, %d): got %d dust crystal(s), want %d",
 					tt.level, tt.levelBefore, rewards.Dust, tt.wantDust)
@@ -60,15 +60,11 @@ func TestRulebook(t *testing.T) {
 
 	b := rulebook.New()
 	b.Section("Liens for reaching a level (min..max)")
-	defer func(i func(int) int, i63 func(int64) int64) { rollIntn, rollInt63n = i, i63 }(rollIntn, rollInt63n)
 	for _, lvl := range []int64{2, 5, 10, 25, 50, 100, 200} {
-		rollInt63n = func(int64) int64 { return 0 }
-		lo := rollRewards(lvl, lvl-1, now).Liens
-		rollInt63n = func(n int64) int64 { return n - 1 }
-		hi := rollRewards(lvl, lvl-1, now).Liens
+		lo := rollRewards(dicetest.At(0), lvl, lvl-1, now).Liens
+		hi := rollRewards(dicetest.At(dicetest.Top), lvl, lvl-1, now).Liens
 		b.Rule(fmt.Sprint("level ", lvl), fmt.Sprintf("%d..%d", lo, hi))
 	}
-	rollIntn, rollInt63n = func(n int) int { return n - 1 }, func(int64) int64 { return 0 }
 
 	b.Section("Dust for reaching a level")
 	b.Rule("every 10 levels", "1 Dust guaranteed, plus the existing 17.5% chance of one more")
@@ -79,7 +75,7 @@ func TestRulebook(t *testing.T) {
 		var sum PlayerLevelUpRewards
 		var special int
 		for range 10_000 {
-			r := rollRewards(lvl, lvl-1, now)
+			r := rollRewards(dice.Source(), lvl, lvl-1, now)
 			sum.Boxes += r.Boxes
 			sum.RareBoxes += r.RareBoxes
 			sum.Dust += r.Dust
@@ -88,5 +84,9 @@ func TestRulebook(t *testing.T) {
 		}
 		b.Rule(fmt.Sprint("reaching level ", lvl), fmt.Sprint(sum.Boxes, " ", sum.RareBoxes, " ", sum.Dust, " ", sum.Backpacks, " ", special))
 	}
+
+	b.Section("Level table on reaching levels 9 and 10")
+	b.Lines(lootkit.Explain(levelTable(9)))
+	b.Lines(lootkit.Explain(levelTable(10)))
 	rulebook.Check(t, "rules", b)
 }
