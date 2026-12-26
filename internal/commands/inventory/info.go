@@ -11,6 +11,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/commands/cardref"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 	"github.com/yyewolf/rwbyadv3/internal/infocard"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -87,6 +88,22 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 		}
 	}
 
+	// The card's owner gets its actions: the Upgrade button launches the
+	// Activity's Forge on the card, the Buff button opens the buff view and
+	// the overflow menu holds the rest.
+	var actions []discord.LayoutComponent
+	if infoCard.PlayerID == currentPlayer.ID {
+		favorited, err := cmd.deps.DB.IsCardFavorite(event.Ctx, currentPlayer.ID, infoCard.ID)
+		if err != nil {
+			return err
+		}
+		actions = append(actions, discord.NewActionRow(
+			discord.NewPrimaryButton("Upgrade", LaunchButtonID(infoCard.ID)),
+			discord.NewPrimaryButton("Buff", ViewButtonID(infoCard.ID)),
+			CardMenu(infoCard, currentPlayer.IsSelected(infoCard.ID), favorited),
+		))
+	}
+
 	// Drawing the banner takes a moment: answer first.
 	if err := event.DeferCreateMessage(false); err != nil {
 		return err
@@ -97,19 +114,26 @@ func (cmd *infoCommand) HandleCommand(event *handler.CommandEvent) error {
 		// Without the banner, everything it shows goes in an embed.
 		slog.Error("could not draw a card banner", "err", err, "card_type", infoCard.CardType)
 		files, embed, _ := infoCard.Message()
-		_, err = event.UpdateInteractionResponse(discord.NewMessageUpdate().AddFiles(files).AddEmbeds(embed))
+		update := discord.NewMessageUpdate().AddFiles(files).AddEmbeds(embed)
+		if len(actions) > 0 {
+			update = embedv2.ApplyUpdate(update.WithComponents(actions...))
+		}
+		_, err = event.UpdateInteractionResponse(update)
 		return err
 	}
 
 	update := discord.NewMessageUpdate().AddFiles(discord.NewFile(bannerFile, "", &banner))
 
-	// The Upgrade button launches the Activity's Forge on the card and the
-	// Buff button opens the buff view; only the card's owner gets them.
-	if infoCard.PlayerID == currentPlayer.ID {
-		update = update.AddComponents(discord.NewActionRow(
-			discord.NewPrimaryButton("Upgrade", LaunchButtonID(infoCard.ID)),
-			discord.NewPrimaryButton("Buff", ViewButtonID(infoCard.ID)),
-		))
+	// The overflow menu only exists in Components V2, where an attachment
+	// shows only through a component: the banner rides in a gallery above
+	// the actions. A message without actions stays a plain attachment.
+	if len(actions) > 0 {
+		gallery := discord.NewMediaGallery(discord.MediaGalleryItem{
+			Media: discord.UnfurledMediaItem{URL: "attachment://" + bannerFile},
+		})
+		update = update.
+			WithComponents(append([]discord.LayoutComponent{gallery}, actions...)...).
+			WithFlags(discord.MessageFlagIsComponentsV2)
 	}
 
 	_, err = event.UpdateInteractionResponse(update)

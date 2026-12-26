@@ -2,6 +2,7 @@ package embedv2
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -217,6 +218,48 @@ func TestLayoutTruncatesToCap(t *testing.T) {
 	}
 	if n := totalText(tree); n > maxText {
 		t.Errorf("text = %d characters, want at most %d", n, maxText)
+	}
+}
+
+func TestCollapsibleFoldsIntoContainer(t *testing.T) {
+	fold := discord.NewCollapsible(discord.NewCollapsibleItem("Final turn", discord.NewTextDisplay("Ruby uses Petal Dash")))
+	got := ApplyUpdate(discord.NewMessageUpdate().
+		WithEmbeds(discord.Embed{Title: "Duel"}).
+		WithComponents(fold))
+	if got.Components == nil || len(*got.Components) != 1 {
+		t.Fatalf("components = %v, want one container", got.Components)
+	}
+	container, ok := (*got.Components)[0].(discord.ContainerComponent)
+	if !ok {
+		t.Fatalf("top component = %T, want a container", (*got.Components)[0])
+	}
+	if last := container.Components[len(container.Components)-1]; last.Type() != discord.ComponentTypeCollapsible {
+		t.Errorf("last container child = %T, want the collapsible", last)
+	}
+}
+
+func TestTextCapReachesIntoCollapsibles(t *testing.T) {
+	long := strings.Repeat("x", 5000)
+	fold := discord.NewCollapsible(discord.NewCollapsibleItem("Log", discord.NewTextDisplay(long)))
+	tree := layout("", []discord.Embed{{Title: "T"}}, []discord.LayoutComponent{fold})
+	if n := totalText(tree); n > maxText {
+		t.Errorf("text = %d characters, want at most %d", n, maxText)
+	}
+}
+
+func TestCountComponentsCountsMenusAndCollapsibles(t *testing.T) {
+	menu := discord.NewOverflowMenu(discord.NewOverflowMenuGroup(
+		discord.NewDefaultMenuActionItem("A", "/a"),
+		discord.NewDangerMenuActionItem("B", "/b"),
+	))
+	fold := discord.NewCollapsible(
+		discord.NewCollapsibleItem("One", discord.NewTextDisplay("1"), discord.NewTextDisplay("2")),
+		discord.NewCollapsibleItem("Two", discord.NewActionRow(discord.NewPrimaryButton("C", "/c"))),
+	)
+	tree := []discord.LayoutComponent{discord.NewActionRow(discord.NewPrimaryButton("Go", "/go"), menu), fold}
+	// Row, button, menu with two items; collapsible, two texts, row, button.
+	if got, want := countComponents(tree), (1+1+(1+2))+(1+2+(1+1)); got != want {
+		t.Errorf("countComponents = %d, want %d", got, want)
 	}
 }
 

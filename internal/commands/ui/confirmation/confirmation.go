@@ -8,6 +8,7 @@ import (
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/rwbyadv3/internal/commands/ui"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 )
@@ -48,7 +49,9 @@ var emojis = []*discord.Emoji{
 	},
 }
 
-func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, prefix string) error {
+// AskForConfirmation answers the interaction, a slash command or a component
+// such as the /info card menu, with the emoji confirmation.
+func (c *Handler) AskForConfirmation(e ui.Replier, danger string, prefix string) error {
 	var correct = rand.Intn(len(emojis))
 
 	var buttons []discord.ActionRowSubComponent
@@ -67,8 +70,7 @@ func (c *Handler) AskForConfirmation(e *handler.CommandEvent, danger string, pre
 
 	row := discord.NewActionRow(buttons...)
 
-	return e.Respond(
-		discord.InteractionResponseTypeCreateMessage,
+	return e.CreateMessage(
 		embedv2.Apply(discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().

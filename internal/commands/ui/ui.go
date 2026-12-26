@@ -5,6 +5,7 @@ package ui
 import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/disgoorg/disgo/rest"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/embedv2"
 )
@@ -15,6 +16,12 @@ func Embed(d *deps.Deps, title string) discord.Embed {
 		WithTitle(title).
 		WithColor(d.Config.App.BotColor).
 		WithEmbedFooter(d.Footer())
+}
+
+// Replier is an interaction a reply can answer, whichever kind it is: a
+// slash command or a component.
+type Replier interface {
+	CreateMessage(messageCreate discord.MessageCreate, opts ...rest.RequestOpt) error
 }
 
 // Ephemeral is a plain reply only the player who ran the command sees.

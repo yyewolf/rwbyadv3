@@ -1,6 +1,8 @@
 package inventory
 
 import (
+	"context"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
@@ -39,7 +41,19 @@ func SelectCommand(deps *deps.Deps) builder.Command {
 			},
 		},
 		Handler: cmd.HandleCommand,
+		Register: func(r handler.Router) {
+			r.MenuActionItemComponent(cardMenuSelectId, cmd.HandleMenu)
+		},
 	}
+}
+
+// HandleMenu selects the card from the /info card menu.
+func (cmd *selectCommand) HandleMenu(_ discord.MenuActionItemInteractionData, event *handler.ComponentEvent) error {
+	card, err := menuCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
+		return err
+	}
+	return cmd.selectCard(event.Ctx, event, card)
 }
 
 func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
@@ -56,7 +70,12 @@ func (cmd *selectCommand) HandleCommand(event *handler.CommandEvent) error {
 		return err
 	}
 
-	err = cmd.deps.DB.UpdatePlayer(event.Ctx, currentPlayer.ID, ant.Set(&models.Players.SelectedCardID, &card.ID))
+	return cmd.selectCard(event.Ctx, event, card)
+}
+
+// selectCard makes the card its owner's selected card and tells them so.
+func (cmd *selectCommand) selectCard(ctx context.Context, event ui.Replier, card *models.Card) error {
+	err := cmd.deps.DB.UpdatePlayer(ctx, card.PlayerID, ant.Set(&models.Players.SelectedCardID, &card.ID))
 	if err != nil {
 		return err
 	}

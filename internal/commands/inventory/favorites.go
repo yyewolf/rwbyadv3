@@ -1,6 +1,9 @@
 package inventory
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
@@ -72,6 +75,8 @@ func FavoriteCommand(deps *deps.Deps) builder.Command {
 			r.Command("/favorite/remove", cmd.unfavorite)
 			r.Command("/favorite/list", cmd.list)
 			r.ButtonComponent("/"+favoriteComponentId, cmd.paginator.turn(deps, favoritesView, onlyFavorites))
+			r.MenuActionItemComponent(cardMenuFavoriteId, cmd.menuFavorite)
+			r.MenuActionItemComponent(cardMenuUnfavoriteId, cmd.menuUnfavorite)
 		},
 	}
 }
@@ -87,29 +92,7 @@ func (cmd *favoriteCommand) add(event *handler.CommandEvent) error {
 		return err // nil card: the player was told what was wrong
 	}
 
-	favorited, err := cmd.deps.DB.IsCardFavorite(event.Ctx, currentPlayer.ID, card.ID)
-	if err != nil {
-		return err
-	}
-	if favorited {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("This card is already in your favorites.").
-			WithEphemeral(true),
-		)
-	}
-
-	err = cmd.deps.DB.CardFavorites.Insert(event.Ctx, &models.CardFavorite{
-		PlayerID: currentPlayer.ID,
-		CardID:   card.ID,
-	})
-	if err != nil {
-		return err
-	}
-
-	return event.CreateMessage(discord.NewMessageCreate().
-		WithContentf("You have added the following card to your favorites :\n`%s`", card.FullString()).
-		WithEphemeral(true),
-	)
+	return cmd.favorite(event.Ctx, event, card)
 }
 
 func (cmd *favoriteCommand) unfavorite(event *handler.CommandEvent) error {
@@ -123,31 +106,69 @@ func (cmd *favoriteCommand) unfavorite(event *handler.CommandEvent) error {
 		return err // nil card: the player was told what was wrong
 	}
 
-	favorited, err := cmd.deps.DB.IsCardFavorite(event.Ctx, currentPlayer.ID, card.ID)
+	return cmd.unfavoriteCard(event.Ctx, event, card)
+}
+
+// favorite adds the card to its owner's favorites and tells them so.
+func (cmd *favoriteCommand) favorite(ctx context.Context, event ui.Replier, card *models.Card) error {
+	favorited, err := cmd.deps.DB.IsCardFavorite(ctx, card.PlayerID, card.ID)
+	if err != nil {
+		return err
+	}
+	if favorited {
+		return event.CreateMessage(ui.Ephemeral("This card is already in your favorites."))
+	}
+
+	err = cmd.deps.DB.CardFavorites.Insert(ctx, &models.CardFavorite{
+		PlayerID: card.PlayerID,
+		CardID:   card.ID,
+	})
+	if err != nil {
+		return err
+	}
+
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("You have added the following card to your favorites :\n`%s`", card.FullString())))
+}
+
+// unfavoriteCard takes the card out of its owner's favorites and tells them
+// so.
+func (cmd *favoriteCommand) unfavoriteCard(ctx context.Context, event ui.Replier, card *models.Card) error {
+	favorited, err := cmd.deps.DB.IsCardFavorite(ctx, card.PlayerID, card.ID)
 	if err != nil {
 		return err
 	}
 	if !favorited {
-		return event.CreateMessage(discord.NewMessageCreate().
-			WithContent("This card is not in your favorites.").
-			WithEphemeral(true),
-		)
+		return event.CreateMessage(ui.Ephemeral("This card is not in your favorites."))
 	}
 
 	_, err = cmd.deps.DB.CardFavorites.
 		Where(
-			ant.Eq(&models.CardFavorites.PlayerID, currentPlayer.ID),
+			ant.Eq(&models.CardFavorites.PlayerID, card.PlayerID),
 			ant.Eq(&models.CardFavorites.CardID, card.ID),
 		).
-		Delete(event.Ctx)
+		Delete(ctx)
 	if err != nil {
 		return err
 	}
 
-	return event.CreateMessage(discord.NewMessageCreate().
-		WithContentf("You have removed the following card from your favorites :\n`%s`", card.FullString()).
-		WithEphemeral(true),
-	)
+	return event.CreateMessage(ui.Ephemeral(fmt.Sprintf("You have removed the following card from your favorites :\n`%s`", card.FullString())))
+}
+
+// menuFavorite and menuUnfavorite run the /info card menu's favorite items.
+func (cmd *favoriteCommand) menuFavorite(_ discord.MenuActionItemInteractionData, event *handler.ComponentEvent) error {
+	card, err := menuCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
+		return err
+	}
+	return cmd.favorite(event.Ctx, event, card)
+}
+
+func (cmd *favoriteCommand) menuUnfavorite(_ discord.MenuActionItemInteractionData, event *handler.ComponentEvent) error {
+	card, err := menuCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
+		return err
+	}
+	return cmd.unfavoriteCard(event.Ctx, event, card)
 }
 
 func (cmd *favoriteCommand) list(event *handler.CommandEvent) error {
