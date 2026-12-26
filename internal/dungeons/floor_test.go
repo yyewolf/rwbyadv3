@@ -157,57 +157,30 @@ func TestGenerateDoorsSymmetric(t *testing.T) {
 	}
 }
 
-// TestGenerateUnchanged pins the versioned generator: version 1 is exactly
-// today's floor, and version 2 is the same floor with at most one fight
-// room swapped for a dust room, its seed and position kept.
-func TestGenerateUnchanged(t *testing.T) {
-	for seed := int64(1); seed <= 500; seed++ {
+// TestEveryVersionBuildsTheCurrentLayout pins the sunset of the old
+// layouts: a run stores its floor version, but every version builds today's
+// floor, so Generate, GenerateVersion of any stored version, and a rebuild
+// of the same seed all agree.
+func TestEveryVersionBuildsTheCurrentLayout(t *testing.T) {
+	for seed := int64(1); seed <= 200; seed++ {
 		base := Generate(seed)
-		if base.Dust != -1 {
-			t.Fatalf("seed %d: the unversioned floor has a dust room at %d", seed, base.Dust)
+		if again := Generate(seed); !reflect.DeepEqual(again, base) {
+			t.Fatalf("seed %d: two builds differ", seed)
 		}
-		if v1 := GenerateVersion(seed, 1); !reflect.DeepEqual(v1, base) {
-			t.Fatalf("seed %d: a version 1 floor differs from Generate", seed)
-		}
-		v2 := GenerateVersion(seed, 2)
-		if len(v2.Rooms) != len(base.Rooms) || v2.Boss != base.Boss || v2.Secret != base.Secret {
-			t.Fatalf("seed %d: a version 2 floor changed the floor's shape", seed)
-		}
-		changed := -1
-		for i := range base.Rooms {
-			a, b := base.Rooms[i], v2.Rooms[i]
-			if a.Pos != b.Pos || a.Seed != b.Seed || a.Doors != b.Doors || a.Cracked != b.Cracked || a.Depth != b.Depth || a.Index != b.Index {
-				t.Fatalf("seed %d: room %d changed beyond its role and template", seed, i)
+		for _, version := range []int{0, 1, 2, FloorVersion} {
+			if f := GenerateVersion(seed, version); !reflect.DeepEqual(f, base) {
+				t.Fatalf("seed %d: GenerateVersion(%d) differs from Generate", seed, version)
 			}
-			if a.Role == b.Role && a.Template == b.Template {
-				continue
-			}
-			if changed >= 0 {
-				t.Fatalf("seed %d: rooms %d and %d both changed", seed, changed, i)
-			}
-			changed = i
-			if a.Role != RoleFight || b.Role != RoleDust {
-				t.Fatalf("seed %d: room %d went %q → %q, want fight → dust", seed, i, a.Role, b.Role)
-			}
-			if !b.Template.Has(RoleDust) {
-				t.Fatalf("seed %d: the dust room uses template %q, want a dust one", seed, b.Template.Name)
-			}
-		}
-		if (v2.Dust >= 0) != (changed >= 0) {
-			t.Fatalf("seed %d: f.Dust = %d but the changed room is %d", seed, v2.Dust, changed)
-		}
-		if v2.Dust >= 0 && v2.Dust != changed {
-			t.Fatalf("seed %d: f.Dust = %d, want %d", seed, v2.Dust, changed)
 		}
 	}
 }
 
-// TestDustRoomPlacement checks every mine the version 2 pass can draw: a
+// TestDustRoomPlacement checks every mine the dust pass can draw: a
 // fight room, never the start, boss, treasure, Ambrosius or secret room, and
 // a dead end whenever the floor had a dead end fight room to offer.
 func TestDustRoomPlacement(t *testing.T) {
 	for seed := int64(1); seed <= 500; seed++ {
-		f := GenerateVersion(seed, 2)
+		f := Generate(seed)
 		if f.Dust < 0 {
 			continue
 		}
@@ -216,8 +189,8 @@ func TestDustRoomPlacement(t *testing.T) {
 		}
 		r := f.Rooms[f.Dust]
 		deadEndFree := false
-		for i, b := range Generate(seed).Rooms {
-			if i != 0 && b.Role == RoleFight && doorCount(b) == 1 {
+		for i, b := range f.Rooms {
+			if i != 0 && (b.Role == RoleFight || b.Role == RoleDust) && doorCount(b) == 1 {
 				deadEndFree = true
 			}
 		}
@@ -242,12 +215,12 @@ func TestDustRoomPlacement(t *testing.T) {
 }
 
 // TestDustRoomRate pins the mine's rarity: over many seeds, the share of
-// version 2 floors with a mine stays near DustRoomChance, one in ten.
+// floors with a mine stays near DustRoomChance, one in ten.
 func TestDustRoomRate(t *testing.T) {
 	const seeds = 10000
 	found := 0
 	for seed := int64(1); seed <= seeds; seed++ {
-		if GenerateVersion(seed, 2).Dust >= 0 {
+		if Generate(seed).Dust >= 0 {
 			found++
 		}
 	}
@@ -282,17 +255,14 @@ func TestGenerateConnected(t *testing.T) {
 	}
 }
 
-// TestFloorsRepeatLess checks what version 3 is for: no fight template shows
-// twice on a floor, every room gets drawn, and the layout stays version 1's.
+// TestFloorsRepeatLess: no fight template shows twice on a floor, and every
+// room gets drawn.
 func TestFloorsRepeatLess(t *testing.T) {
 	drawn := map[string]bool{}
 	for seed := int64(1); seed <= 2000; seed++ {
-		f, base := GenerateVersion(seed, 3), Generate(seed)
+		f := Generate(seed)
 		seen := map[string]bool{}
-		for i, r := range f.Rooms {
-			if b := base.Rooms[i]; r.Pos != b.Pos || r.Doors != b.Doors || r.Cracked != b.Cracked {
-				t.Fatalf("seed %d: room %d moved", seed, i)
-			}
+		for _, r := range f.Rooms {
 			drawn[r.Template.Name] = true
 			if r.Role != RoleFight {
 				continue

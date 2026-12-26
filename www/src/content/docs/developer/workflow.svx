@@ -55,10 +55,10 @@ The bot applies migrations at startup, under a Postgres lock, so two instances n
 
 ## Determinism
 
-Some systems rebuild their state from a seed, so their logic is effectively frozen once it ships:
+Some systems rebuild their state from a seed or from stored moves, so changing their logic changes what is already in progress:
 
 - Fights replay their stored moves, so a change to the combat math changes how fights in progress continue (see [Duels and the fight engine](/docs/developer/duels/)).
-- Dungeon floors regenerate from their seed. New generation code goes behind a new floor version (`dungeons.GenerateVersion`), and `TestShippedFloorsFrozen` fingerprints the versions that already shipped.
+- Dungeon floors regenerate from their seed and room loot from the room's seed. Until v2.0.0 there is no compatibility layer: every stored floor version builds today's floor, so a generation or loot change moves runs in progress. Runs still record `FloorVersion`, which is where `dungeons.GenerateVersion` would branch if old layouts ever need to come back.
 
 ## Releases
 
