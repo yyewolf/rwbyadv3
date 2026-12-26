@@ -7,6 +7,8 @@ import (
 
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -111,7 +113,7 @@ func TestFlushAddsDamageAndGrowth(t *testing.T) {
 	pa, pb := startPlayer(t, d, true), startPlayer(t, d, true)
 	enterPlayers(t, d.DB, arena, pa, pb)
 
-	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 100, pb.ID: 50}, 1)
+	res, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{pa.ID: 100, pb.ID: 50}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +157,7 @@ func TestFlushWinsAndPays(t *testing.T) {
 	enterPlayers(t, d.DB, arena, pa, pb)
 	liensA := liensOf(t, d, pa.ID)
 
-	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 8000, pb.ID: 1000}, 0)
+	res, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{pa.ID: 8000, pb.ID: 1000}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,12 +214,12 @@ func TestFlushPaysLootOnce(t *testing.T) {
 	pa, pb := startPlayer(t, d, true), startPlayer(t, d, true)
 	enterPlayers(t, d.DB, arena, pa, pb)
 
-	if _, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 8000, pb.ID: 1000}, 0); err != nil {
+	if _, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{pa.ID: 8000, pb.ID: 1000}, 0); err != nil {
 		t.Fatal(err)
 	}
 	liensA := liensOf(t, d, pa.ID)
 
-	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 500}, 2)
+	res, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{pa.ID: 500}, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +263,7 @@ func TestFlushAfterEndsAtDropped(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 500}, 1)
+	res, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{pa.ID: 500}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,7 +393,7 @@ func TestFlushSkipsPlayersWithoutRow(t *testing.T) {
 	pa := startPlayer(t, d, true)
 	enterPlayers(t, d.DB, arena, pa)
 
-	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{pa.ID: 100, "nobody": 500}, 0)
+	res, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{pa.ID: 100, "nobody": 500}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +421,7 @@ func TestFlushArenaDailyCap(t *testing.T) {
 	}
 	liensCapped, liensHalf := liensOf(t, d, capped.ID), liensOf(t, d, half.ID)
 
-	res, err := Flush(ctx, d.DB, arena.ID, map[string]int{capped.ID: 8000, half.ID: 6000}, 0)
+	res, err := Flush(ctx, d.DB, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), arena.ID, map[string]int{capped.ID: 8000, half.ID: 6000}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

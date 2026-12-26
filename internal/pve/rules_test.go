@@ -2,7 +2,7 @@ package pve
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"sort"
 	"testing"
 
@@ -24,10 +24,10 @@ func TestRulebook(t *testing.T) {
 
 	b.Section("Grimm level from the card's over 10000 seeded rolls")
 	for _, lvl := range []int64{1, 2, 10, 50} {
-		rng := rand.New(rand.NewSource(1))
+		rng := rand.NewPCG(1, 1)
 		seen := map[string]int{}
 		for range 10_000 {
-			seen[fmt.Sprint(GrimmLevel(lvl, rng))]++
+			seen[fmt.Sprint(GrimmLevel(rng, lvl))]++
 		}
 		b.Rule(fmt.Sprint("card level ", lvl), seen)
 	}

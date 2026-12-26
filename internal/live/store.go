@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
@@ -87,6 +88,7 @@ type Store interface {
 // (tests, or a game module without a bot) skips that queueing.
 type dbStore struct {
 	db        *models.DB
+	rand      lootkit.Source
 	instances *activities.Client
 	dev       bool
 	jobs      *river.Client[pgx.Tx]
@@ -98,8 +100,8 @@ type dbStore struct {
 // instance id of the shape dev-<guildID>. jobs is the River client the run
 // results are queued through; nil skips it. refresh is told of every arena
 // whose row a flush changed; nil skips that too.
-func NewDBStore(db *models.DB, instances *activities.Client, dev bool, jobs *river.Client[pgx.Tx], refresh func(arenaID uuid.UUID)) Store {
-	return dbStore{db: db, instances: instances, dev: dev, jobs: jobs, refresh: refresh}
+func NewDBStore(db *models.DB, r lootkit.Source, instances *activities.Client, dev bool, jobs *river.Client[pgx.Tx], refresh func(arenaID uuid.UUID)) Store {
+	return dbStore{db: db, rand: r, instances: instances, dev: dev, jobs: jobs, refresh: refresh}
 }
 
 func (s dbStore) SessionPlayer(ctx context.Context, sessionID string) (string, error) {
@@ -189,7 +191,7 @@ func (s dbStore) Enter(ctx context.Context, arenaID uuid.UUID, playerID string) 
 }
 
 func (s dbStore) Flush(ctx context.Context, arenaID uuid.UUID, damage map[string]int, grow int) (*arenas.FlushResult, error) {
-	res, err := arenas.Flush(ctx, s.db, arenaID, damage, grow)
+	res, err := arenas.Flush(ctx, s.db, s.rand, arenaID, damage, grow)
 	if err == nil && res.Changed && s.refresh != nil {
 		s.refresh(arenaID)
 	}

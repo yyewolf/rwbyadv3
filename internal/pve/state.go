@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"math/rand"
 
 	"uuid"
 
@@ -108,8 +107,8 @@ func finishFromEngine(state State, result duel.Result) State {
 
 // GrimmLevel rolls a Grimm's level near the card's: the card's level ± 2,
 // never below 1.
-func GrimmLevel(cardLevel int64, rng *rand.Rand) int64 {
-	lvl := cardLevel + int64(rng.Intn(5)) - 2
+func GrimmLevel(r lootkit.Source, cardLevel int64) int64 {
+	lvl := cardLevel + int64(lootkit.Uniform(-2, 2).Int(r))
 	if lvl < 1 {
 		lvl = 1
 	}

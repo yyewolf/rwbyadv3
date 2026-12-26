@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -143,7 +144,7 @@ type levelUps struct {
 // draw or a script error grants nothing. loserQuit leaves the loser unpaid,
 // for a forfeit or missed turns. The daily cap is checked per player under a
 // row lock, so two duels finishing at once cannot both pass it.
-func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSide Side, loserQuit bool) (Rewards, levelUps, error) {
+func grantRewardsTx(ctx context.Context, tx *models.DB, r lootkit.Source, d *models.Duel, winnerSide Side, loserQuit bool) (Rewards, levelUps, error) {
 	loserSide := SideOpponent
 	if winnerSide == SideOpponent {
 		loserSide = SideChallenger
@@ -200,12 +201,12 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, d *models.Duel, winnerSi
 	winnerPercent := RewardPercent(winnerLimit.DuelsRewardedToday, MaxRewardsPerDay)
 	loserPercent := RewardPercent(loserLimit.DuelsRewardedToday, MaxRewardsPerDay)
 	out := Rewards{
-		WinnerCardXP: scale(winnerCard.GetXPReward(winnerCardXPMultiplier, winnerBoost), winnerPercent),
+		WinnerCardXP: scale(winnerCard.GetXPReward(r, winnerCardXPMultiplier, winnerBoost), winnerPercent),
 		LoserCardXP: scale(loserCardXP(
-			winnerCard.GetXPReward(winnerCardXPMultiplier, loserBoost),
-			loserCard.GetXPReward(winnerCardXPMultiplier, loserBoost),
+			winnerCard.GetXPReward(r, winnerCardXPMultiplier, loserBoost),
+			loserCard.GetXPReward(r, winnerCardXPMultiplier, loserBoost),
 		), loserPercent),
-		WinnerPlayerXP: scale(winner.GetXPReward(playerXPDifficulty, winnerBoost), winnerPercent),
+		WinnerPlayerXP: scale(winner.GetXPReward(r, playerXPDifficulty, winnerBoost), winnerPercent),
 		WinnerLiens:    scale(liensBase+liensPerWinnerLevel*winner.Level, winnerPercent),
 		WinnerCapped:   winnerPercent == 0,
 		LoserCapped:    loserPercent == 0,

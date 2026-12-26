@@ -3,14 +3,14 @@ package upgrade
 import (
 	"context"
 	crand "crypto/rand"
-	"encoding/binary"
 	"errors"
 	"log/slog"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -69,7 +69,7 @@ type Deps struct {
 // from an unpredictable source, and tests replace rng and now.
 type Engine struct {
 	deps Deps
-	rng  func() *rand.Rand
+	rng  func() lootkit.Source
 	now  func() time.Time
 }
 
@@ -85,7 +85,7 @@ func NewEngine(d Deps) *Engine {
 
 // SetRNG replaces where pushes roll from: the web API's handler injects a
 // deterministic one in tests.
-func (e *Engine) SetRNG(rng func() *rand.Rand) { e.rng = rng }
+func (e *Engine) SetRNG(rng func() lootkit.Source) { e.rng = rng }
 
 // SetNow replaces the engine's clock: tests pin it so deadlines are exact.
 func (e *Engine) SetNow(now func() time.Time) { e.now = now }
@@ -94,14 +94,14 @@ func (e *Engine) SetNow(now func() time.Time) { e.now = now }
 // engine's checks will.
 func (e *Engine) Now() time.Time { return e.now() }
 
-// cryptoRNG returns a fresh generator seeded from the operating system's
-// randomness: nobody can predict or replay a roll. crypto/rand.Read never
-// returns an error (the program aborts instead), so there is no weaker
-// fallback seed to guess.
-func cryptoRNG() *rand.Rand {
-	var b [8]byte
-	_, _ = crand.Read(b[:])
-	return rand.New(rand.NewSource(int64(binary.LittleEndian.Uint64(b[:]) &^ (1 << 63))))
+// cryptoRNG returns a fresh ChaCha8 stream keyed from the operating
+// system's randomness: nobody can predict or replay a roll. crypto/rand.Read
+// never returns an error (the program aborts instead), so there is no weaker
+// fallback key to guess.
+func cryptoRNG() lootkit.Source {
+	var key [32]byte
+	_, _ = crand.Read(key[:])
+	return rand.NewChaCha8(key)
 }
 
 func (e *Engine) log() *slog.Logger { return slog.Default() }

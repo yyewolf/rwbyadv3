@@ -215,7 +215,7 @@ func New(options ...Option) *App {
 	// The game module owns the arena fights.
 	if app.modules.Has(ModuleGame) {
 		refresher := arenas.NewRefresher(app.deps.Arenas)
-		store := live.NewDBStore(app.deps.DB, app.deps.Instances, app.deps.Config.Mode == env.Dev, app.deps.Jobs, refresher.Schedule)
+		store := live.NewDBStore(app.deps.DB, app.deps.Rand, app.deps.Instances, app.deps.Config.Mode == env.Dev, app.deps.Jobs, refresher.Schedule)
 
 		hubOptions := live.HubOptions{Logger: slog.Default()}
 		if app.engines.Duels != nil {
@@ -252,7 +252,7 @@ func (app *App) buildEngines() {
 	// The duel engine redraws its public message through Discord when the
 	// process has a client; without one, no commands run either, so no
 	// message is ever rendered.
-	d := duels.Deps{DB: app.deps.DB, Jobs: app.deps.Jobs, DuelLib: app.deps.DuelLib}
+	d := duels.Deps{Rand: app.deps.Rand, DB: app.deps.DB, Jobs: app.deps.Jobs, DuelLib: app.deps.DuelLib}
 	if app.deps.Client != nil {
 		d.Discord = app.deps.Client.Rest
 	}

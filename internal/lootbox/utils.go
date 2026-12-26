@@ -6,9 +6,9 @@ import (
 )
 
 // Tier is how a box tier rolls: its IV and rarity dists, both folded into
-// [0, 100], plus the rarity floor clamping the roll up. Floors: classic none, rare Uncommon,
-// special Rare. Clamping keeps the top rarities at the dice's own odds
-// where re-rolling would inflate them.
+// [0, 100], plus the rarity floor clamping the roll up. Floors: classic
+// none, rare Uncommon, special Rare. Clamping keeps the top rarities at the
+// dist's own odds where re-rolling would inflate them.
 type Tier struct {
 	IVDie     lootkit.FloatDist
 	RarityDie lootkit.FloatDist

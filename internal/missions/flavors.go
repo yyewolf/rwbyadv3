@@ -1,9 +1,9 @@
 package missions
 
 import (
-	"math/rand"
 	"strings"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -109,13 +109,13 @@ func FlavorByID(kind models.ExpeditionKind, id string) (Flavor, bool) {
 	return Flavor{}, false
 }
 
-// PickFlavor rolls a random flavour of the kind.
-func PickFlavor(kind models.ExpeditionKind, rng *rand.Rand) Flavor {
+// PickFlavor rolls a flavour of the kind from r, each equally likely.
+func PickFlavor(r lootkit.Source, kind models.ExpeditionKind) Flavor {
 	fs := Flavors(kind)
 	if len(fs) == 0 {
 		return Flavor{}
 	}
-	return fs[rng.Intn(len(fs))]
+	return fs[lootkit.Uniform(0, len(fs)-1).Int(r)]
 }
 
 // RewardStory renders the reward part of the return DM. A failed hunt

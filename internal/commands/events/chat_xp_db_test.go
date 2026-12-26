@@ -9,6 +9,8 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -44,7 +46,7 @@ func TestChatXPDailyCap(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	paid, err := payChatXP(ctx, db, player.ID, time.Now())
+	paid, err := payChatXP(ctx, db, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), player.ID, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +72,7 @@ func TestChatXPDailyCap(t *testing.T) {
 	}
 
 	for i := range chatXPDailyCap {
-		paid, err := payChatXP(ctx, db, player.ID, time.Now())
+		paid, err := payChatXP(ctx, db, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), player.ID, time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,7 +80,7 @@ func TestChatXPDailyCap(t *testing.T) {
 			t.Fatalf("message %d was not paid: %+v", i+1, paid)
 		}
 	}
-	paid, err = payChatXP(ctx, db, player.ID, time.Now())
+	paid, err = payChatXP(ctx, db, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), player.ID, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

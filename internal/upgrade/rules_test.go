@@ -3,21 +3,18 @@ package upgrade
 import (
 	"fmt"
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"testing"
 
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
 
-// fixedSource always returns the same Int63 value: 0 makes Float64 roll 0
-// (always a hit), a value just under 1<<63 always misses.
-type fixedSource int64
-
-func (s fixedSource) Int63() int64 { return int64(s) }
-func (fixedSource) Seed(int64)     {}
-
-func alwaysHit() *rand.Rand  { return rand.New(fixedSource(0)) }
-func alwaysMiss() *rand.Rand { return rand.New(fixedSource(1<<63 - 1<<52)) }
+// alwaysHit rolls 0, under every hit chance; alwaysMiss rolls the top,
+// over every one.
+func alwaysHit() lootkit.Source  { return lootkittest.At(0) }
+func alwaysMiss() lootkit.Source { return lootkittest.At(lootkittest.Top) }
 
 func TestFeeCenti(t *testing.T) {
 	if got := Fee(0); got != 5000 {
@@ -56,7 +53,7 @@ func TestHitChance(t *testing.T) {
 // TestGainRange pins the random gain of a hit: within its EV range, at
 // least one centi, and the big flag following the roll's uniform factor.
 func TestGainRange(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.NewPCG(42, 42)
 	for range 10_000 {
 		gain, _ := Gain(rng, 0)
 		if gain < 50 || gain > 200 {
@@ -78,11 +75,11 @@ func TestGainRange(t *testing.T) {
 
 	// Recompute every roll from a twin generator: the gain is the rounded
 	// factor shrunk by the card's EV, big from the top quarter of the roll.
-	roll := rand.New(rand.NewSource(42))
-	twin := rand.New(rand.NewSource(42))
+	roll := rand.NewPCG(42, 42)
+	twin := rand.NewPCG(42, 42)
 	for range 10_000 {
 		gain, big := Gain(roll, 0)
-		factor := GainMin + (GainMax-GainMin)*twin.Float64()
+		factor := gainFactor.Float(twin)
 		if want := int(math.Round(100 * factor)); gain != want {
 			t.Fatalf("gain = %d, want %d (factor %v)", gain, want, factor)
 		}

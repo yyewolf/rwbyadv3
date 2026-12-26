@@ -1,7 +1,7 @@
 package missions
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -87,11 +87,11 @@ func TestFlavorByID(t *testing.T) {
 
 // TestPickFlavor always returns one of the kind's flavours.
 func TestPickFlavor(t *testing.T) {
-	rng := rand.New(rand.NewSource(1))
+	rng := rand.NewPCG(1, 1)
 	for _, kind := range []models.ExpeditionKind{models.ExpeditionMission, models.ExpeditionHunt} {
 		want := Flavors(kind)
 		for range 200 {
-			got := PickFlavor(kind, rng)
+			got := PickFlavor(rng, kind)
 			if !slices.Contains(want, got) {
 				t.Fatalf("PickFlavor(%s) = %+v, not one of %+v", kind, got, want)
 			}

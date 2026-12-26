@@ -19,6 +19,8 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
@@ -773,7 +775,7 @@ func TestDBStoreFighterAndSession(t *testing.T) {
 	}
 
 	loadCards(t)
-	store := NewDBStore(db, nil, false, nil, nil)
+	store := NewDBStore(db, lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), nil, false, nil, nil)
 
 	if _, err := store.SessionPlayer(ctx, "no-such-session"); !errors.Is(err, ErrBadSession) {
 		t.Fatalf("unknown session: got %v, want ErrBadSession", err)

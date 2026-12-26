@@ -6,8 +6,10 @@ package upgrade
 
 import (
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"time"
+
+	"github.com/yyewolf/lootkit"
 )
 
 const (
@@ -52,12 +54,15 @@ func HitChance(centi, push int) float64 {
 	return P0 * math.Pow(PushDecay, float64(push)) * (1 - EVPenalty*float64(centi)/100)
 }
 
+// gainFactor is the uniform factor a hit's gain starts from.
+var gainFactor = lootkit.UniformFloat(GainMin, GainMax)
+
 // Gain rolls the centi-EV a hit adds to the pile of a card at centi
 // centi-EV: a uniform(0.50, 2.00) factor shrunk by the card's EV, rounded
 // to one centi, never below 1 and clipped so the card stays at the cap.
 // Big reports whether the roll landed in the top quarter of its range.
-func Gain(rng *rand.Rand, centi int) (gain int, big bool) {
-	factor := GainMin + (GainMax-GainMin)*rng.Float64()
+func Gain(r lootkit.Source, centi int) (gain int, big bool) {
+	factor := gainFactor.Float(r)
 	fall := math.Max(GainFloor, 1-float64(centi)/100/GainFalloff)
 	gain = int(math.Round(100 * factor * fall))
 	if gain < 1 {
@@ -100,9 +105,10 @@ type Roll struct {
 // Push rolls one push. A hit adds a random gain to the unbanked pile
 // (StepCapped when the card reaches EVCap); a miss drops the pile and ends
 // the session.
-func (s State) Push(rng *rand.Rand) (State, Step, Roll) {
-	if rng.Float64() < HitChance(s.StartEV+s.Unbanked, s.Pushes) {
-		gain, big := Gain(rng, s.StartEV+s.Unbanked)
+func (s State) Push(r lootkit.Source) (State, Step, Roll) {
+	hit := lootkit.Chance(HitChance(s.StartEV+s.Unbanked, s.Pushes), lootkit.Item(true))
+	if len(lootkit.Roll(r, hit)) > 0 {
+		gain, big := Gain(r, s.StartEV+s.Unbanked)
 		next := State{StartEV: s.StartEV, Unbanked: s.Unbanked + gain, Pushes: s.Pushes + 1}
 		if next.StartEV+next.Unbanked >= EVCap {
 			return next, StepCapped, Roll{Gained: gain, Big: big}
@@ -117,7 +123,7 @@ func (s State) Push(rng *rand.Rand) (State, Step, Roll) {
 // pushes until it misses (the unbanked pile is lost), banks after bankAfter
 // hits, or reaches the cap.
 func AverageCostToMax(bankAfter, runs int, seed int64) float64 {
-	rng := rand.New(rand.NewSource(seed))
+	rng := rand.NewPCG(uint64(seed), uint64(seed))
 	var total int64
 	for range runs {
 		ev := 0

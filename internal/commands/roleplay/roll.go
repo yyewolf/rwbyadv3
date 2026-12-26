@@ -3,11 +3,10 @@ package roleplay
 import (
 	"errors"
 	"fmt"
-	"math/rand"
-	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
@@ -59,11 +58,11 @@ func RollCommand(deps *deps.Deps) builder.Command {
 // rollBetween draws uniformly from [min, max] inclusive. It errors instead of
 // panicking when min > max. Discord clamps both /roll options to at least 1,
 // so the span always fits an int in practice.
-func rollBetween(rng *rand.Rand, min, max int) (int, error) {
+func rollBetween(r lootkit.Source, min, max int) (int, error) {
 	if min > max {
 		return 0, errRollBounds
 	}
-	return min + rng.Intn(max-min+1), nil
+	return lootkit.Uniform(min, max).Int(r), nil
 }
 
 func (cmd *rollCommand) HandleCommand(event *handler.CommandEvent) error {
@@ -78,8 +77,7 @@ func (cmd *rollCommand) HandleCommand(event *handler.CommandEvent) error {
 		max = v
 	}
 
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	n, err := rollBetween(rng, min, max)
+	n, err := rollBetween(cmd.deps.Rand, min, max)
 	if err != nil {
 		return event.CreateMessage(ephemeral("The lowest number must be at most the highest..."))
 	}

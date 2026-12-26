@@ -251,7 +251,7 @@ func TestPickSkipsUnlootable(t *testing.T) {
 
 // TestFloors pins the rarity floors: a rare box never yields a Common
 // and a special box never below Rare. Clamping, not re-rolling: the
-// Legendary and Collector shares stay the dice's own.
+// Legendary and Collector shares stay the dist's own.
 func TestFloors(t *testing.T) {
 	c := &cards.Card{ID: "c", Name: "C", Scarcity: 3}
 

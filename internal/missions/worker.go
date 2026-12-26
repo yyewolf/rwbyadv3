@@ -33,7 +33,8 @@ func (ExpeditionEndArgs) Kind() string { return "expedition_end" }
 // from the database, the job client the ends and the result DM are queued
 // on, and the backpack size and card art from the config.
 type Deps struct {
-	// Rand rolls the expedition rewards; RegisterWorkers refuses a nil one.
+	// Rand rolls the expedition rewards and card XP; RegisterWorkers
+	// refuses a nil one.
 	Rand   lootkit.Source
 	DB     *models.DB
 	Jobs   *jobs.Client
@@ -154,7 +155,7 @@ func endExpedition(ctx context.Context, d Deps, id uuid.UUID) error {
 		}
 		boxesLeft := max(player.FreeSlots(d.Config.App.BackpackSize, count), 0)
 
-		cardXP := card.GetXPReward(missionCardXPMultiplier, player.XPBoostActive(time.Now()))
+		cardXP := card.GetXPReward(d.Rand, missionCardXPMultiplier, player.XPBoostActive(time.Now()))
 		rewards := rollRewards(d.Rand, locked.Kind, cardXP, card.Level, boxesLeft)
 
 		levelUp := card.GiveXP(rewards.CardXP)
