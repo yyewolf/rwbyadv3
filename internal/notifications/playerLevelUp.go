@@ -62,18 +62,19 @@ const (
 	backpackLoot levelLoot = "backpack"
 )
 
-// levelTable is what reaching level pays: a 12.5% chance of classic boxes
-// and a 6.5% chance of rare ones, up to the square root of the level each,
-// Liens every level, and on every tenth level a guaranteed dust crystal, a
-// 17.5% chance of a second and a 10% chance of a backpack extension.
-func levelTable(level int64) lootkit.Entry[levelLoot] {
-	boxes := lootkit.Uniform(1, max(1, int(math.Sqrt(float64(level)))))
+// levelTable is what gaining one level pays: a 12.5% chance of classic
+// boxes and a 6.5% chance of rare ones, up to the square root of reached
+// (the level the jump ends on) each, Liens for the level gained, and on
+// every tenth gained level a guaranteed dust crystal, a 17.5% chance of a
+// second and a 10% chance of a backpack extension.
+func levelTable(gained, reached int64) lootkit.Entry[levelLoot] {
+	boxes := lootkit.Uniform(1, max(1, int(math.Sqrt(float64(reached)))))
 	entries := []lootkit.Entry[levelLoot]{
 		lootkit.Chance(lootkit.Percent(12.5), lootkit.Amount(boxLoot, boxes)),
 		lootkit.Chance(lootkit.Percent(6.5), lootkit.Amount(rareLoot, boxes)),
-		lootkit.Amount(liensLoot, lootkit.Uniform(54, 206+6*int(level+1))),
+		lootkit.Amount(liensLoot, lootkit.Uniform(54, 206+6*int(gained+1))),
 	}
-	if level%10 == 0 {
+	if gained%10 == 0 {
 		entries = append(entries,
 			lootkit.Item(dustLoot),
 			lootkit.Chance(lootkit.Percent(17.5), lootkit.Item(dustLoot)),
@@ -89,7 +90,7 @@ func levelTable(level int64) lootkit.Entry[levelLoot] {
 func rollRewards(r lootkit.Source, level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 	var rewards PlayerLevelUpRewards
 	for gained := level; gained > levelBefore; gained-- {
-		drops := lootkit.Roll(r, levelTable(gained))
+		drops := lootkit.Roll(r, levelTable(gained, level))
 		rewards.Boxes += lootkit.Count(drops, boxLoot)
 		rewards.RareBoxes += lootkit.Count(drops, rareLoot)
 		rewards.Liens += int64(lootkit.Count(drops, liensLoot))

@@ -1,9 +1,11 @@
 package notifications
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 )
@@ -75,5 +77,17 @@ func TestLevelOneAndZero(t *testing.T) {
 	if r := rollRewards(dice.Source(), 1, 0, testNow); r.Liens < 54 {
 		t.Errorf("reaching level 1 paid %d Liens, want at least 54", r.Liens)
 	}
-	levelTable(0)
+	levelTable(0, 0)
+}
+
+// TestBoxAmountsUseTheFinalLevel: every level gained in one jump rolls its
+// box amounts up to the square root of the level reached, as before
+// lootkit, while its Liens follow the level gained.
+func TestBoxAmountsUseTheFinalLevel(t *testing.T) {
+	got := lootkit.Explain(levelTable(1, 9))
+	for _, want := range []string{"box × uniform(1, 3)", "rare box × uniform(1, 3)", "liens × uniform(54, 218)"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("levelTable(1, 9) lacks %q:\n%s", want, got)
+		}
+	}
 }

@@ -86,7 +86,7 @@ func TestRulebook(t *testing.T) {
 	}
 
 	b.Section("Level table on reaching levels 9 and 10")
-	b.Lines(lootkit.Explain(levelTable(9)))
-	b.Lines(lootkit.Explain(levelTable(10)))
+	b.Lines(lootkit.Explain(levelTable(9, 9)))
+	b.Lines(lootkit.Explain(levelTable(10, 10)))
 	rulebook.Check(t, "rules", b)
 }
