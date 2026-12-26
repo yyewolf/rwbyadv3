@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -267,5 +268,35 @@ func TestFloors(t *testing.T) {
 		if got := Roll(Special, c); got.Rarity < 2 {
 			t.Fatalf("special box rolled rarity %d, floor is 2", got.Rarity)
 		}
+	}
+}
+
+// TestPickTableOrder builds the pick table from the same map many times:
+// map order must never leak into the table, or seeded picks would drift.
+func TestPickTableOrder(t *testing.T) {
+	cs := map[string]*cards.Card{}
+	for _, id := range []string{"a", "b", "c", "d", "e", "f"} {
+		cs[id] = &cards.Card{ID: id, Name: id, Scarcity: 1 + len(cs)%5}
+	}
+	now := mustTime(t, "2026-03-01")
+	want := lootkit.Explain(pickTable(cs, "", now))
+	for range 20 {
+		if got := lootkit.Explain(pickTable(cs, "", now)); got != want {
+			t.Fatalf("pick table changed between builds:\n%s\nwant:\n%s", got, want)
+		}
+	}
+}
+
+// TestPickEmpty: no eligible card is a nil pick, never a panic.
+func TestPickEmpty(t *testing.T) {
+	now := mustTime(t, "2026-03-01")
+	if pickTable(nil, "", now) != nil {
+		t.Error("pickTable over no cards is not nil")
+	}
+	if got := Pick(nil, "", now); got != nil {
+		t.Errorf("Pick over no cards = %v, want nil", got)
+	}
+	if got := Pick(nil, "no-such-set", now); got != nil {
+		t.Errorf("set Pick over no cards = %v, want nil", got)
 	}
 }
