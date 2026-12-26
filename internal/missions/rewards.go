@@ -1,8 +1,7 @@
 package missions
 
 import (
-	"math/rand"
-
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -41,38 +40,61 @@ type Rewards struct {
 	BoxesDropped bool
 }
 
+// expeditionLoot names what an expedition can pay besides card XP.
+type expeditionLoot string
+
+const (
+	liensLoot   expeditionLoot = "liens"
+	classicLoot expeditionLoot = "classic box"
+	rareLoot    expeditionLoot = "rare box"
+	failedLoot  expeditionLoot = "failed"
+)
+
+// expeditionTable is what an expedition of kind with a card of cardLevel
+// rolls. A mission pays Liens and maybe a classic box. A hunt first rolls
+// whether it fails, which pays nothing but half the XP; otherwise it pays
+// three times the Liens and its own box chances.
+func expeditionTable(kind models.ExpeditionKind, cardLevel int64) lootkit.Entry[expeditionLoot] {
+	liens := lootkit.Add(lootkit.Uniform(liensMin, liensMax), int(liensPerLevel*min(cardLevel, liensLevelCap)))
+	if kind != models.ExpeditionHunt {
+		return lootkit.All(
+			lootkit.Amount(liensLoot, liens),
+			lootkit.Chance(lootkit.Percent(missionClassicBoxChance), lootkit.Item(classicLoot)),
+		)
+	}
+	return lootkit.OneOf(
+		lootkit.Weight(huntFailureChance, lootkit.Item(failedLoot)),
+		lootkit.Weight(100-huntFailureChance, lootkit.All(
+			lootkit.Amount(liensLoot, lootkit.Scale(liens, huntRewardMultiplier)),
+			lootkit.Chance(lootkit.Percent(huntClassicBoxChance), lootkit.Item(classicLoot)),
+			lootkit.Chance(lootkit.Percent(huntRareBoxChance), lootkit.Item(rareLoot)),
+		)),
+	)
+}
+
 // rollRewards decides what an expedition pays. cardXP is the XP a mission
 // would pay, as card.GetXPReward(missionCardXPMultiplier, boost) rolls it;
 // a hunt pays that times three. boxesLeft is the room left in the player's
 // backpack: rolled boxes beyond it are dropped.
-func rollRewards(rng *rand.Rand, kind models.ExpeditionKind, cardXP int64, cardLevel int64, boxesLeft int64) Rewards {
+func rollRewards(rng lootkit.Source, kind models.ExpeditionKind, cardXP int64, cardLevel int64, boxesLeft int64) Rewards {
 	multiplier := int64(1)
-	classicChance := missionClassicBoxChance
-	rareChance := 0
-
 	if kind == models.ExpeditionHunt {
 		multiplier = huntRewardMultiplier
-		classicChance = huntClassicBoxChance
-		rareChance = huntRareBoxChance
+	}
 
-		if percent(rng) < huntFailureChance {
-			return Rewards{
-				CardXP: cardXP * multiplier / 2,
-				Failed: true,
-			}
+	drops := lootkit.Roll(rng, expeditionTable(kind, cardLevel))
+	if lootkit.Count(drops, failedLoot) > 0 {
+		return Rewards{
+			CardXP: cardXP * multiplier / 2,
+			Failed: true,
 		}
 	}
 
 	r := Rewards{
-		CardXP: cardXP * multiplier,
-		Liens:  multiplier * (rng.Int63n(liensMax-liensMin+1) + liensMin + liensPerLevel*min(cardLevel, liensLevelCap)),
-	}
-
-	if percent(rng) < classicChance {
-		r.ClassicBoxes++
-	}
-	if percent(rng) < rareChance {
-		r.RareBoxes++
+		CardXP:       cardXP * multiplier,
+		Liens:        int64(lootkit.Count(drops, liensLoot)),
+		ClassicBoxes: lootkit.Count(drops, classicLoot),
+		RareBoxes:    lootkit.Count(drops, rareLoot),
 	}
 
 	// Fill the backpack with the boxes that fit; the rest are skipped.
@@ -90,9 +112,4 @@ func rollRewards(rng *rand.Rand, kind models.ExpeditionKind, cardXP int64, cardL
 	}
 
 	return r
-}
-
-// percent rolls a 0..99 die.
-func percent(rng *rand.Rand) int {
-	return rng.Intn(100)
 }

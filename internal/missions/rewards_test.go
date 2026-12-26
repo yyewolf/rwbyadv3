@@ -1,18 +1,20 @@
 package missions
 
 import (
-	"math/rand"
 	"testing"
 
+	"github.com/yyewolf/rwbyadv3/internal/dice/dicetest"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// TestRollRewards pins what an expedition pays. Every case seeds a fresh
-// rand.Rand, so the box, failure and liens rolls are deterministic.
+// TestRollRewards pins what an expedition pays. Every case scripts its
+// rolls in table order: a mission rolls its Liens then its box chance; a
+// hunt rolls failure or success first, then Liens, classic and rare box.
+// Liens are 80 + floor(f * 121) + 10 per card level, tripled on a hunt.
 func TestRollRewards(t *testing.T) {
 	tests := []struct {
 		name      string
-		seed      int64
+		rolls     []float64
 		kind      models.ExpeditionKind
 		cardXP    int64
 		cardLevel int64
@@ -22,70 +24,70 @@ func TestRollRewards(t *testing.T) {
 	}{
 		{
 			name:      "mission pays xp and liens, no box",
-			seed:      1,
+			rolls:     []float64{0.5, 0.5}, // 80 + 60 + 100 Liens, no box
 			kind:      models.ExpeditionMission,
 			cardXP:    100,
 			cardLevel: 10,
 			boxesLeft: 10,
-			want:      Rewards{CardXP: 100, Liens: 270},
+			want:      Rewards{CardXP: 100, Liens: 240},
 		},
 		{
 			name:      "mission drops a classic box",
-			seed:      6,
+			rolls:     []float64{0.5, 0.05}, // 80 + 60 + 50 Liens, a classic box
 			kind:      models.ExpeditionMission,
 			cardXP:    100,
 			cardLevel: 5,
 			boxesLeft: 10,
-			want:      Rewards{CardXP: 100, Liens: 214, ClassicBoxes: 1},
+			want:      Rewards{CardXP: 100, Liens: 190, ClassicBoxes: 1},
 		},
 		{
 			name:      "mission box does not fit the backpack",
-			seed:      6,
+			rolls:     []float64{0.5, 0.05},
 			kind:      models.ExpeditionMission,
 			cardXP:    200,
 			cardLevel: 5,
 			boxesLeft: 0,
-			want:      Rewards{CardXP: 200, Liens: 214, BoxesDropped: true},
+			want:      Rewards{CardXP: 200, Liens: 190, BoxesDropped: true},
 		},
 		{
 			name:      "hunt pays triple, no boxes",
-			seed:      5,
+			rolls:     []float64{0.5, 0.5, 0.9, 0.9}, // success, (80 + 60 + 70) * 3 Liens
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 7,
 			boxesLeft: 10,
-			want:      Rewards{CardXP: 300, Liens: 639},
+			want:      Rewards{CardXP: 300, Liens: 630},
 		},
 		{
 			name:      "hunt drops a classic and a rare box",
-			seed:      54,
+			rolls:     []float64{0.5, 0.5, 0.1, 0.01}, // success, (80 + 60 + 10) * 3 Liens, both boxes
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 1,
 			boxesLeft: 10,
-			want:      Rewards{CardXP: 300, Liens: 627, ClassicBoxes: 1, RareBoxes: 1},
+			want:      Rewards{CardXP: 300, Liens: 450, ClassicBoxes: 1, RareBoxes: 1},
 		},
 		{
 			name:      "hunt rare box does not fit the backpack",
-			seed:      54,
+			rolls:     []float64{0.5, 0.5, 0.1, 0.01},
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 1,
 			boxesLeft: 1,
-			want:      Rewards{CardXP: 300, Liens: 627, ClassicBoxes: 1, BoxesDropped: true},
+			want:      Rewards{CardXP: 300, Liens: 450, ClassicBoxes: 1, BoxesDropped: true},
 		},
 		{
 			name:      "hunt drops only a rare box",
-			seed:      118,
+			rolls:     []float64{0.5, 0.5, 0.9, 0.01}, // success, only the rare box
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 1,
 			boxesLeft: 10,
-			want:      Rewards{CardXP: 300, Liens: 501, RareBoxes: 1},
+			want:      Rewards{CardXP: 300, Liens: 450, RareBoxes: 1},
 		},
 		{
 			name:      "hunt fails: half the xp, nothing else",
-			seed:      3,
+			rolls:     []float64{0.05}, // the failure branch
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 7,
@@ -94,7 +96,7 @@ func TestRollRewards(t *testing.T) {
 		},
 		{
 			name:      "hunt failure xp rounds down",
-			seed:      3,
+			rolls:     []float64{0.05},
 			kind:      models.ExpeditionHunt,
 			cardXP:    101,
 			cardLevel: 7,
@@ -105,10 +107,10 @@ func TestRollRewards(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := rollRewards(rand.New(rand.NewSource(tt.seed)), tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft)
+			got := rollRewards(dicetest.At(tt.rolls...), tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft)
 			if got != tt.want {
-				t.Errorf("rollRewards(%d, %s, xp %d, level %d, boxes %d) = %+v, want %+v",
-					tt.seed, tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft, got, tt.want)
+				t.Errorf("rollRewards(%v, %s, xp %d, level %d, boxes %d) = %+v, want %+v",
+					tt.rolls, tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft, got, tt.want)
 			}
 		})
 	}
