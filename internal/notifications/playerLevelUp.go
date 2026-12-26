@@ -4,13 +4,13 @@ import (
 	"context"
 	"log/slog"
 	"math"
-	"math/rand"
 	"strings"
 	"time"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dice"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -51,61 +51,57 @@ type PlayerLevelUpRewards struct {
 	SpecialBoxes []string
 }
 
-// rollIntn and rollInt63n draw the level-up rewards' amounts. Tests swap
-// them to pin the rewards' bounds.
-var (
-	rollIntn   = rand.Intn
-	rollInt63n = rand.Int63n
+// levelLoot names what one gained level can pay.
+type levelLoot string
+
+const (
+	boxLoot      levelLoot = "box"
+	rareLoot     levelLoot = "rare box"
+	liensLoot    levelLoot = "liens"
+	dustLoot     levelLoot = "dust"
+	backpackLoot levelLoot = "backpack"
 )
 
-func rollRewards(level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
+// levelTable is what reaching level pays: a 12.5% chance of classic boxes
+// and a 6.5% chance of rare ones, up to the square root of the level each,
+// Liens every level, and on every tenth level a guaranteed dust crystal, a
+// 17.5% chance of a second and a 10% chance of a backpack extension.
+func levelTable(level int64) lootkit.Entry[levelLoot] {
+	boxes := lootkit.Uniform(1, max(1, int(math.Sqrt(float64(level)))))
+	entries := []lootkit.Entry[levelLoot]{
+		lootkit.Chance(lootkit.Percent(12.5), lootkit.Amount(boxLoot, boxes)),
+		lootkit.Chance(lootkit.Percent(6.5), lootkit.Amount(rareLoot, boxes)),
+		lootkit.Amount(liensLoot, lootkit.Uniform(54, 206+6*int(level+1))),
+	}
+	if level%10 == 0 {
+		entries = append(entries,
+			lootkit.Item(dustLoot),
+			lootkit.Chance(lootkit.Percent(17.5), lootkit.Item(dustLoot)),
+			lootkit.Chance(lootkit.Percent(10), lootkit.Item(backpackLoot)),
+		)
+	}
+	return lootkit.All(entries...)
+}
+
+// rollRewards rolls every level gained between levelBefore and level from r,
+// plus the special card box every 25th level grants, picked with the
+// weighted pick (scarcity, newness and seasons).
+func rollRewards(r lootkit.Source, level, levelBefore int64, now time.Time) PlayerLevelUpRewards {
 	var rewards PlayerLevelUpRewards
+	for gained := level; gained > levelBefore; gained-- {
+		drops := lootkit.Roll(r, levelTable(gained))
+		rewards.Boxes += lootkit.Count(drops, boxLoot)
+		rewards.RareBoxes += lootkit.Count(drops, rareLoot)
+		rewards.Liens += int64(lootkit.Count(drops, liensLoot))
+		rewards.Dust += lootkit.Count(drops, dustLoot)
+		rewards.Backpacks += lootkit.Count(drops, backpackLoot)
 
-	levelEarned := level - levelBefore
-	for i := int64(0); i < levelEarned; i++ {
-		// 12.5% chance of getting lootboxes
-		if dice.HasChance(12.5) {
-			amount := rollIntn(int(math.Sqrt(float64(level)))) + 1
-			rewards.Boxes += amount
-		}
-
-		// 6.5% chance of getting rare lootboxes
-		if dice.HasChance(6.5) {
-			amount := rollIntn(int(math.Sqrt(float64(level)))) + 1
-			rewards.RareBoxes += amount
-		}
-
-		// Get liens every level
-		rewards.Liens += rollInt63n(153+(level-i+1)*6) + 54
-
-		// Every 25th level grants a special box for a random card type,
-		// picked with the weighted pick (scarcity, newness and seasons).
-		if (level-i)%25 == 0 {
+		if gained%25 == 0 {
 			if card := lootbox.Pick(cards.Cards, "", now); card != nil {
 				rewards.SpecialBoxes = append(rewards.SpecialBoxes, card.ID)
 			}
 		}
-
-		// Every 10 levels
-		// The level gained this step is level-i, the same one the
-		// every-25-levels box above tests.
-		if (level-i)%10 == 0 {
-			// One dust crystal is guaranteed at each crossing; the roll
-			// below only ever adds one more on top of it.
-			rewards.Dust++
-
-			// 17.5% chance of one more crystal
-			if dice.HasChance(17.5) {
-				rewards.Dust++
-			}
-
-			// 10% chance
-			if dice.HasChance(10) {
-				rewards.Backpacks++
-			}
-		}
 	}
-
 	return rewards
 }
 
@@ -115,7 +111,7 @@ type playerLevelUpWorker struct {
 }
 
 func (w *playerLevelUpWorker) Work(ctx context.Context, job *river.Job[PlayerLevelUpArgs]) error {
-	rewards := rollRewards(job.Args.Level, job.Args.LevelBefore, time.Now())
+	rewards := rollRewards(dice.Source(), job.Args.Level, job.Args.LevelBefore, time.Now())
 
 	var player *models.Player
 	err := w.d.DB.Tx(ctx, func(tx *models.DB) error {
