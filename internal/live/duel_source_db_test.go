@@ -11,6 +11,8 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
@@ -133,7 +135,7 @@ func TestEngineSourceDuel(t *testing.T) {
 	if err != nil {
 		t.Fatalf("compile library: %v", err)
 	}
-	e, err := duels.NewEngine(duels.Deps{DB: db, Jobs: jc, DuelLib: lib})
+	e, err := duels.NewEngine(duels.Deps{Rand: lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), DB: db, Jobs: jc, DuelLib: lib})
 	if err != nil {
 		t.Fatal(err)
 	}

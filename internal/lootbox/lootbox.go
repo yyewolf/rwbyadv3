@@ -10,9 +10,9 @@ import (
 )
 
 // Roll turns a picked card into a level-1 inventory card with the
-// tier's IV and rarity dists. The tier's floor clamps the rarity up —
+// tier's IV and rarity dists. The tier's floor clamps the rarity up and
 // never re-rolls it, so the Legendary and Collector shares stay the
-// dice's own — and a floor of 0 leaves every rarity alone.
+// dist's own, and a floor of 0 leaves every rarity alone.
 func Roll(r lootkit.Source, t Tier, card *cards.Card) *models.Card {
 	c := models.Card{
 		Level:           1,

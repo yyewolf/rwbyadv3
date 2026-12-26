@@ -74,7 +74,7 @@ func MaybeDrop(ctx context.Context, d Deps, playerID, guildID, channelID string)
 	}
 }
 
-// drop grants and announces a box the dice already dropped.
+// drop grants and announces a box the drop table already rolled.
 func drop(ctx context.Context, d Deps, playerID, guildID, channelID string, boxType models.LootBoxType) {
 
 	setting, err := d.DB.GuildSettingFor(ctx, guildID)

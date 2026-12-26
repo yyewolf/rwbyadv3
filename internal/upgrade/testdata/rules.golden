@@ -72,6 +72,6 @@ gain range at EV 7: 33..130
 gain range at EV 14: 15..60
 
 ## Average cost to max, EV 0 to cap (seeded simulation)
-bank after every hit: 1155602 Ⱡ
-bank after 2 hits: 2620177 Ⱡ
+bank after every hit: 1153952 Ⱡ
+bank after 2 hits: 2636664 Ⱡ
 one EV point from EV 0 (fee / first push odds): 9091 Ⱡ

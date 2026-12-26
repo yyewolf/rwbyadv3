@@ -3,10 +3,8 @@ package pve
 import (
 	"context"
 	"errors"
-	"math/rand"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/lootkit"
@@ -102,8 +100,7 @@ func (e *Engine) StartSolo(ctx context.Context, playerID string) (f *models.PveF
 		return nil, false, ErrNoGrimm
 	}
 	// The Grimm fights near the card's level.
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	level := GrimmLevel(player.SelectedCard.Level, rng)
+	level := GrimmLevel(e.deps.Rand, player.SelectedCard.Level)
 
 	f, err = e.Start(ctx, playerID, models.PveKindSolo, nil, grimmType, level)
 	if err == nil {

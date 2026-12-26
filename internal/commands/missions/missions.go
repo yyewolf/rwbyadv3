@@ -85,7 +85,7 @@ func (cmd *expeditionCommands) start(kind models.ExpeditionKind) handler.Command
 			return err
 		}
 
-		expedition, flavor, err := missions.Start(event.Ctx, cmd.deps.DB, cmd.deps.Jobs, currentPlayer, card, kind)
+		expedition, flavor, err := missions.Start(event.Ctx, cmd.deps.DB, cmd.deps.Rand, cmd.deps.Jobs, currentPlayer, card, kind)
 		if msg, ok := missions.StartRefusal(err, kind); ok {
 			return event.CreateMessage(ui.Ephemeral(msg))
 		}

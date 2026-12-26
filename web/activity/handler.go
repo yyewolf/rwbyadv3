@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"math/rand"
 	"net/http"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
@@ -54,7 +54,7 @@ type Handler struct {
 
 	// upgradeRNG and upgradeNow replace the engine's rolls and clock in
 	// tests, through options set from the test file.
-	upgradeRNG func() *rand.Rand
+	upgradeRNG func() lootkit.Source
 	upgradeNow func() time.Time
 }
 

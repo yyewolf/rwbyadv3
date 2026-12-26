@@ -17,7 +17,7 @@ var now = time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 
 // TestEveryTenLevelsPaysDust pins the guaranteed dust crystal: reaching
 // every tenth level always pays one, on top of which the 17.5% roll can
-// grant one more. Every roll lands at the top of the dice, so no chance
+// grant one more. Every roll lands at the top of its range, so no chance
 // passes and the guaranteed crystal is the only possible source of dust.
 func TestEveryTenLevelsPaysDust(t *testing.T) {
 	previous := cards.Cards

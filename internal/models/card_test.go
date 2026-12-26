@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
@@ -138,16 +139,16 @@ func TestGiveXPStopsAtMaxLevel(t *testing.T) {
 // TestXPBoostIsAFlatMultiplier: a boosted reward is the same roll scaled by
 // XPBoostPercent, for cards and players alike, at every level.
 func TestXPBoostIsAFlatMultiplier(t *testing.T) {
-	defer func(roll func(int) int) { xpRoll = roll }(xpRoll)
-	xpRoll = func(n int) int { return n / 2 }
+	// Every roll lands mid range, so plain and boosted roll the same.
+	mid := lootkittest.At(0.5)
 
 	for _, lvl := range []int64{1, 50, 250, 499} {
 		c := &Card{Level: lvl}
-		if plain, boosted := c.GetXPReward(5, false), c.GetXPReward(5, true); boosted != plain*XPBoostPercent/100 {
+		if plain, boosted := c.GetXPReward(mid, 5, false), c.GetXPReward(mid, 5, true); boosted != plain*XPBoostPercent/100 {
 			t.Errorf("card level %d: boosted %d, want %d", lvl, boosted, plain*XPBoostPercent/100)
 		}
 		p := &Player{Level: lvl}
-		if plain, boosted := p.GetXPReward(1, false), p.GetXPReward(1, true); boosted != plain*XPBoostPercent/100 {
+		if plain, boosted := p.GetXPReward(mid, 1, false), p.GetXPReward(mid, 1, true); boosted != plain*XPBoostPercent/100 {
 			t.Errorf("player level %d: boosted %d, want %d", lvl, boosted, plain*XPBoostPercent/100)
 		}
 	}

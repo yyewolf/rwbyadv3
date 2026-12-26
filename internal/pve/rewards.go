@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
@@ -38,7 +39,7 @@ type levelUps struct {
 // transaction that finished the fight. Arena fights get none: the arena pays
 // its participants when it ends. The daily cap is checked under a row lock,
 // so two fights finishing at once cannot both pass it.
-func grantRewardsTx(ctx context.Context, tx *models.DB, f *models.PveFight) ([]string, levelUps, error) {
+func grantRewardsTx(ctx context.Context, tx *models.DB, r lootkit.Source, f *models.PveFight) ([]string, levelUps, error) {
 	var levels levelUps
 
 	card, err := tx.Cards.Find(ctx, f.CardID)
@@ -62,7 +63,7 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, f *models.PveFight) ([]s
 
 	// A bought XP boost lifts the card's XP reward.
 	boost := player.XPBoostActive(time.Now())
-	xp := card.GetXPReward(grimmCardXPMultiplier, boost) * percent / 100
+	xp := card.GetXPReward(r, grimmCardXPMultiplier, boost) * percent / 100
 	paid := liens(f.Fighters.V[grimmSide].Level) * percent / 100
 
 	levels.cardLevelUp = card.GiveXP(xp)

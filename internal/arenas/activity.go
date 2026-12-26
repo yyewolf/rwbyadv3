@@ -8,6 +8,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
@@ -152,7 +153,7 @@ type FlushResult struct {
 // player's damage to their row, grows the pool per new hitter, and ends the
 // arena when the pool empties, paying the loot in the same transaction.
 // Damage after the end, or to an ended arena, is dropped.
-func Flush(ctx context.Context, db *models.DB, arenaID uuid.UUID, damage map[string]int, grow int) (*FlushResult, error) {
+func Flush(ctx context.Context, db *models.DB, r lootkit.Source, arenaID uuid.UUID, damage map[string]int, grow int) (*FlushResult, error) {
 	var res *FlushResult
 	changed := false
 
@@ -221,7 +222,7 @@ func Flush(ctx context.Context, db *models.DB, arenaID uuid.UUID, damage map[str
 			if err := finishArenaFightsTx(ctx, tx, arenaID, models.PveResultWin); err != nil {
 				return err
 			}
-			if err := payLootTx(ctx, tx, a); err != nil {
+			if err := payLootTx(ctx, tx, r, a); err != nil {
 				return err
 			}
 			fights, err := tx.PveFights.

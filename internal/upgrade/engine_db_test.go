@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"math"
-	"math/rand"
 	"os"
 	"strconv"
 	"sync"
@@ -15,6 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -112,24 +112,16 @@ func newUpgrader(t *testing.T, db *models.DB, liens int64, ev int) (*models.Play
 	return p, card
 }
 
-// constSource always rolls the same side: anything below 0.5 always hits
-// (every chance is above its roll of 0), anything else always misses (every
-// chance is below its roll of 1).
-type constSource float64
-
-func (c constSource) Int63() int64 {
-	if c >= 0.5 {
-		// Just under 1: a roll of exactly 1 would make Float64 resample
-		// forever, while this reads as 1-2⁻⁵³ and misses every chance.
-		return math.MaxInt64 - 1023
+// rngRolling always rolls the same side: below 0.5 every push rolls 0 and
+// hits (every chance is above it), otherwise it rolls the top of the range
+// and misses every chance.
+func rngRolling(v float64) func() lootkit.Source {
+	if v >= 0.5 {
+		v = lootkittest.Top
+	} else {
+		v = 0
 	}
-	return 0
-}
-
-func (c constSource) Seed(int64) {}
-
-func rngRolling(v float64) func() *rand.Rand {
-	return func() *rand.Rand { return rand.New(constSource(v)) }
+	return func() lootkit.Source { return lootkittest.At(v) }
 }
 
 // openSessions counts the player's open upgrade sessions.
@@ -547,7 +539,7 @@ func TestPushAfterIdle(t *testing.T) {
 
 	e.now = func() time.Time { return testNow.Add(IdleTimeout).Add(time.Minute) }
 	rolled := false
-	e.rng = func() *rand.Rand { rolled = true; return rand.New(constSource(0)) }
+	e.rng = func() lootkit.Source { rolled = true; return lootkittest.At(0) }
 
 	out, err := e.Push(t.Context(), p.ID, s.ID)
 	if err != nil {
@@ -680,13 +672,10 @@ func TestDefaultRNGIsUnseeded(t *testing.T) {
 	e1, _ := testEngine(t)
 	e2, _ := testEngine(t)
 
-	a := e1.rng().Float64()
-	b := e2.rng().Float64()
+	a := e1.rng().Uint64()
+	b := e2.rng().Uint64()
 	if a == b {
 		t.Fatalf("two engines rolled the same first value %v", a)
-	}
-	if a < 0 || a >= 1 || b < 0 || b >= 1 {
-		t.Fatalf("rolls out of range: %v, %v", a, b)
 	}
 }
 

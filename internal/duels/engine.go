@@ -15,6 +15,7 @@ import (
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -44,6 +45,8 @@ type Renderer interface {
 // level up notifications queue on, the compiled card library the fights run
 // on, and Discord to redraw the duel's public message.
 type Deps struct {
+	// Rand rolls the XP rewards; NewEngine refuses a nil one.
+	Rand    lootkit.Source
 	DB      *models.DB
 	Jobs    *jobs.Client
 	DuelLib *duel.Library
@@ -69,6 +72,9 @@ type Engine struct {
 func NewEngine(d Deps) (*Engine, error) {
 	if d.DuelLib == nil {
 		return nil, errors.New("duels: no card library in deps")
+	}
+	if d.Rand == nil {
+		return nil, errors.New("duels: no random source in deps")
 	}
 	return &Engine{deps: d, cache: NewFightCache(d.DuelLib)}, nil
 }
@@ -368,7 +374,7 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 		if len(d.Choices.V) < minTurnsForQuitRewards {
 			notes = []string{quitTooEarlyNote}
 		} else {
-			rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(1-side), true)
+			rewards, granted, err := grantRewardsTx(ctx, tx, e.deps.Rand, d, Side(1-side), true)
 			if err != nil {
 				return err
 			}
@@ -532,7 +538,7 @@ func (e *Engine) resolveLockedTx(ctx context.Context, tx *models.DB, d *models.D
 		state.Apply(d)
 
 		if result.Reason != duel.EndScriptError && result.Winner >= 0 {
-			rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(result.Winner), false)
+			rewards, granted, err := grantRewardsTx(ctx, tx, e.deps.Rand, d, Side(result.Winner), false)
 			if err != nil {
 				return nil, nil, levelUps{}, err
 			}
@@ -666,7 +672,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 				if len(d.Choices.V) < minTurnsForQuitRewards {
 					notes = append(notes, quitTooEarlyNote)
 				} else {
-					rewards, granted, err := grantRewardsTx(ctx, tx, d, Side(state.Winner), true)
+					rewards, granted, err := grantRewardsTx(ctx, tx, e.deps.Rand, d, Side(state.Winner), true)
 					if err != nil {
 						return err
 					}

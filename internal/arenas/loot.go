@@ -6,6 +6,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -25,7 +26,7 @@ const MaxRewardsPerDay = 10
 // contributor, each scaled by how many arenas already paid the player
 // today. Every fight of the arena counts, so a player who fled after
 // dealing damage keeps their share.
-func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
+func payLootTx(ctx context.Context, tx *models.DB, r lootkit.Source, a *models.Arena) error {
 	fights, err := tx.PveFights.
 		Where(ant.Eq(&models.PveFights.ArenaID, &a.ID)).
 		All(ctx)
@@ -61,7 +62,7 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 			return err
 		}
 
-		if err := giveArenaXPTx(ctx, tx, fightByPlayer[s.PlayerID], player, percent); err != nil {
+		if err := giveArenaXPTx(ctx, tx, r, fightByPlayer[s.PlayerID], player, percent); err != nil {
 			return err
 		}
 
@@ -96,7 +97,7 @@ func payLootTx(ctx context.Context, tx *models.DB, a *models.Arena) error {
 // giveArenaXPTx grants one participant's fight card the XP of a duel win,
 // scaled by percent, inside the loot transaction. The card may be gone or
 // sold since: a player who no longer owns it keeps the Liens.
-func giveArenaXPTx(ctx context.Context, tx *models.DB, f *models.PveFight, player *models.Player, percent int64) error {
+func giveArenaXPTx(ctx context.Context, tx *models.DB, r lootkit.Source, f *models.PveFight, player *models.Player, percent int64) error {
 	if f == nil {
 		return nil
 	}
@@ -112,7 +113,7 @@ func giveArenaXPTx(ctx context.Context, tx *models.DB, f *models.PveFight, playe
 		return nil
 	}
 
-	card.GiveXP(card.GetXPReward(arenaCardXPMultiplier, player.XPBoostActive(time.Now())) * percent / 100)
+	card.GiveXP(card.GetXPReward(r, arenaCardXPMultiplier, player.XPBoostActive(time.Now())) * percent / 100)
 
 	return updateCardXPTx(ctx, tx, card)
 }

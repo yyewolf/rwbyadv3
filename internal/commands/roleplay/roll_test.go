@@ -2,7 +2,7 @@ package roleplay
 
 import (
 	"errors"
-	"math/rand"
+	"math/rand/v2"
 	"testing"
 )
 
@@ -42,7 +42,7 @@ func TestRollBetween(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rng := rand.New(rand.NewSource(42))
+			rng := rand.NewPCG(42, 42)
 
 			sawMin, sawMax := false, false
 			for range 1000 {

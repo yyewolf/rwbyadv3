@@ -52,8 +52,8 @@ type PickOutcome struct {
 // level up notifications queue on, and the compiled card library the fights
 // run on.
 type Deps struct {
-	// Rand rolls the Grimm to fight and its rarity; NewEngine refuses a
-	// nil one.
+	// Rand rolls the Grimm to fight, its level and rarity, and the XP
+	// rewards; NewEngine refuses a nil one.
 	Rand    lootkit.Source
 	DB      *models.DB
 	Jobs    *jobs.Client
@@ -237,7 +237,7 @@ func (e *Engine) Pick(ctx context.Context, fightID uuid.UUID, userID, choice str
 		}
 
 		if state.Finished && f.Kind == models.PveKindSolo && *state.Result == models.PveResultWin {
-			granted, grantedLevels, err := grantRewardsTx(ctx, tx, f)
+			granted, grantedLevels, err := grantRewardsTx(ctx, tx, e.deps.Rand, f)
 			if err != nil {
 				return err
 			}
@@ -426,7 +426,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 		}
 
 		if state.Finished && f.Kind == models.PveKindSolo && *state.Result == models.PveResultWin {
-			_, grantedLevels, err := grantRewardsTx(ctx, tx, f)
+			_, grantedLevels, err := grantRewardsTx(ctx, tx, e.deps.Rand, f)
 			if err != nil {
 				return err
 			}

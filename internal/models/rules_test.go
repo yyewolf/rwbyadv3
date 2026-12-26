@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/rulebook"
 )
 
@@ -54,31 +56,26 @@ func TestRulebook(t *testing.T) {
 		b.Rule(fmt.Sprint("level ", lvl), (&Player{Level: lvl}).GetNextLevelXP())
 	}
 
-	low := func(n int) int { return 0 }
-	high := func(n int) int { return n - 1 }
-	bounds := func(f func() int64) string {
-		defer func(old func(int) int) { xpRoll = old }(xpRoll)
-		xpRoll = low
-		lo := f()
-		xpRoll = high
-		return fmt.Sprintf("%d..%d", lo, f())
+	// bounds rolls a reward at the bottom and the top of its range.
+	bounds := func(f func(r lootkit.Source) int64) string {
+		return fmt.Sprintf("%d..%d", f(lootkittest.At(0)), f(lootkittest.At(lootkittest.Top)))
 	}
 
 	b.Section("Card XP reward (min..max) by level: multiplier 1, 5; boosted")
 	for _, lvl := range levels {
 		c := &Card{Level: lvl}
 		b.Linef("level %d: x1 %s, x5 %s, x5 boosted %s", lvl,
-			bounds(func() int64 { return c.GetXPReward(1, false) }),
-			bounds(func() int64 { return c.GetXPReward(5, false) }),
-			bounds(func() int64 { return c.GetXPReward(5, true) }))
+			bounds(func(r lootkit.Source) int64 { return c.GetXPReward(r, 1, false) }),
+			bounds(func(r lootkit.Source) int64 { return c.GetXPReward(r, 5, false) }),
+			bounds(func(r lootkit.Source) int64 { return c.GetXPReward(r, 5, true) }))
 	}
 	b.Section("Player XP reward (min..max) by level: difficulty 1, 3; boosted")
 	for _, lvl := range levels {
 		q := &Player{Level: lvl}
 		b.Linef("level %d: d1 %s, d3 %s, d1 boosted %s", lvl,
-			bounds(func() int64 { return q.GetXPReward(1, false) }),
-			bounds(func() int64 { return q.GetXPReward(3, false) }),
-			bounds(func() int64 { return q.GetXPReward(1, true) }))
+			bounds(func(r lootkit.Source) int64 { return q.GetXPReward(r, 1, false) }),
+			bounds(func(r lootkit.Source) int64 { return q.GetXPReward(r, 3, false) }),
+			bounds(func(r lootkit.Source) int64 { return q.GetXPReward(r, 1, true) }))
 	}
 
 	b.Section("Giving XP")

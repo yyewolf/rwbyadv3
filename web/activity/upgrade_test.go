@@ -1,7 +1,6 @@
 package activity
 
 import (
-	"math/rand"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -10,6 +9,8 @@ import (
 
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 
 	"github.com/yyewolf/rwbyadv3/internal/buffs"
 	"github.com/yyewolf/rwbyadv3/internal/env"
@@ -21,7 +22,7 @@ import (
 var upgradeNow = time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC)
 
 // withUpgradeRNG replaces where the Forge's pushes roll from.
-func withUpgradeRNG(rng func() *rand.Rand) Option {
+func withUpgradeRNG(rng func() lootkit.Source) Option {
 	return func(h *Handler) { h.upgradeRNG = rng }
 }
 
@@ -29,14 +30,6 @@ func withUpgradeRNG(rng func() *rand.Rand) Option {
 func withUpgradeNow(now func() time.Time) Option {
 	return func(h *Handler) { h.upgradeNow = now }
 }
-
-// zeroSource always rolls 0: every hit chance beats it, so every push hits,
-// and every gain factor lands on GainMin.
-type zeroSource struct{}
-
-func (zeroSource) Int63() int64 { return 0 }
-
-func (zeroSource) Seed(int64) {}
 
 // forgePlayer is a funded player on a server whose engine always hits, with
 // a fixed clock: a new id per test keeps reruns on the same database apart.
@@ -46,7 +39,8 @@ func forgePlayer(t *testing.T) (*httptest.Server, *models.DB, string, string) {
 	loadCards(t)
 	id := snowflake.New(time.Now()).String()
 	srv, db := newActivityServer(t, env.Dev, fakeOAuth{userID: id},
-		withUpgradeRNG(func() *rand.Rand { return rand.New(zeroSource{}) }),
+		// Every roll is 0: every push hits and every gain lands on GainMin.
+		withUpgradeRNG(func() lootkit.Source { return lootkittest.At(0) }),
 		withUpgradeNow(func() time.Time { return upgradeNow }),
 	)
 	makePlayer(t, db, id, "forgefan")

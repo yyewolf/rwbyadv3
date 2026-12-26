@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
@@ -165,12 +166,12 @@ const XPBoostPercent = 150
 
 // GetXPReward rolls the card XP of one reward at the given multiplier. A
 // boost scales the roll by XPBoostPercent.
-func (c *Card) GetXPReward(multiplier int, boost bool) int64 {
+func (c *Card) GetXPReward(r lootkit.Source, multiplier int, boost bool) int64 {
 	if c.Level >= MaxCardLevel {
 		return 0
 	}
 	rint := multiplier * int(c.Level)
-	add := int64(float64((xpRoll(26+rint))+15) * (math.Pow(float64(c.Level), 0.72) + 1))
+	add := int64(float64((xpRoll(r, 26+rint))+15) * (math.Pow(float64(c.Level), 0.72) + 1))
 	if boost {
 		add = add * XPBoostPercent / 100
 	}

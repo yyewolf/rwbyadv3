@@ -2,13 +2,13 @@ package models
 
 import (
 	"math"
-	"math/rand"
 	"time"
+
+	"github.com/yyewolf/lootkit"
 )
 
-// xpRoll draws the random part of an XP reward. Tests swap it to pin the
-// reward's bounds.
-var xpRoll = rand.Intn
+// xpRoll draws the random part of an XP reward: uniform in [0, n).
+func xpRoll(r lootkit.Source, n int) int { return lootkit.Uniform(0, n-1).Int(r) }
 
 func (p *Player) GetDungeonState() *PlayerDungeonState {
 	var t time.Time
@@ -39,9 +39,9 @@ func (p *Player) GetNextLevelXP() int64 {
 
 // GetXPReward rolls the player XP of one reward at the given difficulty. A
 // boost scales the roll by XPBoostPercent, like card XP.
-func (p *Player) GetXPReward(difficulty float64, boost bool) int64 {
+func (p *Player) GetXPReward(r lootkit.Source, difficulty float64, boost bool) int64 {
 	rint := int(5*difficulty*math.Pow(float64(p.Level), 1.48)) + 10
-	add := int64(difficulty*float64(xpRoll(rint)) + 5 + math.Pow(float64(p.Level), 1.45))
+	add := int64(difficulty*float64(xpRoll(r, rint)) + 5 + math.Pow(float64(p.Level), 1.45))
 	if boost {
 		add = add * XPBoostPercent / 100
 	}

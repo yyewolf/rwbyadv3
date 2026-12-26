@@ -8,6 +8,7 @@ import (
 
 	"github.com/disgoorg/disgo/events"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/drops"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -128,7 +129,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 				go drops.MaybeDrop(ctx, toDrop, currentPlayer.ID, guildID.String(), event.Message.ChannelID.String())
 			})
 
-			paid, err := payChatXP(ctx, deps.DB, currentPlayer.ID, time.Now())
+			paid, err := payChatXP(ctx, deps.DB, deps.Rand, currentPlayer.ID, time.Now())
 			if err != nil {
 				slog.Error("could not pay chat xp", "err", err, "user_id", currentPlayer.ID)
 			} else if paid.paid {
@@ -170,7 +171,7 @@ type chatXP struct {
 // selected. The limit, player and card rows are held, so a duel or mission
 // paying the same card at the same time cannot overwrite this grant, nor
 // this one theirs.
-func payChatXP(ctx context.Context, db *models.DB, playerID string, now time.Time) (chatXP, error) {
+func payChatXP(ctx context.Context, db *models.DB, r lootkit.Source, playerID string, now time.Time) (chatXP, error) {
 	var out chatXP
 	err := db.Tx(ctx, func(tx *models.DB) error {
 		limits, err := tx.LockLimits(ctx, playerID)
@@ -205,7 +206,7 @@ func payChatXP(ctx context.Context, db *models.DB, playerID string, now time.Tim
 			return nil
 		}
 
-		out.xp = card.GetXPReward(messageCardXPMultiplier, player.XPBoostActive(now))
+		out.xp = card.GetXPReward(r, messageCardXPMultiplier, player.XPBoostActive(now))
 		out.cardLevelUp = card.GiveXP(out.xp)
 		if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card},
 			ant.F(&models.Cards.ExperiencePoints),

@@ -123,7 +123,7 @@ func (h *Handler) startMission(ctx context.Context, in *startMissionInput) (*sta
 		return nil, err
 	}
 
-	_, flavor, err := missions.Start(ctx, h.deps.DB, h.deps.Jobs, player, card, kind)
+	_, flavor, err := missions.Start(ctx, h.deps.DB, h.deps.Rand, h.deps.Jobs, player, card, kind)
 	if msg, ok := missions.StartRefusal(err, kind); ok {
 		return nil, refused(msg)
 	}

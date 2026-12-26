@@ -8,10 +8,10 @@ state.go playerSide = 0
 state.go grimmSide = 1
 
 ## Grimm level from the card's over 10000 seeded rolls
-card level 1: {1=6103 2=1950 3=1947}
-card level 2: {1=4105 2=1998 3=1950 4=1947}
-card level 10: {10=1998 11=1950 12=1947 8=2032 9=2073}
-card level 50: {48=2032 49=2073 50=1998 51=1950 52=1947}
+card level 1: {1=5933 2=2041 3=2026}
+card level 2: {1=3966 2=1967 3=2041 4=2026}
+card level 10: {10=1967 11=2041 12=2026 8=1965 9=2001}
+card level 50: {48=1965 49=2001 50=1967 51=2041 52=2026}
 Grimm rarity over 10000 seeded rolls: {0=8075 1=1549 2=310 3=55 4=9 5=2}
 Grimm snapshot: {CardType:beowolf Level:7 IV:50 Rarity:0 Buffs:0}
 

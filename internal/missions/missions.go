@@ -8,11 +8,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/rand"
 	"strings"
 	"time"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -45,7 +45,7 @@ var (
 // unavailable for the kind's duration and an end job is scheduled on the
 // queue for when it comes back. StartRefusal words the errors a player can
 // cause.
-func Start(ctx context.Context, db *models.DB, queue *jobs.Client, currentPlayer *models.Player, card *models.Card, kind models.ExpeditionKind) (*models.Expedition, Flavor, error) {
+func Start(ctx context.Context, db *models.DB, r lootkit.Source, queue *jobs.Client, currentPlayer *models.Player, card *models.Card, kind models.ExpeditionKind) (*models.Expedition, Flavor, error) {
 	duration := Durations[kind]
 
 	// Hunts send a Grimm, missions a character: refuse the wrong kind
@@ -63,7 +63,7 @@ func Start(ctx context.Context, db *models.DB, queue *jobs.Client, currentPlayer
 	var expedition *models.Expedition
 
 	// The v2 story the card is living; shown on start and in the DM.
-	flavor := PickFlavor(kind, rand.New(rand.NewSource(time.Now().UnixNano())))
+	flavor := PickFlavor(r, kind)
 
 	err := db.Tx(ctx, func(tx *models.DB) error {
 		// Hold the player's row so two starts cannot both pass the

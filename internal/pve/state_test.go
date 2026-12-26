@@ -1,7 +1,7 @@
 package pve
 
 import (
-	"math/rand"
+	"math/rand/v2"
 	"reflect"
 	"testing"
 
@@ -43,16 +43,16 @@ func firstChoice(f *duel.Fight, side duel.Side) duel.Choice {
 
 // TestGrimmLevel rolls a Grimm's level near the card's: ± 2, never below 1.
 func TestGrimmLevel(t *testing.T) {
-	rng := rand.New(rand.NewSource(42))
+	rng := rand.NewPCG(42, 42)
 
 	for i := 0; i < 200; i++ {
-		if got := GrimmLevel(1, rng); got < 1 || got > 3 {
+		if got := GrimmLevel(rng, 1); got < 1 || got > 3 {
 			t.Fatalf("GrimmLevel(1) = %d, want in [1, 3]", got)
 		}
-		if got := GrimmLevel(10, rng); got < 8 || got > 12 {
+		if got := GrimmLevel(rng, 10); got < 8 || got > 12 {
 			t.Fatalf("GrimmLevel(10) = %d, want in [8, 12]", got)
 		}
-		if got := GrimmLevel(0, rng); got < 1 {
+		if got := GrimmLevel(rng, 0); got < 1 {
 			t.Fatalf("GrimmLevel(0) = %d, never below 1", got)
 		}
 	}
@@ -73,7 +73,7 @@ func TestReplay(t *testing.T) {
 	const seed int64 = 42
 	fighters := []models.DuelFighter{
 		{CardType: "ruby", Level: 10, IV: 50, Rarity: 0},
-		{CardType: grimmType, Level: GrimmLevel(10, rand.New(rand.NewSource(1))), IV: 50, Rarity: 0},
+		{CardType: grimmType, Level: GrimmLevel(rand.NewPCG(1, 1), 10), IV: 50, Rarity: 0},
 	}
 
 	fight, err := duels.BuildFight(lib, fighters, seed, nil)
