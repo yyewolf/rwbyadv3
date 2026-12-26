@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
@@ -45,6 +46,8 @@ func KindOf(b *models.LootBox) Kind {
 // OpenRequest asks for one open run. Count is 1, a bulk count, or -1 for
 // all; BackpackSize is deps.Config.App.BackpackSize.
 type OpenRequest struct {
+	// Rand rolls the cards; deps.Deps.Rand outside tests.
+	Rand         lootkit.Source
 	PlayerID     string
 	Kind         Kind
 	Count        int // 1, 10, or -1 for all
@@ -62,6 +65,10 @@ type OpenResult struct {
 	NewBadges []badges.Badge
 }
 
+// errNoRand is a caller that forgot the random source: a wiring bug, not
+// a player error.
+var errNoRand = errors.New("lootbox: open without a random source")
+
 var (
 	ErrNoBox   = errors.New("no box of this kind")
 	ErrNoSlots = errors.New("no available slots in the backpack")
@@ -74,6 +81,9 @@ var (
 // serializes on the player lock: the loser finds no box and gets
 // ErrNoBox, so two opens never produce two cards.
 func Open(ctx context.Context, db *models.DB, req OpenRequest) (*OpenResult, error) {
+	if req.Rand == nil {
+		return nil, errNoRand
+	}
 	var res *OpenResult
 
 	err := db.Tx(ctx, func(tx *models.DB) error {
@@ -133,7 +143,7 @@ func openTx(ctx context.Context, tx *models.DB, req OpenRequest) (*OpenResult, e
 
 	opened := make([]*models.Card, 0, len(boxes))
 	for i, box := range boxes {
-		card := OpenBox(box, cards.Cards, req.Now)
+		card := OpenBox(req.Rand, box, cards.Cards, req.Now)
 		if card == nil {
 			return nil, fmt.Errorf("lootbox: no card to roll for box %s", box.ID)
 		}

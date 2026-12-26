@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -63,7 +65,7 @@ func grimmTestEngine(t *testing.T) (*pve.Engine, *models.DB) {
 		t.Fatalf("compile library: %v", err)
 	}
 
-	e, err := pve.NewEngine(pve.Deps{DB: db, Jobs: jc, DuelLib: lib})
+	e, err := pve.NewEngine(pve.Deps{Rand: lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), DB: db, Jobs: jc, DuelLib: lib})
 	if err != nil {
 		t.Fatal(err)
 	}

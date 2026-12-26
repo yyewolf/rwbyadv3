@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/duel/ai"
 	"github.com/yyewolf/rwbyadv3/internal/duels"
@@ -51,6 +52,9 @@ type PickOutcome struct {
 // level up notifications queue on, and the compiled card library the fights
 // run on.
 type Deps struct {
+	// Rand rolls the Grimm to fight and its rarity; NewEngine refuses a
+	// nil one.
+	Rand    lootkit.Source
 	DB      *models.DB
 	Jobs    *jobs.Client
 	DuelLib *duel.Library
@@ -69,6 +73,9 @@ type Engine struct {
 func NewEngine(d Deps) (*Engine, error) {
 	if d.DuelLib == nil {
 		return nil, errors.New("pve: no card library in deps")
+	}
+	if d.Rand == nil {
+		return nil, errors.New("pve: no random source in deps")
 	}
 	return &Engine{deps: d, cache: duels.NewFightCache(d.DuelLib)}, nil
 }
@@ -128,7 +135,7 @@ func (e *Engine) Start(ctx context.Context, playerID string, kind models.PveKind
 			Kind:     kind,
 			Fighters: ant.JSON[[]models.DuelFighter]{V: []models.DuelFighter{
 				snapshot(card),
-				grimmSnapshot(grimmType, grimmLevel),
+				grimmSnapshot(e.deps.Rand, grimmType, grimmLevel),
 			}},
 			Seed:         duels.NewSeed(),
 			Status:       models.PveActive,

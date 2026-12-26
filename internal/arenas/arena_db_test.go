@@ -9,6 +9,8 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/duel"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -68,13 +70,13 @@ func newTestEnv(t *testing.T) *testEnv {
 		t.Fatalf("compile library: %v", err)
 	}
 
-	pe, err := pve.NewEngine(pve.Deps{DB: db, Jobs: jc, DuelLib: lib})
+	pe, err := pve.NewEngine(pve.Deps{Rand: lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), DB: db, Jobs: jc, DuelLib: lib})
 	if err != nil {
 		t.Fatal(err)
 	}
 	pe.RegisterWorkers(workers)
 
-	svc := New(Deps{DB: db, Jobs: jc})
+	svc := New(Deps{Rand: lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), DB: db, Jobs: jc})
 	svc.RegisterWorkers(workers)
 	return &testEnv{svc: svc, DB: db}
 }

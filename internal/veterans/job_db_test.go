@@ -11,6 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/skudra-go/ant"
+	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/lootkit/lootkittest"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/jobs"
@@ -58,7 +60,7 @@ func testDeps(t *testing.T) (Deps, *pgxpool.Pool) {
 	d := Deps{DB: db, Jobs: jc, Config: &env.Config{}}
 	// The DM worker registers on the same bundle: DispatchDm refuses to
 	// insert a job kind the client does not know.
-	notifications.RegisterWorkers(workers, notifications.Deps{DB: d.DB, Config: d.Config, Jobs: d.Jobs})
+	notifications.RegisterWorkers(workers, notifications.Deps{Rand: lootkit.Locked(lootkittest.At(0.25, 0.5, 0.75)), DB: d.DB, Config: d.Config, Jobs: d.Jobs})
 
 	return d, pool
 }

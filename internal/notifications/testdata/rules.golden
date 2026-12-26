@@ -11,13 +11,13 @@ level 200: 54..1412
 every 10 levels: 1 Dust guaranteed, plus the existing 17.5% chance of one more
 
 ## Per single level-up over 10000 seeded ones: boxes, rare boxes, dust, backpacks, special boxes (totals)
-reaching level 9: 2428 1259 0 0 0
-reaching level 10: 2385 1256 11784 964 0
-reaching level 11: 2428 1259 0 0 0
-reaching level 20: 2949 1574 11784 964 0
-reaching level 25: 3532 1910 0 0 10000
-reaching level 50: 4892 2605 11710 977 10000
-reaching level 100: 6753 3617 11710 977 10000
+reaching level 9: 2574 1334 0 0 0
+reaching level 10: 2467 1361 11776 982 0
+reaching level 11: 2574 1334 0 0 0
+reaching level 20: 3077 1698 11776 982 0
+reaching level 25: 3699 2050 0 0 10000
+reaching level 50: 5054 2598 11668 952 10000
+reaching level 100: 6958 3595 11668 952 10000
 
 ## Level table on reaching levels 9 and 10
 all

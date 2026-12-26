@@ -59,7 +59,7 @@ func (s *Service) spawn(ctx context.Context, guildID, fallbackChannelID string, 
 			return err
 		}
 
-		bossType, ok := pickBoss()
+		bossType, ok := pickBoss(s.deps.Rand)
 		if !ok {
 			return errors.New("arenas: no Grimm to spawn")
 		}
