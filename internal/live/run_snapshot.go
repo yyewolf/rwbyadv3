@@ -23,6 +23,8 @@ type eSnap struct {
 	MaxHP int      `json:"mhp"`
 	State string   `json:"st"`
 	Flash bool     `json:"fl,omitempty"`
+	Elite bool     `json:"el,omitempty"`
+	Rage  bool     `json:"rage,omitempty"`
 }
 
 // roomSnap tells the client which room is on screen and how to draw it.
@@ -59,7 +61,7 @@ type runSnap struct {
 	Ps     []pSnap      `json:"p"`
 	Es     []eSnap      `json:"en"`
 	Teles  []*telegraph `json:"tg"`
-	Projs  [][4]float64 `json:"pr"`
+	Projs  [][5]float64 `json:"pr"` // x, y, owner, hostile, size
 	Pk     []pkSnap     `json:"pk"`
 	Events []event      `json:"ev"`
 	Room   roomSnap     `json:"room"`
@@ -75,7 +77,7 @@ func (r *Run) Snapshot(viewer string) []byte {
 		Ps:     []pSnap{},
 		Es:     []eSnap{},
 		Teles:  r.teles,
-		Projs:  [][4]float64{},
+		Projs:  [][5]float64{},
 		Pk:     []pkSnap{},
 		Events: r.events,
 		Room:   r.roomView(),
@@ -95,13 +97,19 @@ func (r *Run) Snapshot(viewer string) []byte {
 	}
 	for _, e := range r.liveEnemies() {
 		state := e.state
-		if e.charge != nil {
+		switch {
+		case e.under:
+			state = "under"
+		case e.reel > 0:
+			state = "reel"
+		case e.charge != nil && e.charge.t >= 0:
 			state = "charge"
 		}
 		s.Es = append(s.Es, eSnap{
 			ID: e.ID, Card: e.Card, Name: e.Name, Body: e.Body, Pal: e.Palette,
 			X: r1(e.Pos.X), Y: r1(e.Pos.Y), FX: r1(e.Face.X), FY: r1(e.Face.Y), R: e.R,
 			HP: int(math.Ceil(e.HP)), MaxHP: int(e.MaxHP), State: state, Flash: e.flash > 0,
+			Elite: e.Elite, Rage: e.raging,
 		})
 	}
 	for _, pr := range r.projs {
@@ -109,7 +117,7 @@ func (r *Run) Snapshot(viewer string) []byte {
 		if pr.Hostile {
 			hostile = 1
 		}
-		s.Projs = append(s.Projs, [4]float64{r1(pr.Pos.X), r1(pr.Pos.Y), float64(pr.Owner), hostile})
+		s.Projs = append(s.Projs, [5]float64{r1(pr.Pos.X), r1(pr.Pos.Y), float64(pr.Owner), hostile, pr.R})
 	}
 	for _, pk := range r.loot {
 		s.Pk = append(s.Pk, pkSnap{ID: pk.ID, K: pk.Kind, X: r1(pk.Pos.X), Y: r1(pk.Pos.Y), N: pk.Amount})

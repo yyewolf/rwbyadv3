@@ -40,6 +40,12 @@ func randomGrimm(rng *rand.Rand) *cards.Card {
 func (w *World) stepBoss(b *enemy, dt float64) {
 	alive := w.alivePlayers()
 
+	b.moveCD = math.Max(0, b.moveCD-dt)
+	if b.charge != nil && b.charge.hits == nil {
+		// A signature's leap moves itself; its telegraph does the hurting.
+		w.stepCharge(b, dt)
+		return
+	}
 	if m := b.charge; m != nil {
 		b.Pos = clampToWorld(b.Pos.add(m.dir.mul(m.dist/m.total*dt)), b.R)
 		for _, p := range alive {
@@ -72,6 +78,10 @@ func (w *World) stepBoss(b *enemy, dt float64) {
 	}
 	b.timer -= dt
 	if b.timer > 0 || b.state == "wind" {
+		return
+	}
+	// Past half health a dungeon's boss mixes its kind's signature in.
+	if b.raging && w.useSignature(b) {
 		return
 	}
 	w.bossAttack(b, target, alive)

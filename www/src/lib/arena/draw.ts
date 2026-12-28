@@ -17,8 +17,18 @@ export type Fx = {
 	y: number;
 	dx?: number;
 	dy?: number;
+	/** a slash's shape */
+	s?: string;
 	t: number;
 	d: number;
+};
+
+// How each melee shape swings, matching its reach and arc on the server
+// (tuning.go meleeForms): radius in low-res pixels, half the arc in radians.
+const SWINGS: Record<string, { r: number; half: number; w: number }> = {
+	slash: { r: 18, half: 0.9, w: 2 },
+	sweep: { r: 20, half: 1.7, w: 2 },
+	heavy: { r: 20, half: 0.75, w: 4 }
 };
 
 export type FloatText = {
@@ -177,7 +187,14 @@ export class Renderer {
 			s.boss.x += (s.boss.tx - s.boss.x) * k;
 			s.boss.y += (s.boss.ty - s.boss.y) * k;
 			const g = drawGrimm(
-				{ body: s.boss.body, fx: s.boss.fx, fy: s.boss.fy, fl: bd.fl, rage: bd.rage },
+				{
+					body: s.boss.body,
+					card: bd.card,
+					fx: s.boss.fx,
+					fy: s.boss.fy,
+					fl: bd.fl,
+					rage: bd.rage
+				},
 				s.now,
 				s.boss.moving
 			);
@@ -407,9 +424,18 @@ export function drawFx(c: CanvasRenderingContext2D, fx: Fx[], dt: number): void 
 		if (f.k === 'slash') {
 			const a = Math.atan2(f.dy ?? 0, f.dx ?? 0);
 			c.strokeStyle = alpha(palette.inkHi, 1 - p);
-			c.lineWidth = 2;
 			c.beginPath();
-			c.arc(x, y, 18 + p * 6, a - 0.9 + p * 0.6, a + 0.9 + p * 0.6);
+			if (f.s === 'jab') {
+				// a jab is a straight line out, not a swing
+				const from = 10 + p * 14;
+				c.lineWidth = 2;
+				c.moveTo(x + Math.cos(a) * from, y + Math.sin(a) * from);
+				c.lineTo(x + Math.cos(a) * 42, y + Math.sin(a) * 42);
+			} else {
+				const s = SWINGS[f.s ?? 'slash'] ?? SWINGS.slash;
+				c.lineWidth = s.w;
+				c.arc(x, y, s.r + p * 6, a - s.half + p * 0.6, a + s.half + p * 0.6);
+			}
 			c.stroke();
 		} else if (f.k === 'dust') {
 			c.fillStyle = alpha(palette.inkLo, 0.5 * (1 - p));
@@ -430,6 +456,12 @@ export function drawFx(c: CanvasRenderingContext2D, fx: Fx[], dt: number): void 
 			c.lineWidth = 1;
 			c.beginPath();
 			c.arc(x, y, 6 + p * 45, 0, TAU);
+			c.stroke();
+		} else if (f.k === 'rage') {
+			c.strokeStyle = alpha(palette.danger, 1 - p);
+			c.lineWidth = 3;
+			c.beginPath();
+			c.arc(x, y, 16 + p * 70, 0, TAU);
 			c.stroke();
 		} else if (f.k === 'boom') {
 			c.fillStyle = alpha(palette.danger, 0.35 * (1 - p));

@@ -3,9 +3,13 @@
 
 export type SkillKind = 'melee' | 'ranged' | 'dash';
 
+/** The form of a melee or ranged skill; a dash has none. */
+export type SkillShape = 'slash' | 'jab' | 'sweep' | 'heavy' | 'shot' | 'spread' | 'pierce';
+
 export type Skill = {
 	name: string;
 	kind: SkillKind;
+	shape?: SkillShape;
 	power: number;
 	cd: number;
 };
@@ -100,6 +104,8 @@ export type Event = {
 	id?: number;
 	dx?: number;
 	dy?: number;
+	/** a slash's shape */
+	s?: string;
 };
 
 export type Snapshot = {

@@ -24,10 +24,12 @@ type Fighter struct {
 }
 
 type skill struct {
-	Name     string          `json:"name"`
-	Kind     cards.SkillKind `json:"kind"`
-	Power    int             `json:"power"`
-	Cooldown float64         `json:"cd"`
+	Name     string           `json:"name"`
+	Kind     cards.SkillKind  `json:"kind"`
+	Shape    cards.SkillShape `json:"shape,omitempty"`
+	Power    int              `json:"power"`
+	Cooldown float64          `json:"cd"`
+	stun     float64
 }
 
 // skillsFor turns a card's attacks into real-time skills, the shortest
@@ -37,7 +39,7 @@ func skillsFor(def *cards.Card) []skill {
 	for i := range def.Attacks {
 		a := &def.Attacks[i]
 		cd := 0.7 + float64(a.Cooldown)*1.3
-		out = append(out, skill{Name: a.Name, Kind: cards.AttackKind(a), Power: a.Power, Cooldown: cd})
+		out = append(out, skill{Name: a.Name, Kind: cards.AttackKind(a), Shape: cards.AttackShape(a), stun: float64(a.Stun), Power: a.Power, Cooldown: cd})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Cooldown < out[j].Cooldown })
 	if len(out) > 4 {
@@ -85,6 +87,8 @@ type motion struct {
 	invuln bool
 	hit    bool
 	dmg    float64
+	stun   float64
+	air    bool         // a leap: pits do not stop it
 	hits   map[int]bool // a boss charge's players, or a dash's enemies, hit so far
 }
 
@@ -95,17 +99,21 @@ type projectile struct {
 	Vel     vec
 	Life    float64
 	Dmg     float64
-	Hostile bool // fired at the players, not by them
+	R       float64      // its size, 0 for a plain shot
+	Stun    float64      // the stagger a player's shot deals
+	hits    map[int]bool // set for a piercing shot: the enemies already hit
+	Hostile bool         // fired at the players, not by them
 }
 
 type event struct {
-	K  string  `json:"k"` // hit (enemy hurt), hurt (player hurt), heal, down, sem, slash, roll, boom
+	K  string  `json:"k"` // hit (enemy hurt), hurt (player hurt), heal, down, sem, slash, roll, boom, stagger, rage
 	X  float64 `json:"x"`
 	Y  float64 `json:"y"`
 	N  int     `json:"n,omitempty"`
 	ID int     `json:"id,omitempty"`
 	DX float64 `json:"dx,omitempty"`
 	DY float64 `json:"dy,omitempty"`
+	S  string  `json:"s,omitempty"` // a slash's shape
 }
 
 type telegraph struct {
@@ -122,7 +130,8 @@ type telegraph struct {
 	T     float64 `json:"t"`
 	Total float64 `json:"tt"`
 	mult  float64
-	src   *enemy // whose attack this is; its damage is what lands
+	drain float64 // of max aura, torn off whoever it hits
+	src   *enemy  // whose attack this is; its damage is what lands
 	after func()
 }
 
@@ -135,7 +144,8 @@ func inside(t *telegraph, p vec, r float64) bool {
 	case "ring":
 		return d.len() >= t.R-r && d.len() <= t.R2+r
 	case "cone":
-		return d.len() <= t.R+r && vec{t.DX, t.DY}.angleTo(d) <= t.Arc/2
+		// Whoever stands on the tip is inside, whatever the angle says.
+		return d.len() <= r || (d.len() <= t.R+r && vec{t.DX, t.DY}.angleTo(d) <= t.Arc/2)
 	case "line":
 		dir := vec{t.DX, t.DY}
 		along := d.dot(dir)
@@ -173,6 +183,12 @@ type World struct {
 	teles   []*telegraph
 	projs   []*projectile
 	events  []event
+
+	// What only a dungeon does: a Grimm calling another, and one dying by
+	// its own hand. Nil in the arena.
+	summon func(by *enemy, at vec)
+	perish func(e *enemy)
+
 	// sent counts the events already carried by the snapshots of the
 	// previous step; those raised by inputs since then are kept.
 	sent   int
@@ -227,6 +243,19 @@ func (w *World) liveEnemies() []*enemy {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
+}
+
+// reachable lists the standing enemies a player can touch: a burrowed one is
+// out of reach.
+func (w *World) reachable() []*enemy {
+	out := w.liveEnemies()
+	keep := out[:0]
+	for _, e := range out {
+		if !e.under {
+			keep = append(keep, e)
+		}
+	}
+	return keep
 }
 
 // Join puts a fighter in the fight, keyed by PlayerID. A player who left
@@ -369,18 +398,34 @@ func (w *World) inputSkill(p *player, i int, aim vec) {
 	p.anim, p.animT = "attack", 0.2
 	switch s.Kind {
 	case cards.SkillMelee:
-		w.events = append(w.events, event{K: "slash", X: p.Pos.X, Y: p.Pos.Y, DX: p.Face.X, DY: p.Face.Y, ID: p.ID})
-		for _, e := range w.liveEnemies() {
+		f := meleeForms[s.Shape]
+		w.events = append(w.events, event{K: "slash", X: p.Pos.X, Y: p.Pos.Y, DX: p.Face.X, DY: p.Face.Y, ID: p.ID, S: string(s.Shape)})
+		for _, e := range w.reachable() {
 			to := e.Pos.sub(p.Pos)
 			d := to.len()
-			if d-e.R <= meleeRange+playerRadius && p.Face.angleTo(to) <= meleeArc/2+math.Atan2(e.R, d) {
-				w.hitEnemy(p, e, dmg)
+			if d-e.R <= f.reach+playerRadius && p.Face.angleTo(to) <= f.arc/2+math.Atan2(e.R, d) {
+				w.hitEnemy(p, e, dmg*f.mult)
+				w.stagger(e, s.stun*f.stun, to.norm().mul(f.push))
 			}
 		}
 	case cards.SkillRanged:
-		w.projs = append(w.projs, &projectile{ID: w.id(), Owner: p.ID, Pos: p.Pos.add(p.Face.mul(playerRadius + 4)), Vel: p.Face.mul(projSpeed), Life: projLife, Dmg: dmg * 0.75})
+		shot := func(d vec, mult float64) *projectile {
+			pr := &projectile{ID: w.id(), Owner: p.ID, Pos: p.Pos.add(d.mul(playerRadius + 4)), Vel: d.mul(projSpeed), Life: projLife, Dmg: dmg * mult, Stun: s.stun * mult}
+			w.projs = append(w.projs, pr)
+			return pr
+		}
+		switch s.Shape {
+		case cards.ShapeSpread:
+			for i := -1; i <= 1; i++ {
+				shot(p.Face.rotate(float64(i)*spreadAngle), spreadMult)
+			}
+		case cards.ShapePierce:
+			shot(p.Face, pierceMult).hits = map[int]bool{}
+		default:
+			shot(p.Face, 0.75)
+		}
 	case cards.SkillDash:
-		p.motion = &motion{dir: p.Face, total: dashTime, dist: dashDistance, invuln: true, dmg: dmg * 1.2, hits: map[int]bool{}}
+		p.motion = &motion{dir: p.Face, total: dashTime, dist: dashDistance, invuln: true, dmg: dmg * 1.2, stun: s.stun, hits: map[int]bool{}}
 		w.events = append(w.events, event{K: "roll", X: p.Pos.X, Y: p.Pos.Y, ID: p.ID})
 	}
 }
@@ -405,9 +450,10 @@ func (w *World) inputSemblance(p *player) {
 	p.charge = 0
 	p.anim, p.animT = "attack", 0.35
 	w.events = append(w.events, event{K: "sem", X: p.Pos.X, Y: p.Pos.Y, ID: p.ID})
-	for _, e := range w.liveEnemies() {
+	for _, e := range w.reachable() {
 		if e.Pos.dist(p.Pos)-e.R <= semblanceR {
 			w.hitEnemy(p, e, float64(p.semPower)*p.damage/50*2.5)
+			w.stagger(e, semblanceStun, vec{})
 		}
 	}
 	// Healing semblances heal everyone around; the others still patch up a little.
@@ -464,13 +510,14 @@ func (w *World) stepPlayer(p *player, dt float64) {
 		p.Pos = w.collide(p.Pos.add(m.dir.mul(step)), playerRadius)
 		if !m.hit {
 			// A dash hurts every enemy it sweeps through, each once.
-			for _, e := range w.liveEnemies() {
+			for _, e := range w.reachable() {
 				if m.hits[e.ID] {
 					continue
 				}
 				if p.Pos.dist(e.Pos) <= e.R+playerRadius+8 {
 					m.hits[e.ID] = true
 					w.hitEnemy(p, e, m.dmg)
+					w.stagger(e, m.stun, vec{})
 				}
 			}
 		}
@@ -499,18 +546,24 @@ func (w *World) stepProjectiles(dt float64) {
 				if p.down > 0 {
 					continue
 				}
-				if pr.Pos.dist(p.Pos) <= playerRadius+6 {
+				if pr.Pos.dist(p.Pos) <= playerRadius+math.Max(6, pr.R) {
 					w.hurtPlayer(p, pr.Dmg)
 					hit = true
 					break
 				}
 			}
 		} else {
-			// A player projectile hits the first enemy it touches.
-			for _, e := range w.liveEnemies() {
-				if pr.Pos.dist(e.Pos) <= e.R+6 {
+			// A player projectile hits the first enemy it touches; a
+			// piercing one goes on, hitting each enemy once.
+			for _, e := range w.reachable() {
+				if !pr.hits[e.ID] && pr.Pos.dist(e.Pos) <= e.R+6 {
 					if p := w.byID[pr.Owner]; p != nil {
 						w.hitEnemy(p, e, pr.Dmg)
+						w.stagger(e, pr.Stun, vec{})
+					}
+					if pr.hits != nil {
+						pr.hits[e.ID] = true
+						continue
 					}
 					hit = true
 					break
@@ -527,36 +580,97 @@ func (w *World) stepProjectiles(dt float64) {
 
 func (w *World) stepTelegraphs(dt float64) {
 	keep := w.teles[:0]
+	var landed []*telegraph
 	for _, t := range w.teles {
 		t.T -= dt
 		if t.T > 0 {
 			keep = append(keep, t)
 			continue
 		}
+		landed = append(landed, t)
+	}
+	w.teles = keep
+	for _, t := range landed {
 		if t.mult > 0 {
 			for _, p := range w.playersSorted() {
 				if inside(t, p.Pos, playerRadius) {
+					if t.drain > 0 && !p.untouchable() {
+						p.Aura = math.Max(0, p.Aura-t.drain*p.MaxAura)
+					}
 					w.hurtPlayer(p, t.src.damage*t.mult)
 				}
 			}
 		}
 		w.events = append(w.events, event{K: "boom", X: t.X, Y: t.Y, ID: t.ID})
-		if t.after != nil {
+		// What follows may arm the next telegraph of the same attack.
+		if t.after != nil && w.rules.fighting() {
 			t.after()
 		}
 	}
-	w.teles = keep
-	if len(w.teles) == 0 {
-		for _, e := range w.enemies {
-			if e.state == "wind" {
-				e.state = "idle"
-				e.timer = 0.7 + w.rng.Float64()*0.9
-				if w.enraged(e) {
-					e.timer *= 0.6
-				}
-			}
+	// An enemy whose last telegraph landed is free to act again, whatever
+	// the others are winding up.
+	for _, e := range w.enemies {
+		if e.state != "wind" || w.winding(e) {
+			continue
+		}
+		e.state = "idle"
+		e.timer = 0.7 + w.rng.Float64()*0.9
+		if w.enraged(e) {
+			e.timer *= 0.6
 		}
 	}
+}
+
+// winding reports whether an enemy still has a telegraph on the floor.
+func (w *World) winding(e *enemy) bool {
+	for _, t := range w.teles {
+		if t.src == e {
+			return true
+		}
+	}
+	return false
+}
+
+// dropTeles takes an enemy's telegraphs back; shots already flying go on.
+func (w *World) dropTeles(e *enemy) {
+	keep := make([]*telegraph, 0, len(w.teles))
+	for _, t := range w.teles {
+		if t.src != e {
+			keep = append(keep, t)
+		}
+	}
+	w.teles = keep
+}
+
+// stagger adds a hit's stun to an enemy's poise. Past its limit the enemy
+// reels: its attack is called off and it stands still for a moment, then
+// holds steady for a while so nobody is locked down. push moves it. Bosses
+// shrug all of it off.
+func (w *World) stagger(e *enemy, stun float64, push vec) {
+	if e.dead || e.Behavior == "boss" || e.HP <= 0 {
+		return
+	}
+	if push.len() > 0 && e.charge == nil {
+		e.Pos = w.solids.Collide(e.Pos.add(push), e.R, e.Flying)
+	}
+	if e.steady > 0 || e.reel > 0 {
+		return
+	}
+	e.poise += stun
+	limit := poiseLimit
+	if e.Body == "giant" {
+		limit *= giantPoise
+	}
+	if e.Elite {
+		limit *= elitePoise
+	}
+	if e.poise < limit {
+		return
+	}
+	e.poise, e.reel, e.steady = 0, reelTime, reelTime+steadyTime
+	e.charge, e.state, e.timer = nil, "idle", 0.3
+	w.dropTeles(e)
+	w.events = append(w.events, event{K: "stagger", X: e.Pos.X, Y: e.Pos.Y - e.R, ID: e.ID})
 }
 
 // tele arms one enemy's telegraph: a wire id, the enemy as its damage
@@ -590,8 +704,14 @@ func (w *World) hitEnemy(p *player, e *enemy, raw float64) {
 	w.events = append(w.events, event{K: "hit", X: e.Pos.X + w.rng.Float64()*30 - 15, Y: e.Pos.Y - e.R, N: int(dmg), ID: p.ID})
 }
 
+// untouchable reports whether nothing can hurt the player right now: down,
+// or in the middle of a roll or a dash.
+func (p *player) untouchable() bool {
+	return p.down > 0 || (p.motion != nil && p.motion.invuln)
+}
+
 func (w *World) hurtPlayer(p *player, raw float64) {
-	if p.down > 0 || (p.motion != nil && p.motion.invuln) {
+	if p.untouchable() {
 		return
 	}
 	dmg := raw * 100 / (100 + p.armor)
@@ -611,7 +731,7 @@ func (w *World) hurtPlayer(p *player, raw float64) {
 // every enemy still standing.
 func (w *World) collide(p vec, r float64) vec {
 	p = w.solids.Collide(p, r, false)
-	for _, e := range w.liveEnemies() {
+	for _, e := range w.reachable() {
 		p = pushOut(p, r, circle{e.Pos, e.R})
 	}
 	// An enemy may push the player back into a wall: collide once more.

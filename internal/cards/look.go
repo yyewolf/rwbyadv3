@@ -57,6 +57,73 @@ func AttackKind(a *Attack) SkillKind {
 	return classify(a.Name)
 }
 
+// SkillShape is the form of a melee or ranged attack in the arena and the
+// dungeon: who it reaches and how hard it staggers.
+type SkillShape string
+
+const (
+	ShapeSlash  SkillShape = "slash"  // the plain arc
+	ShapeJab    SkillShape = "jab"    // long and narrow
+	ShapeSweep  SkillShape = "sweep"  // wide, a little weaker
+	ShapeHeavy  SkillShape = "heavy"  // staggers and knocks back
+	ShapeShot   SkillShape = "shot"   // the plain projectile
+	ShapeSpread SkillShape = "spread" // three pellets in a fan
+	ShapePierce SkillShape = "pierce" // goes through everything in line
+)
+
+var (
+	heavyWords  = []string{"smash", "slam", "hammer", "crush", "stomp", "haymaker", "bludgeon", "heavy"}
+	jabWords    = []string{"stab", "jab", "pierc", "thrust", "lance", "sting", "fencing", "riposte", "javelin"}
+	sweepWords  = []string{"sweep", "spin", "whirl", "roundhouse", "scythe", "whip", "tornado", "crescent"}
+	spreadWords = []string{"mini-gun", "submachine", "bullets", "shots", "blunderbuss", "rockets", "blasts", "mini gun"}
+	pierceWords = []string{"snip", "headshot", "head shot", "laser", "beam", "spear", "bolt", "rifle", "arrow"}
+)
+
+func hasWord(name string, words []string) bool {
+	n := strings.ToLower(name)
+	for _, w := range words {
+		if strings.Contains(n, w) {
+			return true
+		}
+	}
+	return false
+}
+
+// AttackShape reads an attack's shape from its name, then from its duel
+// stats: a long cooldown hits heavy, a fast attack jabs, a strong stun
+// sweeps. A dash has no shape.
+func AttackShape(a *Attack) SkillShape {
+	switch AttackKind(a) {
+	case SkillMelee:
+		switch {
+		case a.Power <= 0:
+			return ShapeSlash // a guard or a heal: its name says nothing of a hit
+		case hasWord(a.Name, heavyWords):
+			return ShapeHeavy
+		case hasWord(a.Name, jabWords):
+			return ShapeJab
+		case hasWord(a.Name, sweepWords):
+			return ShapeSweep
+		case a.Cooldown >= 3:
+			return ShapeHeavy
+		case a.Speed >= 28:
+			return ShapeJab
+		case a.Stun >= 32:
+			return ShapeSweep
+		}
+		return ShapeSlash
+	case SkillRanged:
+		switch {
+		case hasWord(a.Name, spreadWords):
+			return ShapeSpread
+		case hasWord(a.Name, pierceWords):
+			return ShapePierce
+		}
+		return ShapeShot
+	}
+	return ""
+}
+
 // Bodies are the shared pixel bodies the client draws: characters are
 // light, heavy, caster or ranged; Grimm are beast, flyer or giant.
 var bodyOverrides = map[string]string{

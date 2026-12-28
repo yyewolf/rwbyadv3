@@ -1,403 +1,450 @@
 == room 1 fight fight-pits-3
-enter: p1 hp=515 aura=266 charge=0 at=864,288 | e2 boarbatusk hp=998 idle at=480,480
+enter: p1 hp=515 aura=266 charge=0 at=864,288 | e2 beowolf hp=1160 idle at=480,480
 0.05 slash id=1 n=0 at=864,288
 0.10 roll id=1 n=0 at=857,292
 0.30 slash id=1 n=0 at=708,366
-0.70 hit id=1 n=150 at=493,450
+0.70 hit id=1 n=133 at=493,450
 0.75 slash id=1 n=0 at=644,372
 0.80 roll id=1 n=0 at=636,373
-0.90 hit id=1 n=115 at=492,441
-1.00 roll id=1 n=0 at=528,447
-1s: p1 hp=515 aura=266 charge=19 at=553,430 | e2 boarbatusk hp=731 wind at=494,471
-1.25 slash id=1 n=0 at=650,363
-1.35 boom id=4 n=0 at=494,471
-1.45 slash id=1 n=0 at=623,381
-1.45 hit id=1 n=153 at=505,424
-1.50 roll id=1 n=0 at=617,386
-1.50 hit id=1 n=104 at=531,407
-1.95 slash id=1 n=0 at=498,468
-2.00 hit id=1 n=148 at=566,398
-2s: p1 hp=515 aura=266 charge=48 at=505,463 | e2 boarbatusk hp=325 idle at=552,431
-2.15 slash id=1 n=0 at=505,463
-2.15 hit id=1 n=166 at=539,407
-2.20 roll id=1 n=0 at=505,463
-2.20 hit id=1 n=107 at=537,410
-2.65 slash id=1 n=0 at=642,368
-2.70 clear id=0 n=0 at=480,288
-2.70 hit id=1 n=141 at=589,379
-3s: p1 hp=515 aura=266 charge=78 at=636,373
--1.00 pick id=0 n=43 at=583,409
+0.90 hit id=1 n=118 at=493,440
+1.00 roll id=1 n=0 at=530,446
+1s: p1 hp=515 aura=266 charge=18 at=554,429 | e2 beowolf hp=908 wind at=495,470
+1.25 slash id=1 n=0 at=651,362
+1.35 boom id=4 n=0 at=495,470
+1.45 slash id=1 n=0 at=625,380
+1.45 hit id=1 n=136 at=507,423
+1.50 roll id=1 n=0 at=618,385
+1.50 hit id=1 n=106 at=532,406
+1.95 slash id=1 n=0 at=499,467
+2.00 hit id=1 n=131 at=563,399
+2s: p1 hp=515 aura=266 charge=45 at=506,462 | e2 beowolf hp=533 idle at=549,433
+2.15 slash id=1 n=0 at=506,462
+2.15 hit id=1 n=153 at=535,409
+2.20 roll id=1 n=0 at=506,462
+2.20 hit id=1 n=110 at=533,413
+2.65 slash id=1 n=0 at=638,371
+2.70 hit id=1 n=125 at=589,379
+2.85 slash id=1 n=0 at=631,376
+2.85 clear id=0 n=0 at=480,288
+2.85 hit id=1 n=153 at=575,379
+3s: p1 hp=515 aura=266 charge=84 at=631,376
+-1.00 pick id=0 n=43 at=584,409
 left: cleared=true phase=fight liens=43 boxes={}
 == room 2 dust dust-shaft-3
-enter: p1 hp=515 aura=266 charge=78 at=864,288 | e8 beowolf hp=972 idle at=160,160 | e9 beowolf hp=972 idle at=800,160 | e10 regular-deathstalker hp=948 idle at=352,352 | e11 wyvern hp=948 idle at=736,416
-0.05 slash id=1 n=0 at=864,288
-0.10 roll id=1 n=0 at=860,281
-0.20 hit id=1 n=110 at=791,130
-0.30 slash id=1 n=0 at=819,198
-0.35 hit id=1 n=157 at=811,130
-0.75 roll id=1 n=0 at=819,198
-1.00 slash id=1 n=0 at=884,330
-1s: p1 hp=515 aura=266 charge=97 at=877,334 | e8 beowolf hp=972 idle at=198,166 | e9 beowolf hp=704 wind at=800,160 | e10 regular-deathstalker hp=948 idle at=373,349 | e11 wyvern hp=948 wind at=736,416
-1.05 roll id=1 n=0 at=877,334
-1.15 hit id=1 n=118 at=730,386
-1.20 sem id=1 n=0 at=772,395
-1.20 hit id=1 n=661 at=727,386
-1.20 heal id=1 n=61 at=772,375
-1.20 boom id=13 n=0 at=800,160
-1.25 slash id=1 n=0 at=772,395
-1.30 hit id=1 n=169 at=737,386
-1.70 slash id=1 n=0 at=801,346
-1.70 hit id=1 n=188 at=853,260
-1.75 roll id=1 n=0 at=801,346
-1.75 hit id=1 n=107 at=838,265
-1.95 slash id=1 n=0 at=884,204
-2s: p1 hp=515 aura=266 charge=81 at=876,218 | e8 beowolf hp=972 idle at=226,196 | e9 beowolf hp=408 idle at=846,276 | e10 regular-deathstalker hp=948 idle at=432,347
-2.05 hit id=1 n=161 at=840,246
-2.40 slash id=1 n=0 at=876,218
-2.40 hit id=1 n=172 at=855,231
-2.45 sem id=1 n=0 at=876,218
-2.45 hit id=1 n=603 at=847,231
-2.45 heal id=1 n=61 at=876,198
-2.45 roll id=1 n=0 at=876,218
-2.45 pick id=0 n=43 at=854,261
-2.65 slash id=1 n=0 at=798,366
-3s: p1 hp=515 aura=266 charge=43 at=734,360 | e8 beowolf hp=972 idle at=226,223 | e10 regular-deathstalker hp=948 idle at=491,341
-3.10 slash id=1 n=0 at=726,360
-3.10 hit id=1 n=152 at=486,300
-3.15 roll id=1 n=0 at=718,359
-3.30 hit id=1 n=109 at=511,300
-3.35 roll id=1 n=0 at=557,347
-3.60 slash id=1 n=0 at=704,358
-3.80 slash id=1 n=0 at=672,356
-3.85 roll id=1 n=0 at=664,355
-3.85 hit id=1 n=147 at=514,300
-3.95 hit id=1 n=110 at=515,300
-4.00 hurt id=1 n=47 at=557,327
-4.00 boom id=19 n=0 at=503,342
-4s: p1 hp=515 aura=218 charge=80 at=557,347 | e8 beowolf hp=972 idle at=226,253 | e10 regular-deathstalker hp=428 idle at=503,342
-4.30 slash id=1 n=0 at=557,347
-4.35 hit id=1 n=138 at=512,302
-4.50 slash id=1 n=0 at=557,347
-4.50 hit id=1 n=187 at=522,302
-4.55 sem id=1 n=0 at=557,347
-4.55 hit id=1 n=562 at=546,303
-4.55 heal id=1 n=61 at=557,327
-4.55 roll id=1 n=0 at=557,347
-4.55 pick id=0 n=40 at=533,345
-5.00 slash id=1 n=0 at=352,320
-5s: p1 hp=515 aura=218 charge=40 at=345,318 | e8 beowolf hp=972 wind at=275,294
-5.05 hit id=1 n=164 at=282,264
-5.20 slash id=1 n=0 at=337,315
-5.20 hit id=1 n=173 at=273,264
-5.25 roll id=1 n=0 at=337,315
-5.25 hit id=1 n=126 at=281,264
-5.45 hurt id=1 n=32 at=315,288
-5.45 boom id=22 n=0 at=275,294
-5.70 slash id=1 n=0 at=315,308
-5.75 hit id=1 n=142 at=384,301
-5.90 slash id=1 n=0 at=323,310
-5.90 hit id=1 n=200 at=382,296
-5.95 roll id=1 n=0 at=323,310
-5.95 hit id=1 n=113 at=369,294
-6.00 sem id=1 n=0 at=323,311
-6.00 clear id=0 n=0 at=480,288
-6.00 hit id=1 n=623 at=360,292
-6.00 heal id=1 n=61 at=323,291
-6.00 pick id=0 n=38 at=358,322
-6s: p1 hp=515 aura=186 charge=45 at=363,324
-left: cleared=true phase=fight liens=164 boxes={}
+enter: p1 hp=515 aura=266 charge=84 at=864,288 | e9 creep hp=510 idle at=160,160 | e10 sabyr hp=1691 idle at=800,160 | e11 nuckelavee hp=1147 idle at=352,352 | e12 nevermore hp=1105 idle at=736,416
+0.05 roll id=1 n=0 at=864,288
+0.15 hit id=1 n=120 at=811,124
+0.30 slash id=1 n=0 at=821,203
+0.35 hit id=1 n=130 at=808,124
+0.40 sem id=1 n=0 at=821,203
+0.40 hit id=1 n=571 at=811,124
+0.40 stagger id=10 n=0 at=800,124
+0.40 heal id=1 n=61 at=821,183
+0.50 slash id=1 n=0 at=821,203
+0.50 hit id=1 n=175 at=801,124
+0.75 roll id=1 n=0 at=821,203
+1.00 roll id=1 n=0 at=884,76
+1s: p1 hp=515 aura=266 charge=53 at=855,105 | e9 creep hp=510 idle at=212,158 | e10 sabyr hp=692 idle at=800,160 | e11 nuckelavee hp=1147 idle at=371,344 | e12 nevermore hp=1105 wind at=736,416
+1.05 hit id=1 n=108 at=790,124
+1.20 slash id=1 n=0 at=834,126
+1.20 hit id=1 n=172 at=814,124
+1.25 slash id=1 n=0 at=834,126
+1.30 hit id=1 n=138 at=787,124
+1.30 boom id=14 n=0 at=736,416
+1.70 roll id=1 n=0 at=834,126
+1.70 hit id=1 n=123 at=822,96
+1.90 slash id=1 n=0 at=716,254
+1.95 slash id=1 n=0 at=721,248
+2s: p1 hp=515 aura=266 charge=92 at=732,236 | e9 creep hp=510 idle at=236,160 | e10 sabyr hp=149 wind at=823,137 | e11 nuckelavee hp=1147 idle at=427,321 | e12 nevermore hp=1105 idle at=738,448
+2.15 hit id=1 n=127 at=825,101
+2.15 boom id=17 n=0 at=823,137
+2.20 sem id=1 n=0 at=749,218
+2.20 hit id=1 n=580 at=821,101
+2.20 heal id=1 n=61 at=749,198
+2.40 roll id=1 n=0 at=753,237
+2.60 slash id=1 n=0 at=741,403
+2.60 hit id=1 n=167 at=728,452
+2.65 slash id=1 n=0 at=741,411
+2.70 hit id=1 n=142 at=731,452
+3s: p1 hp=515 aura=266 charge=64 at=740,419 | e9 creep hp=510 idle at=236,209 | e11 nuckelavee hp=1147 idle at=484,325 | e12 nevermore hp=796 idle at=729,482
+3.10 roll id=1 n=0 at=740,419
+3.10 hit id=1 n=126 at=722,452
+3.30 slash id=1 n=0 at=752,500
+3.30 hit id=1 n=179 at=697,446
+3.35 slash id=1 n=0 at=752,500
+3.40 hit id=1 n=122 at=689,440
+3.60 roll id=1 n=0 at=738,492
+3.80 hit id=1 n=135 at=515,306
+3.85 sem id=1 n=0 at=870,500
+3.85 heal id=1 n=61 at=870,480
+3.85 roll id=1 n=0 at=870,500
+4.00 hit id=1 n=113 at=694,430
+4s: p1 hp=515 aura=266 charge=8 at=722,469 | e9 creep hp=510 idle at=259,279 | e11 nuckelavee hp=1011 wind at=531,352 | e12 nevermore hp=254 wind at=681,460
+4.05 slash id=1 n=0 at=722,469
+4.05 hit id=1 n=174 at=690,430
+4.10 slash id=1 n=0 at=722,469
+4.15 hit id=1 n=125 at=679,430
+4.25 pick id=0 n=59 at=681,460
+4.55 roll id=1 n=0 at=674,439
+4.65 hit id=1 n=118 at=545,310
+4.70 hurt id=1 n=83 at=577,360
+4.70 boom id=22 n=0 at=531,352
+4.70 hurt id=1 n=83 at=577,360
+4.70 boom id=23 n=0 at=531,352
+4.75 slash id=1 n=0 at=577,380
+4.75 hit id=1 n=149 at=531,310
+4.80 slash id=1 n=0 at=577,380
+4.85 hit id=1 n=143 at=531,313
+5s: p1 hp=515 aura=99 charge=59 at=577,380 | e9 creep hp=510 idle at=399,328 | e11 nuckelavee hp=599 idle at=546,361
+5.25 roll id=1 n=0 at=577,380
+5.25 hit id=1 n=119 at=563,325
+5.45 slash id=1 n=0 at=404,274
+5.45 hit id=1 n=168 at=440,317
+5.50 slash id=1 n=0 at=408,281
+5.55 hit id=1 n=141 at=432,317
+5.95 roll id=1 n=0 at=411,288
+5.95 hit id=1 n=108 at=450,317
+6s: p1 hp=515 aura=99 charge=97 at=450,365 | e9 creep hp=91 wind at=435,337 | e11 nuckelavee hp=480 idle at=514,347
+6.10 boom id=26 n=0 at=435,337
+6.15 slash id=1 n=0 at=487,440
+6.15 hit id=1 n=156 at=518,310
+6.20 sem id=1 n=0 at=489,432
+6.20 clear id=0 n=0 at=480,288
+6.20 hit id=1 n=601 at=498,313
+6.20 heal id=1 n=61 at=489,412
+6.20 slash id=1 n=0 at=489,432
+7s: p1 hp=515 aura=99 charge=43 at=489,432
+-1.00 pick id=0 n=1 at=480,224
+-1.00 pick id=0 n=38 at=435,337
+-1.00 pick id=0 n=43 at=823,137
+-1.00 pick id=0 n=40 at=511,355
+left: cleared=true phase=fight liens=223 boxes={dust=1}
 == room 3 fight fight-ring-1
-enter: p1 hp=515 aura=186 charge=45 at=480,96 | e25 boarbatusk hp=998 idle at=224,288 | e26 sabyr hp=922 idle at=736,288 | e27 wyvern hp=948 idle at=480,480
-0.30 slash id=1 n=0 at=448,120
-0.50 slash id=1 n=0 at=422,140
-0.55 roll id=1 n=0 at=415,145
-0.75 roll id=1 n=0 at=296,254
-1.00 slash id=1 n=0 at=430,191
-1s: p1 hp=515 aura=186 charge=45 at=422,194 | e25 boarbatusk hp=998 wind at=224,288 | e26 sabyr hp=922 idle at=698,285 | e27 wyvern hp=948 wind at=480,480
-1.20 slash id=1 n=0 at=400,205
-1.20 boom id=29 n=0 at=224,288
-1.25 roll id=1 n=0 at=393,208
-1.30 hit id=1 n=152 at=253,256
-1.30 boom id=30 n=0 at=480,480
-1.35 hit id=1 n=109 at=269,244
-1.70 slash id=1 n=0 at=259,268
-1.75 hit id=1 n=159 at=297,227
-1.90 slash id=1 n=0 at=259,268
-1.90 hit id=1 n=184 at=290,231
-1.95 roll id=1 n=0 at=259,268
-1.95 hit id=1 n=102 at=290,233
-2s: p1 hp=515 aura=186 charge=95 at=368,249 | e25 boarbatusk hp=289 idle at=296,261 | e26 sabyr hp=922 idle at=589,275 | e27 wyvern hp=948 idle at=480,480
-2.40 slash id=1 n=0 at=489,247
-2.45 hit id=1 n=157 at=555,238
-2.50 sem id=1 n=0 at=497,249
-2.50 hit id=1 n=627 at=553,238
-2.50 heal id=1 n=61 at=497,229
-2.60 slash id=1 n=0 at=497,249
-2.60 hit id=1 n=182 at=567,238
-2.65 roll id=1 n=0 at=497,249
-2.70 hit id=1 n=107 at=364,225
-3s: p1 hp=515 aura=203 charge=65 at=297,259 | e25 boarbatusk hp=182 wind at=362,255 | e27 wyvern hp=948 idle at=480,480
-3.10 slash id=1 n=0 at=297,259
-3.15 hit id=1 n=151 at=363,225
-3.25 hurt id=1 n=30 at=297,239
-3.25 boom id=36 n=0 at=362,255
-3.30 slash id=1 n=0 at=297,259
-3.30 hit id=1 n=184 at=372,225
-3.35 roll id=1 n=0 at=297,259
-3.60 roll id=1 n=0 at=409,393
-3.85 slash id=1 n=0 at=308,285
-4.00 slash id=1 n=0 at=324,303
-4s: p1 hp=515 aura=180 charge=89 at=330,309 | e27 wyvern hp=948 wind at=493,482
-4.05 roll id=1 n=0 at=330,309
-4.15 boom id=38 n=0 at=493,482
-4.25 hurt id=1 n=26 at=450,416
-4.30 hit id=1 n=146 at=509,452
-4.55 slash id=1 n=0 at=470,450
-4.60 hit id=1 n=162 at=538,452
-4.65 sem id=1 n=0 at=477,453
-4.65 hit id=1 n=618 at=527,452
-4.65 heal id=1 n=61 at=477,433
-4.70 slash id=1 n=0 at=477,453
-4.70 clear id=0 n=0 at=480,288
-4.70 hit id=1 n=175 at=532,452
-5s: p1 hp=515 aura=153 charge=57 at=485,456
--1.00 pick id=0 n=15 at=362,255
--1.00 pick id=0 n=38 at=563,268
--1.00 pick id=0 n=27 at=547,482
-left: cleared=true phase=fight liens=244 boxes={}
+enter: p1 hp=515 aura=99 charge=43 at=480,96 | e28 centinel hp=1007 idle at=224,288 | e29 sabyr hp=995 idle at=736,288 | e30 wyvern hp=1246 idle at=480,480
+0.05 slash id=1 n=0 at=480,96
+0.10 roll id=1 n=0 at=474,101
+0.30 slash id=1 n=0 at=363,204
+0.55 hit id=1 n=132 at=228,262
+0.75 roll id=1 n=0 at=300,242
+1.00 slash id=1 n=0 at=427,173
+1s: p1 hp=515 aura=112 charge=52 at=420,177 | e28 centinel hp=875 wind at=224,288 | e29 sabyr hp=995 idle at=691,283 | e30 wyvern hp=1246 wind at=480,480
+1.05 roll id=1 n=0 at=420,177
+1.20 hurt id=1 n=76 at=275,246
+1.20 boom id=32 n=0 at=224,288
+1.25 slash id=1 n=0 at=275,266
+1.30 hit id=1 n=129 at=240,256
+1.30 boom id=33 n=0 at=480,480
+1.70 slash id=1 n=0 at=275,266
+1.70 hit id=1 n=150 at=310,224
+1.75 roll id=1 n=0 at=275,266
+1.75 hit id=1 n=103 at=294,226
+1.95 slash id=1 n=0 at=446,178
+2s: p1 hp=515 aura=41 charge=80 at=432,186 | e28 centinel hp=492 idle at=330,237 | e29 sabyr hp=995 idle at=563,261 | e30 wyvern hp=1246 idle at=480,480
+2.10 hit id=1 n=125 at=333,209
+2.40 slash id=1 n=0 at=403,200
+2.40 hit id=1 n=162 at=366,194
+2.45 sem id=1 n=0 at=403,200
+2.45 hit id=1 n=584 at=376,192
+2.45 hit id=1 n=647 at=499,211
+2.45 stagger id=29 n=0 at=514,211
+2.45 heal id=1 n=61 at=403,180
+2.45 roll id=1 n=0 at=403,200
+2.45 pick id=0 n=15 at=369,218
+2.65 slash id=1 n=0 at=255,278
+3s: p1 hp=515 aura=41 charge=88 at=319,269 | e29 sabyr hp=347 idle at=514,241 | e30 wyvern hp=1246 idle at=480,480
+3.05 hit id=1 n=142 at=511,211
+3.10 slash id=1 n=0 at=327,268
+3.15 roll id=1 n=0 at=335,267
+3.25 hit id=1 n=119 at=504,213
+3.30 sem id=1 n=0 at=459,249
+3.30 hit id=1 n=596 at=481,214
+3.30 heal id=1 n=61 at=459,229
+3.30 pick id=0 n=38 at=495,244
+3.35 slash id=1 n=0 at=500,243
+3.70 hit id=1 n=124 at=464,452
+3.80 slash id=1 n=0 at=494,316
+3.85 roll id=1 n=0 at=493,324
+3.95 hit id=1 n=130 at=482,452
+4s: p1 hp=515 aura=41 charge=61 at=483,440 | e30 wyvern hp=992 wind at=479,482
+4.05 roll id=1 n=0 at=483,440
+4.30 slash id=1 n=0 at=483,440
+4.35 hit id=1 n=146 at=490,452
+4.50 slash id=1 n=0 at=483,440
+4.50 hit id=1 n=169 at=482,452
+4.50 hurt id=1 n=47 at=483,420
+4.50 boom id=39 n=0 at=486,402
+4.55 roll id=1 n=0 at=483,440
+4.55 hit id=1 n=125 at=479,382
+5.00 slash id=1 n=0 at=497,286
+5s: p1 hp=515 aura=2 charge=92 at=496,294 | e30 wyvern hp=676 idle at=475,482 | e41 creep hp=384 idle at=486,402
+5.15 hit id=1 n=138 at=479,382
+5.20 sem id=1 n=0 at=494,319
+5.20 hit id=1 n=559 at=489,382
+5.20 heal id=1 n=61 at=494,299
+5.20 slash id=1 n=0 at=494,319
+5.25 roll id=1 n=0 at=493,327
+5.30 hit id=1 n=146 at=477,452
+5.35 hit id=1 n=109 at=473,452
+5.70 slash id=1 n=0 at=513,475
+5.75 hit id=1 n=144 at=465,452
+5.90 slash id=1 n=0 at=513,475
+5.90 hit id=1 n=179 at=461,452
+5.90 boom id=43 n=0 at=471,482
+5.95 roll id=1 n=0 at=513,475
+5.95 clear id=0 n=0 at=480,288
+5.95 hit id=1 n=117 at=481,452
+6.00 pick id=0 n=27 at=471,482
+6s: p1 hp=515 aura=2 charge=90 at=472,482
+left: cleared=true phase=fight liens=303 boxes={dust=1}
 == room 4 ambrosius ambrosius-court-1
-enter: p1 hp=515 aura=153 charge=57 at=480,96
-1s: p1 hp=515 aura=153 charge=57 at=480,96
+enter: p1 hp=515 aura=2 charge=90 at=480,96
+1s: p1 hp=515 aura=2 charge=90 at=398,110
 -1.00 pick id=0 n=1 at=672,160
-left: cleared=false phase=fight liens=244 boxes={box:classic=1}
+left: cleared=false phase=fight liens=303 boxes={box:classic=1 dust=1}
 == room 5 treasure treasure-isle-1
-enter: p1 hp=515 aura=153 charge=57 at=480,480
-1s: p1 hp=515 aura=155 charge=57 at=480,480
+enter: p1 hp=515 aura=2 charge=90 at=480,480
+1s: p1 hp=515 aura=19 charge=90 at=480,480
 -1.00 pick id=0 n=2 at=480,288
-left: cleared=false phase=fight liens=244 boxes={box:classic=3}
+left: cleared=false phase=fight liens=303 boxes={box:classic=3 dust=1}
 == room 6 fight fight-garden-1
-enter: p1 hp=515 aura=156 charge=57 at=480,96 | e42 petra-geist hp=998 idle at=224,224 | e43 boarbatusk hp=998 idle at=736,224 | e44 sabyr hp=922 idle at=224,352
+enter: p1 hp=515 aura=20 charge=90 at=480,96 | e46 wyvern hp=1246 idle at=224,224 | e47 boarbatusk hp=1188 idle at=736,224 | e48 boarbatusk hp=1188 idle at=224,352
 0.05 slash id=1 n=0 at=480,96
 0.10 roll id=1 n=0 at=473,100
 0.30 slash id=1 n=0 at=359,204
-0.45 hit id=1 n=156 at=227,194
+0.45 hit id=1 n=130 at=228,194
 0.75 roll id=1 n=0 at=287,215
 1.00 slash id=1 n=0 at=433,195
-1s: p1 hp=515 aura=183 charge=68 at=425,196 | e42 petra-geist hp=841 wind at=224,224 | e43 boarbatusk hp=998 idle at=698,222 | e44 sabyr hp=922 idle at=250,325
+1s: p1 hp=515 aura=47 charge=99 at=425,196 | e46 wyvern hp=1116 wind at=224,224 | e47 boarbatusk hp=1188 idle at=698,222 | e48 boarbatusk hp=1188 idle at=250,325
 1.05 roll id=1 n=0 at=425,196
-1.20 hit id=1 n=110 at=233,194
+1.20 hit id=1 n=120 at=212,194
+1.25 sem id=1 n=0 at=266,220
+1.25 hit id=1 n=555 at=221,194
+1.25 stagger id=46 n=0 at=224,194
+1.25 hit id=1 n=567 at=273,276
+1.25 stagger id=48 n=0 at=260,276
+1.25 heal id=1 n=61 at=266,200
 1.25 slash id=1 n=0 at=266,220
-1.30 hit id=1 n=143 at=227,194
-1.30 boom id=46 n=0 at=224,224
-1.35 hurt id=1 n=24 at=266,200
-1.70 slash id=1 n=0 at=250,222
-1.70 hit id=1 n=156 at=189,198
-1.75 roll id=1 n=0 at=242,223
-1.75 hit id=1 n=103 at=176,198
-1.75 boom id=47 n=0 at=260,306
-1.80 sem id=1 n=0 at=214,225
-1.80 hit id=1 n=521 at=168,199
-1.80 hit id=1 n=662 at=266,276
-1.80 heal id=1 n=61 at=214,205
-1.80 pick id=0 n=16 at=166,229
-1.95 slash id=1 n=0 at=89,235
-2s: p1 hp=515 aura=168 charge=85 at=105,232 | e43 boarbatusk hp=998 idle at=588,223 | e44 sabyr hp=260 idle at=263,188
-2.20 hit id=1 n=146 at=248,162
-2.40 slash id=1 n=0 at=160,217
-2.40 hit id=1 n=210 at=233,168
-2.45 sem id=1 n=0 at=160,217
-2.45 heal id=1 n=61 at=160,197
-2.45 roll id=1 n=0 at=160,217
-2.45 pick id=0 n=27 at=226,198
-2.65 slash id=1 n=0 at=327,219
-2.90 hit id=1 n=141 at=502,192
-3s: p1 hp=515 aura=168 charge=10 at=391,220 | e43 boarbatusk hp=856 idle at=478,222
-3.10 slash id=1 n=0 at=399,220
-3.10 hit id=1 n=164 at=473,192
-3.15 roll id=1 n=0 at=408,221
-3.15 hit id=1 n=119 at=470,192
-3.35 roll id=1 n=0 at=436,221
-3.55 boom id=52 n=0 at=478,222
-3.60 slash id=1 n=0 at=288,219
-3.75 hit id=1 n=147 at=376,192
-3.80 slash id=1 n=0 at=320,219
-3.80 hit id=1 n=159 at=355,192
-3.85 roll id=1 n=0 at=320,219
-3.85 hit id=1 n=114 at=365,192
-4s: p1 hp=515 aura=168 charge=60 at=519,236 | e43 boarbatusk hp=151 idle at=374,224
-4.30 slash id=1 n=0 at=478,232
-4.35 hit id=1 n=150 at=405,196
-4.50 slash id=1 n=0 at=470,232
-4.50 clear id=0 n=0 at=480,288
-4.50 hit id=1 n=178 at=423,198
-5s: p1 hp=515 aura=185 charge=84 at=470,232
--1.00 pick id=0 n=22 at=424,228
-left: cleared=true phase=fight liens=309 boxes={box:classic=3}
+1.30 hit id=1 n=140 at=221,194
+1.70 slash id=1 n=0 at=266,220
+1.70 hit id=1 n=172 at=224,194
+1.70 hit id=1 n=169 at=269,276
+1.75 sem id=1 n=0 at=266,220
+1.75 hit id=1 n=565 at=232,194
+1.75 hit id=1 n=545 at=249,276
+1.75 heal id=1 n=61 at=266,200
+1.75 roll id=1 n=0 at=266,220
+1.75 pick id=0 n=16 at=224,224
+1.95 slash id=1 n=0 at=100,234
+2s: p1 hp=515 aura=73 charge=79 at=116,234 | e47 boarbatusk hp=1188 idle at=588,223
+2.40 slash id=1 n=0 at=173,233
+2.45 roll id=1 n=0 at=181,232
+2.65 slash id=1 n=0 at=347,228
+2.65 hit id=1 n=117 at=529,194
+2.85 hit id=1 n=129 at=488,195
+3s: p1 hp=515 aura=100 charge=97 at=412,227 | e47 boarbatusk hp=941 wind at=489,225
+3.10 slash id=1 n=0 at=420,227
+3.10 hit id=1 n=155 at=477,195
+3.15 sem id=1 n=0 at=420,227
+3.15 hit id=1 n=518 at=476,195
+3.15 stagger id=47 n=0 at=489,195
+3.15 heal id=1 n=61 at=420,207
+3.15 roll id=1 n=0 at=420,227
+3.15 hit id=1 n=105 at=478,195
+3.35 slash id=1 n=0 at=447,226
+3.40 hit id=1 n=120 at=490,195
+3.80 slash id=1 n=0 at=447,226
+3.80 clear id=0 n=0 at=480,288
+3.80 hit id=1 n=157 at=489,195
+4s: p1 hp=515 aura=127 charge=64 at=447,226
+-1.00 pick id=0 n=22 at=489,225
+-1.00 pick id=0 n=27 at=260,306
+left: cleared=true phase=fight liens=368 boxes={box:classic=3 dust=1}
 == room 7 fight fight-alcoves-1
-enter: p1 hp=515 aura=186 charge=84 at=864,288 | e55 boarbatusk hp=998 idle at=160,160 | e56 sabyr hp=922 idle at=800,160 | e57 beowolf hp=972 idle at=160,416
+enter: p1 hp=515 aura=129 charge=64 at=864,288 | e56 sabyr hp=995 idle at=160,160 | e57 centinel hp=1007 idle at=800,160 | e58 centinel hp=1007 idle at=160,416
 0.05 roll id=1 n=0 at=864,288
-0.15 hit id=1 n=133 at=809,130
-0.25 slash id=1 n=0 at=819,198
-0.25 hit id=1 n=177 at=808,130
-0.30 sem id=1 n=0 at=819,198
-0.30 hit id=1 n=609 at=789,130
-0.30 heal id=1 n=61 at=819,178
-0.30 slash id=1 n=0 at=819,198
-0.35 hit id=1 n=169 at=805,130
-0.75 roll id=1 n=0 at=762,194
-0.95 slash id=1 n=0 at=595,201
-1.00 slash id=1 n=0 at=587,200
-1s: p1 hp=515 aura=213 charge=56 at=579,200 | e55 boarbatusk hp=998 idle at=198,163 | e57 beowolf hp=972 idle at=195,400
-1.45 roll id=1 n=0 at=515,194
-1.65 slash id=1 n=0 at=349,178
-1.70 slash id=1 n=0 at=341,178
-2s: p1 hp=515 aura=240 charge=56 at=332,175 | e55 boarbatusk hp=998 idle at=226,172 | e57 beowolf hp=972 idle at=258,319
-2.15 roll id=1 n=0 at=332,174
-2.20 hit id=1 n=103 at=227,142
-2.35 slash id=1 n=0 at=165,208
-2.35 hit id=1 n=162 at=216,142
-2.40 slash id=1 n=0 at=172,204
-2.45 hit id=1 n=142 at=216,142
-2.65 boom id=61 n=0 at=226,172
-2.70 roll id=1 n=0 at=172,204
-2.95 roll id=1 n=0 at=76,98
-3s: p1 hp=515 aura=266 charge=85 at=133,159 | e55 boarbatusk hp=590 wind at=297,246 | e57 beowolf hp=972 wind at=233,267
-3.15 slash id=1 n=0 at=190,220
-3.15 hit id=1 n=171 at=228,237
-3.15 hurt id=1 n=32 at=190,200
-3.15 boom id=63 n=0 at=233,267
-3.20 slash id=1 n=0 at=190,220
-3.25 hit id=1 n=160 at=217,215
-3.30 sem id=1 n=0 at=190,220
-3.30 hit id=1 n=573 at=291,213
-3.30 hit id=1 n=624 at=196,194
-3.30 heal id=1 n=61 at=190,200
-3.65 roll id=1 n=0 at=190,220
-3.65 hit id=1 n=106 at=155,170
-3.85 slash id=1 n=0 at=76,84
-3.90 slash id=1 n=0 at=82,89
-4s: p1 hp=515 aura=234 charge=93 at=100,105 | e55 boarbatusk hp=17 idle at=214,207
-4.15 clear id=0 n=0 at=480,288
-4.15 hit id=1 n=135 at=202,170
-5s: p1 hp=515 aura=234 charge=100 at=118,121
--1.00 pick id=0 n=13 at=206,200
--1.00 pick id=0 n=17 at=800,160
--1.00 pick id=0 n=27 at=169,200
-left: cleared=true phase=fight liens=366 boxes={box:classic=3}
+0.15 hit id=1 n=116 at=805,134
+0.25 slash id=1 n=0 at=783,126
+0.30 hit id=1 n=132 at=806,134
+0.40 slash id=1 n=0 at=783,126
+0.40 hit id=1 n=163 at=785,134
+0.75 roll id=1 n=0 at=783,126
+1.00 roll id=1 n=0 at=717,76
+1s: p1 hp=515 aura=156 charge=94 at=746,106 | e56 sabyr hp=995 idle at=206,155 | e57 centinel hp=596 wind at=800,160 | e58 centinel hp=1007 idle at=194,397
+1.05 hit id=1 n=101 at=788,134
+1.10 sem id=1 n=0 at=773,133
+1.10 hit id=1 n=555 at=810,134
+1.10 heal id=1 n=61 at=773,113
+1.10 pick id=0 n=17 at=800,160
+1.20 slash id=1 n=0 at=832,192
+1.25 slash id=1 n=0 at=824,192
+1.70 roll id=1 n=0 at=751,187
+1.90 slash id=1 n=0 at=591,199
+1.95 slash id=1 n=0 at=583,199
+2s: p1 hp=515 aura=183 charge=40 at=567,197 | e56 sabyr hp=995 idle at=226,163 | e58 centinel hp=1007 wind at=242,362
+2.40 roll id=1 n=0 at=511,192
+2.60 slash id=1 n=0 at=345,178
+2.65 slash id=1 n=0 at=336,177
+2.70 boom id=62 n=0 at=674,204
+3s: p1 hp=515 aura=209 charge=40 at=332,173 | e56 sabyr hp=995 wind at=226,169 | e58 centinel hp=1007 idle at=642,218
+3.10 roll id=1 n=0 at=332,173
+3.15 hit id=1 n=113 at=217,139
+3.25 boom id=64 n=0 at=336,177
+3.30 roll id=1 n=0 at=164,206
+3.55 slash id=1 n=0 at=189,193
+3.55 hit id=1 n=170 at=223,144
+3.60 slash id=1 n=0 at=189,193
+3.65 hit id=1 n=127 at=221,144
+3.80 roll id=1 n=0 at=189,193
+3.80 hit id=1 n=127 at=207,157
+3.90 boom id=66 n=0 at=164,206
+4s: p1 hp=515 aura=236 charge=78 at=239,127 | e56 sabyr hp=456 idle at=185,190 | e58 centinel hp=1007 idle at=533,208
+4.25 slash id=1 n=0 at=233,133
+4.25 hit id=1 n=185 at=199,140
+4.30 slash id=1 n=0 at=233,133
+4.35 hit id=1 n=144 at=198,130
+4.40 sem id=1 n=0 at=233,133
+4.40 hit id=1 n=553 at=221,125
+4.40 heal id=1 n=61 at=233,113
+4.40 pick id=0 n=13 at=215,155
+4.50 roll id=1 n=0 at=241,135
+4.95 slash id=1 n=0 at=365,208
+4.95 hit id=1 n=150 at=451,172
+5.00 slash id=1 n=0 at=373,207
+5s: p1 hp=515 aura=262 charge=50 at=381,206 | e58 centinel hp=856 wind at=441,198
+5.05 hit id=1 n=120 at=427,172
+5.20 roll id=1 n=0 at=381,206
+5.20 hit id=1 n=122 at=429,172
+5.40 boom id=69 n=0 at=441,198
+5.65 slash id=1 n=0 at=521,187
+5.70 slash id=1 n=0 at=513,188
+5.90 roll id=1 n=0 at=481,193
+5.95 hit id=1 n=107 at=353,187
+5.95 hit id=1 n=127 at=343,187
+6s: p1 hp=515 aura=266 charge=84 at=323,218 | e58 centinel hp=378 idle at=355,213
+6.35 slash id=1 n=0 at=290,223
+6.35 hit id=1 n=164 at=319,192
+6.40 slash id=1 n=0 at=290,223
+6.45 hit id=1 n=139 at=306,194
+6.50 sem id=1 n=0 at=290,223
+6.50 clear id=0 n=0 at=480,288
+6.50 hit id=1 n=570 at=303,194
+6.50 heal id=1 n=61 at=290,203
+6.50 pick id=0 n=27 at=306,220
+7s: p1 hp=515 aura=266 charge=41 at=290,223
+left: cleared=true phase=fight liens=425 boxes={box:classic=3 dust=1}
 == room 9 secret secret-grotto-1
-enter: p1 hp=515 aura=234 charge=100 at=480,96
-1s: p1 hp=515 aura=234 charge=100 at=480,96
+enter: p1 hp=515 aura=266 charge=41 at=480,96
+1s: p1 hp=515 aura=266 charge=41 at=480,96
 -1.00 pick id=0 n=90 at=224,224
 -1.00 pick id=0 n=172 at=736,224
 -1.00 pick id=0 n=78 at=480,352
-left: cleared=false phase=fight liens=706 boxes={box:classic=3}
+left: cleared=false phase=fight liens=765 boxes={box:classic=3 dust=1}
 == room 8 boss boss-ring-2
-enter: p1 hp=515 aura=238 charge=100 at=96,288 | e66 boarbatusk hp=998 idle at=288,288 | e67 queen-lancer hp=4716 idle at=480,288 | e68 sabyr hp=922 idle at=672,288
-0.05 sem id=1 n=0 at=96,288
-0.05 heal id=1 n=61 at=96,268
+enter: p1 hp=515 aura=266 charge=41 at=96,288 | e73 creep hp=510 idle at=288,288 | e74 regular-deathstalker hp=5438 idle at=480,288 | e75 apathy hp=1246 idle at=672,288
 0.05 slash id=1 n=0 at=96,288
 0.10 roll id=1 n=0 at=104,288
-0.25 hit id=1 n=119 at=283,258
-0.30 slash id=1 n=0 at=246,288
-0.35 hit id=1 n=140 at=279,258
-0.75 roll id=1 n=0 at=246,288
-1.00 slash id=1 n=0 at=98,288
-1s: p1 hp=515 aura=264 charge=19 at=106,288 | e66 boarbatusk hp=738 wind at=288,288 | e67 queen-lancer hp=4716 wind at=476,288 | e68 sabyr hp=922 idle at=634,288
-1.05 roll id=1 n=0 at=106,288
-1.20 hit id=1 n=112 at=278,258
-1.20 hurt id=1 n=30 at=246,268
-1.20 boom id=70 n=0 at=288,288
-1.25 slash id=1 n=0 at=246,288
-1.30 hit id=1 n=157 at=264,258
-1.70 slash id=1 n=0 at=238,288
-1.70 hit id=1 n=160 at=183,258
-1.75 roll id=1 n=0 at=238,288
-1.75 hit id=1 n=110 at=156,258
-1.95 slash id=1 n=0 at=210,288
-2.00 hit id=1 n=135 at=155,258
-2s: p1 hp=515 aura=236 charge=67 at=210,288 | e66 boarbatusk hp=61 wind at=168,288 | e67 queen-lancer hp=4716 wind at=476,288 | e68 sabyr hp=922 idle at=524,288
-2.15 boom id=71 n=0 at=476,288
-2.40 slash id=1 n=0 at=210,288
-2.40 hit id=1 n=188 at=204,258
-2.40 pick id=0 n=24 at=190,288
-2.45 roll id=1 n=0 at=210,288
-2.65 slash id=1 n=0 at=377,288
-2.70 hit id=1 n=171 at=440,246
-3s: p1 hp=515 aura=236 charge=93 at=377,288 | e67 queen-lancer hp=4545 idle at=452,288 | e68 sabyr hp=922 wind at=463,288
-3.10 slash id=1 n=0 at=377,288
-3.10 hit id=1 n=193 at=446,246
-3.10 hit id=1 n=190 at=463,258
-3.10 hurt id=1 n=32 at=377,268
-3.10 boom id=74 n=0 at=463,288
-3.15 sem id=1 n=0 at=377,288
-3.15 hit id=1 n=628 at=449,246
-3.15 hit id=1 n=672 at=476,258
-3.15 heal id=1 n=61 at=377,268
-3.15 roll id=1 n=0 at=377,288
-3.15 hit id=1 n=114 at=452,246
-3.20 sem id=1 n=0 at=398,288
-3.20 hit id=1 n=595 at=438,246
-3.20 hit id=1 n=641 at=431,258
-3.20 heal id=1 n=61 at=398,268
-3.35 roll id=1 n=0 at=398,288
-3.60 slash id=1 n=0 at=250,288
-3.80 slash id=1 n=0 at=283,288
-3.85 roll id=1 n=0 at=291,288
-3.85 hit id=1 n=152 at=464,246
-3.95 hit id=1 n=112 at=460,246
-4.00 sem id=1 n=0 at=398,288
-4.00 hit id=1 n=551 at=459,246
-4.00 heal id=1 n=61 at=398,268
-4.00 hurt id=1 n=50 at=398,268
-4.00 boom id=76 n=0 at=452,288
-4s: p1 hp=515 aura=152 charge=39 at=398,288 | e67 queen-lancer hp=2196 idle at=452,288
-4.30 slash id=1 n=0 at=398,288
-4.35 hit id=1 n=164 at=463,246
-4.50 slash id=1 n=0 at=398,288
-4.50 hit id=1 n=205 at=462,246
-4.55 roll id=1 n=0 at=398,288
-4.55 hit id=1 n=127 at=444,246
-5.00 slash id=1 n=0 at=398,288
-5s: p1 hp=515 aura=152 charge=75 at=398,288 | e67 queen-lancer hp=1699 idle at=452,288
-5.05 hit id=1 n=144 at=462,246
-5.20 slash id=1 n=0 at=398,288
-5.20 hit id=1 n=192 at=460,246
-5.25 roll id=1 n=0 at=398,288
-5.25 hit id=1 n=122 at=440,246
-5.30 sem id=1 n=0 at=398,288
-5.30 hit id=1 n=548 at=455,246
-5.30 heal id=1 n=61 at=398,268
-5.70 slash id=1 n=0 at=398,288
-5.75 hit id=1 n=162 at=467,246
-5.90 roll id=1 n=0 at=398,288
-6s: p1 hp=515 aura=152 charge=51 at=398,288 | e67 queen-lancer hp=529 wind at=452,288
-6.15 slash id=1 n=0 at=398,288
-6.15 hit id=1 n=200 at=447,246
-6.15 hurt id=1 n=58 at=398,268
-6.15 boom id=80 n=0 at=398,288
-6.20 roll id=1 n=0 at=398,288
-6.20 hit id=1 n=130 at=446,246
-6.40 slash id=1 n=0 at=398,288
-6.45 hit id=1 n=172 at=462,246
-6.85 slash id=1 n=0 at=398,288
-6.85 clear id=0 n=0 at=480,288
-6.85 hit id=1 n=180 at=461,246
-left: cleared=true phase=won liens=730 boxes={box:classic=3}
+0.25 hit id=1 n=106 at=292,268
+0.30 slash id=1 n=0 at=256,288
+0.35 hit id=1 n=130 at=300,268
+0.65 hit id=1 n=121 at=488,246
+0.75 slash id=1 n=0 at=256,288
+0.75 hit id=1 n=170 at=281,268
+0.80 roll id=1 n=0 at=256,288
+0.80 hit id=1 n=107 at=280,268
+0.80 pick id=0 n=24 at=273,288
+0.95 hit id=1 n=120 at=491,246
+1.00 roll id=1 n=0 at=422,288
+1.00 hit id=1 n=147 at=664,264
+1s: p1 hp=515 aura=266 charge=100 at=393,288 | e74 regular-deathstalker hp=5196 wind at=476,288 | e75 apathy hp=1099 idle at=651,288
+1.05 sem id=1 n=0 at=393,288
+1.05 hit id=1 n=541 at=489,246
+1.05 heal id=1 n=61 at=393,268
+1.25 slash id=1 n=0 at=275,288
+1.45 slash id=1 n=0 at=307,288
+1.50 roll id=1 n=0 at=315,288
+1.50 hit id=1 n=117 at=487,246
+1.60 hit id=1 n=114 at=484,246
+1.80 hit id=1 n=141 at=593,264
+1.95 slash id=1 n=0 at=422,288
+2.00 hit id=1 n=130 at=464,246
+2s: p1 hp=515 aura=266 charge=75 at=422,288 | e74 regular-deathstalker hp=4292 wind at=476,288 | e75 apathy hp=957 idle at=590,288
+2.15 slash id=1 n=0 at=422,288
+2.15 hit id=1 n=174 at=481,246
+2.15 hurt id=1 n=136 at=422,268
+2.15 boom id=77 n=0 at=476,288
+2.20 roll id=1 n=0 at=422,288
+2.20 hit id=1 n=119 at=471,246
+2.20 hit id=1 n=142 at=595,264
+2.25 sem id=1 n=0 at=422,288
+2.25 hit id=1 n=548 at=467,246
+2.25 heal id=1 n=61 at=422,268
+2.65 slash id=1 n=0 at=422,288
+2.70 hit id=1 n=136 at=471,246
+2.85 slash id=1 n=0 at=422,288
+2.85 hit id=1 n=168 at=474,246
+2.85 hit id=1 n=143 at=557,264
+2.90 roll id=1 n=0 at=422,288
+2.90 hit id=1 n=120 at=490,246
+3s: p1 hp=515 aura=130 charge=80 at=422,288 | e74 regular-deathstalker hp=3023 idle at=476,288 | e75 apathy hp=671 wind at=560,288
+3.35 slash id=1 n=0 at=422,288
+3.40 hit id=1 n=135 at=474,246
+3.55 roll id=1 n=0 at=422,288
+3.55 hit id=1 n=124 at=558,264
+3.70 boom id=80 n=0 at=560,288
+3.80 slash id=1 n=0 at=275,288
+3.85 roll id=1 n=0 at=283,288
+3.95 hit id=1 n=101 at=471,246
+4.00 sem id=1 n=0 at=408,288
+4.00 hit id=1 n=553 at=466,246
+4.00 hit id=1 n=655 at=531,264
+4.00 heal id=1 n=61 at=408,268
+4.00 rage id=74 n=0 at=466,288
+4s: p1 hp=515 aura=130 charge=86 at=412,288 | e74 regular-deathstalker hp=2232 wind at=466,288 | e84 creep hp=510 idle at=468,196 | e85 creep hp=510 idle at=468,380
+4.05 slash id=1 n=0 at=412,288
+4.10 hit id=1 n=121 at=476,246
+4.50 slash id=1 n=0 at=412,288
+4.50 hit id=1 n=152 at=451,246
+4.55 sem id=1 n=0 at=412,288
+4.55 hit id=1 n=616 at=462,246
+4.55 hit id=1 n=550 at=472,176
+4.55 hit id=1 n=630 at=476,360
+4.55 heal id=1 n=61 at=412,268
+4.55 roll id=1 n=0 at=412,288
+4.55 hit id=1 n=106 at=461,246
+4.60 sem id=1 n=0 at=412,288
+4.60 hit id=1 n=537 at=476,246
+4.60 heal id=1 n=61 at=412,268
+4.75 slash id=1 n=0 at=412,288
+4.80 hit id=1 n=130 at=468,246
+5s: p1 hp=515 aura=130 charge=48 at=412,288 | e74 regular-deathstalker hp=566 wind at=466,288
+5.20 slash id=1 n=0 at=412,288
+5.20 hit id=1 n=155 at=455,246
+5.25 roll id=1 n=0 at=412,288
+5.25 hit id=1 n=121 at=453,246
+5.30 boom id=83 n=0 at=466,288
+5.45 slash id=1 n=0 at=412,288
+5.50 hit id=1 n=124 at=461,246
+5.90 slash id=1 n=0 at=412,288
+5.90 clear id=0 n=0 at=480,288
+5.90 hit id=1 n=173 at=471,246
+left: cleared=true phase=won liens=789 boxes={box:classic=3 dust=1}
 == end: phase=won won=true
 taken r1-k0 liens 43
+taken r2-k3 liens 59
+taken r2-d dust 1
+taken r2-k0 liens 38
 taken r2-k1 liens 43
 taken r2-k2 liens 40
-taken r2-k0 liens 38
 taken r3-k0 liens 15
 taken r3-k1 liens 38
 taken r3-k2 liens 27
 taken r4-o0 box:classic 1
 taken r5-c box:classic 2
 taken r6-k0 liens 16
-taken r6-k2 liens 27
 taken r6-k1 liens 22
-taken r7-k0 liens 13
+taken r6-k2 liens 27
 taken r7-k1 liens 17
+taken r7-k0 liens 13
 taken r7-k2 liens 27
 taken r9-s0 liens 90
 taken r9-s1 liens 172

@@ -18,7 +18,7 @@
 	import CoachCard from '../arena/CoachCard.svelte';
 	import CoachButton from '../arena/CoachButton.svelte';
 	import { LOW, drawFx, drawTele } from '../arena/draw';
-	import { drawGrimm, outlined, TAU, charSprite } from '../arena/sprites';
+	import { drawGrimm, drawMound, outlined, TAU, charSprite } from '../arena/sprites';
 	import { roomCollide, TILE, drawRoomLayer, drawPickup, ambrosiusAt } from './drawRoom';
 	import { layScenery, type Scenery } from './scenery';
 	import { drawMinimap } from './minimap';
@@ -128,6 +128,9 @@
 			body: string;
 			st: string;
 			fl: boolean;
+			card: string;
+			el: boolean;
+			rage: boolean;
 			hp: number;
 			mhp: number;
 		}
@@ -139,7 +142,7 @@
 
 	const fight = new LiveFight<DungeonSnapshot>(coach, {
 		aimAtMouse,
-		threats: () => [...enemies.values()].filter((e) => e.hp > 0)
+		threats: () => [...enemies.values()].filter((e) => e.hp > 0 && e.st !== 'under')
 	});
 	const { pred, roster, fx, texts } = fight;
 
@@ -167,7 +170,7 @@
 	/** The standing Grimm, nearest first. */
 	function byDistance(): [number, { x: number; y: number }][] {
 		return [...enemies.entries()]
-			.filter(([, e]) => e.hp > 0)
+			.filter(([, e]) => e.hp > 0 && e.st !== 'under')
 			.sort(
 				([, a], [, b]) =>
 					(a.x - pred.x) ** 2 + (a.y - pred.y) ** 2 - ((b.x - pred.x) ** 2 + (b.y - pred.y) ** 2)
@@ -177,7 +180,7 @@
 	/** The Grimm the game aims at: the one Tab picked while it stands, else the nearest. */
 	function target(): [number, { x: number; y: number }] | null {
 		const picked = targetId !== null ? enemies.get(targetId) : undefined;
-		if (picked && picked.hp > 0) return [targetId!, picked];
+		if (picked && picked.hp > 0 && picked.st !== 'under') return [targetId!, picked];
 		targetId = null;
 		return byDistance()[0] ?? null;
 	}
@@ -326,6 +329,7 @@
 				existing.body = e.body;
 				existing.st = e.st;
 				existing.fl = !!e.fl;
+				existing.rage = !!e.rage;
 				existing.hp = e.hp;
 				existing.mhp = e.mhp;
 			} else {
@@ -340,6 +344,9 @@
 					body: e.body,
 					st: e.st,
 					fl: !!e.fl,
+					card: e.card,
+					el: !!e.el,
+					rage: !!e.rage,
 					hp: e.hp,
 					mhp: e.mhp
 				});
@@ -585,10 +592,18 @@
 		}
 		const list = [...enemies.entries()].sort((a, b) => a[1].y - b[1].y);
 		for (const [, e] of list) {
-			const moving = e.st === 'idle' || e.st === 'charge';
-			const g = drawGrimm({ body: e.body, fx: e.fx, fy: e.fy, fl: e.fl }, fight.now, moving);
 			const x = (curOff.x + e.x - origin.x) / LOW;
 			const y = (curOff.y + e.y - origin.y) / LOW;
+			if (e.st === 'under') {
+				drawMound(c, x, y, reduced ? 0 : fight.now);
+				continue;
+			}
+			const moving = e.st === 'idle' || e.st === 'charge';
+			const g = drawGrimm(
+				{ body: e.body, card: e.card, fx: e.fx, fy: e.fy, fl: e.fl, rage: e.rage },
+				fight.now,
+				moving
+			);
 			c.fillStyle = alpha(palette.teamBlack, 0.4);
 			c.beginPath();
 			c.ellipse(x, y + 4, e.r / LOW + 2, (e.r / LOW) * 0.6, 0, 0, TAU);
@@ -599,17 +614,24 @@
 				c.arc(x, y, e.r / LOW + 4, 0, TAU);
 				c.fill();
 			}
-			const gx = Math.round(x - g.width / 2);
-			const gy = Math.round(y - g.height / 2);
-			const rim = outlined(g, palette.canvas6);
+			// a staggered Grimm sways where it stands
+			const sway = e.st === 'reel' && !reduced ? Math.sin(fight.now * 30) * 2 : 0;
+			// an elite is drawn as much bigger as its body is (eliteSize)
+			const size = Math.round(g.width * (e.el ? 1.2 : 1));
+			const gx = Math.round(x - size / 2 + sway);
+			const gy = Math.round(y - size / 2);
+			const rim = outlined(
+				g,
+				e.rage ? palette.danger : e.el ? palette.teamYellow : palette.canvas6
+			);
 			for (const [dx, dy] of [
 				[1, 0],
 				[-1, 0],
 				[0, 1],
 				[0, -1]
 			])
-				c.drawImage(rim, gx + dx, gy + dy);
-			c.drawImage(g, gx, gy);
+				c.drawImage(rim, gx + dx, gy + dy, size, size);
+			c.drawImage(g, gx, gy, size, size);
 		}
 
 		// projectiles: the Grimm's shots red, the player's gold
@@ -618,6 +640,19 @@
 				const x = (curOff.x + pr[0] - origin.x) / LOW;
 				const y = (curOff.y + pr[1] - origin.y) / LOW;
 				const hostile = pr[3] > 0;
+				const size = (pr[4] ?? 0) / LOW;
+				if (size > 0) {
+					// a thrown rock, its red rim the part that hurts
+					c.fillStyle = palette.danger;
+					c.beginPath();
+					c.arc(x, y, size, 0, TAU);
+					c.fill();
+					c.fillStyle = palette.canvas5;
+					c.beginPath();
+					c.arc(x, y, size - 2, 0, TAU);
+					c.fill();
+					continue;
+				}
 				c.fillStyle = hostile ? palette.danger : palette.torchBright;
 				c.fillRect(x - 1, y - 1, 3, 3);
 				c.fillStyle = hostile ? alpha(palette.danger, 0.4) : alpha(palette.torchBright, 0.4);
@@ -717,14 +752,14 @@
 		}
 		// every Grimm carries its health bar
 		for (const [, e] of list) {
-			if (e.hp <= 0 || e.mhp <= 0) continue;
+			if (e.hp <= 0 || e.mhp <= 0 || e.st === 'under') continue;
 			const X = ox + (curOff.x + e.x) * scale;
 			const Y = oy + (curOff.y + e.y - e.r - 14) * scale;
 			const w = 34 * scale;
 			const h = 4 * scale;
 			ctx2.fillStyle = palette.teamBlack;
 			ctx2.fillRect(X - w / 2 - 1, Y - 1, w + 2, h + 2);
-			ctx2.fillStyle = palette.danger;
+			ctx2.fillStyle = e.el ? palette.teamYellow : palette.danger;
 			ctx2.fillRect(X - w / 2, Y, w * (e.hp / e.mhp), h);
 		}
 		for (let i = texts.length - 1; i >= 0; i--) {

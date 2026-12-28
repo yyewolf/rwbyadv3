@@ -20,6 +20,10 @@ export function eventSound(k: string, mine: boolean): SoundId | null {
 		case 'slash':
 		case 'roll':
 			return mine ? null : (k as SoundId);
+		case 'stagger':
+			return 'snarl';
+		case 'rage':
+			return 'boss-enter';
 		case 'clear':
 			return 'latch';
 		default:

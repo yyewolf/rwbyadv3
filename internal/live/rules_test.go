@@ -26,12 +26,12 @@ func TestRulebook(t *testing.T) {
 	b.Section("Constants")
 	b.Consts(t, ".")
 
-	b.Section("Skills of a card (name kind power cooldown)")
+	b.Section("Skills of a card (name kind shape power cooldown)")
 	for _, id := range []string{"ruby", "weiss-schnee", "nora", "adam", "beowolf", "nevermore", "nuckelavee"} {
 		def := cards.Cards[id]
 		var parts []string
 		for _, s := range skillsFor(def) {
-			parts = append(parts, fmt.Sprintf("%s/%s/%d/%gs", s.Name, s.Kind, s.Power, s.Cooldown))
+			parts = append(parts, fmt.Sprintf("%s/%s/%s/%d/%gs", s.Name, s.Kind, s.Shape, s.Power, s.Cooldown))
 		}
 		b.Rule(id, strings.Join(parts, ", "))
 	}

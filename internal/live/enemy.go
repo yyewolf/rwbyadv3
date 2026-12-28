@@ -33,6 +33,24 @@ type enemy struct {
 	charge *motion
 	flash  float64
 	rot    int
+
+	// What a dungeon adds: its kind's signature move, and the stagger.
+	Elite  bool
+	move   *grimmMove
+	moveCD float64
+	pace   float64 // of its body's usual speed
+	meek   bool    // only ever uses its signature
+	under  bool    // burrowed: out of reach until it comes up
+	raging bool    // a boss past half health
+	caller int     // the wire id of the Grimm that called it, if any
+	poise  float64 // stagger built up by the player's hits
+	reel   float64 // seconds left staggered
+	steady float64 // seconds before it can be staggered again
+}
+
+// airborne reports whether pits mean nothing to it right now.
+func (e *enemy) airborne() bool {
+	return e.Flying || (e.charge != nil && e.charge.air)
 }
 
 // newEnemy builds an enemy from a card definition: its look and its
@@ -55,6 +73,7 @@ func newEnemy(id int, def *cards.Card, level int64, iv float64, rarity int, beha
 		state:    "idle",
 		timer:    2,
 		Flying:   behavior == "flyer",
+		pace:     1,
 	}
 	e.R = map[string]float64{"beast": 30, "flyer": 30, "giant": 42}[e.Body]
 	return e

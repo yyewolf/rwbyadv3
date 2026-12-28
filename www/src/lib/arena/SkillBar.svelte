@@ -30,7 +30,7 @@
 	} = $props();
 
 	const SMALL = 58;
-	const kindIcon: Record<string, string> = { melee: 'melee', ranged: 'shot', dash: 'dash' };
+	const kindLabel: Record<string, string> = { melee: 'melee', ranged: 'shot', dash: 'dash' };
 
 	// Touch layout: roll nearest the thumb, then the other skills, then the
 	// semblance at the top, where an accidental press is least likely.
@@ -87,7 +87,7 @@
 			oncontextmenu={(e) => e.preventDefault()}
 		>
 			<span class="key">{i + 1} {(SKILL_KEYS[i] ?? '').toUpperCase()}</span>
-			<span class="kind">{kindIcon[s.kind] ?? s.kind}</span>
+			<span class="kind">{s.shape ?? kindLabel[s.kind] ?? s.kind}</span>
 			<span class="t">{secs(cds[i] ?? 0)}</span>
 			<span class="name">{s.name}</span>
 		</button>

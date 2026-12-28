@@ -33,8 +33,13 @@ export type EnemySnap = {
 	r: number;
 	hp: number;
 	mhp: number;
+	/** idle, wind, charge, reel (staggered) or under (burrowed, out of reach) */
 	st: string;
 	fl?: boolean;
+	/** an elite: bigger, tougher, rimmed in gold */
+	el?: boolean;
+	/** a boss past half health */
+	rage?: boolean;
 };
 
 /** One room on the minimap: its floor grid position, here/cleared/seen and its role when worth showing (boss, treasure, ambrosius, secret, dust). */
@@ -68,7 +73,8 @@ export type DungeonSnapshot = {
 	p: PlayerSnap[];
 	en: EnemySnap[];
 	tg?: Telegraph[];
-	pr?: [number, number, number, number][];
+	/** x, y, owner, hostile, and the shot's size (0 for a plain one) */
+	pr?: [number, number, number, number, number?][];
 	ev?: Event[];
 	pk?: PickupSnap[];
 	room: RoomSnap;
