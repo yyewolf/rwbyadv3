@@ -96,6 +96,29 @@ func insertVeteran(t *testing.T, db *models.DB, discordID, setID, cardName strin
 	})
 }
 
+// TestClaimSwapsAHeldBackSet: a veteran of a team that is not out yet still
+// gets the whole pack, with a box of a team that is.
+func TestClaimSwapsAHeldBackSet(t *testing.T) {
+	db := testDB(t)
+	id := "veterans-held-back-set"
+	claimTestPlayer(t, db, id)
+	insertVeteran(t, db, id, "Team STRQ", "Qrow", claimNow)
+
+	held := false
+	cs := claimTestCards()
+	cs["qrow-branwen"].Lootable = &held
+	cs["raven-branwen"].Lootable = &held
+
+	claimed, err := claimInTx(t, db, id, cs, claimNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if claimed == nil || claimed.SetID != "Team RWBY" || claimed.CardName != "" {
+		t.Errorf("claimed %+v, want a Team RWBY box and no card name", claimed)
+	}
+	wantPack(t, db, id)
+}
+
 // claimInTx runs Claim inside its own transaction, like /begin and the
 // periodic job do.
 func claimInTx(t *testing.T, db *models.DB, discordID string, cs map[string]*cards.Card, now time.Time) (*Claimed, error) {

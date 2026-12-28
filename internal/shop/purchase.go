@@ -128,6 +128,10 @@ func CheckOrder(item Item, amount int64, cardTypeID string) (int64, string) {
 	if cardTypeID != "" && (item != ItemSpecialBox || cards.Cards[cardTypeID] == nil) {
 		return 0, "I don't know this card..."
 	}
+	// A card held back from the boxes cannot be bought around them.
+	if cardTypeID != "" && !cards.Cards[cardTypeID].IsLootable() {
+		return 0, "This card is not out yet..."
+	}
 	return amount, ""
 }
 
