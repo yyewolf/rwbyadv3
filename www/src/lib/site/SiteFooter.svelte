@@ -39,7 +39,7 @@
 				{/each}
 				<li>
 					<a
-						href="https://discord.gg/adJGyVxv7H"
+						href="https://discord.gg/HTQE4zuj2J"
 						target="_blank"
 						rel="noreferrer"
 						class={linkClass}
