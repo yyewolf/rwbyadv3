@@ -327,27 +327,21 @@ const BODIES: Record<string, (p: Pen) => void> = {
 			ell(s * 6, 15, 2.5, 3, BONE);
 		}
 		tri([-1.5, 13, 1.5, 13, 0, 18], BONE);
-		// round ears behind a wide skull, a dark muzzle, a fang down each side
+		// round ears behind a wide skull, the eyes, then a dark open muzzle ahead
+		// with a fang curving in down each side of it
 		for (const s of [-1, 1]) {
-			ell(s * 7, -11, 3.5, 3.5, palette.canvas4);
-			ell(s * 7, -11, 2.5, 2.5, BLACK);
+			ell(s * 7.5, -8, 3.5, 3.5, palette.canvas5);
+			ell(s * 7.5, -8, 2, 2, BLACK);
 		}
-		ell(0, -15, 7.5, 7, BLACK);
-		ell(0, -21, 4.5, 6, BLACK);
-		ell(0, -15, 6.5, 5.5, BONE);
-		ell(0, -20, 3.5, 4.5, BONE);
+		ell(0, -14, 8.5, 7, BLACK);
+		ell(0, -22, 6.5, 7, BLACK);
+		ell(0, -13, 7, 5.5, BONE);
+		tri([-6, -14, 6, -14, 0, -27], BONE);
 		c.fillStyle = BLACK;
-		c.fillRect(-2, -25, 4, 2);
+		c.fillRect(-1, -25, 3, 2);
 		c.fillStyle = accent;
-		for (const s of [-1, 1]) {
-			c.fillRect(s * 4 - 1, -17, 2, 2);
-			c.fillRect(s * 4 - 0.5, -13, 1, 2);
-		}
-		c.fillRect(0, -15, 1, 5);
-		for (const s of [-1, 1]) {
-			tri([s * 1.5, -18, s * 9, -17, s * 5, -34], BLACK);
-			tri([s * 3, -19, s * 7.5, -18, s * 5, -32], BONE);
-		}
+		for (const s of [-1, 1]) c.fillRect(s * 4 - 1, -16, 2, 2);
+		for (const s of [-1, 1]) tri([s * 2, -24, s * 5, -23, s * 2.5, -34], BONE);
 	},
 	'petra-geist': ({ c, t, moving, BONE, accent }) => {
 		// a golem of floating boulders: slab arms, a bone mask with one eye
