@@ -5,6 +5,12 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.1.0] - 2026-12-28
+### Added
+
+- **site:** Add the terms and privacy pages ([#187](https://github.com/yyewolf/rwbyadv3/pull/187))
+- **cards:** Launch with 22 cards and hold the rest back
+
 ## [2.0.0] - 2026-12-28
 ### Added
 
@@ -565,5 +571,6 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.1.0]: https://github.com/yyewolf/rwbyadv3/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/yyewolf/rwbyadv3/compare/1.0.0...2.0.0
 
