@@ -379,6 +379,7 @@ export function drawTele(c: CanvasRenderingContext2D, t: Telegraph, now: number)
 		if (t.k === 'circle') c.arc(x, y, R * k, 0, TAU);
 		else if (t.k === 'ring') {
 			c.arc(x, y, R + ((r2 - t.r) / LOW) * k, 0, TAU);
+			c.moveTo(x + R, y); // no line from the outer edge to the inner one
 			c.arc(x, y, R, 0, TAU, true);
 		} else if (t.k === 'cone') {
 			c.moveTo(x, y);
