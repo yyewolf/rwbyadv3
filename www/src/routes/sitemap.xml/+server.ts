@@ -14,7 +14,9 @@ export const GET = () => {
 		...DEV_DOC_PAGES.map((page) => ({ path: `/docs/developer/${page.slug}/`, priority: '0.3' })),
 		{ path: '/market/', priority: '0.8' },
 		{ path: '/stats/', priority: '0.5' },
-		{ path: '/changelog/', priority: '0.5' }
+		{ path: '/changelog/', priority: '0.5' },
+		{ path: '/tos/', priority: '0.2' },
+		{ path: '/privacy/', priority: '0.2' }
 	];
 
 	const body = `<?xml version="1.0" encoding="UTF-8"?>

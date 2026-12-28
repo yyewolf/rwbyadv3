@@ -32,6 +32,8 @@ const PAGES = [
 		migrated: true
 	},
 	{ name: 'stats', url: '/stats/', migrated: true },
+	{ name: 'tos', url: '/tos/', migrated: true },
+	{ name: 'privacy', url: '/privacy/', migrated: true },
 	{ name: 'docs', url: '/docs/', migrated: true },
 	{ name: 'docs-start', url: '/docs/start/', migrated: true },
 	{ name: 'docs-cards', url: '/docs/cards/', migrated: true },
