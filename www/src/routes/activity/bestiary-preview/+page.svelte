@@ -110,9 +110,9 @@
 		}
 	];
 
-	const W = 230;
-	const H = 120;
-	const OX = 50; // the Grimm's place on its canvas, in low-res pixels
+	const W = 290;
+	const H = 190;
+	const OX = 92; // the Grimm's place on its canvas, in low-res pixels
 
 	function draw(c: CanvasRenderingContext2D, g: Entry, t: number): void {
 		c.imageSmoothingEnabled = false;
@@ -138,7 +138,7 @@
 			c.drawImage(s, x - d / 2, y - d / 2, d, d);
 		};
 		put(OX, H / 2, 1, palette.canvas6);
-		put(W - 46, H - 42, 1.2, palette.teamYellow);
+		put(W - 56, H - 56, 1.2, palette.teamYellow);
 		if (g.id === 'centinel') drawMound(c, OX + 36, H - 16, t);
 	}
 
