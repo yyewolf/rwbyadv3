@@ -215,7 +215,7 @@ func (cmd *shopCommand) AutocompleteCard(event *handler.AutocompleteEvent) error
 
 	var matches []entry
 	for id, card := range cards.Cards {
-		if strings.Contains(strings.ToLower(card.Name), query) {
+		if card.IsLootable() && strings.Contains(strings.ToLower(card.Name), query) {
 			matches = append(matches, entry{id: id, name: card.Name})
 		}
 	}

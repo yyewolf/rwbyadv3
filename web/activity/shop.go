@@ -66,10 +66,14 @@ func currencyName(c shop.Currency) string {
 	return "none"
 }
 
-// shopCardTypes is every card a special box can be for, sorted by name.
+// shopCardTypes is every card a special box can be for, sorted by name. A
+// card that is not out yet is left out.
 func shopCardTypes() []activityCardType {
 	out := make([]activityCardType, 0, len(cards.Cards))
 	for id, c := range cards.Cards {
+		if !c.IsLootable() {
+			continue
+		}
 		out = append(out, activityCardType{ID: id, Name: c.Name})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })

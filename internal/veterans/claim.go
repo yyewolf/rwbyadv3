@@ -46,7 +46,13 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 	if _, err := badges.Award(ctx, tx, ledger.SourceVeteran, discordID, "veteran", now); err != nil {
 		return nil, err
 	}
-	if err := lootbox.GrantSpecial(ctx, tx, ledger.SourceVeteran, discordID, "", setID(row), cs); err != nil {
+	set, name := setID(row), cardName(row)
+	if out := releasedSet(set, cs); out != set {
+		// The greeting ties the character to their team's box, so a
+		// swapped box goes without the name.
+		set, name = out, ""
+	}
+	if err := lootbox.GrantSpecial(ctx, tx, ledger.SourceVeteran, discordID, "", set, cs); err != nil {
 		return nil, err
 	}
 	pack := make([]*models.LootBox, 0, PackRare+PackClassic)
@@ -84,7 +90,28 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 		return nil, err
 	}
 
-	return &Claimed{SetID: setID(row), CardName: cardName(row)}, nil
+	return &Claimed{SetID: set, CardName: name}, nil
+}
+
+// releasedSet is the set a veteran's box rolls from: their own, or the
+// first main set that is out when theirs is still held back. A box for a
+// set with nothing lootable is refused, which would take the whole claim
+// down with it, and /begin too. With no main set out it returns theirs, so
+// the refusal stays loud.
+func releasedSet(set string, cs map[string]*cards.Card) string {
+	if set == "" {
+		return set
+	}
+	out := lootbox.Sets(cs)
+	if out[set] >= 2 {
+		return set
+	}
+	for _, s := range MainSets {
+		if out[s] >= 2 {
+			return s
+		}
+	}
+	return set
 }
 
 // setID reads a row's set, empty when the row carries none — GrantSpecial
