@@ -87,7 +87,7 @@
 		{ label: 'Stats', href: '/demo/stats/' },
 		{ label: 'Guide', href: '/demo/guide/' },
 		{ label: 'Changelog', href: '/demo/changelog/' },
-		{ label: 'Support', href: 'https://discord.gg/adJGyVxv7H', external: true }
+		{ label: 'Support', href: 'https://discord.gg/HTQE4zuj2J', external: true }
 	];
 	const SECTION_ITEMS = [
 		{ label: 'Home', href: '/demo/market/' },

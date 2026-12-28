@@ -89,7 +89,7 @@ func (d *Deps) SetCommandMentions(m map[string]string) {
 // while Discord will not say what it is, and the next footer asks again.
 func (d *Deps) Footer() *discord.EmbedFooter {
 	return &discord.EmbedFooter{
-		Text:    "Made by Yewolf - Support: https://discord.gg/adJGyVxv7H",
+		Text:    "Made by Yewolf - Support: https://discord.gg/HTQE4zuj2J",
 		IconURL: d.botIconURL(),
 	}
 }
