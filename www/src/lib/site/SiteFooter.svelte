@@ -1,16 +1,19 @@
 <!--
 	The one footer every public page wears. It carries the secondary links
-	the header leaves out (stats, changelog, developer docs) and the
-	support server, so the header keeps to the market and the player guide.
+	the header leaves out (stats, changelog, developer docs, terms and
+	privacy) and the support server, so the header keeps to the market and the player guide.
 -->
 <script lang="ts">
 	import { page } from '$app/state';
 	import { navMatches } from '@rwby/design-core';
+	import { SUPPORT_URL } from '#lib/site.js';
 
 	const LINKS = [
 		{ label: 'Stats', href: '/stats/' },
 		{ label: 'Changelog', href: '/changelog/' },
-		{ label: 'Developer guides', href: '/docs/developer/' }
+		{ label: 'Developer guides', href: '/docs/developer/' },
+		{ label: 'Terms', href: '/tos/' },
+		{ label: 'Privacy', href: '/privacy/' }
 	];
 
 	const current = (href: string) => navMatches(page.url.pathname, { label: '', href });
@@ -38,12 +41,7 @@
 					</li>
 				{/each}
 				<li>
-					<a
-						href="https://discord.gg/HTQE4zuj2J"
-						target="_blank"
-						rel="noreferrer"
-						class={linkClass}
-					>
+					<a href={SUPPORT_URL} target="_blank" rel="noreferrer" class={linkClass}>
 						Support server
 					</a>
 				</li>
