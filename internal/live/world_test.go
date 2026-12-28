@@ -98,6 +98,7 @@ func TestProjectileHitsFirstEnemyOnly(t *testing.T) {
 	if ri < 0 {
 		t.Fatal("ruby has no ranged skill")
 	}
+	p.Skills[ri].Shape = cards.ShapeShot
 	w.Input("p", Input{T: "sk", I: ri, FX: 0, FY: -1})
 	if len(w.projs) != 1 {
 		t.Fatalf("%d projectiles in flight, want 1", len(w.projs))

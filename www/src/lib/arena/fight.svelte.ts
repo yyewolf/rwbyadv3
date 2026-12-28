@@ -137,7 +137,7 @@ export class LiveFight<S extends FightSnapshot> {
 		this.attackAnim = 0.2;
 		const { x, y } = this.pred;
 		if (s.kind === 'melee') {
-			this.fx.push({ k: 'slash', x, y, dx: ax, dy: ay, t: 0, d: 0.16 });
+			this.fx.push({ k: 'slash', x, y, dx: ax, dy: ay, s: s.shape, t: 0, d: 0.16 });
 			play('slash');
 		}
 		if (s.kind === 'dash') {
@@ -324,7 +324,16 @@ export class LiveFight<S extends FightSnapshot> {
 				break;
 			case 'slash':
 				if (!mine)
-					this.fx.push({ k: 'slash', x, y, dx: ev.dx ?? 0, dy: ev.dy ?? 0, t: 0, d: 0.16 });
+					this.fx.push({
+						k: 'slash',
+						x,
+						y,
+						dx: ev.dx ?? 0,
+						dy: ev.dy ?? 0,
+						s: ev.s,
+						t: 0,
+						d: 0.16
+					});
 				break;
 			case 'roll':
 				if (!mine) effect('dust', 0.3);
@@ -338,6 +347,13 @@ export class LiveFight<S extends FightSnapshot> {
 				break;
 			case 'boom':
 				effect('boom', 0.25);
+				break;
+			case 'stagger':
+				text('Staggered', palette.torchBright, 14, 0.8);
+				break;
+			case 'rage':
+				effect('rage', 0.6);
+				this.shake = 0.25;
 				break;
 			case 'down':
 				effect('boom', 0.4);

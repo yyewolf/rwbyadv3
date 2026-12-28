@@ -18,6 +18,8 @@ describe('eventSound', () => {
 
 	it('maps clear to the latch and leaves pick to the pickup diff', () => {
 		expect(eventSound('clear', true)).toBe('latch');
+		expect(eventSound('stagger', false)).toBe('snarl');
+		expect(eventSound('rage', false)).toBe('boss-enter');
 		expect(eventSound('pick', true)).toBeNull();
 		expect(eventSound('pick', false)).toBeNull();
 	});

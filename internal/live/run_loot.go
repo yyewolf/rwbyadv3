@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -307,17 +308,18 @@ func (r *Run) openSlashes() {
 		if p == nil {
 			continue
 		}
+		form := meleeForms[cards.SkillShape(ev.S)]
 		origin, face := vec{ev.X, ev.Y}, vec{ev.DX, ev.DY}
 		for d := dungeons.Dir(0); d < 4; d++ {
 			if !r.floor.Rooms[r.cur].Cracked[d] {
 				continue
 			}
 			c := dungeons.DoorCells[d]
-			if distToTile(origin, c[0], c[1]) > meleeRange+playerRadius {
+			if distToTile(origin, c[0], c[1]) > form.reach+playerRadius {
 				continue
 			}
 			to := tileCentre(r, c[0], c[1]).sub(origin)
-			if face.angleTo(to) > meleeArc/2+math.Atan2(TileSize/2, math.Max(1, to.len())) {
+			if face.angleTo(to) > form.arc/2+math.Atan2(TileSize/2, math.Max(1, to.len())) {
 				continue
 			}
 			r.openCracked(r.cur, d)

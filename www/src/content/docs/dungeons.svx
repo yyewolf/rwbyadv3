@@ -21,11 +21,41 @@ A floor is 8 to 12 rooms on a grid, linked by doors and drawn on a minimap as yo
 
 The controls match the arena: move, card skills, roll, semblance.
 
-Beasts charge, flyers shoot from afar, giants slam the ground. Spike traps cycle on a rhythm printed on the tile: rolling over them is safe, standing on them hurts, Grimm included. Pits block walking, not flyers.
+Beasts charge, flyers shoot from afar, giants slam the ground. Each Grimm also has a move of its own: a Beowolf leaps, a Boarbatusk rolls across the room, a Deathstalker stings in a long line. A red zone shows where the hit lands.
+
+Six Grimm live only in dungeons and cannot be collected:
+
+- Creep: bursts next to you. Kill or stagger it first.
+- Ursa: swipes twice.
+- Centinel: burrows out of reach and comes up where you stood.
+- Apathy: its scream tears off half your aura.
+- Seer: a ring closes around you. Stay in the middle, then leave it.
+- Beringel: jumps on you and sends out a shockwave.
+
+Grimm grow stronger with your card's level. From level 15, harder rooms can hold elites, rimmed in gold: bigger, tougher and quicker to use their move. A boss at half health starts using its own move, and from level 15 calls two Creeps.
+
+Spike traps cycle on a rhythm printed on the tile: rolling over them is safe, standing on them hurts, Grimm included. Pits block walking, not flyers.
 
 A room takes 20 to 40 seconds. A run stays under ten minutes.
 
 Health carries between rooms and aura regenerates. Clearing a room heals a little and pays your card some XP.
+
+### Skill shapes
+
+The skill button names its shape. The arena uses the same ones.
+
+| Shape | Effect |
+| --- | --- |
+| slash | Plain arc |
+| jab | Long and narrow |
+| sweep | Wide, a little weaker |
+| heavy | Pushes Grimm back and staggers more |
+| shot | One projectile |
+| spread | Three pellets in a fan |
+| pierce | Goes through every Grimm in line |
+| dash | Moves you through Grimm, untouchable |
+
+Hits stagger a dungeon Grimm once enough of their stun adds up: its attack is called off and it stands still for a moment. A semblance staggers at once. Bosses cannot be staggered.
 
 ## Loot and stopping
 

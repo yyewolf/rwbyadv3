@@ -35,6 +35,7 @@ type Run struct {
 	seen    map[int]bool
 	phase   string // fight, won, lost
 	level   int64  // the player's card level, sets the Grimm's level
+	rarity  int    // and its rarity, the Grimm's
 	spikeT  float64
 	changed bool // progress worth saving happened
 
@@ -68,6 +69,7 @@ func NewRun(f Fighter, floor *dungeons.Floor, saved *RunState) *Run {
 		seen:     map[int]bool{},
 		phase:    "fight",
 		level:    f.Level,
+		rarity:   f.Rarity,
 		takenKey: map[string]bool{},
 		opened:   map[string]bool{},
 	}
@@ -86,6 +88,8 @@ func NewRun(f Fighter, floor *dungeons.Floor, saved *RunState) *Run {
 	}
 	r.grid = r.roomGrid(r.cur)
 	r.World = newWorld(floor.Seed, r.grid, r)
+	r.summon = r.callCreep
+	r.perish = r.killEnemy
 	r.Join(f)
 	if p := r.players[f.PlayerID]; p != nil && saved != nil && saved.HP > 0 {
 		p.HP = math.Min(p.MaxHP, saved.HP)
@@ -218,35 +222,109 @@ func (r *Run) spawnRoomEnemies(i int) {
 	for y, row := range fr.Template.Rows {
 		for x := 0; x < len(row); x++ {
 			var def *cards.Card
-			var behavior string
-			rarity := runRarity
-			scale := enemyHPScale
-			switch row[x] {
-			case 'g':
-				def, behavior = grimmForBody(rng, "beast"), "beast"
-			case 'G':
-				def, behavior = grimmForBody(rng, "giant"), "giant"
-			case 'f':
-				def, behavior = grimmForBody(rng, "flyer"), "flyer"
-			case 'B':
-				def, behavior, rarity, scale = randomGrimm(rng), "boss", bossRarity, bossHPScale
-			default:
+			behavior := map[byte]string{'g': "beast", 'G': "giant", 'f': "flyer", 'B': "boss"}[row[x]]
+			switch behavior {
+			case "":
 				continue
+			case "boss":
+				def = bossGrimm(rng)
+			default:
+				def = grimmForBody(rng, behavior)
 			}
-			e := newEnemy(r.id(), def, r.level, runIV, rarity, behavior)
-			st := cards.ComputeStats(def, r.level, runIV, rarity, 0)
-			e.MaxHP = float64(st.Health) * scale
-			e.HP = e.MaxHP
-			e.damage *= enemyDamageScale
-			e.timer = 0
-			e.Pos = tileCentre(r, x, y)
-			e.wake = enemyWake
+			elite := rng.Float64() < eliteChance(fr.Template.Difficulty) && behavior != "boss" && r.level >= eliteLevel
+			e := r.spawnGrimm(def, behavior, tileCentre(r, x, y), elite)
+			// The first signatures come one after the other, not all at once.
+			e.moveCD = 1 + 2.5*rng.Float64()
 			// Its kill drop was drawn with the room's loot, in marker order.
 			if marker < len(r.drops) {
 				r.dropsFor[e.ID] = r.drops[marker]
 			}
 			marker++
-			r.enemies = append(r.enemies, e)
+		}
+	}
+}
+
+// eliteChance is how often a Grimm of a room is an elite, by the room's
+// difficulty.
+func eliteChance(difficulty int) float64 {
+	switch difficulty {
+	case 2:
+		return 0.15
+	case 3:
+		return 0.3
+	}
+	return 0
+}
+
+// spawnGrimm puts one Grimm in the current room, waiting enemyWake before it
+// acts.
+func (r *Run) spawnGrimm(def *cards.Card, behavior string, at vec, elite bool) *enemy {
+	rarity, scale := max(runRarity, r.rarity), enemyHPScale
+	if behavior == "boss" {
+		rarity, scale = max(bossRarity, r.rarity), bossHPScale
+	}
+	e := newEnemy(r.id(), def, r.level, runIV, rarity, behavior)
+	e.damage *= enemyDamageScale * r.threat()
+	if kind, ok := grimmKinds[e.Card]; ok {
+		e.move = kind.move
+		if behavior != "boss" {
+			scale *= kind.hp
+			e.pace, e.meek = kind.pace, kind.meek
+			if kind.r > 0 {
+				e.R = kind.r
+			}
+		}
+	}
+	if elite {
+		e.Elite = true
+		e.R *= eliteSize
+		e.damage *= eliteDamage
+		scale *= eliteHP
+	}
+	if def != nil {
+		e.MaxHP = float64(cards.ComputeStats(def, r.level, runIV, rarity, 0).Health) * scale * r.toughness()
+	}
+	e.HP = e.MaxHP
+	e.timer = 0
+	e.wake = enemyWake
+	e.Pos = r.solids.Collide(at, e.R, e.Flying)
+	r.enemies = append(r.enemies, e)
+	return e
+}
+
+// strength is how far along a card is, from 0 at threatFrom to 1 at threatTo,
+// rising fastest at the start.
+func (r *Run) strength() float64 {
+	s := float64(r.level-threatFrom) / float64(threatTo-threatFrom)
+	return math.Pow(math.Max(0, math.Min(1, s)), threatCurve)
+}
+
+// threat and toughness are what the Grimm gain on a strong card, in damage
+// and health: its stats outgrow theirs, a new card's do not.
+func (r *Run) threat() float64    { return 1 + threatDamage*r.strength() }
+func (r *Run) toughness() float64 { return 1 + threatHP*r.strength() }
+
+// callCreep brings up a Creep a Grimm called. It carries no drop, so calling
+// more never pays more.
+func (r *Run) callCreep(by *enemy, at vec) {
+	r.spawnGrimm(wildGrimm["creep"], "beast", at, false).caller = by.ID
+}
+
+// stepRage turns a boss at half health: it starts using its signature and
+// calls a pack.
+func (r *Run) stepRage() {
+	for _, b := range r.liveEnemies() {
+		if b.Behavior != "boss" || b.raging || b.HP > b.MaxHP/2 {
+			continue
+		}
+		b.raging = true
+		r.events = append(r.events, event{K: "rage", X: b.Pos.X, Y: b.Pos.Y, ID: b.ID})
+		if r.level < eliteLevel {
+			continue
+		}
+		for i := range ragePack {
+			side := b.Face.rotate(math.Pi/2 + math.Pi*float64(i))
+			r.callCreep(b, b.Pos.add(side.mul(b.R+50)))
 		}
 	}
 }
@@ -287,13 +365,7 @@ func (r *Run) killEnemy(e *enemy) {
 	}
 	e.dead = true
 	// Its telegraphs die with it; shots already in flight keep going.
-	keep := r.teles[:0]
-	for _, t := range r.teles {
-		if t.src != e {
-			keep = append(keep, t)
-		}
-	}
-	r.teles = keep
+	r.dropTeles(e)
 	if d, ok := r.dropsFor[e.ID]; ok && !r.takenKey[d.id+"|"+kindLiens] {
 		r.loot = append(r.loot, pickup{ID: d.id, Kind: kindLiens, Amount: d.amt, Pos: e.Pos})
 	}
@@ -340,12 +412,13 @@ func (r *Run) Step(dt float64) {
 	shots, rolls := r.beginWalls()
 	r.stepSpikes(dt)
 	r.stepCombat(dt)
+	r.stepRage()
 	r.endWalls(dt, shots, rolls)
 	r.stepPickups()
 	// The boss behaviour clamps itself to the arena's world, a little
 	// taller than a room: bring everyone back onto the grid.
 	for _, e := range r.liveEnemies() {
-		e.Pos = r.solids.Collide(e.Pos, e.R, e.Flying)
+		e.Pos = r.solids.Collide(e.Pos, e.R, e.airborne())
 	}
 	r.stepDoors()
 }
@@ -379,7 +452,7 @@ func (r *Run) spikeRise() {
 		}
 	}
 	for _, e := range r.liveEnemies() {
-		if e.Flying || !r.onSpikes(e.Pos) {
+		if e.airborne() || e.under || !r.onSpikes(e.Pos) {
 			continue
 		}
 		e.HP = math.Max(0, e.HP-spikeDamage*e.MaxHP)

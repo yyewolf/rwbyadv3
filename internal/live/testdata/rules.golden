@@ -33,9 +33,10 @@ run_loot.go kindLiens = "liens"
 run_loot.go kindBoxClassic = "box:classic"
 run_loot.go kindBoxRare = "box:rare"
 run_loot.go kindDust = "dust"
+run_moves.go deg = math.Pi / 180
 run_tuning.go enemyHPScale = 2.5
 run_tuning.go bossHPScale = 12.0
-run_tuning.go enemyDamageScale = 0.5
+run_tuning.go enemyDamageScale = 0.38
 run_tuning.go clearHeal = 0.15
 run_tuning.go spikePeriod = 2.0
 run_tuning.go spikeUp = 0.7
@@ -63,6 +64,26 @@ run_tuning.go giantSpeed = 60.0
 run_tuning.go giantRange = 120.0
 run_tuning.go giantWindup = 0.8
 run_tuning.go giantSlamR = 110.0
+run_tuning.go leapTime = 0.25
+run_tuning.go maxSpawned = 2
+run_tuning.go poiseLimit = 60.0
+run_tuning.go giantPoise = 1.8
+run_tuning.go elitePoise = 1.5
+run_tuning.go poiseDecay = 12.0
+run_tuning.go reelTime = 0.7
+run_tuning.go steadyTime = 2.5
+run_tuning.go semblanceStun = 1000.0
+run_tuning.go threatFrom = 10
+run_tuning.go threatTo = 60
+run_tuning.go threatCurve = 0.7
+run_tuning.go threatDamage = 5.6
+run_tuning.go threatHP = 0.3
+run_tuning.go eliteHP = 1.7
+run_tuning.go eliteDamage = 1.25
+run_tuning.go eliteSize = 1.2
+run_tuning.go eliteHaste = 0.7
+run_tuning.go eliteLevel = 15
+run_tuning.go ragePack = 2
 run_tuning.go lootSeed = 0x5eed
 run_tuning.go pickupRadius = 20.0
 run_tuning.go rareBoxChance = 0.1
@@ -93,26 +114,29 @@ tuning.go bossHPPerPlayer = arenas.PoolPerPlayer
 tuning.go bossMoveSpeed = 70.0
 tuning.go fightTime = 240.0
 tuning.go endScreenTime = 8.0
+tuning.go spreadAngle = 9.0 * math.Pi / 180
+tuning.go spreadMult = 0.36
+tuning.go pierceMult = 0.65
 tuning.go practiceIV = 70.0
 tuning.go practiceRarity = 2
 
-## Skills of a card (name kind power cooldown)
-ruby: Scythe Sweep/melee/85/0.7s, Petal Dash/dash/45/0.7s, Take Cover/melee/0/0.7s, Sniper Shot/ranged/95/0.7s
-weiss-schnee: Steelfang Slash/melee/50/0.7s, Rush-in/dash/77/3.3s, Parade/melee/59/3.3s, Pure Strike/melee/83/4.6000000000000005s
-nora: Hammer Smash/melee/86/0.7s, Shock Strike/melee/40/0.7s, Brace/melee/0/0.7s, Overcharge/dash/90/0.7s
-adam: Wilt/melee/80/0.7s, Quick Draw/melee/55/0.7s, Sheathe/melee/0/0.7s, Rend/melee/70/0.7s
-beowolf: Claws Strike/melee/40/0.7s, Lunge/dash/61/3.3s, Bite/melee/64/3.3s, Leap/dash/72/4.6000000000000005s
-nevermore: Gotcha/melee/54/0.7s, Spearlike Feather Quills/ranged/62/3.3s, Beak Attack/melee/58/3.3s, Headbutt Charge/dash/59/3.3s
-nuckelavee: Horns Attack/melee/40/0.7s, Extendable Arms/melee/58/3.3s, Trample/melee/61/3.3s, Sonic Roar/melee/75/4.6000000000000005s
+## Skills of a card (name kind shape power cooldown)
+ruby: Scythe Sweep/melee/sweep/85/0.7s, Petal Dash/dash//45/0.7s, Take Cover/melee/slash/0/0.7s, Sniper Shot/ranged/pierce/95/0.7s
+weiss-schnee: Steelfang Slash/melee/slash/50/0.7s, Rush-in/dash//77/3.3s, Parade/melee/jab/59/3.3s, Pure Strike/melee/heavy/83/4.6000000000000005s
+nora: Hammer Smash/melee/heavy/86/0.7s, Shock Strike/melee/slash/40/0.7s, Brace/melee/slash/0/0.7s, Overcharge/dash//90/0.7s
+adam: Wilt/melee/slash/80/0.7s, Quick Draw/melee/slash/55/0.7s, Sheathe/melee/slash/0/0.7s, Rend/melee/slash/70/0.7s
+beowolf: Claws Strike/melee/slash/40/0.7s, Lunge/dash//61/3.3s, Bite/melee/slash/64/3.3s, Leap/dash//72/4.6000000000000005s
+nevermore: Gotcha/melee/slash/54/0.7s, Spearlike Feather Quills/ranged/pierce/62/3.3s, Beak Attack/melee/slash/58/3.3s, Headbutt Charge/dash//59/3.3s
+nuckelavee: Horns Attack/melee/sweep/40/0.7s, Extendable Arms/melee/jab/58/3.3s, Trample/melee/slash/61/3.3s, Sonic Roar/melee/heavy/75/4.6000000000000005s
 
 ## A level 20, IV 70, rarity 2 player
 ruby: hp 515 aura 266 damage 222 armor 135 healing 179 speed 162
 
 ## Grimm by marker body at level 20 (hp damage armor radius)
-beowolf: 972.5 76 104 30 (beast)
-nevermore: 922.5 76 99 30 (flyer)
-nuckelavee: 960 75 104 42 (giant)
-boarbatusk: 997.5 71 114 30 (beast)
+beowolf: 972.5 57.76 104 30 (beast)
+nevermore: 922.5 57.76 99 30 (flyer)
+nuckelavee: 960 57 104 42 (giant)
+boarbatusk: 997.5 53.96 114 30 (beast)
 
 ## Loot scale by room difficulty
 difficulty 0: 1

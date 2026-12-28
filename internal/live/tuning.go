@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
 // Tuning knobs. Everything about how the arena feels lives here, carried
@@ -42,6 +43,23 @@ const (
 	fightTime       = 240.0
 	endScreenTime   = 8.0
 
+	spreadAngle = 9.0 * math.Pi / 180 // between two pellets of a spread
+	spreadMult  = 0.36                // each pellet's share of the skill
+	pierceMult  = 0.65
+
 	practiceIV     = 70.0 // the practice boss's individual value
 	practiceRarity = 2    // and its rarity, both like the prototype's
 )
+
+// meleeForm is what a melee shape changes: its reach and arc, its damage and
+// stagger as multiples of the skill's, and how far it shoves a Grimm.
+type meleeForm struct {
+	reach, arc, mult, stun, push float64
+}
+
+var meleeForms = map[cards.SkillShape]meleeForm{
+	cards.ShapeSlash: {reach: meleeRange, arc: meleeArc, mult: 1, stun: 1},
+	cards.ShapeJab:   {reach: 84, arc: 50 * math.Pi / 180, mult: 1.1, stun: 0.8},
+	cards.ShapeSweep: {reach: 62, arc: 200 * math.Pi / 180, mult: 0.9, stun: 1},
+	cards.ShapeHeavy: {reach: 64, arc: 90 * math.Pi / 180, mult: 1.1, stun: 1.8, push: 34},
+}
