@@ -5,6 +5,14 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.3.0] - 2026-12-29
+### Added
+
+- **www:** Deal the homepage cards as a hand, shared CardFan
+### Fixed
+
+- **www:** Hold the homepage hand as tight as the welcome screen
+
 ## [2.2.0] - 2026-12-29
 ### Added
 
@@ -584,6 +592,7 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.3.0]: https://github.com/yyewolf/rwbyadv3/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/yyewolf/rwbyadv3/compare/2.1.1...2.2.0
 [2.1.1]: https://github.com/yyewolf/rwbyadv3/compare/2.1.0...2.1.1
 [2.1.0]: https://github.com/yyewolf/rwbyadv3/compare/2.0.0...2.1.0
