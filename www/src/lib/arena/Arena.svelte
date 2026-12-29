@@ -5,15 +5,17 @@
 	import { load, music, play, unlock } from '../sound';
 	import SkillBar from './SkillBar.svelte';
 	import MuteButton from '../sound/MuteButton.svelte';
-	import { ArenaNet, type EndMsg, type ServerMessage, type Snapshot } from './net';
-	import { arenaCollide, type CollideWorld } from './predict';
+	import { ArenaNet, PROTOCOL, type EndMsg, type ServerMessage, type Snapshot } from './net';
+	import { arenaCollide, withBodies, type Collide } from './predict';
+	import { DELAY, TICK, Track } from './timeline';
 	import { InputController } from './input';
 	import { getCardIconUri } from '../card';
 	import { LiveFight, hpFrac, norm } from './fight.svelte';
 	import { Coach } from './coach.svelte';
 	import CoachCard from './CoachCard.svelte';
 	import CoachButton from './CoachButton.svelte';
-	import { Renderer, type BossDisplay, type RenderState } from './draw';
+	import { Renderer } from './draw';
+	import type { Foe } from './scene';
 
 	let {
 		session,
@@ -58,47 +60,24 @@
 	let net: ArenaNet | null = null;
 	let raf = 0;
 
-	let W = 960;
-	let H = 640;
-	let WALL = 24;
-	let PILLARS: { p: { X: number; Y: number }; r: number }[] = [];
-
+	let floor: Collide = (x, y) => ({ x, y });
 	let snap: Snapshot | null = null;
 	// Sound: the boss enters once per welcome, on the first snapshot after it,
 	// when the fight is visible.
 	let bossEnter = false;
-	const boss: BossDisplay = {
-		x: 480,
-		y: 320,
-		tx: 480,
-		ty: 320,
-		fx: 0,
-		fy: 1,
-		r: 30,
-		body: 'beast',
-		moving: false,
-		data: null
-	};
-	const fight = new LiveFight<Snapshot>(coach, { aimAtMouse, threats: () => [boss] });
+	let boss: Foe | null = null;
+	const fight = new LiveFight<Snapshot>(coach, {
+		aimAtMouse,
+		threats: () => (boss ? [boss] : []),
+		collide: () => withBodies(floor, boss ? [{ ...boss.track.latest, r: boss.r }] : [])
+	});
 	const { pred } = fight;
 	let fps = 0;
 	let last = performance.now();
-	let lastDebug = 0;
-
-	function world(): CollideWorld {
-		return {
-			w: W,
-			h: H,
-			wall: WALL,
-			r: pred.r,
-			pillars: PILLARS,
-			boss: { x: boss.x, y: boss.y, r: boss.r }
-		};
-	}
 
 	function aimDir(): [number, number] {
 		if (!fight.input) return [0, -1];
-		if (fight.input.autoAim) return norm(boss.x - pred.x, boss.y - pred.y);
+		if (fight.input.autoAim && boss) return norm(boss.x - pred.x, boss.y - pred.y);
 		return aimAtMouse();
 	}
 
@@ -112,17 +91,15 @@
 	function onMessage(m: ServerMessage): void {
 		if (m.t === 'welcome') {
 			// A protocol this client does not speak: take the freshly built page.
-			if (m.v !== 1) {
+			if (m.v !== PROTOCOL) {
 				location.reload();
 				return;
 			}
 			net?.connected();
 			fight.welcome(m);
-			W = m.w;
-			H = m.h;
-			WALL = m.wall;
-			PILLARS = m.pillars;
-			renderer?.setWorld(W, H, WALL, PILLARS);
+			boss = null;
+			floor = arenaCollide(m);
+			renderer?.setWorld(m.w, m.h, m.wall, m.pillars);
 			bossEnter = true;
 			ended = false;
 			overlay = null;
@@ -139,21 +116,16 @@
 		}
 		if (m.t !== 's') return;
 		snap = m;
-		fight.snap = m;
 		if (bossEnter) {
 			bossEnter = false;
 			play('boss-enter');
 		}
-		const b = m.b;
-		boss.tx = b.x;
-		boss.ty = b.y;
-		boss.fx = b.fx;
-		boss.fy = b.fy;
-		boss.r = b.r;
-		boss.body = b.body;
-		boss.moving = b.st === 'idle' || b.st === 'charge';
-		boss.data = b;
-		fight.players(m.p);
+		boss = Object.assign(boss ?? { track: new Track() }, m.b, {
+			x: boss?.x ?? m.b.x,
+			y: boss?.y ?? m.b.y
+		});
+		boss.track.push(m.k * TICK, m.b.x, m.b.y);
+		fight.receive(m);
 		fight.happenings(m);
 		updateHud();
 	}
@@ -207,37 +179,13 @@
 		last = t;
 		fight.now = t / 1000;
 		fps = fps * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
-		if (net?.open && snap && fight.input) {
-			fight.attackAnim -= dt;
-			pred.step(dt, fight.myState(), fight.input.moveDir(), fight.speed, arenaCollide(world()));
-			fight.sendInput();
-		}
-		if (renderer?.ready) {
-			renderer.render(renderState(), dt);
-		}
+		if (boss) Object.assign(boss, boss.track.at(fight.clock.time(fight.now) - DELAY));
+		if (net?.open) fight.frame(dt);
+		renderer?.render(fight, boss, dt);
 		if (Math.floor(fight.now * 2) !== Math.floor((fight.now - dt) * 2)) {
 			debug = `${Math.round(fps)} fps, ${snap ? snap.p.length : 0} players`;
 		}
 		raf = requestAnimationFrame(frame);
-	}
-
-	function renderState(): RenderState {
-		return {
-			snap,
-			ents: fight.ents,
-			roster: fight.roster,
-			meId: fight.meId,
-			boss,
-			pred,
-			facing: fight.facing,
-			attackAnim: fight.attackAnim,
-			fx: fight.fx,
-			texts: fight.texts,
-			now: fight.now,
-			joy: fight.input?.joy ?? { id: null, ox: 0, oy: 0, x: 0, y: 0 },
-			meMoving: fight.moving,
-			shake: fight.shake
-		};
 	}
 
 	onMount(() => {
@@ -252,7 +200,7 @@
 		window.addEventListener('keydown', wake);
 		void loadCanvasFonts();
 		if (!viewEl) return;
-		renderer = new Renderer(viewEl);
+		renderer = new Renderer(viewEl, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 		fight.input = new InputController(viewEl, {
 			connected: () => !!net?.open,
 			aimDir,

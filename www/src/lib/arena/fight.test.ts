@@ -34,6 +34,7 @@ const player = (over: Partial<PlayerSnap> = {}): PlayerSnap => ({
 	ch: 0,
 	dl: 7,
 	sq: 0,
+	sa: 0,
 	...over
 });
 
@@ -41,7 +42,10 @@ function setup(world: Partial<FightWorld> = {}) {
 	const did = vi.fn();
 	const send = vi.fn();
 	const input = { autoAim: true, dir: [0, 0] as [number, number] };
-	const fight = new LiveFight({ did }, { aimAtMouse: () => [1, 0], threats: () => [], ...world });
+	const fight = new LiveFight(
+		{ did },
+		{ aimAtMouse: () => [1, 0], threats: () => [], collide: () => (x, y) => ({ x, y }), ...world }
+	);
 	fight.net = { open: true, send };
 	fight.input = {
 		get autoAim() {
@@ -56,11 +60,13 @@ function setup(world: Partial<FightWorld> = {}) {
 		rollCd: 2.5,
 		semFull: 100,
 		skills,
-		roster: [entry(2), entry(1)]
+		roster: [entry(2), entry(1)],
+		roll: { dist: 148, time: 0.25 },
+		dash: { dist: 167, time: 0.2 }
 	});
+	let step = 0;
 	const snapshot = (me: PlayerSnap, ph = 'fight') => {
-		fight.snap = { ph, p: [me] };
-		fight.players([me]);
+		fight.receive({ k: ++step, ph, p: [me] }, step * 0.05);
 	};
 	snapshot(player());
 	return { fight, did, send, input, snapshot };
@@ -131,12 +137,48 @@ describe('LiveFight', () => {
 	it('snarls once per telegraph and shakes only for the player hurt', () => {
 		const { fight } = setup();
 		const tg = [{ id: 9, k: 'cone', x: 0, y: 0, dx: 0, dy: 0, r: 1, t: 0, tt: 1 }];
-		const hurt = (id: number) => ({ ph: 'fight', p: [], tg, ev: [{ k: 'hurt', x: 0, y: 0, id }] });
+		const hurt = (id: number) => ({
+			k: 1,
+			ph: 'fight',
+			p: [],
+			tg,
+			ev: [{ k: 'hurt', x: 0, y: 0, id }]
+		});
 		fight.happenings(hurt(2));
 		expect(fight.shake).toBe(0);
 		fight.happenings(hurt(1));
 		expect(fight.shake).toBe(0.25);
 		expect(play.mock.calls.filter(([s]) => s === 'snarl')).toHaveLength(1);
 		expect(fight.texts).toHaveLength(2);
+	});
+
+	it('starts a cooldown on the press, not when the server answers', () => {
+		const { fight, send, snapshot } = setup();
+		for (let i = 0; i < 4; i++) {
+			fight.useSkill(0, [1, 0]);
+			fight.frame(0.016);
+			snapshot(player()); // still from before the server heard of it
+		}
+		expect(send.mock.calls.filter(([m]) => m.t === 'sk')).toHaveLength(1);
+		expect(fight.fx).toHaveLength(1);
+		// The server never took it: a snapshot from later on says so.
+		for (let i = 0; i < 6; i++) fight.frame(0.05);
+		snapshot(player({ sq: 1, sa: 0.3 }));
+		fight.useSkill(0, [1, 0]);
+		expect(send.mock.calls.filter(([m]) => m.t === 'sk')).toHaveLength(2);
+	});
+
+	it('sends a turn at once, and before the roll that follows it', () => {
+		const { fight, send, input } = setup();
+		fight.now = 10;
+		fight.sendInput();
+		input.dir = [1, 0];
+		fight.now = 10.001;
+		fight.roll();
+		expect(send.mock.calls.map(([m]) => [m.t, m.x])).toEqual([
+			['mv', 0],
+			['mv', 1],
+			['roll', undefined]
+		]);
 	});
 });

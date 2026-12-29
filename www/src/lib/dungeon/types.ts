@@ -2,7 +2,8 @@
 // telegraph and event shapes are the arena's, so they are reused from there;
 // only the welcome, the room, the minimap and the end message are new.
 
-import type { Event, PlayerSnap, RosterEntry, Skill, Telegraph } from '../arena/net';
+import type { Event, PlayerSnap, RosterEntry, Shot, Skill, Telegraph } from '../arena/net';
+import type { Travel } from '../arena/predict';
 
 export type DungeonWelcome = {
 	t: 'welcome';
@@ -18,14 +19,18 @@ export type DungeonWelcome = {
 	roster: RosterEntry[];
 	rollCd: number;
 	semFull: number;
+	roll: Travel;
+	dash: Travel;
+	view: View;
 };
+
+/** The room and the minimap: the welcome carries them, then every snapshot that changed them. */
+export type View = { room: RoomSnap; map: MapRoom[] };
 
 export type EnemySnap = {
 	id: number;
 	card: string;
-	name: string;
 	body: string;
-	pal: string[];
 	x: number;
 	y: number;
 	fx: number;
@@ -69,16 +74,15 @@ export type PickupSnap = {
 
 export type DungeonSnapshot = {
 	t: 's';
+	k: number;
 	ph: string;
 	p: PlayerSnap[];
 	en: EnemySnap[];
 	tg?: Telegraph[];
-	/** x, y, owner, hostile, and the shot's size (0 for a plain one) */
-	pr?: [number, number, number, number, number?][];
+	pr?: Shot[];
 	ev?: Event[];
 	pk?: PickupSnap[];
-	room: RoomSnap;
-	map: MapRoom[];
+	view?: View;
 };
 
 /**

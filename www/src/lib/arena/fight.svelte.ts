@@ -11,10 +11,11 @@ import { play } from '../sound';
 import { NewIds, eventSound } from '../sound/combat';
 import type { Coach } from './coach.svelte';
 import { dodgeDir } from './dodge';
-import type { FloatText, Fx } from './draw';
+import type { FloatText, Fx } from './scene';
 import type { InputController } from './input';
 import type { Event, InputMsg, PlayerSnap, RosterEntry, Skill, Telegraph } from './net';
-import { DASH, Prediction, ROLL, type DisplayEntity } from './predict';
+import { Prediction, type Collide, type Travel } from './predict';
+import { DELAY, ServerClock, TICK, Track } from './timeline';
 
 export type MeHud = {
 	hp: number;
@@ -38,6 +39,9 @@ export type PartyEntry = {
 	down: boolean;
 };
 
+/** One player on the floor: where they are shown, and what the server last said. */
+export type Body = { x: number; y: number; walk: number; s: PlayerSnap; track: Track };
+
 /** What every mode's welcome says about the player. */
 type FightWelcome = {
 	id: number;
@@ -47,10 +51,12 @@ type FightWelcome = {
 	semFull: number;
 	skills: Skill[];
 	roster: RosterEntry[];
+	roll: Travel;
+	dash: Travel;
 };
 
 /** What every mode's snapshot carries. */
-type FightSnapshot = { ph: string; p: PlayerSnap[]; tg?: Telegraph[]; ev?: Event[] };
+type FightSnapshot = { k: number; ph: string; p: PlayerSnap[]; tg?: Telegraph[]; ev?: Event[] };
 
 type Connection = { readonly open: boolean; send(o: InputMsg): void };
 
@@ -60,6 +66,8 @@ export type FightWorld = {
 	aimAtMouse(): [number, number];
 	/** The bodies a roll without a direction moves away from. */
 	threats(): { x: number; y: number; r: number }[];
+	/** What the player bumps into right now. */
+	collide(): Collide;
 };
 
 export function hpFrac(hp: number, mhp: number): number {
@@ -70,6 +78,11 @@ export function norm(x: number, y: number): [number, number] {
 	const l = Math.hypot(x, y) || 1;
 	return [x / l, y / l];
 }
+
+/** The roll's key among the cooldowns, next to the skills' indexes. */
+const ROLL = -1;
+/** An action this recent may not be in the snapshot yet, in seconds. */
+const UNSEEN = 0.06;
 
 export class LiveFight<S extends FightSnapshot> {
 	me = $state<MeHud | null>(null);
@@ -91,7 +104,8 @@ export class LiveFight<S extends FightSnapshot> {
 	now = performance.now() / 1000;
 
 	readonly pred = new Prediction();
-	readonly ents = new Map<number, DisplayEntity>();
+	readonly clock = new ServerClock();
+	readonly ents = new Map<number, Body>();
 	readonly roster = new Map<number, RosterEntry>();
 	readonly fx: Fx[] = [];
 	readonly texts: FloatText[] = [];
@@ -101,7 +115,15 @@ export class LiveFight<S extends FightSnapshot> {
 	private readonly telegraphIds = new NewIds();
 	private seq = 0;
 	private lastSend = 0;
-	private lastSent = '';
+	private lastMove = '';
+	private lastFace = '';
+	private rollTravel: Travel = { dist: 0, time: 1 };
+	private dashTravel: Travel = { dist: 0, time: 1 };
+	// The cooldowns as the player lives them: they start on the press, not when
+	// the server answers. used is when each began, on the prediction's clock;
+	// the roll's is under ROLL.
+	private readonly waits = new Map<number, number>();
+	private readonly used = new Map<number, number>();
 
 	constructor(
 		private readonly coach: Pick<Coach, 'did'>,
@@ -118,6 +140,16 @@ export class LiveFight<S extends FightSnapshot> {
 		return mx !== 0 || my !== 0;
 	}
 
+	/** Seconds until skill i is ready. */
+	private wait(i: number): number {
+		return this.waits.get(i) ?? 0;
+	}
+
+	private use(i: number, wait: number): void {
+		this.waits.set(i, wait);
+		this.used.set(i, this.pred.clock);
+	}
+
 	private get fighting(): boolean {
 		return (this.snap?.ph ?? 'fight') === 'fight';
 	}
@@ -126,13 +158,14 @@ export class LiveFight<S extends FightSnapshot> {
 	useSkill(i: number, [ax, ay]: [number, number]): void {
 		const me = this.myState();
 		const s = this.skills[i];
-		if (!me || !s || me.dn || !this.fighting || (me.cd[i] || 0) > 0.05 || this.pred.motion) return;
+		if (!me || !s || me.dn || !this.fighting || this.wait(i) > 0 || this.pred.motion) return;
 		// A dash goes where the player steers, not at the target: it is as
 		// much a way out as a way in.
 		const [mx, my] = this.input ? this.input.moveDir() : [0, 0];
 		if (s.kind === 'dash' && (mx || my)) [ax, ay] = norm(mx, my);
 		this.coach.did('attack');
 		this.net?.send({ t: 'sk', i, fx: ax, fy: ay });
+		this.use(i, s.cd);
 		this.facing = [ax, ay];
 		this.attackAnim = 0.2;
 		const { x, y } = this.pred;
@@ -141,14 +174,14 @@ export class LiveFight<S extends FightSnapshot> {
 			play('slash');
 		}
 		if (s.kind === 'dash') {
-			this.pred.startMotion([ax, ay], DASH);
+			this.pred.startMotion([ax, ay], this.dashTravel);
 			this.fx.push({ k: 'dust', x, y, t: 0, d: 0.3 });
 		}
 	}
 
 	roll(): void {
 		const me = this.myState();
-		if (!me || me.dn || !this.fighting || me.rcd > 0.05 || this.pred.motion) return;
+		if (!me || me.dn || !this.fighting || this.wait(ROLL) > 0 || this.pred.motion) return;
 		let [dx, dy] = this.input ? this.input.moveDir() : [0, 0];
 		if (!dx && !dy) {
 			// No direction held: the mouse aims the roll, or else the game
@@ -162,13 +195,16 @@ export class LiveFight<S extends FightSnapshot> {
 					this.world.threats(),
 					this.facing
 				);
-				this.sendInput(true);
 			}
+			this.sendInput(true);
 			[dx, dy] = this.facing;
 		}
+		// The server rolls where the last input steers: it must be this one.
+		this.sendInput();
 		this.net?.send({ t: 'roll' });
+		this.use(ROLL, this.rollCd);
 		this.coach.did('roll');
-		this.pred.startMotion(norm(dx, dy), ROLL);
+		this.pred.startMotion(norm(dx, dy), this.rollTravel);
 		this.fx.push({ k: 'dust', x: this.pred.x, y: this.pred.y, t: 0, d: 0.3 });
 		play('roll');
 	}
@@ -180,7 +216,10 @@ export class LiveFight<S extends FightSnapshot> {
 		this.coach.did('semblance');
 	}
 
-	/** Send where the player steers and faces: on a change, and a few times a second. */
+	/**
+	 * Send where the player steers and faces: a new direction at once, so the
+	 * server turns where the prediction did, a new facing a few times a second.
+	 */
 	sendInput(force = false): void {
 		if (!this.input || !this.net) return;
 		const [mx, my] = this.input.moveDir();
@@ -188,16 +227,38 @@ export class LiveFight<S extends FightSnapshot> {
 		else if (mx || my) this.facing = norm(mx, my);
 		const [fx, fy] = this.facing;
 		if (mx || my) this.coach.did('move');
-		const key = `${mx.toFixed(2)},${my.toFixed(2)},${fx.toFixed(1)},${fy.toFixed(1)}`;
+		const move = `${mx.toFixed(2)},${my.toFixed(2)}`;
+		const face = `${fx.toFixed(1)},${fy.toFixed(1)}`;
 		const since = this.now - this.lastSend;
-		if (!force && key === this.lastSent && since < 0.1) return;
-		if (!force && since < 0.045) return;
+		if (!force && move === this.lastMove && since < (face === this.lastFace ? 0.1 : 0.045)) return;
 		this.seq++;
 		this.net.send({ t: 'mv', x: mx, y: my, fx, fy, sq: this.seq });
-		this.pred.history.push({ sq: this.seq, x: this.pred.x, y: this.pred.y });
-		if (this.pred.history.length > 120) this.pred.history.shift();
+		this.pred.sending(this.seq);
 		this.lastSend = this.now;
-		this.lastSent = key;
+		this.lastMove = move;
+		this.lastFace = face;
+	}
+
+	/** One frame of the player's own side: inputs, prediction, clocks. */
+	frame(dt: number): void {
+		const me = this.myState();
+		if (!me || !this.input) return;
+		this.attackAnim -= dt;
+		for (const [i, wait] of this.waits) this.waits.set(i, Math.max(0, wait - dt));
+		// The input goes first: it covers the frame about to be played.
+		this.sendInput();
+		const still = !!me.dn || !this.fighting;
+		if (still) this.pred.motion = null;
+		this.pred.step(dt, still ? [0, 0] : this.input.moveDir(), this.speed, this.world.collide());
+	}
+
+	/** Everyone where they are shown this frame, the lower ones last. */
+	bodies(): [number, Body][] {
+		const t = this.clock.time(this.now) - DELAY;
+		for (const [id, b] of this.ents) {
+			({ x: b.x, y: b.y } = id === this.meId ? this.pred : b.track.at(t));
+		}
+		return [...this.ents].sort((a, b) => a[1].y - b[1].y);
 	}
 
 	// ------------------------------------------------------------- messages
@@ -210,6 +271,12 @@ export class LiveFight<S extends FightSnapshot> {
 		this.pred.r = m.r;
 		this.setRoster(m.roster);
 		this.pred.reset();
+		this.clock.reset();
+		this.ents.clear();
+		this.waits.clear();
+		this.used.clear();
+		this.rollTravel = m.roll;
+		this.dashTravel = m.dash;
 	}
 
 	setRoster(list: RosterEntry[]): void {
@@ -233,24 +300,37 @@ export class LiveFight<S extends FightSnapshot> {
 		this.refreshParty();
 	}
 
-	/** Move every player to the snapshot, and the prediction with it. */
-	players(list: PlayerSnap[]): void {
-		const seen = new Set<number>();
-		for (const p of list) {
-			seen.add(p.id);
-			const existing = this.ents.get(p.id);
-			if (existing) {
-				existing.tx = p.x;
-				existing.ty = p.y;
-				existing.s = p;
-			} else {
-				this.ents.set(p.id, { x: p.x, y: p.y, tx: p.x, ty: p.y, walk: 0, s: p });
+	/** Take a snapshot in: everyone's position, the prediction, the cooldowns. */
+	receive(m: S, now = performance.now() / 1000): void {
+		this.snap = m;
+		this.clock.sync(m.k, now);
+		for (const p of m.p) {
+			let b = this.ents.get(p.id);
+			if (!b) {
+				b = { x: p.x, y: p.y, walk: 0, s: p, track: new Track() };
+				this.ents.set(p.id, b);
 			}
-			if (p.id === this.meId) this.pred.reconcile(p);
+			b.s = p;
+			b.track.push(m.k * TICK, p.x, p.y);
+			if (p.id === this.meId) this.settle(p);
 		}
+		// A big fight leaves far players out of some snapshots: only the
+		// roster says who left.
 		for (const id of [...this.ents.keys()]) {
-			if (!seen.has(id)) this.ents.delete(id);
+			if (!this.roster.has(id)) this.ents.delete(id);
 		}
+	}
+
+	private settle(me: PlayerSnap): void {
+		this.pred.reconcile(me, this.world.collide());
+		const { clock, seen } = this.pred;
+		const set = (i: number, wait: number) => {
+			if ((this.used.get(i) ?? -Infinity) <= seen - UNSEEN) {
+				this.waits.set(i, Math.max(0, wait - (clock - seen)));
+			}
+		};
+		me.cd.forEach((wait, i) => set(i, wait));
+		set(ROLL, me.rcd);
 	}
 
 	/** Play what happened since the last snapshot: snarls, hits, effects. */
@@ -270,8 +350,8 @@ export class LiveFight<S extends FightSnapshot> {
 				au: me.au,
 				mau: me.mau,
 				dn: me.dn ?? 0,
-				cds: me.cd,
-				rcd: me.rcd,
+				cds: this.skills.map((_, i) => this.wait(i)),
+				rcd: this.wait(ROLL),
 				ch: me.ch
 			};
 		}

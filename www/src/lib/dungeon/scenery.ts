@@ -4,7 +4,7 @@
 // blocks walking and shots, so it is tall, lit from above and fills its tile.
 
 import { palette, alpha, mix } from '@rwby/design-core';
-import { LOW } from '../arena/draw';
+import { LOW } from '../arena/scene';
 
 const T = 64 / LOW;
 
