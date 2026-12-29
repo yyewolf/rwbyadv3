@@ -12,16 +12,69 @@ import (
 type client struct {
 	conn   *websocket.Conn
 	player string
-	out    chan []byte
+	out    outbox
 	done   chan struct{} // closed once the client leaves the room
 	once   sync.Once
 }
 
-// push queues a message without ever blocking the room.
-func (c *client) push(msg []byte) {
+func newClient(conn *websocket.Conn) *client {
+	return &client{conn: conn, out: outbox{ready: make(chan struct{}, 1)}, done: make(chan struct{})}
+}
+
+// outbox is what a client is still owed, in order. A snapshot that says
+// nothing lasting gives way to the next one, so a slow client catches up on
+// where things are instead of replaying where they were.
+type outbox struct {
+	mu    sync.Mutex
+	queue []outMsg
+	ready chan struct{} // holds one token while the queue may have messages
+}
+
+type outMsg struct {
+	data  []byte
+	stale bool // the next snapshot replaces it
+}
+
+// add queues a message and reports whether the client still keeps up.
+func (o *outbox) add(m outMsg, snapshot bool) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if n := len(o.queue); snapshot && n > 0 && o.queue[n-1].stale {
+		o.queue[n-1] = m
+		return true
+	}
+	if len(o.queue) >= clientBuffer {
+		return false
+	}
+	o.queue = append(o.queue, m)
 	select {
-	case c.out <- msg:
+	case o.ready <- struct{}{}:
 	default:
+	}
+	return true
+}
+
+// take empties the queue.
+func (o *outbox) take() []outMsg {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	q := o.queue
+	o.queue = nil
+	return q
+}
+
+// push queues a message without ever blocking the room. Nothing is dropped: a
+// client too far behind loses its socket, and reconnecting catches it up.
+func (c *client) push(msg []byte) {
+	if !c.out.add(outMsg{data: msg}, false) {
+		c.conn.Close()
+	}
+}
+
+// pushSnapshot queues a snapshot; keep says it must arrive, whatever follows.
+func (c *client) pushSnapshot(msg []byte, keep bool) {
+	if !c.out.add(outMsg{data: msg, stale: !keep}, true) {
+		c.conn.Close()
 	}
 }
 
@@ -66,10 +119,12 @@ func (c *client) write(rm clientRoom) {
 	defer ping.Stop()
 	for {
 		select {
-		case msg := <-c.out:
-			c.conn.SetWriteDeadline(time.Now().Add(writeWait))
-			if err := c.conn.WriteMessage(websocket.TextMessage, msg); err != nil {
-				return
+		case <-c.out.ready:
+			for _, m := range c.out.take() {
+				c.conn.SetWriteDeadline(time.Now().Add(writeWait))
+				if err := c.conn.WriteMessage(websocket.TextMessage, m.data); err != nil {
+					return
+				}
 			}
 		case <-ping.C:
 			if err := c.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeWait)); err != nil {

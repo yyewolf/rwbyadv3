@@ -1,6 +1,7 @@
 package live
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -12,19 +13,21 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// dungeonRuntime is what a dungeon room needs besides its run: the typed
-// run for its end and its saves, the run row's id (uuid.Nil() for a practice
-// run, which saves and finishes nothing), and whether the end screen was
-// sent, after which the room is dead to new joins.
-type dungeonRuntime struct {
-	run   *Run
-	runID uuid.UUID
-	done  bool
-	// saved is when the run row was last saved: a connected player who
-	// makes no progress still refreshes LastSeenAt every heartbeatEvery,
-	// so the abandon job never ends a run someone is playing.
-	saved time.Time
+// dungeonMode saves a run's progress to its row and pays it out at its end. A
+// practice run has no row (id is uuid.Nil()): it saves and pays nothing.
+type dungeonMode struct {
+	run *Run
+	id  uuid.UUID
+	// saved is when the row was last saved: a connected player who makes no
+	// progress still refreshes LastSeenAt every heartbeatEvery, so the
+	// abandon job never ends a run someone is playing.
+	saved  time.Time
+	failed bool // the last save did not go through: wait before the next
+	busy   bool // a save is under way
 }
+
+// saveRetry is how long a failed save waits before the next.
+const saveRetry = 2 * time.Second
 
 // serveDungeonPractice joins the player's dungeon-practice room: one run
 // over a freshly generated floor, theirs alone, nothing persisted. A room
@@ -45,8 +48,7 @@ func (h *Hub) serveDungeonPractice(c *client, fighter Fighter) {
 }
 
 // serveDungeonRun joins the player's real run: the floor is rebuilt from
-// the row's seed, the saved progress restored, and every connect refreshes
-// the row's LastSeenAt so the abandon job leaves live runs alone.
+// the row's seed and the saved progress restored.
 func (h *Hub) serveDungeonRun(c *client, r *http.Request, playerID string) {
 	run, err := h.store.ActiveRun(r.Context(), playerID)
 	if err != nil {
@@ -71,11 +73,6 @@ func (h *Hub) serveDungeonRun(c *client, r *http.Request, playerID string) {
 	}
 	c.player = playerID
 
-	// A connect counts as having been seen, even before anything happens.
-	if err := h.store.SaveRun(r.Context(), run.ID, *runStateOf(run)); err != nil {
-		h.log.Error("dungeon hub could not refresh the run", "err", err, "run", run.ID)
-	}
-
 	for {
 		rm := h.getDungeonRunRoom(run, fighter)
 		if rm == nil {
@@ -83,6 +80,11 @@ func (h *Hub) serveDungeonRun(c *client, r *http.Request, playerID string) {
 			return
 		}
 		if rm.addClient(c, fighter) {
+			// A connect counts as having been seen. The room saves it, not
+			// this row, which may be older than what the room holds.
+			rm.mu.Lock()
+			rm.mode.(*dungeonMode).saved = time.Time{}
+			rm.mu.Unlock()
 			return
 		}
 		// The room idled out while joining: it is already replaced by a
@@ -107,19 +109,7 @@ func (h *Hub) getDungeonRoom(playerID string, fighter Fighter) *room {
 	// Practice builds a current-version floor, so it shows the new rooms
 	// without a run row to version it.
 	run := NewRun(fighter, dungeons.GenerateVersion(time.Now().UnixNano(), dungeons.FloorVersion), nil)
-	rm := &room{
-		hub:     h,
-		id:      id,
-		game:    run,
-		dungeon: &dungeonRuntime{run: run},
-		clients: map[string]*client{},
-		idle:    time.NewTimer(h.idle),
-		ended:   make(chan struct{}),
-	}
-	h.rooms[id] = rm
-	h.wg.Add(1)
-	go rm.run()
-	return rm
+	return h.startRoom(id, run, &dungeonMode{run: run})
 }
 
 // getDungeonRunRoom returns the real run's room, rebuilding the floor from
@@ -137,19 +127,7 @@ func (h *Hub) getDungeonRunRoom(run *models.Dungeon, fighter Fighter) *room {
 	}
 
 	r := NewRun(fighter, dungeons.GenerateVersion(run.Seed, run.FloorVersion), runStateOf(run))
-	rm := &room{
-		hub:     h,
-		id:      id,
-		game:    r,
-		dungeon: &dungeonRuntime{run: r, runID: run.ID, saved: time.Now()},
-		clients: map[string]*client{},
-		idle:    time.NewTimer(h.idle),
-		ended:   make(chan struct{}),
-	}
-	h.rooms[id] = rm
-	h.wg.Add(1)
-	go rm.run()
-	return rm
+	return h.startRoom(id, r, &dungeonMode{run: r, id: run.ID})
 }
 
 // runStateOf renders a run row's saved progress as the run's state, for
@@ -164,47 +142,105 @@ func runStateOf(row *models.Dungeon) *RunState {
 	}
 }
 
-// endDungeon sends the run's end screen once and closes the room with 4011
-// after EndScreen. The room's own stop path never runs first: the run is
-// over, the room has nothing left to step. reward is what FinishRun paid
-// for a real run; nil means a practice run, or a finish that failed, and
-// the screen falls back to what the run's state holds.
-func (rm *room) endDungeon(won bool, reward *dungeons.Reward) {
-	msg := rm.dungeonEndMessage(won, reward)
-
-	rm.mu.Lock()
-	if rm.dungeon.done {
-		rm.mu.Unlock()
+// afterTick saves the run the moment its progress changed and on a heartbeat,
+// and pays it out once it is over. One save runs at a time; what changes
+// meanwhile goes with the next.
+func (m *dungeonMode) afterTick(rm *room) {
+	if m.busy || rm.endMsg != nil {
 		return
 	}
-	rm.dungeon.done = true
-	rm.endMsg = msg
-	for _, c := range rm.clients {
-		c.push(msg)
-	}
-	rm.mu.Unlock()
-
-	go func() {
-		timer := time.NewTimer(rm.hub.endScreen)
-		defer timer.Stop()
-		select {
-		case <-timer.C:
-		case <-rm.hub.stopping:
-			return
+	over, won := m.run.Over(), m.run.Won()
+	if m.id == uuid.Nil() {
+		if over {
+			rm.finish(m.endMessage(won, nil), closeRunOver, "run_over")
 		}
-		rm.stop(closeRunOver, "run_over")
-		close(rm.ended)
-	}()
+		return
+	}
+	since := time.Since(m.saved)
+	if m.failed && !over && since < saveRetry {
+		return
+	}
+	changed := m.run.TakeChanged()
+	heartbeat := len(rm.clients) > 0 && since >= heartbeatEvery
+	if !over && !changed && !heartbeat {
+		return
+	}
+	m.busy, m.saved = true, time.Now()
+	st := m.run.State()
+	if over {
+		rm.work.Go(func() { m.finish(rm, st, changed, won) })
+	} else {
+		rm.work.Go(func() { m.save(rm, st) })
+	}
 }
 
-// dungeonEndMessage renders the dungeon's end screen: the outcome and the
+// save stores the run's progress; a failed one marks it changed again.
+func (m *dungeonMode) save(rm *room, st RunState) {
+	err := rm.try(func(ctx context.Context) error { return rm.hub.store.SaveRun(ctx, m.id, st) })
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	m.busy, m.failed = false, err != nil
+	if err != nil {
+		rm.hub.log.Error("dungeon save failed", "err", err, "run", m.id)
+		m.run.changed = true
+	}
+}
+
+// finish pays the run out and puts its end screen up. The payout reads the row,
+// so the last progress goes in first. Should the store stay down, a won run is
+// paid on the next connect: its row remembers the boss room as cleared.
+func (m *dungeonMode) finish(rm *room, st RunState, changed, won bool) {
+	var err error
+	if changed {
+		err = rm.retry("dungeon save", func(ctx context.Context) error { return rm.hub.store.SaveRun(ctx, m.id, st) })
+	}
+	var reward *dungeons.Reward
+	if err == nil {
+		err = rm.retry("dungeon finish", func(ctx context.Context) error {
+			r, err := rm.hub.store.FinishRun(ctx, m.id, won)
+			if r != nil {
+				// Paid; only the announcement is missing, and a second
+				// try would find the run ended.
+				reward = r
+				if err != nil {
+					rm.hub.log.Error("dungeon result not announced", "err", err, "run", m.id)
+				}
+				return nil
+			}
+			return err
+		})
+	}
+	if err != nil {
+		rm.hub.log.Error("dungeon finish failed", "err", err, "run", m.id)
+	}
+
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	rm.finish(m.endMessage(won, reward), closeRunOver, "run_over")
+}
+
+// close saves progress the loop had no time to.
+func (m *dungeonMode) close(rm *room) {
+	rm.mu.Lock()
+	pending := m.id != uuid.Nil() && rm.endMsg == nil && m.run.TakeChanged()
+	st := m.run.State()
+	rm.mu.Unlock()
+	if !pending {
+		return
+	}
+	if err := rm.try(func(ctx context.Context) error { return rm.hub.store.SaveRun(ctx, m.id, st) }); err != nil {
+		rm.hub.log.Error("dungeon save failed", "err", err, "run", m.id)
+	}
+}
+
+// endMessage renders the dungeon's end screen: the outcome and the
 // loot kept. A real run shows what its payout paid; a practice run has
 // nothing banked yet, so its totals are what the run's state has taken.
 // Boxes are keyed by their kind without the box: prefix, the shape the
 // payout reports too. A lost run keeps no Dust: dust is 0 there and
 // dustLost reports the crystal it took and then lost, so the screen can
 // say so.
-func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
+func (m *dungeonMode) endMessage(won bool, reward *dungeons.Reward) []byte {
 	liens := 0
 	dust := 0
 	dustLost := 0
@@ -218,7 +254,7 @@ func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 			}
 		}
 	} else {
-		for _, pk := range rm.dungeon.run.State().Taken {
+		for _, pk := range m.run.State().Taken {
 			switch {
 			case pk.Kind == "liens":
 				liens += pk.Amount
@@ -231,7 +267,7 @@ func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 	}
 	if !won {
 		dust = 0
-		for _, pk := range rm.dungeon.run.State().Taken {
+		for _, pk := range m.run.State().Taken {
 			if pk.Kind == kindDust {
 				dustLost += pk.Amount
 			}
@@ -240,6 +276,6 @@ func (rm *room) dungeonEndMessage(won bool, reward *dungeons.Reward) []byte {
 	return mustJSON(map[string]any{
 		"t": "end", "mode": "dungeon", "won": won,
 		"liens": liens, "boxes": boxes, "dust": dust, "dustLost": dustLost,
-		"practice": reward == nil,
+		"practice": m.id == uuid.Nil(),
 	})
 }

@@ -15,15 +15,14 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
 
-// arenaRuntime is what an arena room needs from the row besides the fight:
-// which arena it saves to, and whether its fight is over.
-type arenaRuntime struct {
-	id   uuid.UUID
-	done bool // the end screen was sent; flushes stop, the close follows
-}
-
-func newArenaRuntime(state *arenas.ArenaState) *arenaRuntime {
-	return &arenaRuntime{id: state.ID}
+// arenaMode saves an arena's damage to its row and ends the fight when the row
+// says so.
+type arenaMode struct {
+	id      uuid.UUID
+	fight   *Fight
+	flushed time.Time // when the last flush left
+	failed  bool      // it did not go through: wait before the next
+	busy    bool      // one is under way
 }
 
 // serveArena joins the arena the Activity instance's guild is fighting:
@@ -126,30 +125,17 @@ func (h *Hub) getArenaRoom(state *arenas.ArenaState) (*room, int, string) {
 		return nil, closeArenaOver, "arena_over"
 	}
 
-	f := newArenaFight(loaded)
-	rm := &room{
-		hub:     h,
-		id:      id,
-		game:    f,
-		fight:   f,
-		arena:   newArenaRuntime(loaded),
-		clients: map[string]*client{},
-		idle:    time.NewTimer(h.idle),
-		flush:   time.NewTicker(h.flushEvery),
-		ended:   make(chan struct{}),
-	}
-
 	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.stopped {
+		return nil, websocket.CloseGoingAway, "server stopping"
+	}
 	// A racing connection may have built the room while the row loaded.
 	if other := h.rooms[id]; other != nil && !other.isDead() {
-		h.mu.Unlock()
 		return other, 0, ""
 	}
-	h.rooms[id] = rm
-	h.wg.Add(1)
-	h.mu.Unlock()
-	go rm.run()
-	return rm, 0, ""
+	f := newArenaFight(loaded)
+	return h.startRoom(id, f, &arenaMode{id: loaded.ID, fight: f, flushed: time.Now()}), 0, ""
 }
 
 // newArenaFight builds the arena's fight from the row: the pool is the
@@ -186,80 +172,83 @@ func hittersOf(damage map[string]int) []string {
 	return out
 }
 
-// flushArena sends the fight's unflushed damage and pool growth to the
-// store, applies the row's truth back into the fight, and ends the room
-// when the store says the arena finished. Even an empty batch goes through,
-// so the hub notices a loss the deadline job marked between flushes. A
-// failed flush is logged and its damage re-queued for the next one.
-func (rm *room) flushArena() *arenas.FlushResult {
-	rm.mu.Lock()
-	if rm.arena == nil || rm.arena.done {
-		rm.mu.Unlock()
-		return nil
-	}
-	damage := rm.fight.DamageSince()
-	grow := rm.fight.TakeGrowth()
-	rm.mu.Unlock()
-
-	res, err := rm.hub.store.Flush(context.Background(), rm.arena.id, damage, grow)
-	if err != nil {
-		rm.hub.log.Error("arena flush failed", "err", err, "arena", rm.arena.id)
-		rm.mu.Lock()
-		for id, d := range damage {
-			rm.fight.dealtSince[id] += float64(d)
-		}
-		rm.fight.growths += grow
-		rm.mu.Unlock()
-		return nil
-	}
-
-	switch res.Status {
-	case models.ArenaWon, models.ArenaLost:
-		rm.endArena(res)
-	default:
-		rm.mu.Lock()
-		rm.fight.SetPool(float64(res.MaxHealth), float64(res.DamageDealt))
-		rm.mu.Unlock()
-	}
-	return res
-}
-
-// endArena applies the arena's end to the fight, sends every client the end
-// screen once, and closes them with 4010 after EndScreen. A nil result ends
-// a fight whose own clock ran out before the row said so: no shares, the
-// screen shows the escape.
-func (rm *room) endArena(res *arenas.FlushResult) {
-	won := res != nil && res.Status == models.ArenaWon
-
-	msg := rm.endMessage(won, res)
-
-	rm.mu.Lock()
-	if rm.arena.done {
-		rm.mu.Unlock()
+// afterTick sends the unflushed damage and pool growth to the row every
+// FlushEvery, and right away when the pool looks empty or the fight's clock
+// ran out. Even an empty batch goes through, so the room notices a loss the
+// deadline job marked between flushes.
+func (m *arenaMode) afterTick(rm *room) {
+	if m.busy || rm.endMsg != nil {
 		return
 	}
-	rm.arena.done = true
-	if res != nil {
-		rm.fight.SetPool(float64(res.MaxHealth), float64(res.DamageDealt))
+	since := time.Since(m.flushed)
+	last := m.fight.Over()
+	emptied := m.fight.PoolEmpty() && m.fight.hasPendingDamage()
+	if since < rm.hub.flushEvery && (m.failed || !last && !emptied) {
+		return
 	}
-	rm.fight.End(won)
-	rm.endMsg = msg
-	for _, c := range rm.clients {
-		c.push(msg)
-	}
-	rm.mu.Unlock()
+	m.busy, m.flushed = true, time.Now()
+	damage, grow := m.fight.DamageSince(), m.fight.TakeGrowth()
+	rm.work.Go(func() { m.flush(rm, damage, grow, last) })
+}
 
-	go func() {
-		timer := time.NewTimer(rm.hub.endScreen)
-		defer timer.Stop()
-		select {
-		case <-timer.C:
-		case <-rm.hub.stopping:
-			return
-		}
-		rm.stop(closeArenaOver, "arena_over")
-		close(rm.ended)
-	}()
+// flush saves one batch and applies the row's truth back into the fight. A
+// failed one is queued again for the next. last marks the batch of a fight
+// whose clock ran out: it is retried, then the fight ends whatever the row says.
+func (m *arenaMode) flush(rm *room, damage map[string]int, grow int, last bool) {
+	var res *arenas.FlushResult
+	call := func(ctx context.Context) (err error) {
+		res, err = rm.hub.store.Flush(ctx, m.id, damage, grow)
+		return err
+	}
+	var err error
+	if last {
+		err = rm.retry("arena flush", call)
+	} else {
+		err = rm.try(call)
+	}
+
+	// The end screen names its players, so it is written before the lock.
+	over := err == nil && (res.Status == models.ArenaWon || res.Status == models.ArenaLost)
+	won := over && res.Status == models.ArenaWon
+	var msg []byte
+	switch {
+	case over:
+		msg = m.endMessage(rm, won, res)
+	case last:
+		msg = m.endMessage(rm, false, nil)
+	}
+
+	rm.mu.Lock()
+	defer rm.mu.Unlock()
+	m.busy, m.failed = false, err != nil
+	if err != nil {
+		rm.hub.log.Error("arena flush failed", "err", err, "arena", m.id)
+		m.fight.Requeue(damage, grow)
+	} else {
+		m.fight.SetPool(float64(res.MaxHealth), float64(res.DamageDealt))
+	}
+	if msg != nil {
+		m.fight.End(won)
+		rm.finish(msg, closeArenaOver, "arena_over")
+	}
+}
+
+// close saves the damage dealt since the last flush, when the hub stops
+// mid-fight.
+func (m *arenaMode) close(rm *room) {
+	rm.mu.Lock()
+	pending := rm.endMsg == nil && m.fight.hasPendingDamage()
+	damage, grow := m.fight.DamageSince(), m.fight.TakeGrowth()
+	rm.mu.Unlock()
+	if !pending {
+		return
+	}
+	if err := rm.try(func(ctx context.Context) error {
+		_, err := rm.hub.store.Flush(ctx, m.id, damage, grow)
+		return err
+	}); err != nil {
+		rm.hub.log.Error("arena flush failed", "err", err, "arena", m.id)
+	}
 }
 
 // endShare is one line of the end screen's loot table.
@@ -272,7 +261,7 @@ type endShare struct {
 
 // endMessage renders the fight's end screen: won or lost, and the loot
 // shares (empty on a loss) with the players' display names.
-func (rm *room) endMessage(won bool, res *arenas.FlushResult) []byte {
+func (m *arenaMode) endMessage(rm *room, won bool, res *arenas.FlushResult) []byte {
 	shares := make([]endShare, 0)
 	var ids []string
 	if res != nil {
@@ -280,9 +269,12 @@ func (rm *room) endMessage(won bool, res *arenas.FlushResult) []byte {
 			ids = append(ids, s.PlayerID)
 		}
 	}
-	names, err := rm.hub.store.PlayerNames(context.Background(), ids)
-	if err != nil {
-		rm.hub.log.Error("arena end screen could not load the player names", "err", err, "arena", rm.arena.id)
+	var names map[string]string
+	if err := rm.try(func(ctx context.Context) (err error) {
+		names, err = rm.hub.store.PlayerNames(ctx, ids)
+		return err
+	}); err != nil {
+		rm.hub.log.Error("arena end screen could not load the player names", "err", err, "arena", m.id)
 	}
 	if res != nil {
 		for _, s := range res.Shares {

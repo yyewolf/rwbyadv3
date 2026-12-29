@@ -18,7 +18,7 @@ func TestDungeonEndMessageDust(t *testing.T) {
 	}
 	pk := mustPickup(t, r, fmt.Sprintf("r%d-d", idx))
 	takePickup(t, r, pk)
-	rm := &room{dungeon: &dungeonRuntime{run: r}}
+	mode := &dungeonMode{run: r}
 
 	var m struct {
 		Dust     int `json:"dust"`
@@ -32,23 +32,23 @@ func TestDungeonEndMessageDust(t *testing.T) {
 	}
 
 	// A won practice run keeps the crystal it took.
-	read(rm.dungeonEndMessage(true, nil))
+	read(mode.endMessage(true, nil))
 	if m.Dust != pk.Amount || m.DustLost != 0 {
 		t.Errorf("won practice: dust %d lost %d, want %d/0", m.Dust, m.DustLost, pk.Amount)
 	}
 	// A lost one keeps nothing and says what was lost instead.
-	read(rm.dungeonEndMessage(false, nil))
+	read(mode.endMessage(false, nil))
 	if m.Dust != 0 || m.DustLost != pk.Amount {
 		t.Errorf("lost practice: dust %d lost %d, want 0/%d", m.Dust, m.DustLost, pk.Amount)
 	}
 	// A real run's kept dust is the payout's.
-	read(rm.dungeonEndMessage(true, &dungeons.Reward{Dust: int64(pk.Amount)}))
+	read(mode.endMessage(true, &dungeons.Reward{Dust: int64(pk.Amount)}))
 	if m.Dust != pk.Amount || m.DustLost != 0 {
 		t.Errorf("won run: dust %d lost %d, want %d/0", m.Dust, m.DustLost, pk.Amount)
 	}
 	// A lost real run's payout already pays no dust; the screen reports the
 	// taken crystal as lost.
-	read(rm.dungeonEndMessage(false, &dungeons.Reward{}))
+	read(mode.endMessage(false, &dungeons.Reward{}))
 	if m.Dust != 0 || m.DustLost != pk.Amount {
 		t.Errorf("lost run: dust %d lost %d, want 0/%d", m.Dust, m.DustLost, pk.Amount)
 	}

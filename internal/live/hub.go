@@ -25,8 +25,8 @@ const (
 )
 
 const (
-	// clientBuffer is how many messages a slow client may owe before the
-	// room drops what it sends them.
+	// clientBuffer is how many messages a slow client may be behind before
+	// it loses its socket.
 	clientBuffer = 64
 	writeWait    = 5 * time.Second
 	// A socket is dead when nothing arrives for pongWait: the server pings
@@ -39,6 +39,9 @@ const (
 	// heartbeatEvery is how often a dungeon room with someone connected
 	// saves its run, progress or not: it keeps the row's LastSeenAt fresh.
 	heartbeatEvery = 5 * time.Minute
+
+	// storeTimeout bounds one store call made by a room.
+	storeTimeout = 10 * time.Second
 
 	// flushEvery is how often an arena room saves its damage to the row.
 	flushEvery = 3 * time.Second
@@ -93,6 +96,10 @@ type Hub struct {
 	stopped   bool
 	wg        sync.WaitGroup
 }
+
+// storeRetries are the waits between the tries of a store call that must not be
+// lost: paying a run out, or the last damage of an arena.
+var storeRetries = []time.Duration{250 * time.Millisecond, time.Second, 2 * time.Second, 5 * time.Second, 10 * time.Second}
 
 // NewHub builds a hub over the given store. Rooms stop themselves after
 // IdleStop (60 s by default) with nobody connected; arena rooms flush every
@@ -167,7 +174,7 @@ func (h *Hub) serveWS(rw http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return // the upgrader answered the handshake
 	}
-	c := &client{conn: conn, out: make(chan []byte, clientBuffer), done: make(chan struct{})}
+	c := newClient(conn)
 
 	// A browser cannot set headers on a websocket: the session rides the
 	// query. A web session cookie still works, like on the other routes.

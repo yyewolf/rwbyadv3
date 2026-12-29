@@ -419,7 +419,7 @@ func TestMinimapFog(t *testing.T) {
 			R string `json:"r"`
 		} `json:"map"`
 	}
-	if err := json.Unmarshal(r.Snapshot("p"), &snap); err != nil {
+	if err := json.Unmarshal(r.view, &snap); err != nil {
 		t.Fatal(err)
 	}
 	if snap.Room.I != 0 {
