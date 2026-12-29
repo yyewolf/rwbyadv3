@@ -110,31 +110,6 @@ func TestBoxesGained(t *testing.T) {
 	}
 }
 
-func TestBoxesFit(t *testing.T) {
-	tests := []struct {
-		name          string
-		currentBoxes  int64
-		gained        int64
-		backpackLevel int64
-		want          bool
-	}{
-		{name: "empty backpack", currentBoxes: 0, gained: 2, backpackLevel: 2, want: true},
-		{name: "exactly fills", currentBoxes: 0, gained: 3, backpackLevel: 3, want: true},
-		{name: "one too many", currentBoxes: 1, gained: 3, backpackLevel: 3, want: false},
-		{name: "full backpack", currentBoxes: 5, gained: 1, backpackLevel: 5, want: false},
-		{name: "growing keeps the limit", currentBoxes: 5, gained: 0, backpackLevel: 5, want: true},
-		{name: "exchange shrinks", currentBoxes: 10, gained: -9, backpackLevel: 10, want: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := BoxesFit(tt.currentBoxes, tt.gained, tt.backpackLevel); got != tt.want {
-				t.Errorf("BoxesFit(%d, %d, %d) = %v, want %v", tt.currentBoxes, tt.gained, tt.backpackLevel, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestExchangeNeed(t *testing.T) {
 	tests := []struct {
 		amount int64

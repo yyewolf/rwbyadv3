@@ -31,7 +31,7 @@ func (ExpeditionEndArgs) Kind() string { return "expedition_end" }
 
 // Deps is what the mission workers read: the expeditions, cards and players
 // from the database, the job client the ends and the result DM are queued
-// on, and the backpack size and card art from the config.
+// on, and the card art from the config.
 type Deps struct {
 	// Rand rolls the expedition rewards and card XP; RegisterWorkers
 	// refuses a nil one.
@@ -148,15 +148,8 @@ func endExpedition(ctx context.Context, d Deps, id uuid.UUID) error {
 			return err
 		}
 
-		// The room the boxes have to fit into.
-		count, err := tx.PlayerCards(player.ID).Count(ctx)
-		if err != nil {
-			return err
-		}
-		boxesLeft := max(player.FreeSlots(d.Config.App.BackpackSize, count), 0)
-
 		cardXP := card.GetXPReward(d.Rand, missionCardXPMultiplier, player.XPBoostActive(time.Now()))
-		rewards := rollRewards(d.Rand, locked.Kind, cardXP, card.Level, boxesLeft)
+		rewards := rollRewards(d.Rand, locked.Kind, cardXP, card.Level)
 
 		levelUp := card.GiveXP(rewards.CardXP)
 		if _, err := tx.Cards.UpdateMany(ctx, []*models.Card{card},
@@ -286,7 +279,7 @@ func earnedLine(rewards Rewards) string {
 	return fmt.Sprintf("You earned : **%d** XP and **%d** Ⱡ.", rewards.CardXP, rewards.Liens)
 }
 
-// extraLines renders the remaining reward lines: boxes and dropped notes.
+// extraLines renders the remaining reward lines: the boxes.
 func extraLines(rewards Rewards) []string {
 	var lines []string
 	if rewards.ClassicBoxes > 0 {
@@ -294,9 +287,6 @@ func extraLines(rewards Rewards) []string {
 	}
 	if rewards.RareBoxes > 0 {
 		lines = append(lines, fmt.Sprintf("%d Rare Box(es)", rewards.RareBoxes))
-	}
-	if rewards.BoxesDropped {
-		lines = append(lines, "Some boxes did not fit in your backpack.")
 	}
 
 	return lines

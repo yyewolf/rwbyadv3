@@ -68,8 +68,9 @@ type Config struct {
 	App struct {
 		CardsLocation string `env:"CARDS_LOCATION" envDefault:"/cards/yml"`
 		BotColor      int    `env:"BOT_COLOR" envDefault:"3859607"`
-		BackpackSize  int    `env:"BACKPACK_SIZE" envDefault:"20"`
-		BaseURI       string `env:"BASE_URI" envDefault:""`
+		// BackpackSize is how many cards each backpack level holds.
+		BackpackSize int    `env:"BACKPACK_SIZE" envDefault:"40"`
+		BaseURI      string `env:"BASE_URI" envDefault:""`
 
 		// Version is the release the bot was deployed as (e.g. 1.2.0-rc.3).
 		// The chart injects it from its appVersion, which CI stamps with the

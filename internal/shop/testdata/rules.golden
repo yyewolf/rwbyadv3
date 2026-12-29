@@ -8,17 +8,15 @@ special_box: dust 5 25, 1 box(es), special
 amount 0 is refused: true
 max amount per purchase: 100
 
-## Backpack extension price by current box slots
-slots 1: 17000
-slots 2: 29000
-slots 3: 41000
-slots 5: 65000
-slots 10: 125000
-slots 20: 245000
+## Backpack extension price by current backpack level
+level 1: 17000
+level 2: 29000
+level 3: 41000
+level 5: 65000
+level 10: 125000
+level 20: 245000
 
-## Box slots
-3 held + 2 gained fit in 5 slots: true
-3 held + 3 gained fit in 5 slots: false
+## Box exchange
 classic boxes per exchanged rare box: 10
 
 ## XP boost

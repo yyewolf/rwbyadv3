@@ -123,7 +123,7 @@ func (cmd *profileCommand) banner(ctx context.Context, user discord.User, p *mod
 			{Label: "Dust", Value: profilecard.Number(p.Dust) + " ✨"},
 			{Label: "In auctions", Value: profilecard.Compact(p.LiensInAuction) + " Ⱡ"},
 			{Label: "Cards", Value: fmt.Sprintf("%d / %d", n.cards, p.MaxSlots(cmd.deps.Config.App.BackpackSize))},
-			{Label: "Boxes", Value: fmt.Sprintf("%d / %d", n.boxes, p.BackpackLevel)},
+			{Label: "Boxes", Value: fmt.Sprint(n.boxes)},
 			{Label: "Dungeons", Value: fmt.Sprintf("%d / %d left", dungeons.Left, dungeons.Max)},
 		},
 		Badges: badgeNames(held),

@@ -29,15 +29,13 @@ func TestRulebook(t *testing.T) {
 	b.Rule("amount 0 is refused", err == ErrBadAmount)
 	b.Rule("max amount per purchase", MaxAmount)
 
-	b.Section("Backpack extension price by current box slots")
+	b.Section("Backpack extension price by current backpack level")
 	for _, lvl := range []int64{1, 2, 3, 5, 10, 20} {
 		p, _ := Price(ItemBackpack, 1, lvl)
-		b.Rule(fmt.Sprint("slots ", lvl), p)
+		b.Rule(fmt.Sprint("level ", lvl), p)
 	}
 
-	b.Section("Box slots")
-	b.Rule("3 held + 2 gained fit in 5 slots", BoxesFit(3, 2, 5))
-	b.Rule("3 held + 3 gained fit in 5 slots", BoxesFit(3, 3, 5))
+	b.Section("Box exchange")
 	b.Rule("classic boxes per exchanged rare box", ExchangeNeed(1))
 
 	b.Section("XP boost")

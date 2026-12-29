@@ -73,7 +73,6 @@ export type Shop = {
 	dust: number;
 	boostUntil: number | null;
 	boxes: number;
-	boxSlots: number;
 	maxAmount: number;
 	items: ShopItem[];
 	cards: { id: string; name: string }[];

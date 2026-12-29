@@ -18,7 +18,6 @@ func TestRollRewards(t *testing.T) {
 		kind      models.ExpeditionKind
 		cardXP    int64
 		cardLevel int64
-		boxesLeft int64
 
 		want Rewards
 	}{
@@ -28,7 +27,6 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionMission,
 			cardXP:    100,
 			cardLevel: 10,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 100, Liens: 240},
 		},
 		{
@@ -37,17 +35,7 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionMission,
 			cardXP:    100,
 			cardLevel: 5,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 100, Liens: 190, ClassicBoxes: 1},
-		},
-		{
-			name:      "mission box does not fit the backpack",
-			rolls:     []float64{0.5, 0.05},
-			kind:      models.ExpeditionMission,
-			cardXP:    200,
-			cardLevel: 5,
-			boxesLeft: 0,
-			want:      Rewards{CardXP: 200, Liens: 190, BoxesDropped: true},
 		},
 		{
 			name:      "hunt pays triple, no boxes",
@@ -55,7 +43,6 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 7,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 300, Liens: 630},
 		},
 		{
@@ -64,17 +51,7 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 1,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 300, Liens: 450, ClassicBoxes: 1, RareBoxes: 1},
-		},
-		{
-			name:      "hunt rare box does not fit the backpack",
-			rolls:     []float64{0.5, 0.5, 0.1, 0.01},
-			kind:      models.ExpeditionHunt,
-			cardXP:    100,
-			cardLevel: 1,
-			boxesLeft: 1,
-			want:      Rewards{CardXP: 300, Liens: 450, ClassicBoxes: 1, BoxesDropped: true},
 		},
 		{
 			name:      "hunt drops only a rare box",
@@ -82,7 +59,6 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 1,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 300, Liens: 450, RareBoxes: 1},
 		},
 		{
@@ -91,7 +67,6 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionHunt,
 			cardXP:    100,
 			cardLevel: 7,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 150, Failed: true},
 		},
 		{
@@ -100,17 +75,16 @@ func TestRollRewards(t *testing.T) {
 			kind:      models.ExpeditionHunt,
 			cardXP:    101,
 			cardLevel: 7,
-			boxesLeft: 10,
 			want:      Rewards{CardXP: 151, Failed: true},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := rollRewards(lootkittest.At(tt.rolls...), tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft)
+			got := rollRewards(lootkittest.At(tt.rolls...), tt.kind, tt.cardXP, tt.cardLevel)
 			if got != tt.want {
-				t.Errorf("rollRewards(%v, %s, xp %d, level %d, boxes %d) = %+v, want %+v",
-					tt.rolls, tt.kind, tt.cardXP, tt.cardLevel, tt.boxesLeft, got, tt.want)
+				t.Errorf("rollRewards(%v, %s, xp %d, level %d) = %+v, want %+v",
+					tt.rolls, tt.kind, tt.cardXP, tt.cardLevel, got, tt.want)
 			}
 		})
 	}

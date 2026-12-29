@@ -24,7 +24,6 @@ var refusals = []struct {
 }{
 	{errNotEnoughLiens, "You don't have enough liens..."},
 	{errNotEnoughDust, "You don't have enough Dust crystals..."},
-	{errBackpackFull, "You already have too many loot boxes: open some, or buy a backpack extension."},
 	{errNotEnoughBoxes, "You don't have enough classic boxes..."},
 }
 
@@ -41,7 +40,6 @@ func Refusal(err error) (string, bool) {
 var (
 	errNotEnoughLiens = errors.New("not enough liens")
 	errNotEnoughDust  = errors.New("not enough dust")
-	errBackpackFull   = errors.New("not enough box slots")
 	errNotEnoughBoxes = errors.New("not enough classic boxes")
 )
 
@@ -179,17 +177,7 @@ func Purchase(ctx context.Context, db *models.DB, playerID string, item Item, am
 			r.BoostEnd = end
 
 		case ItemBoxes, ItemRareBoxes, ItemSpecialBox:
-			boxCount, err := tx.LootBoxes.
-				Where(ant.Eq(&models.LootBoxes.PlayerID, p.ID)).
-				Count(ctx)
-			if err != nil {
-				return err
-			}
-
 			gained := BoxesGained(item) * amount
-			if !BoxesFit(boxCount, gained, p.BackpackLevel) {
-				return errBackpackFull
-			}
 
 			boxType, boxTypeError := BoxTypeOf(item)
 			if boxTypeError != nil {
