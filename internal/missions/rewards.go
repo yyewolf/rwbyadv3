@@ -36,8 +36,6 @@ type Rewards struct {
 
 	// Failed is a hunt that came back with half the XP and nothing else.
 	Failed bool
-	// BoxesDropped says at least one rolled box did not fit the backpack.
-	BoxesDropped bool
 }
 
 // expeditionLoot names what an expedition can pay besides card XP.
@@ -74,9 +72,8 @@ func expeditionTable(kind models.ExpeditionKind, cardLevel int64) lootkit.Entry[
 
 // rollRewards decides what an expedition pays. cardXP is the XP a mission
 // would pay, as card.GetXPReward(missionCardXPMultiplier, boost) rolls it;
-// a hunt pays that times three. boxesLeft is the room left in the player's
-// backpack: rolled boxes beyond it are dropped.
-func rollRewards(rng lootkit.Source, kind models.ExpeditionKind, cardXP int64, cardLevel int64, boxesLeft int64) Rewards {
+// a hunt pays that times three.
+func rollRewards(rng lootkit.Source, kind models.ExpeditionKind, cardXP int64, cardLevel int64) Rewards {
 	multiplier := int64(1)
 	if kind == models.ExpeditionHunt {
 		multiplier = huntRewardMultiplier
@@ -95,20 +92,6 @@ func rollRewards(rng lootkit.Source, kind models.ExpeditionKind, cardXP int64, c
 		Liens:        int64(lootkit.Count(drops, liensLoot)),
 		ClassicBoxes: lootkit.Count(drops, classicLoot),
 		RareBoxes:    lootkit.Count(drops, rareLoot),
-	}
-
-	// Fill the backpack with the boxes that fit; the rest are skipped.
-	left := boxesLeft
-	if int64(r.ClassicBoxes) > left {
-		r.BoxesDropped = true
-		r.ClassicBoxes = int(left)
-		left = 0
-	} else {
-		left -= int64(r.ClassicBoxes)
-	}
-	if int64(r.RareBoxes) > left {
-		r.BoxesDropped = true
-		r.RareBoxes = int(left)
 	}
 
 	return r

@@ -75,7 +75,7 @@ func CurrencyOf(item Item) Currency {
 }
 
 // Price returns what one amount of item costs, in the item's currency.
-// backpackLevel is the player's current number of box slots.
+// backpackLevel is the player's current backpack level.
 func Price(item Item, amount int64, backpackLevel int64) (int64, error) {
 	if item != ItemBackpack && amount < 1 {
 		return 0, ErrBadAmount
@@ -127,12 +127,6 @@ func BoxTypeOf(item Item) (models.LootBoxType, error) {
 	}
 }
 
-// BoxesFit reports whether gained more boxes still fit in the backpack:
-// the boxes a player holds may never exceed their number of box slots.
-func BoxesFit(currentBoxes int64, gained int64, backpackLevel int64) bool {
-	return currentBoxes+gained <= backpackLevel
-}
-
 // ExchangeNeed returns how many classic boxes one exchange amount consumes.
 func ExchangeNeed(amount int64) int64 {
 	return ExchangeCost * amount
@@ -160,7 +154,7 @@ func Name(item Item) string {
 	case ItemBoxExchange:
 		return "Box exchange (" + itoa(ExchangeCost) + " classic for 1 rare)"
 	case ItemBackpack:
-		return "Backpack extension (+1 box slot)"
+		return "Backpack extension (more card slots)"
 	case ItemSpecialBox:
 		return "Special box"
 	}
@@ -168,7 +162,7 @@ func Name(item Item) string {
 }
 
 // PriceTag is an item's price for one unit, as the price list shows it.
-// backpackLevel is the player's current number of box slots.
+// backpackLevel is the player's current backpack level.
 func PriceTag(item Item, backpackLevel int64) string {
 	price, err := Price(item, 1, backpackLevel)
 	if err != nil {

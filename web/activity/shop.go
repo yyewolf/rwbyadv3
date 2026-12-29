@@ -45,7 +45,6 @@ type activityShop struct {
 	// without one.
 	BoostUntil *int64             `json:"boostUntil"`
 	Boxes      int                `json:"boxes"`
-	BoxSlots   int64              `json:"boxSlots"`
 	MaxAmount  int                `json:"maxAmount"`
 	Items      []activityShopItem `json:"items"`
 	// Cards is what a special box may be bought for, by name.
@@ -95,7 +94,6 @@ func (h *Handler) shopState(ctx context.Context, playerID string) (*activityShop
 		Liens:     p.Liens,
 		Dust:      p.Dust,
 		Boxes:     len(p.Lootboxes),
-		BoxSlots:  p.BackpackLevel,
 		MaxAmount: shop.MaxAmount,
 		Items:     make([]activityShopItem, 0, len(shop.Items)),
 		Cards:     shopCardTypes(),

@@ -124,12 +124,11 @@ func TestRewardStory(t *testing.T) {
 			name:    "known flavour with boxes keeps the extra lines",
 			kind:    models.ExpeditionHunt,
 			flavor:  "destroy_beacon",
-			rewards: Rewards{CardXP: 300, Liens: 627, ClassicBoxes: 1, RareBoxes: 1, BoxesDropped: true},
+			rewards: Rewards{CardXP: 300, Liens: 627, ClassicBoxes: 1, RareBoxes: 1},
 			want: []string{
 				"You successfully destroyed **Beacon** !\nYou earned : **300** XP and **627** Ⱡ",
 				"1 Classic Box(es)",
 				"1 Rare Box(es)",
-				"Some boxes did not fit in your backpack.",
 			},
 		},
 		{

@@ -74,7 +74,7 @@
 			</div>
 			<div>
 				<dt class="act-label">Boxes</dt>
-				<dd>{shop.boxes} / {shop.boxSlots}</dd>
+				<dd>{shop.boxes}</dd>
 			</div>
 			<div>
 				<dt class="act-label">XP boost</dt>

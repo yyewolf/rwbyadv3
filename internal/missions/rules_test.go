@@ -31,40 +31,35 @@ func TestRulebook(t *testing.T) {
 	const n = 20_000
 	for _, k := range []models.ExpeditionKind{models.ExpeditionMission, models.ExpeditionHunt} {
 		for _, lvl := range []int64{1, 10, 50} {
-			for _, left := range []int64{5, 1, 0} {
-				seed(1)
-				rng := seeded
-				var failed, classic, rare, dropped int
-				var xps = map[int64]bool{}
-				lo, hi, sum, paid := int64(1<<62), int64(0), int64(0), 0
-				for range n {
-					r := rollRewards(rng, k, 100, lvl, left)
-					xps[r.CardXP] = true
-					if r.Failed {
-						failed++
-						if r.Liens != 0 || r.ClassicBoxes+r.RareBoxes != 0 {
-							t.Fatal("a failed hunt paid more than XP")
-						}
-						continue
+			seed(1)
+			rng := seeded
+			var failed, classic, rare int
+			var xps = map[int64]bool{}
+			lo, hi, sum, paid := int64(1<<62), int64(0), int64(0), 0
+			for range n {
+				r := rollRewards(rng, k, 100, lvl)
+				xps[r.CardXP] = true
+				if r.Failed {
+					failed++
+					if r.Liens != 0 || r.ClassicBoxes+r.RareBoxes != 0 {
+						t.Fatal("a failed hunt paid more than XP")
 					}
-					paid++
-					lo, hi, sum = min(lo, r.Liens), max(hi, r.Liens), sum+r.Liens
-					classic += r.ClassicBoxes
-					rare += r.RareBoxes
-					if r.BoxesDropped {
-						dropped++
-					}
+					continue
 				}
-				xpList := []int64{}
-				for _, x := range []int64{50, 100, 150, 300} {
-					if xps[x] {
-						xpList = append(xpList, x)
-					}
-				}
-				b.Linef("%s level %d room %d: %.1f%% xp%v liens %d/%d/%d classic %.1f%% rare %.1f%% dropped %d",
-					k, lvl, left, float64(failed)*100/n, xpList, lo, sum/int64(max(paid, 1)), hi,
-					float64(classic)*100/n, float64(rare)*100/n, dropped)
+				paid++
+				lo, hi, sum = min(lo, r.Liens), max(hi, r.Liens), sum+r.Liens
+				classic += r.ClassicBoxes
+				rare += r.RareBoxes
 			}
+			xpList := []int64{}
+			for _, x := range []int64{50, 100, 150, 300} {
+				if xps[x] {
+					xpList = append(xpList, x)
+				}
+			}
+			b.Linef("%s level %d: %.1f%% xp%v liens %d/%d/%d classic %.1f%% rare %.1f%%",
+				k, lvl, float64(failed)*100/n, xpList, lo, sum/int64(max(paid, 1)), hi,
+				float64(classic)*100/n, float64(rare)*100/n)
 		}
 	}
 
@@ -74,7 +69,7 @@ func TestRulebook(t *testing.T) {
 		rng := seeded
 		lo, hi := int64(1<<62), int64(0)
 		for range 5_000 {
-			r := rollRewards(rng, models.ExpeditionMission, 100, lvl, 5)
+			r := rollRewards(rng, models.ExpeditionMission, 100, lvl)
 			lo, hi = min(lo, r.Liens), max(hi, r.Liens)
 		}
 		b.Linef("level %d: %d..%d", lvl, lo, hi)
