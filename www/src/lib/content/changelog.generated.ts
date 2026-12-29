@@ -53,7 +53,8 @@ export const RELEASES: Release[] = [
 		version: '2.2.0',
 		date: '2026-12-29',
 		notes: [
-			'Your backpack holds twice as many cards, each backpack extension adds twice the room, and there is no longer a limit on loot boxes.'
+			'Your backpack holds twice as many cards, each backpack extension adds twice the room, and there is no longer a limit on loot boxes.',
+			'The fan game notice now credits VIZ Media, the current owner of RWBY.'
 		]
 	}
 ];
