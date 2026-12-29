@@ -15,7 +15,6 @@ type enemy struct {
 	Card          string
 	Name          string
 	Body          string
-	Palette       []string
 	Pos, Face     vec
 	R             float64
 	HP, MaxHP     float64
@@ -66,7 +65,6 @@ func newEnemy(id int, def *cards.Card, level int64, iv float64, rarity int, beha
 		Card:     def.ID,
 		Name:     def.Name,
 		Body:     cards.BodyOf(def),
-		Palette:  cards.PaletteOf(def),
 		damage:   float64(st.Damage),
 		armor:    float64(st.Armor),
 		Behavior: behavior,

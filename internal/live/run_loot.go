@@ -328,61 +328,51 @@ func (r *Run) openSlashes() {
 }
 
 // wallShot is a player projectile whose path this step may end on a cracked
-// wall; wallRoll is a roll or dash that may sweep into one.
+// wall.
 type wallShot struct {
 	pr   *projectile
 	from vec
 	life float64
 }
 
-type wallRoll struct {
-	p    *player
-	from vec
-}
-
-// beginWalls snapshots the shots and rolls before the combat steps.
-func (r *Run) beginWalls() ([]wallShot, []wallRoll) {
+// beginWalls snapshots the shots before the combat steps.
+func (r *Run) beginWalls() []wallShot {
 	var shots []wallShot
 	for _, pr := range r.projs {
 		if !pr.Hostile {
 			shots = append(shots, wallShot{pr: pr, from: pr.Pos, life: pr.Life})
 		}
 	}
-	var rolls []wallRoll
-	for _, p := range r.playersSorted() {
-		if p.motion != nil && p.motion.invuln {
-			rolls = append(rolls, wallRoll{p: p, from: p.Pos})
-		}
-	}
-	return shots, rolls
+	return shots
 }
 
 // endWalls opens every cracked wall the step's stopped shots were blocked
 // by and the step's rolls and dashes swept into.
-func (r *Run) endWalls(dt float64, shots []wallShot, rolls []wallRoll) {
+func (r *Run) endWalls(dt float64, shots []wallShot) {
 	live := make(map[*projectile]bool, len(r.projs))
 	for _, pr := range r.projs {
 		live[pr] = true
 	}
 	for _, s := range shots {
-		if live[s.pr] {
-			continue
-		}
-		// The shot was stopped somewhere along its step: walk the path it
-		// flew until it was blocked.
-		seg := s.pr.Vel.mul(math.Min(dt, s.life))
-		steps := int(seg.len()/8) + 1
-		for i := 0; i <= steps; i++ {
-			r.openCrackedBy(s.from.add(seg.mul(float64(i)/float64(steps))), 8)
+		// A shot that was stopped flew some of its step first.
+		if !live[s.pr] {
+			r.openAlong(s.from, s.from.add(s.pr.Vel.mul(math.Min(dt, s.life))), 8)
 		}
 	}
-	for _, w := range rolls {
-		seg := w.p.Pos.sub(w.from)
-		steps := int(seg.len()/8) + 1
-		for i := 0; i <= steps; i++ {
+	for _, p := range r.playersSorted() {
+		for _, s := range p.sweeps {
 			// A rolled-into wall is touched by the player's circle, pushed
 			// out a hair past its edge.
-			r.openCrackedBy(w.from.add(seg.mul(float64(i)/float64(steps))), playerRadius+1)
+			r.openAlong(s.from, s.to, playerRadius+1)
 		}
+	}
+}
+
+// openAlong opens every cracked wall within reach of a stretch.
+func (r *Run) openAlong(from, to vec, reach float64) {
+	seg := to.sub(from)
+	steps := int(seg.len()/8) + 1
+	for i := 0; i <= steps; i++ {
+		r.openCrackedBy(from.add(seg.mul(float64(i)/float64(steps))), reach)
 	}
 }

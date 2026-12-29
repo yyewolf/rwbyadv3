@@ -39,6 +39,9 @@ type Run struct {
 	spikeT  float64
 	changed bool // progress worth saving happened
 
+	view    []byte // the room and the minimap as last sent
+	viewNew bool   // the last step changed them
+
 	loot     []pickup               // the current room's pickups on the floor
 	drops    []dropInfo             // the room's kill drops, in marker order
 	dropsFor map[int]dropInfo       // each Grimm's drop, by wire id
@@ -101,6 +104,11 @@ func NewRun(f Fighter, floor *dungeons.Floor, saved *RunState) *Run {
 	}
 	r.buildRoom(r.cur)
 	r.spawnRoomEnemies(r.cur)
+	// The boss fell but the run was never paid: it is still won.
+	if r.cleared[floor.Boss] {
+		r.phase = "won"
+	}
+	r.refreshView()
 	return r
 }
 
@@ -373,7 +381,8 @@ func (r *Run) killEnemy(e *enemy) {
 		r.phase = "won"
 		r.teles = nil
 	}
-	if len(r.liveEnemies()) == 0 {
+	// The boss takes the room with it, whatever it called.
+	if e.Behavior == "boss" || len(r.liveEnemies()) == 0 {
 		r.clearRoom()
 	}
 }
@@ -402,24 +411,20 @@ func (r *Run) clearRoom() {
 // spike clock, the combat, the enemies back onto the grid, then the doors.
 // Events raised so far are cleared here, not by Snapshot.
 func (r *Run) Step(dt float64) {
-	r.events = append(r.events[:0], r.events[r.sent:]...)
-	defer func() { r.sent = len(r.events) }()
+	r.beginStep(dt)
+	defer r.endStep()
+	defer r.refreshView()
 	if r.phase != "fight" {
 		// The run stays won or lost: the hub owns the end screen.
 		return
 	}
 	r.openSlashes()
-	shots, rolls := r.beginWalls()
+	shots := r.beginWalls()
 	r.stepSpikes(dt)
 	r.stepCombat(dt)
 	r.stepRage()
-	r.endWalls(dt, shots, rolls)
+	r.endWalls(dt, shots)
 	r.stepPickups()
-	// The boss behaviour clamps itself to the arena's world, a little
-	// taller than a room: bring everyone back onto the grid.
-	for _, e := range r.liveEnemies() {
-		e.Pos = r.solids.Collide(e.Pos, e.R, e.airborne())
-	}
 	r.stepDoors()
 }
 
@@ -507,7 +512,8 @@ func (r *Run) State() RunState {
 	sort.Strings(st.Opened)
 	st.Taken = append(st.Taken, r.taken...)
 	if ps := r.playersSorted(); len(ps) > 0 {
-		st.HP = ps[0].HP
+		// 0 means a run that never started, which begins at full health.
+		st.HP = math.Max(1, ps[0].HP)
 	}
 	return st
 }

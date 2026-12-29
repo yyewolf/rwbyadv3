@@ -77,7 +77,18 @@ type player struct {
 	semHeal   int
 	semPower  int
 	lastInput int
+
+	// ackAge is how long the last move input has been in force, so the
+	// client knows which of its own moments a snapshot shows. ahead is how
+	// much of the coming step an input already played out.
+	ackAge float64
+	ahead  float64
+	// sweeps are the stretches rolled or dashed through since the last step.
+	sweeps []sweep
 }
+
+// sweep is one stretch of a roll or a dash.
+type sweep struct{ from, to vec }
 
 type motion struct {
 	dir    vec
@@ -324,6 +335,10 @@ func (w *World) respawn(p *player, hpFrac float64) {
 
 // Input is one client input.
 type Input struct {
+	// At is how long after the last step the input arrived, in seconds. The
+	// hub stamps it; a client cannot.
+	At float64 `json:"-"`
+
 	T   string  `json:"t"` // mv, sk, roll, sem
 	X   float64 `json:"x"`
 	Y   float64 `json:"y"`
@@ -358,6 +373,7 @@ func (w *World) Input(playerID string, in Input) {
 	if p == nil {
 		return
 	}
+	w.catchUp(p, in.At)
 	switch in.T {
 	case "mv":
 		move, ok := dir(in.X, in.Y)
@@ -371,7 +387,7 @@ func (w *World) Input(playerID string, in Input) {
 		if face, ok := dir(in.FX, in.FY); ok && face.len() > 0.01 {
 			p.Face = face.norm()
 		}
-		p.lastInput = in.Seq
+		p.lastInput, p.ackAge = in.Seq, -in.At
 	case "sk":
 		aim, ok := dir(in.FX, in.FY)
 		if !ok {
@@ -385,15 +401,26 @@ func (w *World) Input(playerID string, in Input) {
 	}
 }
 
+// catchUp plays the player on to the moment an input arrived, so what they did
+// until then is over and the input starts where the client started it. The next
+// step plays only the rest.
+func (w *World) catchUp(p *player, at float64) {
+	if at <= p.ahead {
+		return
+	}
+	w.stepPlayer(p, at-p.ahead)
+	p.ahead = at
+}
+
 func (w *World) inputSkill(p *player, i int, aim vec) {
-	if p.down > 0 || p.motion != nil || i < 0 || i >= len(p.Skills) || p.cds[i] > 0 {
+	if p.down > 0 || p.motion != nil || i < 0 || i >= len(p.Skills) || p.cds[i] > cooldownGrace {
 		return
 	}
 	if aim.len() > 0.01 {
 		p.Face = aim.norm()
 	}
 	s := p.Skills[i]
-	p.cds[i] = s.Cooldown
+	p.cds[i] += s.Cooldown
 	dmg := float64(s.Power) * p.damage / 50
 	p.anim, p.animT = "attack", 0.2
 	switch s.Kind {
@@ -431,14 +458,14 @@ func (w *World) inputSkill(p *player, i int, aim vec) {
 }
 
 func (w *World) inputRoll(p *player) {
-	if p.down > 0 || p.motion != nil || p.rollCD > 0 {
+	if p.down > 0 || p.motion != nil || p.rollCD > cooldownGrace {
 		return
 	}
 	d := p.Move
 	if d.len() < 0.1 {
 		d = p.Face
 	}
-	p.rollCD = rollCooldown
+	p.rollCD += rollCooldown
 	p.motion = &motion{dir: d.norm(), total: rollTime, dist: rollDistance, invuln: true, hit: true}
 	w.events = append(w.events, event{K: "roll", X: p.Pos.X, Y: p.Pos.Y, ID: p.ID})
 }
@@ -472,11 +499,30 @@ func (w *World) inputSemblance(p *player) {
 
 // --- simulation ----------------------------------------------------------
 
+// beginStep opens a step: the events the last snapshots carried go, those
+// inputs raised since stay, and the clocks advance whatever the phase. Call
+// endStep once the step is over.
+func (w *World) beginStep(dt float64) {
+	w.events = append(w.events[:0], w.events[w.sent:]...)
+	w.ticks++
+	for _, p := range w.players {
+		p.ackAge += dt
+	}
+}
+
+func (w *World) endStep() {
+	w.sent = len(w.events)
+	for _, p := range w.players {
+		p.sweeps = p.sweeps[:0]
+	}
+}
+
 // stepCombat advances the combat by dt: the players, the projectiles, the
 // enemies, then the telegraphs, in that order.
 func (w *World) stepCombat(dt float64) {
 	for _, p := range w.playersSorted() {
-		w.stepPlayer(p, dt)
+		w.stepPlayer(p, dt-p.ahead)
+		p.ahead = 0
 	}
 	w.stepProjectiles(dt)
 	for _, e := range w.liveEnemies() {
@@ -505,9 +551,12 @@ func (w *World) stepPlayer(p *player, dt float64) {
 	if p.sinceHit > auraRegenDelay {
 		p.Aura = math.Min(p.MaxAura, p.Aura+p.MaxAura*auraRegenRate*dt)
 	}
-	if m := p.motion; m != nil {
-		step := m.dist / m.total * dt
-		p.Pos = w.collide(p.Pos.add(m.dir.mul(step)), playerRadius)
+	// A roll that ends partway leaves the rest of the step to walk.
+	for m := p.motion; m != nil && dt > 1e-9; m = p.motion {
+		slice := math.Min(dt, m.total-m.t)
+		from := p.Pos
+		p.Pos = w.collide(p.Pos.add(m.dir.mul(m.dist/m.total*slice)), playerRadius)
+		p.sweeps = append(p.sweeps, sweep{from, p.Pos})
 		if !m.hit {
 			// A dash hurts every enemy it sweeps through, each once.
 			for _, e := range w.reachable() {
@@ -521,13 +570,13 @@ func (w *World) stepPlayer(p *player, dt float64) {
 				}
 			}
 		}
-		m.t += dt
-		if m.t >= m.total {
+		m.t += slice
+		dt -= slice
+		if m.t >= m.total-1e-9 {
 			p.motion = nil
 		}
-		return
 	}
-	if p.Move.len() > 0 {
+	if dt > 1e-9 && p.Move.len() > 0 {
 		p.Pos = w.collide(p.Pos.add(p.Move.mul(p.speed*dt)), playerRadius)
 		if p.anim == "idle" {
 			p.anim = "walk"

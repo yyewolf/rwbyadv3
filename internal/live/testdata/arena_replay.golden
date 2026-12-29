@@ -76,7 +76,7 @@ start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,2
 7.05 hit id=1 n=114 at=542,391
 7.20 roll id=1 n=0 at=523,382
 7.45 slash id=1 n=0 at=466,246
-7.50 roll id=1 n=0 at=469,254
+7.50 roll id=1 n=0 at=469,253
 7.65 hit id=1 n=93 at=526,391
 7.65 hurt id=1 n=129 at=523,362
 7.65 boom id=13 n=0 at=540,421
@@ -153,17 +153,17 @@ start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,2
 13.75 slash id=1 n=0 at=550,444
 13.80 roll id=1 n=0 at=547,437
 13.80 hit id=1 n=122 at=483,269
-13.85 sem id=1 n=0 at=530,398
+13.85 sem id=1 n=0 at=530,399
 13.85 hit id=1 n=532 at=500,269
-13.85 heal id=1 n=61 at=530,378
-14s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-15s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-16s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-17s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-18s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-19s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-20s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
-21s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,398 | e0 beowolf hp=0 wind at=488,299
+13.85 heal id=1 n=61 at=530,379
+14s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+15s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+16s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+17s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+18s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+19s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+20s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
+21s: phase=won rounds=1 p1 hp=351 aura=0 charge=38 at=530,399 | e0 beowolf hp=0 wind at=488,299
 22s: phase=fight rounds=2 p1 hp=515 aura=266 charge=38 at=585,553 | e0 queen-lancer hp=9000 idle at=484,290
 22.30 slash id=1 n=0 at=570,516
 22.50 slash id=1 n=0 at=559,485
@@ -180,7 +180,7 @@ start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,2
 23.70 slash id=1 n=0 at=516,373
 23.75 hit id=1 n=124 at=511,280
 23.90 roll id=1 n=0 at=516,373
-24s: phase=fight rounds=2 p1 hp=515 aura=266 charge=87 at=547,456 | e0 queen-lancer hp=8314 wind at=496,322
+24s: phase=fight rounds=2 p1 hp=515 aura=266 charge=87 at=548,456 | e0 queen-lancer hp=8314 wind at=496,322
 24.15 slash id=1 n=0 at=569,511
 24.20 roll id=1 n=0 at=566,503
 24.35 hit id=1 n=99 at=488,280
@@ -324,8 +324,8 @@ start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,2
 43s: phase=won rounds=2 p1 hp=515 aura=79 charge=59 at=521,385 | e0 queen-lancer hp=0 wind at=540,436
 43.70 roll id=1 n=0 at=426,568
 43.90 slash id=1 n=0 at=457,404
-44s: phase=fight rounds=3 p1 hp=515 aura=266 charge=59 at=461,380 | e0 boarbatusk hp=9000 idle at=477,294
-44.05 hit id=1 n=104 at=491,264
+44.00 hit id=1 n=104 at=491,264
+44s: phase=fight rounds=3 p1 hp=515 aura=266 charge=66 at=461,380 | e0 boarbatusk hp=8895 idle at=477,294
 44.35 slash id=1 n=0 at=466,356
 44.35 hit id=1 n=140 at=488,264
 44.40 roll id=1 n=0 at=466,356
@@ -373,9 +373,9 @@ start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,2
 48.05 roll id=1 n=0 at=470,335
 48.05 hit id=1 n=95 at=466,264
 48.25 roll id=1 n=0 at=470,335
-48.50 slash id=1 n=0 at=443,480
-48.70 slash id=1 n=0 at=449,448
-48.75 roll id=1 n=0 at=450,440
+48.50 slash id=1 n=0 at=443,481
+48.70 slash id=1 n=0 at=449,449
+48.75 roll id=1 n=0 at=450,441
 48.75 hit id=1 n=109 at=486,264
 48.85 hit id=1 n=86 at=480,264
 48.90 hurt id=1 n=123 at=470,315
@@ -448,10 +448,10 @@ start: p1 hp=515 aura=266 charge=0 at=606,576 | e0 beowolf hp=9000 idle at=480,2
 54.60 roll id=1 n=0 at=470,335
 54.60 hit id=1 n=99 at=468,264
 54.80 roll id=1 n=0 at=470,335
-55s: phase=fight rounds=3 p1 hp=515 aura=39 charge=63 at=443,480 | e0 boarbatusk hp=1675 wind at=477,294
-55.05 slash id=1 n=0 at=443,480
-55.25 slash id=1 n=0 at=449,448
-55.30 roll id=1 n=0 at=450,440
+55s: phase=fight rounds=3 p1 hp=515 aura=39 charge=63 at=443,481 | e0 boarbatusk hp=1675 wind at=477,294
+55.05 slash id=1 n=0 at=443,481
+55.25 slash id=1 n=0 at=449,449
+55.30 roll id=1 n=0 at=450,441
 55.30 hit id=1 n=116 at=490,264
 55.40 hit id=1 n=98 at=475,264
 55.45 boom id=71 n=0 at=477,294

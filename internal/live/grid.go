@@ -164,5 +164,8 @@ func (g *Grid) Blocks(p vec) bool {
 	return false
 }
 
+// Confine pushes the boss out of everything solid.
+func (g *Grid) Confine(p vec, r float64) vec { return g.Collide(p, r, false) }
+
 // Size is the room's world size in pixels.
 func (g *Grid) Size() (w, h float64) { return float64(g.W) * TileSize, float64(g.H) * TileSize }

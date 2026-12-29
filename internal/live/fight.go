@@ -126,10 +126,23 @@ func (f *Fight) TakeGrowth() int {
 }
 
 // SetPool applies the database's truth after a flush: the boss's max
-// health and current health, without touching the fight's phase.
+// health and current health, without touching the fight's phase. What was
+// dealt while the flush was under way is not in the row yet: it stays off the
+// bar.
 func (f *Fight) SetPool(maxHP, dealt float64) {
-	f.boss.MaxHP = maxHP
-	f.boss.HP = math.Max(0, maxHP-dealt)
+	for _, d := range f.dealtSince {
+		dealt += d
+	}
+	f.boss.MaxHP = maxHP + float64(f.growths)*bossHPPerPlayer
+	f.boss.HP = math.Max(0, f.boss.MaxHP-dealt)
+}
+
+// Requeue takes back what a failed flush could not save.
+func (f *Fight) Requeue(damage map[string]int, grow int) {
+	for id, d := range damage {
+		f.dealtSince[id] += float64(d)
+	}
+	f.growths += grow
 }
 
 // End ends an arena fight: the phase settles on won or lost, the telegraphs
@@ -165,9 +178,8 @@ func (f *Fight) hasPendingDamage() bool {
 // after each step carries the events of that step and of the inputs applied
 // since the previous one.
 func (f *Fight) Step(dt float64) {
-	f.events = append(f.events[:0], f.events[f.sent:]...)
-	defer func() { f.sent = len(f.events) }()
-	f.ticks++
+	f.beginStep(dt)
+	defer f.endStep()
 	if f.phase != "fight" {
 		// Practice rounds cycle back to a fresh fight; an arena fight stays
 		// won or lost: the database owns the outcome and the hub closes it.
