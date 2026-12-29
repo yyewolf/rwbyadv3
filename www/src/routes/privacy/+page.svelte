@@ -148,8 +148,8 @@
 		</li>
 		<li>
 			<strong>GitHub:</strong> a report sent with <code>/report</code> becomes a public issue on the
-			game's GitHub page. It shows your title, your description and your Discord ID. If you use
-			<code>/star</code>, GitHub tells the game who you are there and whether you starred the
+			game's GitHub page. It shows the title and the description you wrote, not who you are. If you
+			use <code>/star</code>, GitHub tells the game who you are there and whether you starred the
 			project. See the
 			<a
 				href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
