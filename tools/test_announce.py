@@ -12,30 +12,37 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import announce  # noqa: E402
-from changelog import collect  # noqa: E402
+from changelog import collect_typed  # noqa: E402
 
 
 class Render(unittest.TestCase):
-    def test_stable_links_the_changelog(self):
-        self.assertEqual(announce.render('1.2.0', ['Faster pulls']), [
-            '## RWBY Adventures 1.2.0\n- Faster pulls\n'
+    def test_stable_separates_fixes_and_links_the_changelog(self):
+        notes = [('fix', 'No more crash'), ('feat', 'Faster pulls'), ('perf', 'Quicker pages')]
+        self.assertEqual(announce.render('1.2.0', notes), [
+            '## RWBY Adventures 1.2.0\n'
+            '### New\n- Faster pulls\n- Quicker pages\n'
+            '### Fixes\n- No more crash\n'
             '-# Every release: https://rwbyadventures.com/changelog/'
         ])
 
-    def test_rc_has_no_link(self):
-        self.assertEqual(announce.render('1.2.0-rc.1', ['Faster pulls']),
-                         ['## RWBY Adventures 1.2.0-rc.1\n- Faster pulls'])
+    def test_rc_has_no_link_and_no_empty_section(self):
+        self.assertEqual(announce.render('1.2.0-rc.1', [('fix', 'No more crash')]),
+                         ['## RWBY Adventures 1.2.0-rc.1\n### Fixes\n- No more crash'])
 
     def test_long_releases_split_between_notes(self):
-        notes = [f'{i} ' + 'x' * 300 for i in range(30)]
-        messages = announce.render('1.2.0', notes)
-        self.assertGreater(len(messages), 1)
-        self.assertTrue(all(len(m) <= announce.MESSAGE_LIMIT for m in messages))
-        lines = '\n'.join(messages).split('\n')
-        self.assertEqual(lines[1:-1], [f'- {n}' for n in notes])
+        # Every split point: a heading must never end a message.
+        for size in range(250, 350):
+            notes = [('feat' if i < 15 else 'fix', f'{i} ' + 'x' * size) for i in range(30)]
+            messages = announce.render('1.2.0', notes)
+            self.assertGreater(len(messages), 1)
+            for message in messages:
+                self.assertLessEqual(len(message), announce.MESSAGE_LIMIT)
+                self.assertFalse(message.split('\n')[-1].startswith('#'))
+            lines = [x for x in '\n'.join(messages).split('\n') if x.startswith('- ')]
+            self.assertEqual(lines, [f'- {n}' for _, n in notes])
 
     def test_oversized_note_is_cut(self):
-        messages = announce.render('1.2.0', ['x' * 5000])
+        messages = announce.render('1.2.0', [('feat', 'x' * 5000)])
         self.assertTrue(all(len(m) <= announce.MESSAGE_LIMIT for m in messages))
 
 
@@ -56,18 +63,19 @@ class Ranges(unittest.TestCase):
 
             git('init')
             commit('feat: a\n\nplayer: first', '1.0.0-rc.1', '1.0.0')
-            commit('feat: b\n\nplayer: second', '1.1.0-rc.1')
+            commit('fix(forge)!: b\n\nplayer: second', '1.1.0-rc.1')
             commit('feat: untagged\n\nplayer: third')
             commit('feat: c\n\nplayer: fourth', '1.1.0-rc.2')
             commit('chore(release): cut 1.1.0', '1.1.0-rc.3', '1.1.0')
 
             def notes(version):
-                return collect(repo, announce.previous_tag(repo, version), version)
+                return collect_typed(repo, announce.previous_tag(repo, version), version)
 
-            self.assertEqual(notes('1.1.0-rc.1'), ['Second'])
-            self.assertEqual(notes('1.1.0-rc.2'), ['Third', 'Fourth'])
+            self.assertEqual(notes('1.1.0-rc.1'), [('fix', 'Second')])
+            self.assertEqual(notes('1.1.0-rc.2'), [('feat', 'Third'), ('feat', 'Fourth')])
             self.assertEqual(notes('1.1.0-rc.3'), [])
-            self.assertEqual(notes('1.1.0'), ['Second', 'Third', 'Fourth'])
+            self.assertEqual(notes('1.1.0'),
+                             [('fix', 'Second'), ('feat', 'Third'), ('feat', 'Fourth')])
 
 
 class Send(unittest.TestCase):
