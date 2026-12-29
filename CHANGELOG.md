@@ -9,6 +9,9 @@ by tools/changelog.py.
 ### Added
 
 - **backpack:** Double card space and drop the box limit
+### Fixed
+
+- **legal:** Credit viz media as rwby owner
 
 ## [2.1.1] - 2026-12-29
 ### Fixed
