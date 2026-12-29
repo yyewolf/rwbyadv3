@@ -47,6 +47,8 @@ PLAYER_RE = re.compile(r'^[ \t]*player:[ \t]*(.*?)[ \t]*$', re.IGNORECASE)
 # Lines that end a wrapped note: markdown structure (heading, list item,
 # quote, fence) or a git trailer such as Co-authored-by.
 NOTE_END_RE = re.compile(r'^[ \t]*(#|[-*+>] |\d+[.)] |```|[A-Za-z][\w-]*-by:)')
+# The type of a conventional commit title: feat(forge)!: ... -> feat.
+TYPE_RE = re.compile(r'^([a-z]+)(?:\([^)]*\))?!?:')
 PR_REF_RE = re.compile(r'\s*\(#\d+\)$')
 # The template ships an unedited "player: ..." example; never render it.
 PLACEHOLDER_NOTES = {'', '...', '…'}
@@ -117,18 +119,25 @@ def sentence_case(note: str) -> str:
 
 
 def collect(repo: Path, start: str | None, end: str) -> list[str]:
+    return [note for _, note in collect_typed(repo, start, end)]
+
+
+def collect_typed(repo: Path, start: str | None, end: str) -> list[tuple[str, str]]:
+    """The player notes of a range, oldest first, each with the conventional
+    type of its commit ('feat', 'fix', ...; '' when the title has none)."""
     rng = end if start is None else f'{start}..{end}'
     raw = git(repo, 'log', '--format=%x1f%B%x1e', rng)
-    notes: list[str] = []
+    notes: list[tuple[str, str]] = []
     seen: set[str] = set()
     for record in reversed(raw.split('\x1e')):  # oldest first
         message = record.strip().lstrip('\x1f')
         if not message:
             continue
+        title = TYPE_RE.match(message)
         for note in map(sentence_case, player_notes(message)):
             if note not in seen:
                 seen.add(note)
-                notes.append(note)
+                notes.append((title.group(1) if title else '', note))
     return notes
 
 

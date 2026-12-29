@@ -6,7 +6,8 @@
 A stable version (1.2.0) posts every note since the previous stable. A
 release candidate (1.2.0-rc.3) posts only what is new since the tag before
 it, so preprod testers never read the same note twice. A release without
-player notes posts nothing.
+player notes posts nothing. Notes from `fix` commits go under Fixes, all
+others under New.
 
 Reads DISCORD_TOKEN and CHANGELOG_CHANNEL_ID, both kept in the GitHub
 environment of the release (beta, prod). --dry-run needs neither.
@@ -23,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from changelog import ROOT, STABLE_RE, collect, discord_safe, git, stable_tags  # noqa: E402
+from changelog import ROOT, STABLE_RE, collect_typed, discord_safe, git, stable_tags  # noqa: E402
 
 API = 'https://discord.com/api/v10'
 RC_RE = re.compile(r'^\d+\.\d+\.\d+-rc\.\d+$')
@@ -44,20 +45,32 @@ def previous_tag(repo: Path, version: str) -> str | None:
     return git(repo, 'describe', '--tags', '--abbrev=0', '--match', '[0-9]*', f'{version}^').strip()
 
 
-def render(version: str, notes: list[str]) -> list[str]:
+def render(version: str, notes: list[tuple[str, str]]) -> list[str]:
     """The messages to send, each within Discord's length limit."""
-    lines = [f'## RWBY Adventures {version}']
-    lines += [f'- {discord_safe(note)}' for note in notes]
+    sections = [
+        ('New', [note for kind, note in notes if kind != 'fix']),
+        ('Fixes', [note for kind, note in notes if kind == 'fix']),
+    ]
+    # A heading travels with the line after it, so a split never strands it at
+    # the end of a message.
+    blocks: list[str] = []
+    heading = f'## RWBY Adventures {version}\n'
+    for title, section in sections:
+        if section:
+            heading += f'### {title}\n'
+        for note in section:
+            blocks.append(heading + f'- {discord_safe(note)}')
+            heading = ''
     if STABLE_RE.match(version):
-        lines.append(f'-# Every release: {CHANGELOG_URL}')
+        blocks.append(f'-# Every release: {CHANGELOG_URL}')
     messages: list[str] = []
-    for line in lines:
-        if len(line) > MESSAGE_LIMIT:
-            line = line[: MESSAGE_LIMIT - 1] + '…'
-        if messages and len(messages[-1]) + 1 + len(line) <= MESSAGE_LIMIT:
-            messages[-1] += '\n' + line
+    for block in blocks:
+        if len(block) > MESSAGE_LIMIT:
+            block = block[: MESSAGE_LIMIT - 1] + '…'
+        if messages and len(messages[-1]) + 1 + len(block) <= MESSAGE_LIMIT:
+            messages[-1] += '\n' + block
         else:
-            messages.append(line)
+            messages.append(block)
     return messages
 
 
@@ -102,7 +115,7 @@ def main() -> None:
     if not git(ROOT, 'tag', '--list', args.version).strip():
         sys.exit(f'announce: no tag {args.version}')
 
-    notes = collect(ROOT, previous_tag(ROOT, args.version), args.version)
+    notes = collect_typed(ROOT, previous_tag(ROOT, args.version), args.version)
     if not notes:
         print(f'{args.version} has no player notes: nothing to announce')
         return
