@@ -116,8 +116,7 @@
 	{/if}
 
 	<p class="legal">
-		A fan game, not endorsed by Rooster Teeth. RWBY is a trademark of Rooster Teeth Productions,
-		LLC.
+		A fan game, not endorsed by VIZ Media or Rooster Teeth. RWBY is a trademark of VIZ Media, LLC.
 	</p>
 </Screen>
 

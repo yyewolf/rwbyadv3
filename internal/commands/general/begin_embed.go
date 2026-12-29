@@ -18,7 +18,7 @@ func welcomeBack(c *veterans.Claimed) string {
 }
 
 // disclaimer is the fan game notice every welcome carries.
-const disclaimer = "*RWBY Adventures is a fan game, not endorsed by Rooster Teeth. Rooster Teeth and RWBY are trade names or registered trademarks of Rooster Teeth Productions, LLC. © Rooster Teeth Productions, LLC.*"
+const disclaimer = "*RWBY Adventures is a fan game, not affiliated with or endorsed by VIZ Media or Rooster Teeth. RWBY and its characters are trademarks of VIZ Media, LLC. © VIZ Media.*"
 
 // welcome is the /begin reply: what the player starts with and the first
 // three things to do, the first of which the Open button does for them.
