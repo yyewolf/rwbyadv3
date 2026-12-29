@@ -174,9 +174,7 @@
 						{#snippet card(c)}{@render heroCard(c, 'sm')}{/snippet}
 					</CardFan>
 				</div>
-				<!-- From md up there is room to keep every IV clear: the cards
-				     touch only where the tilt brings their tops together. -->
-				<div class="hero-fan-wide mt-16 hidden md:block">
+				<div class="mt-16 hidden md:block">
 					<CardFan items={HERO_CARDS} drop={8}>
 						{#snippet card(c)}{@render heroCard(c, 'md')}{/snippet}
 					</CardFan>
@@ -251,8 +249,8 @@
 <style>
 	/* Panels do not take a class yet (rest-props are a design-system follow-up),
 	   so the feature tiles stretch to equal heights through their wrappers. */
-	/* Four small cards only fit a phone held tight; from sm up they spread
-	   to the fan's default overlap. */
+	/* Four small cards only fit a phone held tight; from sm up the hand
+	   takes the fan's default overlap. Covered stats show on hover. */
 	.hero-fan {
 		--ra-fan-overlap: 40px;
 	}
@@ -260,10 +258,6 @@
 		.hero-fan {
 			--ra-fan-overlap: 12px;
 		}
-	}
-
-	.hero-fan-wide {
-		--ra-fan-overlap: 0px;
 	}
 
 	.feature-card {
