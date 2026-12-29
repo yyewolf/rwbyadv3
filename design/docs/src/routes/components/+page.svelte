@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		Button,
+		CardFan,
 		CHAR_TIERS,
 		GameCard,
 		Input,
@@ -55,6 +56,12 @@
 	let cardIv = $state(96);
 	let cardLevel = $state(42);
 	let cardSize = $state<'sm' | 'md' | 'lg'>('md');
+
+	// CardFan
+	let fanTilt = $state(6);
+	let fanDrop = $state(6);
+	let fanOverlap = $state(12);
+	const FAN_TIERS = [0, 2, 4, 5];
 
 	// StatBlock
 	let statLabel = $state('Aura');
@@ -345,6 +352,56 @@
 				level={cardLevel}
 				size={cardSize}
 			/>
+		</div>
+	</Panel>
+</section>
+
+<section class="mt-12">
+	<Panel>
+		{#snippet header()}
+			<h2
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
+			>
+				CardFan
+			</h2>
+			<p class="mt-1 text-xs text-[var(--ra-ink-faint)]">
+				A hand of cards: tilted out from the middle, dealt in on arrival, and
+				the pointed card comes to the front. Overlap is the
+				--ra-fan-overlap variable, so pages tighten it per breakpoint.
+			</p>
+		{/snippet}
+		<div class="mb-4 flex flex-wrap items-end gap-3">
+			<label class="flex flex-col gap-1">
+				<span class={LABEL_CLASS}>Tilt {fanTilt}°</span>
+				<input type="range" min="0" max="15" bind:value={fanTilt} class={RANGE_CLASS} />
+			</label>
+			<label class="flex flex-col gap-1">
+				<span class={LABEL_CLASS}>Drop {fanDrop}px</span>
+				<input type="range" min="0" max="16" bind:value={fanDrop} class={RANGE_CLASS} />
+			</label>
+			<label class="flex flex-col gap-1">
+				<span class={LABEL_CLASS}>Overlap {fanOverlap}px</span>
+				<input type="range" min="0" max="48" bind:value={fanOverlap} class={RANGE_CLASS} />
+			</label>
+		</div>
+		<div class="py-6">
+			<CardFan
+				items={FAN_TIERS}
+				tilt={fanTilt}
+				drop={fanDrop}
+				style="--ra-fan-overlap: {fanOverlap}px"
+			>
+				{#snippet card(rarity)}
+					<GameCard
+						icon={TIER_ART[rarity] ?? TIER_ART[0]}
+						name={tierName(rarity, false)}
+						{rarity}
+						level={12}
+						iv={90}
+						size="sm"
+					/>
+				{/snippet}
+			</CardFan>
 		</div>
 	</Panel>
 </section>

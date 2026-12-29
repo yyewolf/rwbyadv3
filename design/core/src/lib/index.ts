@@ -19,6 +19,7 @@ export { default as Input } from './components/Input.svelte';
 export { default as Skeleton } from './components/Skeleton.svelte';
 export { default as TileGrid } from './components/TileGrid.svelte';
 export { default as CardReveal } from './components/CardReveal.svelte';
+export { default as CardFan } from './components/CardFan.svelte';
 export { default as TopNav } from './components/TopNav.svelte';
 export { default as NavBar } from './components/NavBar.svelte';
 export { toasts } from './stores/toasts.js';

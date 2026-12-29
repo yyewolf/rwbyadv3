@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, GameCard } from '@rwby/design-core';
+	import { Button, CardFan, GameCard } from '@rwby/design-core';
 	import { getCardArtUri } from '../card';
 	import Screen from './Screen.svelte';
 
@@ -62,12 +62,12 @@
 <Screen title="Welcome to RWBY Adventures">
 	{#snippet subtitle()}A card game set in Remnant, played right here in Discord.{/snippet}
 
-	<div class="fan" aria-hidden="true">
-		{#each FAN as c, i (c.id)}
-			<div class="slot" style="--i: {i - (FAN.length - 1) / 2}">
+	<div class="welcome-fan" aria-hidden="true">
+		<CardFan items={FAN}>
+			{#snippet card(c, i)}
 				<GameCard icon={getCardArtUri(c.id)} cutout name={c.name} rarity={i + 1} size="sm" />
-			</div>
-		{/each}
+			{/snippet}
+		</CardFan>
 	</div>
 
 	{#if welcomeBack}
@@ -121,31 +121,14 @@
 </Screen>
 
 <style>
-	.fan {
-		display: flex;
-		justify-content: center;
+	/* The welcome's hand sits a little below the title and tightens on
+	   phones so all four cards fit. */
+	.welcome-fan {
 		padding: 8px 0 4px;
 	}
-	/* The cards overlap and tilt out from the middle one. */
-	.slot {
-		margin: 0 -12px;
-		transform: rotate(calc(var(--i) * 6deg)) translateY(calc(var(--i) * var(--i) * 6px));
-	}
 	@media (max-width: 480px) {
-		.slot {
-			margin: 0 -44px;
-		}
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.slot {
-			animation: deal 480ms var(--ra-ease-out) backwards;
-			animation-delay: calc((var(--i) + 2) * 70ms);
-		}
-	}
-	@keyframes deal {
-		from {
-			opacity: 0;
-			transform: translateY(24px);
+		.welcome-fan {
+			--ra-fan-overlap: 44px;
 		}
 	}
 

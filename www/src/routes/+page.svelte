@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { gsap } from 'gsap';
-	import { GameCard, Panel, EASE_OUT } from '@rwby/design-core';
+	import { CardFan, GameCard, Panel, EASE_OUT } from '@rwby/design-core';
 	import { getCardArtUri } from '#lib/card.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
 	import SiteFooter from '#lib/site/SiteFooter.svelte';
@@ -71,15 +71,6 @@
 			opacity: 0,
 			y: -30,
 			duration: 0.8,
-			ease: EASE_OUT
-		});
-
-		gsap.from('.hero-card', {
-			opacity: 0,
-			y: 40,
-			stagger: 0.15,
-			duration: 0.7,
-			delay: 0.3,
 			ease: EASE_OUT
 		});
 
@@ -162,40 +153,33 @@
 					{@render ctaButton('/stats/', 'Stats', 'ghost')}
 					{@render ctaButton('/docs/', 'Guide', 'ghost')}
 				</div>
-				<!-- Two-up on phones and tablets, one bottom-aligned row from lg up:
-			     the four md cards plus gaps need 840px, which only fits from
-			     there. -->
-				<div class="mt-14 grid grid-cols-2 justify-items-center gap-3 lg:hidden">
-					{#each HERO_CARDS as card (card.name)}
-						<div class="hero-card">
-							<GameCard
-								icon={card.icon}
-								cutout
-								name={card.name}
-								rarity={card.rarity}
-								level={card.level}
-								iv={card.iv}
-								ev={card.ev}
-								size="sm"
-							/>
-						</div>
-					{/each}
+				<!-- The tier ramp as a hand of cards: small cards, held tight, until
+				     md, where four md cards fan out in the width. The fan deals
+				     them in, so the gsap entrance leaves them alone. -->
+				{#snippet heroCard(card: (typeof HERO_CARDS)[number], size: 'sm' | 'md')}
+					<GameCard
+						icon={card.icon}
+						cutout
+						name={card.name}
+						rarity={card.rarity}
+						level={card.level}
+						iv={card.iv}
+						ev={card.ev}
+						{size}
+					/>
+				{/snippet}
+				<!-- The fan sets its own display, so the breakpoints hide wrappers. -->
+				<div class="hero-fan mt-14 md:hidden">
+					<CardFan items={HERO_CARDS}>
+						{#snippet card(c)}{@render heroCard(c, 'sm')}{/snippet}
+					</CardFan>
 				</div>
-				<div class="mt-14 hidden items-end justify-center gap-6 lg:flex">
-					{#each HERO_CARDS as card (card.name)}
-						<div class="hero-card">
-							<GameCard
-								icon={card.icon}
-								cutout
-								name={card.name}
-								rarity={card.rarity}
-								level={card.level}
-								iv={card.iv}
-								ev={card.ev}
-								size="md"
-							/>
-						</div>
-					{/each}
+				<!-- From md up there is room to keep every IV clear: the cards
+				     touch only where the tilt brings their tops together. -->
+				<div class="hero-fan-wide mt-16 hidden md:block">
+					<CardFan items={HERO_CARDS} drop={8}>
+						{#snippet card(c)}{@render heroCard(c, 'md')}{/snippet}
+					</CardFan>
 				</div>
 			</div>
 		</section>
@@ -267,6 +251,21 @@
 <style>
 	/* Panels do not take a class yet (rest-props are a design-system follow-up),
 	   so the feature tiles stretch to equal heights through their wrappers. */
+	/* Four small cards only fit a phone held tight; from sm up they spread
+	   to the fan's default overlap. */
+	.hero-fan {
+		--ra-fan-overlap: 40px;
+	}
+	@media (min-width: 40rem) {
+		.hero-fan {
+			--ra-fan-overlap: 12px;
+		}
+	}
+
+	.hero-fan-wide {
+		--ra-fan-overlap: 0px;
+	}
+
 	.feature-card {
 		height: 100%;
 	}
