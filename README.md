@@ -114,6 +114,9 @@ All work lands on `main`, through pull requests (CI: `Go`, `Web`, `Helm`, `Docke
 | Release candidate | every push to `main` | tag `X.Y.Z-rc.N` (GitHub pre-release), images and chart published, deployed to **beta** |
 | Stable release | merging the **promotion PR** (`promotion` → `main`) | the **Promote** workflow tags the rc of the release cut `X.Y.Z` after the prod approval, retags its images, republishes the chart; deployed to **prod** |
 
+Both post their player notes to the Discord changelog channel of their environment
+([tools/announce.py](tools/announce.py)).
+
 The next version comes from the conventional commits since the last stable tag
 (`feat` → minor, `type!:` / `BREAKING CHANGE` → major, anything else → patch), see
 [scripts/version.sh](scripts/version.sh).

@@ -20,6 +20,10 @@ on:
         description: Floating image tag to move as well (beta, latest)
         required: true
         type: string
+    outputs:
+      version:
+        description: Version that was published, e.g. 1.2.0-rc.3
+        value: ${{ jobs.publish.outputs.version }}
 
 permissions:
   contents: read
@@ -35,6 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     permissions:
       contents: write
       packages: write

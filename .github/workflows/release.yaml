@@ -45,3 +45,26 @@ jobs:
       source-tag: sha-${{ github.sha }}
       environment: beta
       channel-tag: beta
+
+  # Posts the rc's new player notes to the preprod changelog channel. The bot
+  # token lives in the beta environment. A failed post must not fail the run:
+  # Promote only follows a successful Release.
+  announce:
+    name: Announce on Discord
+    needs: publish
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: beta
+    steps:
+    - uses: actions/checkout@v7
+      # The notes are read from the commits between two tags.
+      with:
+        fetch-depth: 0
+
+    - name: Post the player notes
+      env:
+        DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        CHANGELOG_CHANNEL_ID: ${{ vars.CHANGELOG_CHANNEL_ID }}
+        VERSION: ${{ needs.publish.outputs.version }}
+      run: python3 tools/announce.py "$VERSION"
