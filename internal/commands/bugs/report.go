@@ -17,6 +17,10 @@ const (
 
 	modalBugId   = "modal_report_bug"
 	modalIssueId = "modal_report_issue"
+
+	// publicNotice heads the form: the report becomes an issue on a public
+	// repository.
+	publicNotice = "Your report will be public on GitHub. Your name and Discord ID are not included, so leave out anything private."
 )
 
 type reportCommand struct {
@@ -56,11 +60,21 @@ func ReportCommand(deps *deps.Deps) builder.Command {
 
 func (cmd *reportCommand) HandleCommand(reportType string) handler.CommandHandler {
 	return func(event *handler.CommandEvent) error {
-		return event.Modal(discord.NewModalCreate("modal_report_"+reportType, "Report a new "+reportType).
-			AddLabel("Title", discord.NewShortTextInput("title").WithRequired(true)).
-			AddLabel("Description", discord.NewParagraphTextInput("description").WithRequired(true)),
-		)
+		return event.Modal(reportForm(reportType))
 	}
+}
+
+func reportForm(reportType string) discord.ModalCreate {
+	return discord.NewModalCreate("modal_report_"+reportType, "Report a new "+reportType).
+		AddComponents(discord.NewTextDisplay(publicNotice)).
+		AddLabel("Title", discord.NewShortTextInput("title").WithRequired(true)).
+		AddLabel("Description", discord.NewParagraphTextInput("description").WithRequired(true))
+}
+
+// issueTitle names the kind of report and nothing about who sent it: the
+// issue is public.
+func issueTitle(reportType, title string) string {
+	return fmt.Sprintf("New %s: %s", reportType, title)
 }
 
 func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler {
@@ -72,7 +86,7 @@ func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler
 		reportDescription := form.Text("description")
 
 		issue, err := cmd.deps.Github.NewGithubIssue(bugtracker.NewIssueParams{
-			Title:       fmt.Sprintf("New %s: %s - %s", reportType, reportTitle, event.User().ID),
+			Title:       issueTitle(reportType, reportTitle),
 			Description: reportDescription,
 		})
 		if err != nil {
@@ -83,6 +97,10 @@ func (cmd *reportCommand) HandleResponse(reportType string) handler.ModalHandler
 					WithEphemeral(true),
 			)
 		}
+
+		// Only the bot's own log ties the issue to its author, to follow up on
+		// a report or on abuse.
+		slog.Info("report filed", "user_id", event.User().ID, "issue", issue.GetNumber())
 
 		return event.CreateMessage(
 			discord.NewMessageCreate().

@@ -58,3 +58,19 @@ go run ./cmd/duelsim fight ruby nora --seed 1  # one fight, every event
 go run ./cmd/duelsim bench ruby nora -n 10000  # win rate between two cards
 go run ./cmd/duelsim matrix -n 1000            # every card against every card
 ```
+
+## Privacy requests
+
+`cmd/privacy` answers a player who asks for their data or its deletion. It uses the bot's database settings; in prod, run it through a `kubectl port-forward` to Postgres.
+
+```sh
+go run ./cmd/privacy export DISCORD_ID FILE     # a json copy, without login secrets or other players' ids
+go run ./cmd/privacy erase DISCORD_ID           # says what it would delete
+go run ./cmd/privacy erase -yes DISCORD_ID      # deletes it
+```
+
+Check that the request comes from that Discord account, and read the copy before sending it. `erase` refuses while the player has an open auction, bid, fight, dungeon run or forge session. Each ends by itself, so try again later.
+
+Three things stay out of its reach: database backups until they expire, bot logs, and what was posted on Discord or GitHub.
+
+A new table that holds anything about a player goes in the list in `internal/privacy`. A test fails until it does.
