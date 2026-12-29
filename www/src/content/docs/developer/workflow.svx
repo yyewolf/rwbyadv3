@@ -71,6 +71,8 @@ Some systems rebuild their state from a seed or from stored moves, so changing t
 
 Never open or cut the promotion PR by hand: the workflow owns it. A manual run of the Promote workflow is the escape hatch.
 
+`tools/announce.py` posts the player notes to Discord: each release candidate posts what is new since the previous tag to the preprod changelog channel, each stable release posts all of its notes to the prod one. A release without player notes posts nothing. The bot token (`DISCORD_TOKEN`) and the channel (`CHANGELOG_CHANNEL_ID`) live in the `beta` and `prod` GitHub environments.
+
 The next version number comes from the conventional commits since the last stable tag: `feat` bumps the minor version, a breaking change bumps the major one, anything else the patch.
 
 Deployment is pull based. Flux in the separate infra repo follows the Helm chart: preprod accepts release candidates, prod only stable versions.

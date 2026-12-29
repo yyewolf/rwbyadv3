@@ -163,3 +163,17 @@ jobs:
           args+=(--notes-start-tag "$PREVIOUS")
         fi
         gh release create "$STABLE" "${args[@]}"
+
+    # A step and not a job of its own: a second job in the prod environment
+    # would ask for a second approval. The release is out by now, so a failed
+    # post only leaves a warning.
+    - name: Announce on Discord
+      continue-on-error: true
+      env:
+        DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+        CHANGELOG_CHANNEL_ID: ${{ vars.CHANGELOG_CHANNEL_ID }}
+        STABLE: ${{ needs.resolve.outputs.stable }}
+      run: |
+        # The release above created the tag on GitHub only.
+        git fetch --quiet --tags origin
+        python3 tools/announce.py "$STABLE"
