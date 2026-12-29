@@ -7,7 +7,7 @@
 	title="Terms of Service"
 	description="The rules for playing RWBY Adventures."
 	path="/tos/"
-	updated="2026-12-28"
+	updated="2026-12-29"
 >
 	<p>
 		These terms cover the RWBY Adventures Discord bot, the game that opens inside Discord and this
@@ -23,8 +23,9 @@
 
 	<h2>An unofficial fan project</h2>
 	<p>
-		RWBY Adventures is made by a fan. It is not affiliated with, endorsed by or sponsored by the
-		RWBY rights holders. RWBY, its characters and its names belong to their owners.
+		RWBY Adventures is made by a fan. It is not affiliated with, endorsed by or sponsored by VIZ
+		Media, which owns RWBY, or by Rooster Teeth, which produced the original series. RWBY, its
+		characters and its names belong to VIZ Media, LLC.
 	</p>
 
 	<h2>Who can play</h2>
