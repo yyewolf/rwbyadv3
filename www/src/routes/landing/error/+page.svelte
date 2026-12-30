@@ -52,6 +52,13 @@
 			hint: 'Make sure you have starred the repository and try again.',
 			icon: 'github'
 		},
+		github_account_error: {
+			code: 'GitHub',
+			title: 'Star Not Rewarded',
+			message: 'This GitHub account cannot claim the star reward.',
+			hint: 'The bot sent you the reason in your Discord DMs.',
+			icon: 'github'
+		},
 		trade_error: {
 			code: '404',
 			title: 'Trade Not Found',

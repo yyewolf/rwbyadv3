@@ -47,7 +47,9 @@ func TestLoadPlayer(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		star := &GithubStar{PlayerID: userID.String(), GithubUserID: "12345", HasStarred: true}
+		// The account id is unique per row and the shared test database keeps
+		// rows from earlier runs, so it is derived from the player.
+		star := &GithubStar{PlayerID: userID.String(), GithubUserID: new("load-" + userID.String()), HasStarred: true}
 		if err := db.GithubStars.Insert(ctx, star); err != nil {
 			t.Fatal(err)
 		}

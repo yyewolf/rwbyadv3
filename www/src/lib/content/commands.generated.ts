@@ -493,11 +493,11 @@ export const COMMAND_MENUS: DocMenu[] = [
 		commands: [
 			{
 				name: "star",
-				description: "Get a reward for starring the github repository",
+				description: "Get a Rare box for starring the GitHub repository",
 				entries: [
 					{
 						path: "star",
-						description: "Get a reward for starring the github repository",
+						description: "Get a Rare box for starring the GitHub repository",
 						options: [
 					]
 				},

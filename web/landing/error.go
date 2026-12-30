@@ -15,6 +15,7 @@ const (
 	ErrorInternal       = "500"
 	ErrorAuthentication = "auth_error"
 	ErrorGithubStar     = "github_star_error"
+	ErrorGithubAccount  = "github_account_error"
 	ErrorTrade          = "trade_error"
 	ErrorMarket         = "market_error"
 )

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00031_add_arena_and_chat_reward_counters",
+  "latest": "00032_star_reward",
   "tables": [
     {
       "name": "activity_launches",
@@ -1235,11 +1235,17 @@
         },
         {
           "name": "github_user_id",
-          "type": "text"
+          "type": "text",
+          "nullable": true
         },
         {
           "name": "has_starred",
           "type": "boolean"
+        },
+        {
+          "name": "rewarded_at",
+          "type": "timestamptz",
+          "nullable": true
         }
       ],
       "primaryKey": {
@@ -1249,6 +1255,12 @@
         ]
       },
       "uniques": [
+        {
+          "name": "github_stars_github_user_id_key",
+          "columns": [
+            "github_user_id"
+          ]
+        },
         {
           "name": "github_stars_player_id_key",
           "columns": [
