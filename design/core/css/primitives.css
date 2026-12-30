@@ -214,7 +214,9 @@ img.ra-cutout {
   transform: rotateY(180deg);
 }
 
-.ra-reveal-back {
+/* The back every face-down card shares: packs, duel picks. */
+.ra-reveal-back,
+.ra-card-back {
   display: grid;
   place-items: center;
   border: 2px solid var(--ra-torch-dim);
@@ -222,6 +224,9 @@ img.ra-cutout {
     radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--ra-torch) 22%, transparent), transparent 55%),
     repeating-linear-gradient(45deg, var(--ra-canvas-3) 0 10px, var(--ra-canvas-2) 10px 20px);
   box-shadow: inset 0 0 0 6px var(--ra-canvas-1), inset 0 0 0 7px var(--ra-torch-dim);
+}
+
+.ra-reveal-back {
   transition: translate var(--ra-duration-fast) var(--ra-ease-out);
 }
 

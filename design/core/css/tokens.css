@@ -100,6 +100,13 @@
   --ra-team-black: #121016;
   --ra-team-yellow: #F5C542;
 
+  /* Clash types: the duel's suits, one RWBY color each. Neutral moves take
+     the fourth, black, which only reads on the dark canvas as faint ink. */
+  --ra-clash-melee: var(--ra-team-red);
+  --ra-clash-ranged: var(--ra-team-white);
+  --ra-clash-dash: var(--ra-team-yellow);
+  --ra-clash-none: var(--ra-ink-lo);
+
   /* Dust crystals — the currency that buffs cards, ✨ in the forge and
      the dungeon UI. */
   --ra-dust-dim: #3FA7B8;
