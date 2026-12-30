@@ -83,6 +83,19 @@ func syncWith(ctx context.Context, cmds []builder.Command, set setCommands, back
 	}
 }
 
+// Public lists the commands to show outside Discord: the ones Sync registers,
+// without the bot owner's.
+func Public(cmds []builder.Command) []discord.SlashCommandCreate {
+	valid, _ := filterValid(cmds)
+	var public []discord.SlashCommandCreate
+	for _, cmd := range valid {
+		if cmd.Menu != "Admin" {
+			public = append(public, cmd.Create)
+		}
+	}
+	return public
+}
+
 // keepEntryPoints appends to creates the Entry Point commands already
 // registered on Discord that creates does not define itself, so a bulk
 // overwrite leaves the Activity's launch command in place.

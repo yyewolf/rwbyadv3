@@ -20,7 +20,8 @@ publicURL: ""
 # Expected keys: DISCORD_TOKEN, DISCORD_APP_ID, DISCORD_APP_CLIENT_ID,
 # DISCORD_APP_CLIENT_SECRET, GITHUB_TOKEN, GITHUB_APP_CLIENT_ID,
 # GITHUB_APP_CLIENT_SECRET, TOPGG_WEBHOOK_SECRET. Any other variable from
-# internal/env can be put here too.
+# internal/env can be put here too, such as TOPGG_TOKEN, which reports the
+# server count and the commands to top.gg (mode prod only).
 existingSecret: ""
 
 database:
