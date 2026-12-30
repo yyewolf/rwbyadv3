@@ -34,6 +34,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
+	"github.com/yyewolf/rwbyadv3/internal/topgg"
 	"github.com/yyewolf/rwbyadv3/internal/trades"
 	"github.com/yyewolf/rwbyadv3/web"
 )
@@ -72,6 +73,9 @@ type App struct {
 	// (game module) all play on them.
 	engines    commands.Engines
 	gameServer *http.Server
+
+	// topgg reports the bot to its top.gg page; nil outside prod.
+	topgg *topgg.Client
 }
 
 func New(options ...Option) *App {
@@ -198,6 +202,7 @@ func New(options ...Option) *App {
 			Discord: app.deps.Client.Rest,
 		})
 
+		app.topgg = topgg.New(app.deps.Config)
 		app.registerPeriodicJobs()
 	}
 
@@ -283,6 +288,13 @@ func (app *App) OnReady(_ *events.Ready) {
 		go func() {
 			if err := commands.Sync(context.Background(), app.deps, app.commands); err != nil {
 				slog.Error("slash commands are not registered with Discord", "err", err)
+				return
+			}
+
+			if app.topgg != nil {
+				if err := app.topgg.PostCommands(context.Background(), commands.Public(app.commands)); err != nil {
+					slog.Error("could not post the commands to top.gg", "err", err)
+				}
 			}
 		}()
 

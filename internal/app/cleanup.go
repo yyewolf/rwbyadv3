@@ -14,6 +14,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
+	"github.com/yyewolf/rwbyadv3/internal/topgg"
 	"github.com/yyewolf/rwbyadv3/internal/veterans"
 )
 
@@ -118,7 +119,8 @@ func (w *restoreLimitsWorker) Work(ctx context.Context, _ *river.Job[RestoreLimi
 // at midnight, the rollup follows ten minutes past so the day is over, the
 // alt-farming score follows the rollup so the ledger day is closed, the
 // dungeon refills and idle-run sweep every 10 minutes, the veteran claims
-// and purge every 15 minutes, and the badge backfill re-checks once a day.
+// and purge every 15 minutes, the badge backfill re-checks once a day, and
+// top.gg gets the server count every 30 minutes.
 // The rollup and alts schedules pin UTC, so the jobs keep firing at 00:10
 // and 00:20 UTC however the host's timezone is set.
 const (
@@ -129,6 +131,7 @@ const (
 	abandonEvery       = 10 * time.Minute
 	veteransEvery      = 15 * time.Minute
 	backfillEvery      = 24 * time.Hour
+	topggEvery         = 30 * time.Minute
 )
 
 // rollupJobArgs pins the day the rollup was scheduled for: yesterday UTC as
@@ -192,4 +195,12 @@ func (a *App) registerPeriodicJobs() {
 			return badges.BackfillArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "badges_backfill", RunOnStart: true}),
 	})
+
+	// Only the production bot has a top.gg page.
+	if a.topgg != nil {
+		river.AddWorker(a.deps.Workers, &topgg.MetricsWorker{Client: a.topgg, Guilds: a.deps.Client.Caches})
+		a.deps.Jobs.PeriodicJobs().Add(river.NewPeriodicJob(river.PeriodicInterval(topggEvery), func() (river.JobArgs, *river.InsertOpts) {
+			return topgg.MetricsArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "topgg_metrics", RunOnStart: true}))
+	}
 }

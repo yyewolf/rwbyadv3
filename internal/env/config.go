@@ -62,6 +62,9 @@ type Config struct {
 		// The `whs_` secret of the top.gg v1 webhook, which signs every delivery.
 		WebhookSecret string `env:"WEBHOOK_SECRET"`
 		Url           string `env:"URL"`
+		// Token is the project's v1 API token: the bot reports its server
+		// count and commands with it, in prod only.
+		Token string `env:"TOKEN" envDefault:""`
 	} `envPrefix:"TOPGG_"`
 
 	// App parameters
