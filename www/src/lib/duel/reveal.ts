@@ -1,25 +1,33 @@
-// Turns the events of a resolved turn into the beats the screen plays one
-// by one. Pure: the screen owns the timers and the bars.
+// Turns the events of a resolved turn into the beats the screen plays one by
+// one. A beat is one thing to look at: an attack and everything it did are a
+// single beat, not a line per event. Pure: the screen owns the timers and bars.
 
 import type { TurnEvent } from './types';
 
-export type BeatKind =
-	'clash' | 'action' | 'damage' | 'dodge' | 'stun' | 'heal' | 'status' | 'log' | 'knockout';
+export type BeatKind = 'clash' | 'action' | 'stun' | 'effect' | 'log' | 'knockout';
+
+/** What a beat does to one fighter, all of it shown at once. */
+export type Impact = {
+	damage: number;
+	heal: number;
+	dodged: boolean;
+	/** Statuses gained, by readable name. */
+	statuses: string[];
+	/** Health and Aura moved, signed: damage is negative. */
+	hp: number;
+	aura: number;
+};
 
 export type Beat = {
 	kind: BeatKind;
-	/** The side the beat is about: who hits, who is hurt, who dodges. */
+	/** The side the beat is about: who wins the clash, acts, is stunned or falls. */
 	side: number;
+	/** The few words on screen. The numbers land on the fighters instead. */
 	text: string;
-	/** Damage dealt or health healed. */
-	amount?: number;
-	/** Health and Aura the beat moves, signed: damage is negative. */
-	hp?: number;
-	aura?: number;
-	/** The side that hits, on a damage beat. */
-	from?: number;
 	/** The attack id, on an action beat. */
 	attack?: string;
+	/** Per side; null when the beat leaves that fighter alone. */
+	impacts: [Impact | null, Impact | null];
 	durationMs: number;
 };
 
@@ -30,9 +38,17 @@ export type Names = {
 	fighter: (side: number) => string;
 };
 
-export const CLASH_MS = 900;
-export const BEAT_MS = 500;
-export const KNOCKOUT_MS = 700;
+/** Long enough to read the words, then look at the fighter who was hit. */
+export const DURATION_MS: Record<BeatKind, number> = {
+	clash: 1500,
+	action: 1700,
+	stun: 1300,
+	effect: 1300,
+	log: 1700,
+	knockout: 1200
+};
+/** Into an action, when the lunge connects and its impacts land. */
+export const IMPACT_MS = 260;
 
 /** "petal_dash" -> "Petal Dash", when the screen does not know the attack. */
 export function prettify(id: string): string {
@@ -48,95 +64,94 @@ const defaults: Names = {
 	fighter: (side) => `Fighter ${side + 1}`
 };
 
-/** The ordered beats of one turn. Turn markers, Aura regeneration and costs, and the end marker add nothing to play: the new state carries them. A knockout is the last beat. */
+/** The ordered beats of one turn. Turn markers, Aura regeneration and costs, statuses running out and the end marker add nothing to play: the new state carries them. A knockout is the last beat. */
 export function beats(events: TurnEvent[], names: Partial<Names> = {}): Beat[] {
 	const n: Names = { ...defaults, ...names };
 	const out: Beat[] = [];
-	for (const e of events) {
-		const b = beat(e, n);
-		if (!b) continue;
+	const start = (kind: BeatKind, side: number, text: string, attack?: string): Beat => {
+		const b: Beat = {
+			kind,
+			side,
+			text,
+			attack,
+			impacts: [null, null],
+			durationMs: DURATION_MS[kind]
+		};
 		out.push(b);
-		if (b.kind === 'knockout') break;
+		return b;
+	};
+	// The beat new impacts join: the running action or clash, or a loose effect.
+	let open: Beat | null = null;
+
+	for (const e of events) {
+		switch (e.k) {
+			case 'clash':
+				open = start('clash', e.a, `${n.fighter(e.a)} wins the clash`);
+				break;
+			case 'action':
+				open = start('action', e.a, n.attack(e.atk, e.a), e.atk);
+				break;
+			case 'stunned':
+				start('stun', e.a, `${n.fighter(e.a)} is stunned`);
+				open = null;
+				break;
+			case 'log':
+				if (e.txt) start('log', e.a, logText(e, n));
+				break;
+			case 'knockout':
+				start('knockout', e.tg, `${n.fighter(e.tg)} is down`);
+				return out;
+			case 'damage':
+			case 'heal':
+			case 'dodge':
+			case 'status': {
+				// Burn and bleed tick on their own, whatever was going on before.
+				const tick = e.src === 'burn' || e.src === 'bleed' ? prettify(e.src) : '';
+				if (tick && (open?.kind !== 'effect' || open.text !== tick)) {
+					open = start('effect', e.tg, tick);
+				} else if (!tick && (!open || (open.kind === 'effect' && open.text))) {
+					open = start('effect', e.tg, '');
+				}
+				land(open!, e);
+				break;
+			}
+		}
 	}
 	return out;
 }
 
-function beat(e: TurnEvent, n: Names): Beat | null {
-	switch (e.k) {
-		case 'clash':
-			return {
-				kind: 'clash',
-				side: e.a,
-				text: `${n.attack(e.atk, e.a)} beats ${n.attack(e.txt, 1 - e.a)}`,
-				durationMs: CLASH_MS
-			};
-		case 'action':
-			return {
-				kind: 'action',
-				side: e.a,
-				text: `${n.fighter(e.a)} uses ${n.attack(e.atk, e.a)}`,
-				attack: e.atk,
-				durationMs: BEAT_MS
-			};
-		case 'damage': {
-			const hp = -e.hd;
-			const aura = -e.ad;
-			return {
-				kind: 'damage',
-				side: e.tg,
-				from: e.a,
-				text: `${n.fighter(e.tg)} takes ${e.amt}`,
-				amount: e.amt,
-				hp,
-				aura,
-				durationMs: BEAT_MS
-			};
-		}
-		case 'dodge':
-			return { kind: 'dodge', side: e.a, text: `${n.fighter(e.a)} dodges`, durationMs: BEAT_MS };
-		case 'stunned':
-			return {
-				kind: 'stun',
-				side: e.a,
-				text: `${n.fighter(e.a)} is stunned and loses the turn`,
-				durationMs: BEAT_MS
-			};
-		case 'heal':
-			return {
-				kind: 'heal',
-				side: e.tg,
-				text: `${n.fighter(e.tg)} recovers ${e.amt}`,
-				amount: e.amt,
-				hp: e.amt,
-				durationMs: BEAT_MS
-			};
-		case 'status':
-			return {
-				kind: 'status',
-				side: e.tg,
-				text: `${n.fighter(e.tg)} is hit by ${prettify(e.st)}`,
-				durationMs: BEAT_MS
-			};
-		case 'expire':
-			return {
-				kind: 'status',
-				side: e.tg,
-				text: `${prettify(e.st)} wears off ${n.fighter(e.tg)}`,
-				durationMs: BEAT_MS
-			};
-		case 'log':
-			return e.txt ? { kind: 'log', side: e.a, text: e.txt, durationMs: BEAT_MS } : null;
-		case 'knockout':
-			return {
-				kind: 'knockout',
-				side: e.tg,
-				text: `${n.fighter(e.tg)} is knocked out`,
-				durationMs: KNOCKOUT_MS
-			};
-		default:
-			// turn, aura and end carry nothing to play.
-			return null;
+/** Adds one event to what its beat does to the fighter it touches. */
+function land(b: Beat, e: TurnEvent): void {
+	// On a dodge the actor is the one who dodges.
+	const side = e.k === 'dodge' ? e.a : e.tg;
+	if (side !== 0 && side !== 1) return;
+	const hit = (b.impacts[side] ??= {
+		damage: 0,
+		heal: 0,
+		dodged: false,
+		statuses: [],
+		hp: 0,
+		aura: 0
+	});
+	if (e.k === 'damage') {
+		hit.damage += e.amt;
+		hit.hp -= e.hd;
+		hit.aura -= e.ad;
+	} else if (e.k === 'heal') {
+		hit.heal += e.amt;
+		hit.hp += e.amt;
+	} else if (e.k === 'dodge') {
+		hit.dodged = true;
+	} else {
+		const name = prettify(e.st);
+		if (!hit.statuses.includes(name)) hit.statuses.push(name);
 	}
+}
+
+/** The engine writes its swap line with attack ids (internal/duel/fight.go); script lines are already prose. */
+function logText(e: TurnEvent, n: Names): string {
+	const swap = e.txt.match(/^not enough aura for (\S+), used (\S+) instead$/);
+	return swap ? `Not enough Aura for ${n.attack(swap[1], e.a)}` : e.txt;
 }
 
 /** Total playing time of a list of beats. */

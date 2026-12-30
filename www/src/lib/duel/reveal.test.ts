@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beats, pickAfterState, total } from './reveal';
+import { DURATION_MS, beats, pickAfterState, total } from './reveal';
 import type { TurnEvent } from './types';
 
 const ev = (o: Partial<TurnEvent> & { k: string }): TurnEvent => ({
@@ -16,49 +16,75 @@ const ev = (o: Partial<TurnEvent> & { k: string }): TurnEvent => ({
 });
 
 describe('beats', () => {
-	it('puts the clash first and drops turn markers and aura regeneration', () => {
+	it('plays a whole attack as one beat', () => {
 		const out = beats([
 			ev({ k: 'turn' }),
-			ev({ k: 'aura', a: 0, tg: 0, src: 'regen', amt: 5 }),
+			ev({ k: 'aura', src: 'regen', amt: 5 }),
 			ev({ k: 'clash', a: 0, atk: 'petal_dash', txt: 'glyph_shot' }),
 			ev({ k: 'action', a: 0, atk: 'petal_dash' }),
-			ev({ k: 'aura', a: 0, tg: 0, src: 'cost', amt: -10 }),
-			ev({ k: 'damage', a: 0, tg: 1, atk: 'petal_dash', amt: 62, hd: 50, ad: 12 })
+			ev({ k: 'aura', src: 'cost', amt: -10 }),
+			ev({ k: 'damage', a: 0, tg: 1, atk: 'petal_dash', amt: 62, hd: 50, ad: 12 }),
+			ev({ k: 'status', a: 1, tg: 1, st: 'burn', amt: 2 }),
+			ev({ k: 'heal', a: 0, tg: 0, amt: 9 })
 		]);
-		expect(out.map((b) => b.kind)).toEqual(['clash', 'action', 'damage']);
-		expect(out[0].text).toBe('Petal Dash beats Glyph Shot');
-		expect(out[1].attack).toBe('petal_dash');
-		expect(out[2]).toMatchObject({ side: 1, from: 0, amount: 62, hp: -50, aura: -12 });
+		expect(out.map((b) => b.kind)).toEqual(['clash', 'action']);
+		expect(out[0].text).toBe('Fighter 1 wins the clash');
+		expect(out[1].text).toBe('Petal Dash');
+		expect(out[1].impacts[1]).toMatchObject({ damage: 62, hp: -50, aura: -12, statuses: ['Burn'] });
+		expect(out[1].impacts[0]).toMatchObject({ heal: 9, hp: 9 });
+		expect(total(out)).toBe(DURATION_MS.clash + DURATION_MS.action);
 	});
 
-	it('gives each beat its duration', () => {
+	it('adds up the hits of one attack', () => {
+		const [b] = beats([
+			ev({ k: 'action', a: 0, atk: 'flurry' }),
+			ev({ k: 'damage', a: 0, tg: 1, amt: 10, ad: 10 }),
+			ev({ k: 'damage', a: 0, tg: 1, amt: 12, hd: 12 })
+		]);
+		expect(b.impacts[1]).toMatchObject({ damage: 22, hp: -12, aura: -10 });
+	});
+
+	it('puts a dodge on the fighter who dodged', () => {
+		const [b] = beats([ev({ k: 'action', a: 0 }), ev({ k: 'dodge', a: 1, tg: 0 })]);
+		expect(b.impacts[1]?.dodged).toBe(true);
+		expect(b.impacts[0]).toBeNull();
+	});
+
+	it('gives status ticks their own beat, one for both fighters', () => {
 		const out = beats([
-			ev({ k: 'clash', a: 1, atk: 'a', txt: 'b' }),
-			ev({ k: 'action' }),
-			ev({ k: 'dodge', a: 1 }),
-			ev({ k: 'stunned', a: 0 }),
-			ev({ k: 'heal', tg: 1, amt: 10 }),
-			ev({ k: 'status', tg: 0, st: 'burn' })
+			ev({ k: 'damage', a: 0, tg: 0, src: 'burn', amt: 5, hd: 5 }),
+			ev({ k: 'damage', a: 1, tg: 1, src: 'burn', amt: 7, hd: 7 }),
+			ev({ k: 'action', a: 0, atk: 'bite' }),
+			ev({ k: 'damage', a: 0, tg: 1, atk: 'bite', src: 'attack', amt: 20, hd: 20 }),
+			ev({ k: 'damage', a: 1, tg: 1, src: 'bleed', amt: 3, hd: 3 })
 		]);
-		expect(out.map((b) => b.durationMs)).toEqual([900, 500, 500, 500, 500, 500]);
-		expect(total(out)).toBe(3400);
-		expect(out.map((b) => b.kind)).toEqual(['clash', 'action', 'dodge', 'stun', 'heal', 'status']);
+		expect(out.map((b) => b.text)).toEqual(['Burn', 'Bite', 'Bleed']);
+		expect(out[0].impacts.map((i) => i?.damage)).toEqual([5, 7]);
+		expect(out[1].impacts[1]?.damage).toBe(20);
 	});
 
-	it('ends the list at a knockout and ignores the end marker', () => {
-		const out = beats([
-			ev({ k: 'damage', a: 0, tg: 1, amt: 40, hd: 40 }),
-			ev({ k: 'knockout', a: 0, tg: 1 }),
-			ev({ k: 'damage', a: 1, tg: 0, amt: 5, hd: 5 }),
-			ev({ k: 'end' })
-		]);
-		expect(out.map((b) => b.kind)).toEqual(['damage', 'knockout']);
-		expect(out[1].side).toBe(1);
+	it('leaves statuses running out to the state', () => {
+		expect(beats([ev({ k: 'expire', tg: 0, st: 'burn' })])).toEqual([]);
 	});
 
-	it('uses the names it is given', () => {
-		const out = beats([ev({ k: 'dodge', a: 1 })], { fighter: (s) => ['Ruby', 'Weiss'][s] });
-		expect(out[0].text).toBe('Weiss dodges');
+	it('names the attack in the engine swap line', () => {
+		const txt = 'not enough aura for sniper_shot, used scythe_sweep instead';
+		expect(beats([ev({ k: 'log', txt })])[0].text).toBe('Not enough Aura for Sniper Shot');
+	});
+
+	it('ends the list at a knockout', () => {
+		const out = beats(
+			[
+				ev({ k: 'action', a: 0 }),
+				ev({ k: 'damage', a: 0, tg: 1, amt: 40, hd: 40 }),
+				ev({ k: 'knockout', a: 0, tg: 1 }),
+				ev({ k: 'damage', a: 1, tg: 0, amt: 5, hd: 5 }),
+				ev({ k: 'end' })
+			],
+			{ fighter: (s) => ['Ruby', 'Weiss'][s] }
+		);
+		expect(out.map((b) => b.kind)).toEqual(['action', 'knockout']);
+		expect(out[1].text).toBe('Weiss is down');
 	});
 });
 

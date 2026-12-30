@@ -83,7 +83,10 @@ export type DuelEnd = {
 	t: 'end';
 	winner: number;
 	reason: string;
+	/** Why a reward is missing or reduced, and other remarks. */
 	notes: string[];
+	/** What the viewer was paid; absent for spectators and when it was nothing. */
+	rewards?: { liens: number; cardXp: number; playerXp: number };
 	recap: DuelRecap;
 };
 

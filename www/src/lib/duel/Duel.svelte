@@ -1,13 +1,18 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { Button, GameCard, Panel, ProgressBar, StatBlock } from '@rwby/design-core';
+	import { Button, GameCard, Panel, ProgressBar } from '@rwby/design-core';
 	import type { ActivitySession } from '../activity/discord';
-	import { getCardArtUri, getCardIconUri } from '../card';
+	import { getCardIconUri } from '../card';
+	import ClashGlyph from './ClashGlyph.svelte';
+	import Finale from './Finale.svelte';
+	import MoveCard from './MoveCard.svelte';
 	import { netFeed } from './feed';
 	import { load, play as sfx, unlock } from '../sound';
 	import MuteButton from '../sound/MuteButton.svelte';
-	import { beats, pickAfterState, prettify, type Beat } from './reveal';
+	import { IMPACT_MS, beats, pickAfterState, prettify, type Beat, type Impact } from './reveal';
+	import { crownedSide, endLine, endTitle } from './result';
 	import type {
+		ClashType,
 		DuelChoice,
 		DuelEnd,
 		DuelFeed,
@@ -45,7 +50,7 @@
 	let ended = $state<DuelEnd | null>(null);
 	// Grimm only: the flee button waits for a second tap before it acts.
 	let fleeArmed = $state(false);
-	// The end of the fight: the arena clears ('out'), then the winner takes over the screen ('finale').
+	// The end of the fight: the arena clears ('out'), then both cards take over the screen ('finale').
 	let phase = $state<'fight' | 'out' | 'finale'>('fight');
 	// Bound per index from the template, so the arrays are state: Svelte only
 	// tracks bind:this into reactive containers.
@@ -67,7 +72,7 @@
 	let key = 0;
 	const queue: DuelMessage[] = [];
 
-	type Float = { key: number; text: string; kind: string };
+	type Float = { key: number; kind: 'dmg' | 'heal' | 'word'; text: string; statuses: string[] };
 
 	const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -84,14 +89,8 @@
 	let first = $derived(mySide === 1 ? 1 : 0);
 	let order = $derived([first, 1 - first] as const);
 	let mine = $derived(mySide >= 0);
-	// Who the finale crowns: a Grimm flee or timeout crowns nobody, both fighters stand like a draw.
-	let crowned = $derived.by(() => {
-		if (!ended) return -1;
-		if (grimm && (ended.reason === 'fled' || ended.reason === 'timeout')) return -1;
-		return ended.winner;
-	});
-	// Who stands in the finale: the winner alone, or both on a draw.
-	let standing = $derived(ended ? (crowned >= 0 ? [crowned] : [...order]) : []);
+	let crowned = $derived(ended ? crownedSide(ended, kind) : -1);
+	let viewer = $derived({ kind, side: mySide, fighter: fighterName });
 
 	let lockedMine = $derived(mine && (picked !== null || !!st?.locked[mySide]));
 	let remaining = $derived(st ? Math.max(0, Math.ceil((st.deadline - now) / 1000)) : 0);
@@ -106,14 +105,35 @@
 	let fleeDisabled = $derived(revealing || !!ended || !!closed);
 
 	let logText = $derived.by(() => {
-		if (cur) return cur.kind === 'clash' ? `${fighterName(cur.side)} wins the clash` : cur.text;
+		if (cur) return cur.text;
 		if (ended) return '';
 		if (closed === 'retry') return 'Connection lost, reconnecting…';
 		if (!st) return grimm ? 'Entering the fight…' : 'Entering the duel…';
-		if (!mine) return `Turn ${st.turn}: the fighters are choosing`;
+		if (st.locked[0] && st.locked[1]) return 'Both cards are down';
+		if (!mine) {
+			if (!st.locked[0] && !st.locked[1]) return 'The fighters are choosing';
+			return `Waiting for ${fighterName(st.locked[0] ? 1 : 0)}`;
+		}
 		// The Grimm fight never waits for an opponent: the server resolves a pick at once.
-		if (lockedMine && !grimm) return 'Locked in, waiting for your opponent';
-		return `Turn ${st.turn}: choose your move`;
+		if (lockedMine && !grimm) return `Waiting for ${fighterName(1 - mySide)}`;
+		return 'Play a card';
+	});
+
+	// The numbers land on the fighters where a screen reader can't follow, so it gets them in words.
+	let spoken = $derived.by(() => {
+		if (!cur) return logText;
+		const what = cur.kind === 'action' ? `${fighterName(cur.side)} uses ${cur.text}` : cur.text;
+		const marks = cur.impacts.map((i, side) => {
+			if (!i) return '';
+			const parts = [
+				i.damage > 0 && `takes ${i.damage}`,
+				i.heal > 0 && `recovers ${i.heal}`,
+				i.dodged && 'dodges',
+				i.statuses.length > 0 && `gets ${i.statuses.join(', ')}`
+			].filter(Boolean);
+			return parts.length ? `${fighterName(side)} ${parts.join(', ')}` : '';
+		});
+		return [what, ...marks].filter(Boolean).join('. ');
 	});
 
 	function setState(s: DuelState): void {
@@ -168,18 +188,18 @@
 		setTimeout(() => void takeOver(), 480);
 	}
 
-	/** The arena has faded: the standing card flies from its slot to the middle and grows (FLIP), the rest of the fight is gone. */
+	/** The arena has faded: both cards fly from their slots to the result (FLIP), the rest of the fight is gone. */
 	async function takeOver(): Promise<void> {
 		if (!alive || !ended) return;
 		const from = new Map<number, DOMRect>();
-		for (const i of standing) {
+		for (const i of order) {
 			const r = lungers[i]?.getBoundingClientRect();
 			if (r) from.set(i, r);
 		}
 		phase = 'finale';
 		await tick();
 		if (!alive) return;
-		for (const i of standing) {
+		for (const i of order) {
 			const a = from.get(i);
 			const el = finaleCards[i];
 			if (!a || !el) continue;
@@ -207,6 +227,11 @@
 		const stunned: [boolean, boolean] = [false, false];
 		for (const e of t.events as TurnEvent[]) {
 			if (e.k === 'action' && e.a >= 0 && e.a < 2) picks[e.a] = e.atk;
+			// A stunned fighter never acts, but the clash still names the card it had played.
+			if (e.k === 'clash' && (e.a === 0 || e.a === 1)) {
+				picks[e.a] ??= e.atk;
+				picks[1 - e.a] ??= e.txt || null;
+			}
 			if (e.k === 'stunned' && e.a >= 0 && e.a < 2) stunned[e.a] = true;
 		}
 		const calm = reduced();
@@ -217,8 +242,9 @@
 		await sleep(calm ? 300 : 650);
 		for (const b of bs) {
 			if (!alive) return;
-			show(b);
-			await sleep(b.durationMs);
+			const shown = sleep(b.durationMs);
+			await show(b);
+			await shown;
 		}
 		if (!alive) return;
 		await sleep(calm ? 200 : 350);
@@ -229,32 +255,39 @@
 		drain();
 	}
 
-	/** One beat on screen: the bars move, the number floats, the attacker lunges. */
-	function show(b: Beat): void {
+	/** One beat on screen: the words, the lunge, then everything it did lands together. */
+	async function show(b: Beat): Promise<void> {
 		cur = b;
-		key++;
-		if (b.kind === 'clash') {
-			clash = b;
-			sfx('clash');
+		// The clash is settled once somebody moves: both cards stand again.
+		clash = b.kind === 'clash' ? b : null;
+		if (b.kind === 'clash') sfx('clash');
+		if (b.kind === 'knockout') {
+			sfx('down');
+			hitAt(b.side);
 		}
 		if (b.kind === 'action') {
 			lungeAt(b.side);
 			if (b.attack === 'semblance') sfx('sem');
+			if (!reduced()) await sleep(IMPACT_MS);
+			if (!alive) return;
 		}
-		if (b.kind === 'damage') sfx('hit');
-		if (b.kind === 'knockout') sfx('down');
-		if (b.kind === 'damage' || b.kind === 'knockout') hitAt(b.side);
-		if (b.hp) hp = setAt(hp, b.side, clampTo(hp[b.side] + b.hp, st?.fighters[b.side].mhp ?? 0));
-		if (b.aura)
-			aura = setAt(aura, b.side, clampTo(aura[b.side] + b.aura, st?.fighters[b.side].maxa ?? 0));
-		const f = floatOf(b);
-		if (f) floats = setAt(floats, b.side, { key, ...f }) as [Float | null, Float | null];
+		if (b.impacts.some((i) => i && i.damage > 0)) sfx('hit');
+		b.impacts.forEach((i, side) => i && land(i, side));
+	}
+
+	function land(i: Impact, side: number): void {
+		const f = st?.fighters[side];
+		if (i.damage > 0) hitAt(side);
+		if (i.hp) hp = setAt(hp, side, clampTo(hp[side] + i.hp, f?.mhp ?? 0));
+		if (i.aura) aura = setAt(aura, side, clampTo(aura[side] + i.aura, f?.maxa ?? 0));
+		floats = setAt<Float | null>(floats, side, { key: ++key, ...floatOf(i) });
 	}
 
 	/** The attacker steps toward the other fighter and back. The Web Animations API restarts cleanly on the same element. */
 	function lungeAt(side: number): void {
 		if (reduced()) return;
-		const dir = side === order[0] ? 1 : -1;
+		// Phones put the viewer's fighter at the bottom, next to the hand.
+		const dir = (side === order[0]) !== narrow ? 1 : -1;
 		const to = narrow
 			? `translate(0, ${dir * 24}px) scale(1.04)`
 			: `translate(${dir * 34}px, 0) scale(1.04)`;
@@ -281,23 +314,12 @@
 		);
 	}
 
-	function floatOf(b: Beat): { text: string; kind: string } | null {
-		switch (b.kind) {
-			case 'damage':
-				return { text: `-${b.amount ?? 0}`, kind: 'dmg' };
-			case 'heal':
-				return { text: `+${b.amount ?? 0}`, kind: 'heal' };
-			case 'dodge':
-				return { text: 'DODGE', kind: 'dodge' };
-			case 'stun':
-				return { text: 'STUNNED', kind: 'stun' };
-			case 'status':
-				return { text: b.text.replace(/^.* (?:by|off) |\s.*$/g, '') || 'status', kind: 'status' };
-			case 'knockout':
-				return { text: 'K.O.', kind: 'dmg' };
-			default:
-				return null;
-		}
+	/** One number per hit, with any status it left under it. */
+	function floatOf(i: Impact): Omit<Float, 'key'> {
+		const { statuses } = i;
+		if (i.damage > 0) return { kind: 'dmg', text: `-${i.damage}`, statuses };
+		if (i.heal > 0) return { kind: 'heal', text: `+${i.heal}`, statuses };
+		return { kind: 'word', text: i.dodged ? 'Dodged' : '', statuses };
 	}
 
 	function setAt<T>(a: [T, T], i: number, v: T): [T, T] {
@@ -335,49 +357,19 @@
 		return c.reason;
 	}
 
-	function pickLabel(i: number): string {
-		const id = stage?.picks[i];
-		if (id) return attackName(id, i);
-		return stage?.stunned[i] ? 'Stunned' : 'No move';
+	/** The card a side has on the table: its pick once played, or the viewer's own the moment they choose it. */
+	function played(i: number): { name: string; clash: ClashType; semblance: boolean } | null {
+		const id = stage ? stage.picks[i] : i === mySide ? picked : null;
+		if (!id) return null;
+		return {
+			name: attackName(id, i),
+			clash: moveOf(id, i)?.clash ?? 'none',
+			semblance: id === 'semblance'
+		};
 	}
 
-	function pickClash(i: number): string {
-		const id = stage?.picks[i];
-		return (id && moveOf(id, i)?.clash) || '';
-	}
-
-	function endTitle(e: DuelEnd): string {
-		// A Grimm fight names its end from the reason; the winner only says win or loss.
-		if (grimm) {
-			if (e.reason === 'win') return 'Victory';
-			if (e.reason === 'loss') return 'Defeat';
-			if (e.reason === 'draw') return 'Draw';
-			if (e.reason === 'fled') return 'Fled';
-			if (e.reason === 'timeout') return 'Timed out';
-		}
-		if (e.winner < 0) return 'Draw';
-		if (!mine) return `${fighterName(e.winner)} wins`;
-		return e.winner === mySide ? 'Victory' : 'Defeat';
-	}
-
-	let recapRows = $derived.by(() => {
-		if (!ended) return [];
-		const r = ended.recap;
-		// Short labels so every cell is one line; the pairs read in screen order, your fighter first.
-		const rows: { label: string; value: string | number }[] = [
-			{ label: 'Turns', value: r.turns },
-			{ label: 'Clashes won', value: `${r.clashes[order[0]]} to ${r.clashes[order[1]]}` },
-			{ label: 'Damage dealt', value: `${r.damage[order[0]]} to ${r.damage[order[1]]}` },
-			{
-				label: 'Biggest hit',
-				value:
-					r.biggest.amount > 0
-						? `${r.biggest.amount}, ${attackName(r.biggest.attack, r.biggest.side)}`
-						: 'No hit landed'
-			}
-		];
-		return rows;
-	});
+	/** A small whole number reads faster as pips. */
+	const pips = (v: number) => (Number.isInteger(v) && v > 0 && v <= 6 ? v : 0);
 
 	onMount(() => {
 		void load('ui', 'combat');
@@ -403,18 +395,9 @@
 	});
 </script>
 
-<!-- The glyphs are drawn: ⚔ and ➶ are missing from too many fonts. -->
 {#snippet icon(kind: string)}
 	<svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
-		{#if kind === 'melee'}
-			<path d="M3 13 12 4M10 3.5h2.5V6M4.5 9.5l2 2M2.5 13.5l1.5-1.5" />
-		{:else if kind === 'ranged'}
-			<path d="M2 14 12 4M13.5 2.5 8.5 3.5 12.5 7.5Z" />
-		{:else if kind === 'dash'}
-			<path d="m3 3 5 5-5 5M9 3l5 5-5 5" />
-		{:else if kind === 'semblance'}
-			<path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" />
-		{:else if kind === 'clock'}
+		{#if kind === 'clock'}
 			<circle cx="8" cy="8.5" r="5.5" /><path d="M8 5.5v3l2 1.5M6.5 1.5h3" />
 		{:else if kind === 'eye'}
 			<path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8Z" /><circle
@@ -427,15 +410,12 @@
 {/snippet}
 
 <div class="ra-backdrop duel" aria-label={grimm ? 'Grimm fight' : 'Duel'}>
-	<div class="wrap">
+	<!-- While a turn plays only the fighters and the table matter: the rest steps back. -->
+	<div class="wrap" class:playing={revealing}>
 		<header class="top">
-			<span class="turn">{st && !gone ? `Turn ${st.turn}` : grimm ? 'Grimm fight' : 'Duel'}</span>
-			{#if st && st.status === 'active' && !ended && !gone}
-				<span class="clock" class:urgent={remaining <= 5} aria-label="Time left">
-					{@render icon('clock')}
-					{timer}
-				</span>
-			{/if}
+			<span class="turn">
+				{st && !gone && phase !== 'finale' ? `Turn ${st.turn}` : grimm ? 'Grimm fight' : 'Duel'}
+			</span>
 			{#if st && !grimm}
 				<span class="watching">{@render icon('eye')} {st.watching} watching</span>
 			{/if}
@@ -443,45 +423,19 @@
 		</header>
 
 		{#if st && ended && phase === 'finale'}
-			<section class="finale" class:draw={crowned < 0} aria-label="Result">
-				<div class="stage">
-					{#each standing as i (i)}
-						{@const f = st.fighters[i]}
-						<div class="fcard" class:glow={crowned >= 0} bind:this={finaleCards[i]}>
-							<!-- The result screen is the duel's showcase moment: full art, like the pack reveal. -->
-							<GameCard
-								icon={getCardArtUri(f.card)}
-								cutout
-								name={f.name}
-								rarity={f.rarity}
-								level={f.level}
-								size={crowned < 0 ? (narrow ? 'sm' : 'md') : narrow ? 'md' : 'lg'}
-							/>
-						</div>
-					{/each}
-				</div>
-				<Panel
-					variant="stone"
-					rarity={crowned >= 0 && crowned === mySide ? 4 : undefined}
-					class="endpanel"
-				>
-					<h2 class="endtitle" class:win={crowned === mySide}>{endTitle(ended)}</h2>
-					{#if mine && crowned >= 0}<p class="winner">{fighterName(crowned)} wins</p>{/if}
-					<!-- A Grimm fight's reason is the title itself, so the line would only repeat it. -->
-					{#if ended.reason && !grimm}<p class="reason">{prettify(ended.reason)}</p>{/if}
-					{#if ended.notes.length}
-						<ul class="notes">
-							{#each ended.notes as n (n)}<li>{n}</li>{/each}
-						</ul>
-					{/if}
-					<div class="recap">
-						{#each recapRows as r (r.label)}
-							<StatBlock label={r.label} value={r.value} />
-						{/each}
-					</div>
-					<Button onclick={onLeave}>Back</Button>
-				</Panel>
-			</section>
+			<Finale
+				{ended}
+				fighters={st.fighters}
+				{order}
+				{crowned}
+				{mySide}
+				title={endTitle(ended, viewer)}
+				line={endLine(ended, viewer)}
+				biggest={attackName(ended.recap.biggest.attack, ended.recap.biggest.side)}
+				{narrow}
+				bind:cards={finaleCards}
+				{onLeave}
+			/>
 		{:else if st && !(grimm && closed === 'noDuel')}
 			<section class="arena" class:clearing={phase === 'out'}>
 				{#each order as i, pos (i)}
@@ -501,20 +455,18 @@
 									rarity={f.rarity}
 									level={f.level}
 									size={narrow ? 'sm' : 'md'}
-									style={narrow ? 'width: 7.25rem' : undefined}
+									style={narrow ? 'width: 6rem' : undefined}
 								/>
 							</div>
 							{#if floats[i]}
 								{#key floats[i].key}
-									<span class="float {floats[i].kind}" aria-hidden="true">{floats[i].text}</span>
+									<span class="float {floats[i].kind}" aria-hidden="true">
+										{floats[i].text}
+										{#if floats[i].statuses.length}
+											<small>{floats[i].statuses.join(', ')}</small>
+										{/if}
+									</span>
 								{/key}
-							{/if}
-							<!-- The Grimm never locks in, so it never wears the marker. -->
-							{#if st.locked[i] && i !== mySide && !ended && !stage && !grimm}
-								<span class="lockedtag">◆ Locked in</span>
-							{/if}
-							{#if i === mySide}
-								<span class="youtag">You</span>
 							{/if}
 						</div>
 						<div class="info">
@@ -542,7 +494,17 @@
 							{#if Object.keys(f.resources).length}
 								<div class="res">
 									{#each Object.entries(f.resources) as [name, v] (name)}
-										<StatBlock label={prettify(name)} value={v} />
+										<span class="resource">
+											{prettify(name)}
+											{#if pips(v)}
+												<span class="sr-only">{v}</span>
+												<span class="pips" aria-hidden="true">
+													{#each { length: pips(v) } as _, n (n)}<i></i>{/each}
+												</span>
+											{:else}
+												<b>{v}</b>
+											{/if}
+										</span>
 									{/each}
 								</div>
 							{/if}
@@ -550,75 +512,83 @@
 					</div>
 
 					{#if pos === 0}
-						<div class="center" class:idle={narrow && !stage && !clash}>
-							{#if clash}
-								{#key clash.text}
-									<div class="clash" aria-hidden="true">
-										<strong>CLASH!</strong>
-										<span>{clash.text}</span>
-										<small>+{bonus}% damage to the winner</small>
-									</div>
-								{/key}
-							{:else}
-								<span class="vs" aria-hidden="true">VS</span>
+						<div class="table">
+							{#if st.status === 'active' && !ended}
+								<span class="clock" class:urgent={remaining <= 5} aria-label="Time left">
+									{@render icon('clock')}
+									{timer}
+								</span>
 							{/if}
 							{#if !ended}
 								<div class="picks">
 									{#each order as j (j)}
+										{@const card = played(j)}
+										{@const down = !card && !stage && st.locked[j]}
 										<div
 											class="pick"
-											class:flipped={stage?.flipped}
-											class:locked={st.locked[j] || !!stage}
-											class:empty={!st.locked[j] && !stage}
+											class:near={j === order[0]}
+											class:won={clash?.side === j}
+											class:lost={!!clash && clash.side !== j}
+											class:acting={cur?.kind === 'action' && cur.side === j}
+											class:waiting={cur?.kind === 'action' && cur.side !== j}
+											class:up={!!card && (!stage || stage.flipped || j === mySide)}
+											class:held={down || !!card || !!stage}
 										>
-											<div class="face back">{st.locked[j] || stage ? '◆' : '…'}</div>
-											<div class="face front" class:stunned={stage?.stunned[j]}>
-												{#if pickClash(j)}{@render icon(pickClash(j))}{/if}{pickLabel(j)}
+											<div class="spot">
+												{#if down || card || stage}
+													<div class="side ra-card-back" aria-hidden="true">
+														<span class="emblem">◆</span>
+													</div>
+													{#if card}
+														<div class="side front"><MoveCard {...card} played /></div>
+													{:else if stage}
+														<div class="side none" class:shown={stage.flipped}>
+															{stage.stunned[j] ? 'Stunned' : 'No move'}
+														</div>
+													{/if}
+												{/if}
 											</div>
+											<span class="who">
+												{j === mySide ? 'You' : fighterName(j)}{#if down}<span class="sr-only">
+														, locked in
+													</span>{/if}
+											</span>
 										</div>
 									{/each}
 								</div>
+								<p class="log" class:beat={!!cur} aria-hidden="true">
+									{#key cur}<span class="words">{logText}</span>{/key}
+									{#if cur?.kind === 'clash'}<small>+{bonus}% damage</small>{/if}
+								</p>
+								<p class="sr-only" aria-live="polite">{spoken}</p>
 							{/if}
 						</div>
 					{/if}
 				{/each}
 			</section>
 
-			{#if !ended && (!narrow || revealing)}
-				<Panel variant="void" class="logpanel" aria-live="polite">
-					<p class="log" class:beat={!!cur}>{logText}</p>
-				</Panel>
-			{/if}
-
 			{#if mine}
 				<section class="moves" class:clearing={phase === 'out'} aria-label="Your moves">
-					{#if lockedMine && !grimm && !revealing && !ended}
-						<p class="locked">Locked in, waiting</p>
-					{/if}
 					{#if errMsg}<p class="err" role="alert">{errMsg}</p>{/if}
 					{#each st.choices as c (c.id)}
-						<Button
-							variant={c.id === 'semblance' ? 'primary' : 'ghost'}
+						<button
+							type="button"
+							class="move"
+							class:semblance={c.id === 'semblance'}
+							class:chosen={picked === c.id}
 							disabled={!canPick || !c.legal}
-							class="move {picked === c.id ? 'chosen' : ''}"
 							onclick={() => pick(c)}
 						>
-							<span class="mname">
-								<span class="mico">
-									{@render icon(c.id === 'semblance' ? 'semblance' : c.clash)}
-								</span>
-								{c.name}
-							</span>
-							<span class="mmeta">
-								{#if !c.legal}
-									<em>{reason(c)}</em>
-								{:else}
-									{#if c.power > 0}<span>Power {c.power}</span>{/if}
-									{#if c.cost > 0}<span>{c.cost} Aura</span>{/if}
-									{#if c.cd > 0}<span>CD {c.cd}</span>{/if}
-								{/if}
-							</span>
-						</Button>
+							<MoveCard
+								name={c.name}
+								clash={c.clash}
+								semblance={c.id === 'semblance'}
+								power={c.power}
+								cost={c.cost}
+								blocked={c.legal ? '' : reason(c)}
+								charge={c.cost > 0 ? Math.min(1, aura[mySide] / c.cost) : 1}
+							/>
+						</button>
 					{/each}
 					{#if grimm}
 						<div class="flee">
@@ -635,20 +605,19 @@
 				</section>
 			{:else}
 				<p class="spectate" class:clearing={phase === 'out'}>
-					Spectating. Moves are hidden until both fighters lock in.
+					Moves stay face down until both fighters have played.
 				</p>
 			{/if}
 
-			<div class="legend" class:clearing={phase === 'out'}>
-				<div class="rels">
-					<span class="rel">{@render icon('dash')} Dash &gt; {@render icon('ranged')} Ranged</span>
-					<span class="rel">
-						{@render icon('ranged')} Ranged &gt; {@render icon('melee')} Melee
-					</span>
-					<span class="rel">{@render icon('melee')} Melee &gt; {@render icon('dash')} Dash</span>
-				</div>
-				<small>The winner of a clash deals +{bonus}%.</small>
-			</div>
+			<!-- A fighter reads what beats what on the cards; a spectator has no hand to read. -->
+			<p class="legend" class:clearing={phase === 'out'}>
+				{#if !mine}
+					<span class="rel"><ClashGlyph kind="dash" /> Dash beats Ranged</span>
+					<span class="rel"><ClashGlyph kind="ranged" /> Ranged beats Melee</span>
+					<span class="rel"><ClashGlyph kind="melee" /> Melee beats Dash</span>
+				{/if}
+				<span class="rel">Winning a clash: +{bonus}% damage</span>
+			</p>
 		{:else if closed === 'noDuel'}
 			<Panel class="notice">
 				{#if grimm}
@@ -705,6 +674,7 @@
 	}
 	.wrap {
 		max-width: 920px;
+		min-height: 100%;
 		margin: 0 auto;
 		display: flex;
 		flex-direction: column;
@@ -726,8 +696,14 @@
 		margin-right: auto;
 	}
 	.clock {
-		font-family: var(--ra-font-mono);
-		color: var(--ra-torch);
+		font: 700 1.75rem/1 var(--ra-font-display);
+		font-variant-numeric: tabular-nums;
+		color: var(--ra-ink-hi);
+	}
+	.clock .icon {
+		font-size: 0.7em;
+		vertical-align: 0;
+		color: var(--ra-ink-lo);
 	}
 	.clock.urgent {
 		color: var(--ra-team-red);
@@ -737,10 +713,9 @@
 		color: var(--ra-ink-lo);
 	}
 
-	/* The fight is over: everything but the standing card fades before the takeover. */
+	/* The fight is over: everything but the two cards fades before the takeover. */
 	.arena.clearing .info,
-	.arena.clearing .center,
-	.arena.clearing .youtag,
+	.arena.clearing .table,
 	.moves.clearing,
 	.spectate.clearing,
 	.legend.clearing {
@@ -748,16 +723,17 @@
 		transition: opacity var(--ra-duration-slow) var(--ra-ease-out);
 	}
 	.arena.clearing .loser {
-		opacity: 0;
-		filter: saturate(0) brightness(0.7);
+		filter: saturate(0.25) brightness(0.8);
 	}
 
-	/* Two fighters facing each other, the clash between them; stacked on phones. */
+	/* Two fighters with the table between them; stacked on phones. */
 	.arena {
 		display: grid;
-		grid-template-columns: 1fr minmax(150px, 220px) 1fr;
+		grid-template-columns: 1fr minmax(260px, 320px) 1fr;
 		align-items: start;
 		gap: 12px;
+		/* Whatever height is left goes around the fight, not under it. */
+		margin-top: auto;
 	}
 	.slot {
 		display: flex;
@@ -793,7 +769,8 @@
 		font-family: var(--ra-font-mono);
 		font-size: 0.85rem;
 		color: var(--ra-ink-hi);
-		min-width: 4.2ch;
+		/* Room for 999/999, so the bars of a fighter end together. */
+		min-width: 6.5ch;
 		text-align: right;
 	}
 	.num small {
@@ -822,42 +799,31 @@
 	}
 	.res {
 		display: flex;
-		gap: 16px;
+		flex-wrap: wrap;
+		gap: 4px 16px;
+	}
+	.resource {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.8rem;
+		color: var(--ra-ink);
+	}
+	.pips {
+		display: inline-flex;
+		gap: 5px;
+	}
+	.pips i {
+		width: 8px;
+		height: 8px;
+		rotate: 45deg;
+		background: var(--ra-rarity-rare);
 	}
 	.chip small {
 		color: var(--ra-ink-lo);
 	}
-	.youtag,
-	.lockedtag {
-		position: absolute;
-		top: 8px;
-		left: 8px;
-		z-index: 2;
-		padding: 2px 8px;
-		border-radius: 999px;
-		font-family: var(--ra-font-display);
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		background: color-mix(in oklab, var(--ra-canvas-0) 80%, transparent);
-		border: 1px solid var(--ra-line);
-		color: var(--ra-ink-hi);
-	}
-	.youtag {
-		border-color: var(--ra-torch-dim);
-		color: var(--ra-torch-bright);
-	}
-	.lockedtag {
-		left: auto;
-		right: 8px;
-		border-color: var(--ra-torch);
-		color: var(--ra-torch);
-	}
 	.loser {
-		transition:
-			opacity 450ms var(--ra-ease-out),
-			filter 450ms var(--ra-ease-out);
+		transition: filter 450ms var(--ra-ease-out);
 	}
 
 	.float {
@@ -870,11 +836,13 @@
 		font-weight: 700;
 		font-size: 2rem;
 		letter-spacing: 0.04em;
-		text-shadow:
-			0 2px 0 var(--ra-canvas-0),
-			0 0 12px var(--ra-canvas-0);
+		/* Outlined, so it reads over any art. */
+		-webkit-text-stroke: 5px var(--ra-canvas-0);
+		paint-order: stroke fill;
 		pointer-events: none;
-		animation: float 900ms var(--ra-ease-out) forwards;
+		animation: float 1400ms var(--ra-ease-out) forwards;
+		text-align: center;
+		line-height: 1.1;
 	}
 	.float.dmg {
 		color: var(--ra-team-red);
@@ -883,141 +851,183 @@
 	.float.heal {
 		color: var(--ra-success);
 	}
-	.float.dodge {
+	.float.word {
 		color: var(--ra-team-white);
+		font-size: 1.6rem;
 	}
-	.float.stun,
-	.float.status {
+	.float small {
+		display: block;
+		font-size: 1.1rem;
 		color: var(--ra-torch-bright);
-		font-size: 1.4rem;
 	}
 
-	.center {
+	/* The table: the clock, the two played cards and what is happening to them. */
+	.table {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: flex-start;
-		gap: 10px;
-		padding-top: 24px;
-		min-height: 160px;
+		gap: 14px;
+		padding-top: 8px;
 		text-align: center;
-	}
-	.vs {
-		font-family: var(--ra-font-display);
-		font-size: 1.6rem;
-		font-weight: 700;
-		color: var(--ra-ink-faint);
-		letter-spacing: 0.2em;
-	}
-	.clash {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		animation: slam 420ms var(--ra-ease-spring);
-	}
-	.clash strong {
-		font-family: var(--ra-font-display);
-		font-size: 1.8rem;
-		letter-spacing: 0.08em;
-		color: var(--ra-torch-bright);
-		text-shadow: 0 0 18px color-mix(in oklab, var(--ra-torch) 60%, transparent);
-	}
-	.clash span {
-		color: var(--ra-ink-hi);
-		font-weight: 600;
-	}
-	.clash small {
-		color: var(--ra-torch);
 	}
 	.picks {
 		display: flex;
-		gap: 8px;
-		width: 100%;
 		justify-content: center;
+		gap: 16px;
+		width: 100%;
 	}
 	.pick {
-		position: relative;
-		flex: 1;
-		max-width: 112px;
-		height: 52px;
-		perspective: 500px;
+		flex: 0 1 124px;
+		min-width: 0;
+		/* Toward the other card: the near one moves right, the far one left. */
+		--toward: -1;
 	}
-	.face {
+	.pick.near {
+		--toward: 1;
+	}
+	.spot {
+		position: relative;
+		height: 164px;
+		border-radius: var(--ra-radius-md);
+		perspective: 700px;
+		transition:
+			transform 320ms var(--ra-ease-out),
+			filter 320ms var(--ra-ease-out);
+	}
+	.pick:not(.held) .spot {
+		background: color-mix(in oklab, var(--ra-canvas-0) 55%, transparent);
+		border: 2px dashed var(--ra-canvas-5);
+		box-sizing: border-box;
+	}
+	.side {
 		position: absolute;
 		inset: 0;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 4px;
-		padding: 2px 6px;
 		border-radius: var(--ra-radius-md);
-		border: 1px solid var(--ra-line);
-		font-size: 0.78rem;
-		line-height: 1.15;
-		font-weight: 600;
 		backface-visibility: hidden;
 		transition: transform 380ms var(--ra-ease-out);
 	}
-	.face.back {
-		background: repeating-linear-gradient(
-			135deg,
-			var(--ra-canvas-3) 0 6px,
-			var(--ra-canvas-2) 6px 12px
-		);
+	.emblem {
+		font-size: 1.75rem;
 		color: var(--ra-torch);
-		font-size: 1.2rem;
 	}
-	.pick.empty .face.back {
-		background: transparent;
-		border-style: dashed;
-		color: var(--ra-ink-faint);
-	}
-	.face.front {
-		background: var(--ra-canvas-3);
-		color: var(--ra-ink-hi);
+	.front {
 		transform: rotateY(180deg);
 	}
-	.face.front.stunned {
-		color: var(--ra-torch-bright);
-	}
-	.pick.flipped .face.back {
+	.pick.up .ra-card-back {
 		transform: rotateY(180deg);
 	}
-	.pick.flipped .face.front {
-		transform: rotateY(0);
+	.pick.up .front {
+		transform: none;
 	}
-
-	:global(.logpanel) {
-		padding: 10px 14px;
+	.none {
+		display: grid;
+		place-items: center;
+		background: var(--ra-canvas-1);
+		border: 2px solid var(--ra-line);
+		font: 700 0.9rem var(--ra-font-display);
+		opacity: 0;
+	}
+	.none.shown {
+		opacity: 1;
+	}
+	/* The clash: the winner lands on the loser and shoves it back. */
+	.pick.won {
+		position: relative;
+		z-index: 1;
+	}
+	.pick.won .spot {
+		transform: translateX(calc(var(--toward) * 22px)) scale(1.1);
+		transition-timing-function: var(--ra-ease-spring);
+	}
+	.pick.lost .spot {
+		transform: translate(calc(var(--toward) * -10px), 8px) rotate(calc(var(--toward) * -6deg));
+		filter: saturate(0.2) brightness(0.75);
+	}
+	/* Whose move this is: that card steps up, the other waits. */
+	.pick.acting .spot {
+		transform: scale(1.08);
+	}
+	.pick.waiting .spot {
+		filter: brightness(0.5);
+	}
+	.who {
+		display: block;
+		margin-top: 14px;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 0.8rem;
+		color: var(--ra-ink-lo);
 	}
 	.log {
 		margin: 0;
-		min-height: 1.5em;
-		text-align: center;
+		/* Height kept for the longest beat, so none moves the hand. */
+		height: 3.4rem;
+		line-height: 1.4;
 		color: var(--ra-ink);
+		text-wrap: balance;
 	}
 	.log.beat {
+		font: 700 1.35rem/1.2 var(--ra-font-display);
 		color: var(--ra-ink-hi);
-		font-weight: 600;
+	}
+	.words {
+		display: inline-block;
+	}
+	.log.beat .words {
+		animation: words var(--ra-duration-base) var(--ra-ease-out);
+	}
+	.log small {
+		display: block;
+		font: 400 0.85rem/1.3 var(--ra-font-body);
+		color: var(--ra-ink-lo);
 	}
 
+	.moves,
+	.legend,
+	.spectate,
+	.clock {
+		transition: opacity var(--ra-duration-slow) var(--ra-ease-out);
+	}
+	.playing .moves,
+	.playing .legend,
+	.playing .spectate {
+		opacity: 0.25;
+	}
+	/* The deadline on screen belongs to the turn that just closed. */
+	.playing .clock {
+		opacity: 0;
+	}
+
+	/* The hand: every card has four attacks and a Semblance. */
 	.moves {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-		gap: 8px;
+		grid-template-columns: repeat(5, minmax(0, 156px));
+		justify-content: center;
+		gap: 10px;
+		padding-top: 6px;
 	}
-	.moves :global(.move) {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 2px;
-		text-align: left;
-		padding-block: 10px;
-		height: auto;
-		min-height: 3.4rem;
+	.move {
+		height: 176px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--ra-radius-md);
+		background: none;
+		cursor: pointer;
+		transition:
+			translate var(--ra-duration-fast) var(--ra-ease-out),
+			opacity var(--ra-duration-base) var(--ra-ease-out);
 	}
-	.moves :global(.move.chosen) {
-		outline: 2px solid var(--ra-torch);
+	.move:enabled:hover,
+	.move:focus-visible {
+		translate: 0 -8px;
+	}
+	.move:disabled {
+		cursor: default;
+	}
+	/* The played card has left the hand for the table. */
+	.move.chosen {
+		opacity: 0.15;
 	}
 	/* The way out of a Grimm fight sits under the moves, quiet until tapped. */
 	.flee {
@@ -1025,10 +1035,7 @@
 		display: flex;
 		justify-content: center;
 		gap: 8px;
-	}
-	.mname {
-		font-family: var(--ra-font-display);
-		font-weight: 700;
+		margin-top: 10px;
 	}
 	.icon {
 		display: inline-block;
@@ -1040,36 +1047,6 @@
 		stroke-width: 1.6;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-	}
-	.legend .icon,
-	.top .icon {
-		color: var(--ra-torch);
-	}
-	.mico {
-		display: inline-block;
-		width: 1.2em;
-		text-align: center;
-	}
-	.mmeta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 10px;
-		font-size: 0.75rem;
-		font-weight: 500;
-		opacity: 0.85;
-	}
-	.mmeta em {
-		font-style: normal;
-		color: var(--ra-ink-lo);
-	}
-	.locked {
-		grid-column: 1 / -1;
-		margin: 0;
-		text-align: center;
-		color: var(--ra-torch);
-		font-family: var(--ra-font-display);
-		font-weight: 700;
-		letter-spacing: 0.04em;
 	}
 	.err {
 		grid-column: 1 / -1;
@@ -1083,101 +1060,18 @@
 		color: var(--ra-ink-lo);
 	}
 	.legend {
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 4px;
-		font-size: 0.78rem;
-		color: var(--ra-ink-lo);
-	}
-	.rels {
+		margin: 0 0 auto;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 4px 12px;
+		gap: 4px 18px;
+		font-size: 0.8rem;
+		color: var(--ra-ink-lo);
 	}
-	/* Each relation wraps as a whole, never mid-chain. */
 	.rel {
 		white-space: nowrap;
 	}
-	.legend small {
-		text-align: center;
-	}
 
-	.finale {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 20px;
-		padding-block: 8px;
-	}
-	.stage {
-		display: flex;
-		justify-content: center;
-		gap: 16px;
-	}
-	.fcard {
-		position: relative;
-		border-radius: var(--ra-radius-lg);
-	}
-	.fcard.glow {
-		box-shadow:
-			0 0 0 1px var(--ra-torch-dim),
-			0 0 48px color-mix(in oklab, var(--ra-torch) 45%, transparent);
-		animation: glow 2.4s ease-in-out infinite alternate;
-	}
-	.finale.draw .fcard {
-		filter: saturate(0.6);
-	}
-	.finale :global(.endpanel) {
-		width: 100%;
-		max-width: 520px;
-		box-sizing: border-box;
-	}
-	.winner {
-		margin: 0;
-		font-family: var(--ra-font-display);
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		color: var(--ra-ink-hi);
-	}
-	:global(.endpanel) {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 10px;
-		text-align: center;
-	}
-	.endtitle {
-		margin: 0;
-		font-family: var(--ra-font-display);
-		font-size: 2rem;
-		letter-spacing: 0.06em;
-		color: var(--ra-ink-hi);
-	}
-	.endtitle.win {
-		color: var(--ra-torch-bright);
-		animation: slam 600ms var(--ra-ease-spring);
-	}
-	.reason {
-		margin: 0;
-		color: var(--ra-ink-lo);
-	}
-	.notes {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		color: var(--ra-torch);
-	}
-	.recap {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		align-items: start;
-		gap: 12px 16px;
-		width: 100%;
-		text-align: left;
-	}
 	:global(.notice) {
 		text-align: center;
 		display: flex;
@@ -1192,101 +1086,124 @@
 			translate: 0 10px;
 			scale: 0.7;
 		}
-		20% {
+		12% {
 			opacity: 1;
-			scale: 1.15;
+			translate: 0 0;
+			scale: 1.12;
+		}
+		20%,
+		75% {
+			opacity: 1;
+			translate: 0 0;
+			scale: 1;
 		}
 		100% {
 			opacity: 0;
-			translate: 0 -48px;
+			translate: 0 -24px;
 		}
 	}
-	@keyframes glow {
-		to {
-			box-shadow:
-				0 0 0 1px var(--ra-torch),
-				0 0 72px color-mix(in oklab, var(--ra-torch) 60%, transparent);
-		}
-	}
-	@keyframes slam {
-		0% {
-			transform: scale(1.7);
+	@keyframes words {
+		from {
 			opacity: 0;
-		}
-		100% {
-			transform: scale(1);
-			opacity: 1;
+			translate: 0 6px;
 		}
 	}
-
-	/* On phones each fighter is a row, the viewer's on top. */
+	/* On phones the opponent is across the table and the viewer's fighter sits by the hand. */
 	@media (max-width: 479px) {
-		.center.idle {
-			display: none;
-		}
+		.wrap,
 		.arena {
-			grid-template-columns: 1fr;
 			gap: 8px;
 		}
+		.arena {
+			grid-template-columns: minmax(0, 1fr);
+		}
 		.slot {
+			order: 3;
 			flex-direction: row;
-			align-items: center;
 			gap: 12px;
+		}
+		.slot.far {
+			order: 1;
 		}
 		.info {
 			max-width: none;
 			flex: 1;
+			gap: 4px;
 		}
-		.center {
+		/* The portrait is small here: the number stays on it, clear of the name. */
+		.float {
+			top: 6%;
+			font-size: 1.4rem;
+		}
+		.float.dmg {
+			font-size: 1.8rem;
+		}
+		.float small {
+			font-size: 0.95rem;
+		}
+		.table {
+			order: 2;
+			gap: 6px;
 			padding-top: 0;
-			min-height: 0;
-			flex-direction: row;
-			justify-content: center;
-			flex-wrap: wrap;
-			gap: 12px;
 		}
-		.arena .center {
-			order: 0;
+		.clock {
+			font-size: 1.25rem;
+		}
+		.picks {
+			gap: 10px;
+		}
+		.pick {
+			flex: 1 1 0;
+		}
+		.spot {
+			height: 56px;
+		}
+		.who {
+			margin-top: 6px;
+			font-size: 0.75rem;
+		}
+		.log {
+			height: 2.4rem;
+			font-size: 0.85rem;
+		}
+		.log.beat {
+			font-size: 1.05rem;
+		}
+		.log small {
+			font-size: 0.75rem;
 		}
 		.moves {
 			grid-template-columns: 1fr 1fr;
 			gap: 8px;
+			padding-top: 0;
 		}
-		/* An odd last move takes the full row so no button is a stray half. */
-		.moves :global(button:last-of-type:nth-of-type(odd)) {
+		.move {
+			height: 60px;
+		}
+		.move.semblance {
 			grid-column: 1 / -1;
 		}
 		.top {
 			gap: 6px 12px;
 		}
-		.moves :global(.move) {
-			padding-block: 6px;
-			min-height: 2.9rem;
-		}
-		.info {
-			gap: 4px;
-		}
-		.wrap {
-			gap: 8px;
-		}
 	}
 
 	/* Reduced motion: numbers and bars only, no lunges, flips or slams. */
 	@media (prefers-reduced-motion: reduce) {
-		.clash,
-		.endtitle.win,
-		.fcard.glow {
+		.log.beat .words {
 			animation: none;
 		}
 		.float {
-			animation: float-still 900ms linear forwards;
+			animation: float-still 1400ms linear forwards;
 		}
-		.face {
+		.side,
+		.spot,
+		.move {
 			transition: none;
 		}
 		.loser,
 		.arena.clearing .info,
-		.arena.clearing .center,
+		.arena.clearing .table,
 		.moves.clearing {
 			transition: none;
 		}

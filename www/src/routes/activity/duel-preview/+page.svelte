@@ -17,7 +17,7 @@
 
 	const session = { session: 'preview', instanceId: 'preview', channelId: null } as ActivitySession;
 
-	// ?scene=victory|defeat|draw jumps straight to an end state, ?scene=grimm|grimm-fled
+	// ?scene=victory|defeat|draw|capped jumps straight to an end state, ?scene=grimm|grimm-fled
 	// plays a canned Grimm fight; ?spectator=1 watches.
 	const params = import.meta.env.DEV ? new URLSearchParams(location.search) : new URLSearchParams();
 	const scene = params.get('scene') ?? '';
@@ -209,12 +209,22 @@
 							on({
 								t: 'end',
 								winner,
-								reason: winner < 0 ? 'both fighters fell' : 'knockout',
-								notes: winner < 0 ? [] : ['+120 Liens', '+35 xp for Ruby Rose'],
+								reason: 'knockout',
+								notes: scene === 'capped' ? ['Daily reward limit reached, no rewards.'] : [],
+								// Like the server: the loser's card learns a little, a draw or a spectator gets nothing.
+								rewards:
+									winner < 0 || side < 0 || scene === 'capped'
+										? undefined
+										: winner === side
+											? { liens: 470, cardXp: 635, playerXp: 180 }
+											: { liens: 0, cardXp: 210, playerXp: 0 },
 								recap: {
-									clashes: [3, 1],
-									damage: [412, 296],
-									biggest: { side: 0, attack: 'sniper_shot', amount: 88 },
+									clashes: winner === 1 ? [1, 3] : [3, 1],
+									damage: winner === 1 ? [296, 412] : [412, 296],
+									biggest:
+										winner === 1
+											? { side: 1, attack: 'myrtenaster_thrust', amount: 88 }
+											: { side: 0, attack: 'sniper_shot', amount: 88 },
 									turns: 4
 								}
 							}),
@@ -316,7 +326,8 @@
 						t: 'end',
 						winner: 0,
 						reason: 'win',
-						notes: ['Your card +120 XP and 230 Ⱡ.'],
+						notes: ['Paid at 50%: rewards shrink after a few fights a day.'],
+						rewards: { liens: 115, cardXp: 60, playerXp: 0 },
 						recap: {
 							clashes: [1, 0],
 							damage: [280, 34],
@@ -366,7 +377,7 @@
 	}
 
 	function feed(side: number): DuelFeed {
-		if (scene === 'victory') return endFeed(side, 0);
+		if (scene === 'victory' || scene === 'capped') return endFeed(side, 0);
 		if (scene === 'defeat') return endFeed(side, 1);
 		if (scene === 'draw') return endFeed(side, -1);
 		if (scene === 'grimm') return grimmFeed();
@@ -386,7 +397,7 @@
 						n: 1,
 						events: [
 							ev({ k: 'turn' }),
-							ev({ k: 'clash', a: 0, atk: 'sniper_shot', txt: 'scythe_sweep' }),
+							ev({ k: 'clash', a: 0, atk: 'sniper_shot', txt: 'myrtenaster_thrust' }),
 							ev({ k: 'action', a: 0, atk: 'sniper_shot', src: 'attack' }),
 							ev({ k: 'aura', a: 0, tg: 0, src: 'cost', amt: -10 }),
 							ev({ k: 'damage', a: 0, tg: 1, atk: 'sniper_shot', amt: 61, hd: 44, ad: 17 }),
@@ -434,7 +445,8 @@
 						t: 'end',
 						winner: 0,
 						reason: 'knockout',
-						notes: ['+120 Liens', '+35 xp for Ruby Rose'],
+						notes: [],
+						rewards: side < 0 ? undefined : { liens: 470, cardXp: 635, playerXp: 180 },
 						recap: {
 							clashes: [1, 0],
 							damage: [61 + 159, 38],
