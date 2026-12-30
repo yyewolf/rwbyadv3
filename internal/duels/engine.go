@@ -65,7 +65,11 @@ type Engine struct {
 	deps     Deps
 	cache    *FightCache
 	renderer Renderer
+	payouts  Payouts
 }
+
+// PayoutOf is what a duel that just ended paid a side.
+func (e *Engine) PayoutOf(duelID uuid.UUID, side int) Payout { return e.payouts.Of(duelID, side) }
 
 // NewEngine builds the engine over the deps' card library. Call
 // RegisterWorkers once with it.
@@ -373,6 +377,7 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 
 		if len(d.Choices.V) < minTurnsForQuitRewards {
 			notes = []string{quitTooEarlyNote}
+			e.payouts.Put(d.ID, bothNoted(quitTooEarlyNote))
 		} else {
 			rewards, granted, err := grantRewardsTx(ctx, tx, e.deps.Rand, d, Side(1-side), true)
 			if err != nil {
@@ -380,6 +385,7 @@ func (e *Engine) Forfeit(ctx context.Context, duelID uuid.UUID, userID string) (
 			}
 			notes = rewards.Lines()
 			levels = granted
+			e.payouts.Put(d.ID, rewards.payouts(Side(1-side)))
 		}
 
 		if err := saveDuel(ctx, tx, d); err != nil {
@@ -544,6 +550,7 @@ func (e *Engine) resolveLockedTx(ctx context.Context, tx *models.DB, d *models.D
 			}
 			notes = rewards.Lines()
 			levels = granted
+			e.payouts.Put(d.ID, rewards.payouts(Side(result.Winner)))
 		}
 	} else {
 		d.TurnDeadline = time.Now().Add(TurnTimeout)
@@ -576,13 +583,14 @@ func (e *Engine) finishState(state State, result duel.Result) State {
 func (e *Engine) endDrawTx(ctx context.Context, tx *models.DB, d *models.Duel, notes *[]string, cause error) error {
 	state := FromDuel(d).Draw(models.DuelEndScriptError)
 	state.Apply(d)
+	e.payouts.Put(d.ID, bothNoted(BrokenNote))
 
 	if err := saveDuel(ctx, tx, d); err != nil {
 		return err
 	}
 	e.log().Warn("duel ended as a draw", "err", cause, "duel_id", d.ID)
 	if notes != nil {
-		*notes = append(*notes, "The fight could not continue: a card changed under it.")
+		*notes = append(*notes, BrokenNote)
 	}
 	return nil
 }
@@ -671,6 +679,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 				notes = append(notes, "A fighter missed too many turns and forfeited.")
 				if len(d.Choices.V) < minTurnsForQuitRewards {
 					notes = append(notes, quitTooEarlyNote)
+					e.payouts.Put(d.ID, bothNoted(quitTooEarlyNote))
 				} else {
 					rewards, granted, err := grantRewardsTx(ctx, tx, e.deps.Rand, d, Side(state.Winner), true)
 					if err != nil {
@@ -678,6 +687,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 					}
 					notes = append(notes, rewards.Lines()...)
 					levels = granted
+					e.payouts.Put(d.ID, rewards.payouts(Side(state.Winner)))
 				}
 			}
 			if err := saveDuel(ctx, tx, d); err != nil {

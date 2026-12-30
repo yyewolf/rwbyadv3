@@ -64,8 +64,15 @@ type Deps struct {
 // The command handlers and the timeout workers call the same code paths, so
 // a click and a deadline behave identically.
 type Engine struct {
-	deps  Deps
-	cache *duels.FightCache
+	deps    Deps
+	cache   *duels.FightCache
+	payouts duels.Payouts
+}
+
+// PayoutOf is what a fight that just ended paid a side: the player's, since
+// the Grimm is never paid.
+func (e *Engine) PayoutOf(fightID uuid.UUID, side int) duels.Payout {
+	return e.payouts.Of(fightID, side)
 }
 
 // NewEngine builds the engine over the deps' card library. Call
@@ -237,7 +244,7 @@ func (e *Engine) Pick(ctx context.Context, fightID uuid.UUID, userID, choice str
 		}
 
 		if state.Finished && f.Kind == models.PveKindSolo && *state.Result == models.PveResultWin {
-			granted, grantedLevels, err := grantRewardsTx(ctx, tx, e.deps.Rand, f)
+			granted, grantedLevels, err := e.grantRewardsTx(ctx, tx, f)
 			if err != nil {
 				return err
 			}
@@ -339,8 +346,9 @@ func (e *Engine) endDrawTx(ctx context.Context, tx *models.DB, f *models.PveFigh
 		return err
 	}
 	e.log().Warn("grimm fight ended as a draw", "fight_id", f.ID)
+	e.payouts.Put(f.ID, [2]duels.Payout{{Notes: []string{duels.BrokenNote}}})
 	if notes != nil {
-		*notes = append(*notes, "The fight could not continue: a card changed under it.")
+		*notes = append(*notes, duels.BrokenNote)
 	}
 	return nil
 }
@@ -426,7 +434,7 @@ func (e *Engine) TurnTimeout(ctx context.Context, fightID uuid.UUID, turn int) e
 		}
 
 		if state.Finished && f.Kind == models.PveKindSolo && *state.Result == models.PveResultWin {
-			_, grantedLevels, err := grantRewardsTx(ctx, tx, e.deps.Rand, f)
+			_, grantedLevels, err := e.grantRewardsTx(ctx, tx, f)
 			if err != nil {
 				return err
 			}

@@ -203,7 +203,7 @@ func TestEndMessage(t *testing.T) {
 			Turns int `json:"turns"`
 		} `json:"recap"`
 	}
-	b := EndMessage(d, nil, r)
+	b := EndMessage(d, Payout{}, r)
 	if err := json.Unmarshal(b, &m); err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestEndMessage(t *testing.T) {
 	}
 
 	d.WinnerID = nil
-	if err := json.Unmarshal(EndMessage(d, nil, r), &m); err != nil || m.Winner != -1 {
+	if err := json.Unmarshal(EndMessage(d, Payout{}, r), &m); err != nil || m.Winner != -1 {
 		t.Errorf("draw winner = %d (%v)", m.Winner, err)
 	}
 }
@@ -251,9 +251,15 @@ func TestEndMessageBytesStable(t *testing.T) {
 	r.BiggestHit.Side, r.BiggestHit.Attack, r.BiggestHit.Amount = 0, "nova_burst", 45
 	notes := []string{"alice wins the clash", "bob is knocked out"}
 
-	got := string(EndMessage(d, notes, r))
+	got := string(EndMessage(d, Payout{Notes: notes}, r))
 	want := `{"t":"end","winner":0,"reason":"knockout","notes":["alice wins the clash","bob is knocked out"],"recap":{"clashes":[2,1],"damage":[120,84],"biggest":{"side":0,"attack":"nova_burst","amount":45},"turns":3}}`
 	if got != want {
 		t.Errorf("end bytes changed:\ngot:  %s\nwant: %s", got, want)
+	}
+
+	got = string(EndMessage(d, Payout{Liens: 250, CardXP: 120, PlayerXP: 80}, r))
+	want = `{"t":"end","winner":0,"reason":"knockout","notes":[],"rewards":{"liens":250,"cardXp":120,"playerXp":80},"recap":{"clashes":[2,1],"damage":[120,84],"biggest":{"side":0,"attack":"nova_burst","amount":45},"turns":3}}`
+	if got != want {
+		t.Errorf("paid end bytes:\ngot:  %s\nwant: %s", got, want)
 	}
 }

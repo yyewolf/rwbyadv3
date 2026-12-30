@@ -20,6 +20,8 @@ type grimmEndMsg struct {
 	Winner int      `json:"winner"`
 	Reason string   `json:"reason"`
 	Notes  []string `json:"notes"`
+	// Raw, so a missing object reads as empty.
+	Rewards json.RawMessage `json:"rewards"`
 }
 
 // readGrimmEnd reads messages until the fight's end screen arrives, skipping

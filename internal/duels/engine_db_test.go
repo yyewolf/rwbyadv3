@@ -357,5 +357,7 @@ func TestMissedTurnsFinishTheDuel(t *testing.T) {
 	if open, err := e.OpenDuel(ctx, b.ID); err != nil || open != nil {
 		t.Errorf("open duel after the end = %v, %v; want none", open, err)
 	}
-
+	if got := e.PayoutOf(d.ID, 0).Notes; len(got) != 1 || got[0] != quitTooEarlyNote {
+		t.Errorf("payout notes = %q, want the too early note", got)
+	}
 }

@@ -127,8 +127,7 @@ func (s *engineSource) Messages(ctx context.Context, id uuid.UUID, viewer string
 		turn = duels.TurnMessage(n, log.Turns[n-1])
 	}
 	if d.Status == models.DuelFinished {
-		// The rewards are granted at finish and not stored, so the notes are empty.
-		end = duels.EndMessage(d, nil, duels.RecapOf(log))
+		end = duels.EndMessage(d, s.e.PayoutOf(d.ID, duels.DuelSide(d, viewer)), duels.RecapOf(log))
 	}
 	return state, turn, end, nil
 }
