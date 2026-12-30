@@ -680,6 +680,9 @@ func (e *Engine) TurnTimeout(ctx context.Context, duelID uuid.UUID, turn int) er
 					levels = granted
 				}
 			}
+			if err := saveDuel(ctx, tx, d); err != nil {
+				return err
+			}
 		} else {
 			// The turn resolves with the pair now locked: the real picks
 			// plus the defaults.

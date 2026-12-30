@@ -312,3 +312,50 @@ func TestQuitRewards(t *testing.T) {
 		}
 	})
 }
+
+// TestMissedTurnsFinishTheDuel: a duel lost to two missed turns in a row is
+// stored as finished, so both players are free again and the end screen shows.
+func TestMissedTurnsFinishTheDuel(t *testing.T) {
+	e, db := testEngine(t)
+	ctx := t.Context()
+	a, b := duelist(t, db), duelist(t, db)
+
+	d, err := e.CreateChallenge(ctx, a, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Accept(ctx, d.ID, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	load := func() *models.Duel {
+		t.Helper()
+		row, err := db.Duels.Where(ant.Eq(&models.Duels.ID, d.ID)).Single(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return row
+	}
+
+	// a plays every turn, b none.
+	for turn := 1; turn <= 2; turn++ {
+		fight, err := e.Fight(load())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.Pick(ctx, d.ID, a.ID, ChoiceString(fight.Choices(duel.SideA)[0])); err != nil {
+			t.Fatal(err)
+		}
+		if err := e.TurnTimeout(ctx, d.ID, turn); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	row := load()
+	if row.Status != models.DuelFinished || row.WinnerID == nil || *row.WinnerID != a.ID {
+		t.Fatalf("after two missed turns: status %q, winner %v; want finished, won by a", row.Status, row.WinnerID)
+	}
+	if open, err := e.OpenDuel(ctx, b.ID); err != nil || open != nil {
+		t.Errorf("open duel after the end = %v, %v; want none", open, err)
+	}
+
+}
