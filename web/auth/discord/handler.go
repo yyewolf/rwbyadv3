@@ -141,8 +141,11 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 
 	state := ImproveState(s)
 	http.SetCookie(rw, &http.Cookie{
-		Name:  "oauthstate",
-		Value: state,
+		Name:     "oauthstate",
+		Value:    state,
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
 	})
 	u := h.c.AuthCodeURL(state)
 
@@ -159,14 +162,25 @@ func (h *DiscordAuthHandler) Callback(rw http.ResponseWriter, r *http.Request) {
 
 	s := ReverseState(oauthState.Value)
 
-	state, err := h.deps.DB.AuthStates.Find(r.Context(), uuid.MustParse(s))
+	stateId, err := uuid.Parse(s)
+	if err != nil {
+		ErrorPage(rw, r, http.StatusForbidden)
+		return
+	}
+
+	state, err := h.deps.DB.AuthStates.Find(r.Context(), stateId)
 	if err != nil {
 		slog.Debug("state not found in DB", "state", s)
 		ErrorPage(rw, r, http.StatusForbidden)
 		return
 	}
 
-	h.deps.DB.AuthStates.DeleteByID(r.Context(), state.ID)
+	// A state is used once, and not past its expiry: the daily cleanup
+	// leaves expired states in the table for up to a day.
+	if err := h.deps.DB.AuthStates.DeleteByID(r.Context(), state.ID); err != nil || !time.Now().Before(state.ExpiresAt) {
+		ErrorPage(rw, r, http.StatusForbidden)
+		return
+	}
 
 	token, err := h.c.Exchange(context.Background(), r.FormValue("code"))
 	if err != nil {

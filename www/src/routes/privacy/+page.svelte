@@ -54,7 +54,8 @@
 		</li>
 		<li>
 			<strong>Your GitHub account number:</strong> only if you verify your star with
-			<code>/star</code>, together with the fact that you starred the project.
+			<code>/star</code>, together with the fact that you starred the project and when you got its
+			reward.
 		</li>
 	</ul>
 	<p>
@@ -149,8 +150,9 @@
 		<li>
 			<strong>GitHub:</strong> a report sent with <code>/report</code> becomes a public issue on the
 			game's GitHub page. It shows the title and the description you wrote, not who you are. If you
-			use <code>/star</code>, GitHub tells the game who you are there and whether you starred the
-			project. See the
+			use <code>/star</code>, GitHub tells the game who you are there, when your account was made
+			and whether you starred the project. The game keeps only your account number and the star. See
+			the
 			<a
 				href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
 			>
