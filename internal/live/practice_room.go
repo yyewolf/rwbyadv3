@@ -22,18 +22,7 @@ func (h *Hub) getRoom(id string) *room {
 
 	seed := time.Now().UnixNano()
 	f := NewFight(practiceBoss(rand.New(rand.NewSource(seed))), Options{Seed: seed, Practice: true})
-	rm := &room{
-		hub:     h,
-		id:      id,
-		game:    f,
-		fight:   f,
-		clients: map[string]*client{},
-		idle:    time.NewTimer(h.idle),
-	}
-	h.rooms[id] = rm
-	h.wg.Add(1)
-	go rm.run()
-	return rm
+	return h.startRoom(id, f, nil)
 }
 
 // practiceBoss draws a practice room's opponent: a random Grimm card with

@@ -15,7 +15,7 @@
 	import { TILE, drawRoomLayer, drawPickup } from '../../../lib/dungeon/drawRoom';
 	import { drawMinimap } from '../../../lib/dungeon/minimap';
 	import { endRows } from '../../../lib/dungeon/loot';
-	import { LOW } from '../../../lib/arena/draw';
+	import { LOW } from '../../../lib/arena/scene';
 	import type { DungeonEnd, MapRoom, PickupSnap } from '../../../lib/dungeon/types';
 
 	const dev = import.meta.env.DEV;

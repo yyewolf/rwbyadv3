@@ -4,7 +4,7 @@
 	// Renders nothing in a production build.
 	import { onMount } from 'svelte';
 	import { palette } from '@rwby/design-core';
-	import { drawTele } from '../../../lib/arena/draw';
+	import { drawTele } from '../../../lib/arena/scene';
 	import { drawGrimm, drawMound, outlined } from '../../../lib/arena/sprites';
 	import type { Telegraph } from '../../../lib/arena/net';
 

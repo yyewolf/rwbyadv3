@@ -4,7 +4,7 @@
 // room renders and plays the same on both sides.
 
 import { palette, alpha, mix } from '@rwby/design-core';
-import { LOW } from '../arena/draw';
+import { LOW } from '../arena/scene';
 import type { Collide } from '../arena/predict';
 import { drawScenery, type Scenery } from './scenery';
 
@@ -61,7 +61,7 @@ function tileAt(rows: string[], tx: number, ty: number): string {
 }
 
 function solidChar(ch: string, locked: boolean): boolean {
-	if (ch === '#' || ch === 'P' || ch === 'X') return true;
+	if (ch === '#' || ch === 'P' || ch === 'X' || ch === '~') return true;
 	return ch === 'D' && locked;
 }
 
@@ -90,16 +90,38 @@ function pushOutOfRect(x: number, y: number, r: number, tx: number, ty: number):
 	return [x, ry + TILE + r + EPS];
 }
 
+/** The point closest to (x, y) on a tile that is not solid; the server's nearestOpen. */
+function nearestOpen(rows: string[], locked: boolean, x: number, y: number): [number, number] {
+	let best: [number, number] = [x, y];
+	let bestDist = Infinity;
+	for (let ty = 0; ty < rows.length; ty++) {
+		for (let tx = 0; tx < rows[ty].length; tx++) {
+			if (solidChar(rows[ty][tx], locked)) continue;
+			const cx = Math.max(tx * TILE, Math.min(x, (tx + 1) * TILE));
+			const cy = Math.max(ty * TILE, Math.min(y, (ty + 1) * TILE));
+			const d = Math.hypot(cx - x, cy - y);
+			if (d < bestDist) {
+				best = [cx, cy];
+				bestDist = d;
+			}
+		}
+	}
+	return best;
+}
+
 /**
- * Collision for the local player's prediction: two passes over every solid
- * tile the circle overlaps, then a clamp inside the room. Locked doors and
- * cracked walls are solid; spikes, pits and decoration are walked on (the
- * server stops walkers at pits before the client's prediction ever runs).
+ * Collision for the local player's prediction, the server's Grid.Collide for
+ * someone on foot: back onto an open tile when the centre is inside a solid
+ * one, two passes over every solid tile the circle overlaps, then a clamp
+ * inside the room. The collision fixture holds the two together.
  */
 export function roomCollide(rows: string[], locked: boolean): Collide {
 	const w = (rows[0]?.length ?? 0) * TILE;
 	const h = rows.length * TILE;
 	return (x, y, r) => {
+		if (solidChar(tileAt(rows, Math.floor(x / TILE), Math.floor(y / TILE)), locked)) {
+			[x, y] = nearestOpen(rows, locked, x, y);
+		}
 		for (let pass = 0; pass < 2; pass++) {
 			const tx0 = Math.floor((x - r) / TILE);
 			const ty0 = Math.floor((y - r) / TILE);

@@ -47,7 +47,7 @@ func (w *World) stepBoss(b *enemy, dt float64) {
 		return
 	}
 	if m := b.charge; m != nil {
-		b.Pos = clampToWorld(b.Pos.add(m.dir.mul(m.dist/m.total*dt)), b.R)
+		b.Pos = w.solids.Confine(b.Pos.add(m.dir.mul(m.dist/m.total*dt)), b.R)
 		for _, p := range alive {
 			if !m.hits[p.ID] && p.Pos.dist(b.Pos) <= b.R+playerRadius {
 				m.hits[p.ID] = true
@@ -73,7 +73,7 @@ func (w *World) stepBoss(b *enemy, dt float64) {
 	if b.state == "idle" {
 		b.Face = to.norm()
 		if to.len() > b.R+90 {
-			b.Pos = clampToWorld(b.Pos.add(b.Face.mul(bossMoveSpeed*dt)), b.R)
+			b.Pos = w.solids.Confine(b.Pos.add(b.Face.mul(bossMoveSpeed*dt)), b.R)
 		}
 	}
 	b.timer -= dt
@@ -121,7 +121,7 @@ func (w *World) bossAttack(b *enemy, target *player, alive []*player) {
 			if i == 0 {
 				off = vec{}
 			}
-			c := clampToWorld(p.add(off), 0)
+			c := w.solids.Confine(p.add(off), 0)
 			w.tele(b, &telegraph{Kind: "circle", X: c.X, Y: c.Y, R: 55, Total: 1.2 + float64(i)*0.15, mult: 1.2})
 		}
 	case "charge":

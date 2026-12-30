@@ -1,6 +1,11 @@
 // The arena websocket: connects to the fight hub, parses its protocol and
 // reconnects with backoff when the socket drops without a closing answer.
 
+import type { Travel } from './predict';
+
+/** The wire format this client speaks; the server's protocol constant. */
+export const PROTOCOL = 2;
+
 export type SkillKind = 'melee' | 'ranged' | 'dash';
 
 /** The form of a melee or ranged skill; a dash has none. */
@@ -39,6 +44,8 @@ export type Welcome = {
 	roster: RosterEntry[];
 	rollCd: number;
 	semFull: number;
+	roll: Travel;
+	dash: Travel;
 };
 
 export type RosterMsg = { t: 'roster'; roster: RosterEntry[] };
@@ -61,14 +68,15 @@ export type PlayerSnap = {
 	rcd: number;
 	ch: number;
 	dl: number;
+	/** the last move input the server took, and how long ago */
 	sq: number;
+	sa: number;
 };
 
 export type BossSnap = {
 	card: string;
 	name: string;
 	body: string;
-	pal: string[];
 	x: number;
 	y: number;
 	fx: number;
@@ -108,14 +116,19 @@ export type Event = {
 	s?: string;
 };
 
+/** A shot in flight: x, y, its speed on each axis, 1 when it is hostile, and its size (0 for a plain one). */
+export type Shot = [number, number, number, number, number, number];
+
 export type Snapshot = {
 	t: 's';
+	/** the server's step */
+	k: number;
 	ph: string;
 	tl: number;
 	b: BossSnap;
 	p: PlayerSnap[];
 	tg?: Telegraph[];
-	pr?: [number, number, number][];
+	pr?: Shot[];
 	ev?: Event[];
 };
 

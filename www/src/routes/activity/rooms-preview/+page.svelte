@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { TILE, drawRoomLayer } from '../../../lib/dungeon/drawRoom';
 	import { THEMES, layScenery, type Theme } from '../../../lib/dungeon/scenery';
-	import { LOW } from '../../../lib/arena/draw';
+	import { LOW } from '../../../lib/arena/scene';
 
 	type Room = { name: string; meta: string; rows: string[] };
 

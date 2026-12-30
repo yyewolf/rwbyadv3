@@ -9,6 +9,9 @@ type Solids interface {
 	Collide(p vec, r float64, flying bool) vec
 	// Blocks reports whether a shot at p hits something solid.
 	Blocks(p vec) bool
+	// Confine keeps the boss on the floor. It strides over the arena's
+	// pillars, but a dungeon room stops it like any other Grimm.
+	Confine(p vec, r float64) vec
 	Size() (w, h float64)
 }
 
@@ -33,5 +36,7 @@ func (arenaFloor) Blocks(p vec) bool {
 	}
 	return p.X < wall || p.Y < wall || p.X > worldW-wall || p.Y > worldH-wall
 }
+
+func (arenaFloor) Confine(p vec, r float64) vec { return clampToWorld(p, r) }
 
 func (arenaFloor) Size() (w, h float64) { return worldW, worldH }

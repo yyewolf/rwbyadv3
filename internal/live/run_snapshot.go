@@ -1,6 +1,8 @@
 package live
 
 import (
+	"bytes"
+	"encoding/json"
 	"math"
 	"strings"
 
@@ -9,22 +11,20 @@ import (
 
 // eSnap is one Grimm on the wire: what the client needs to draw it.
 type eSnap struct {
-	ID    int      `json:"id"`
-	Card  string   `json:"card"`
-	Name  string   `json:"name"`
-	Body  string   `json:"body"`
-	Pal   []string `json:"pal"`
-	X     float64  `json:"x"`
-	Y     float64  `json:"y"`
-	FX    float64  `json:"fx"`
-	FY    float64  `json:"fy"`
-	R     float64  `json:"r"`
-	HP    int      `json:"hp"`
-	MaxHP int      `json:"mhp"`
-	State string   `json:"st"`
-	Flash bool     `json:"fl,omitempty"`
-	Elite bool     `json:"el,omitempty"`
-	Rage  bool     `json:"rage,omitempty"`
+	ID    int     `json:"id"`
+	Card  string  `json:"card"`
+	Body  string  `json:"body"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	FX    float64 `json:"fx"`
+	FY    float64 `json:"fy"`
+	R     float64 `json:"r"`
+	HP    int     `json:"hp"`
+	MaxHP int     `json:"mhp"`
+	State string  `json:"st"`
+	Flash bool    `json:"fl,omitempty"`
+	Elite bool    `json:"el,omitempty"`
+	Rage  bool    `json:"rage,omitempty"`
 }
 
 // roomSnap tells the client which room is on screen and how to draw it.
@@ -57,43 +57,55 @@ type pkSnap struct {
 
 type runSnap struct {
 	T      string       `json:"t"`
+	Tick   int64        `json:"k"`
 	Phase  string       `json:"ph"`
 	Ps     []pSnap      `json:"p"`
 	Es     []eSnap      `json:"en"`
 	Teles  []*telegraph `json:"tg"`
-	Projs  [][5]float64 `json:"pr"` // x, y, owner, hostile, size
+	Projs  [][6]float64 `json:"pr"`
 	Pk     []pkSnap     `json:"pk"`
 	Events []event      `json:"ev"`
-	Room   roomSnap     `json:"room"`
-	Map    []mapRoom    `json:"map"`
+
+	// View is the room and the minimap, only when the step changed them: the
+	// welcome carries the first one.
+	View json.RawMessage `json:"view,omitempty"`
 }
+
+// viewSnap is what changes a few times a room, not twenty times a second.
+type viewSnap struct {
+	Room roomSnap  `json:"room"`
+	Map  []mapRoom `json:"map"`
+}
+
+// refreshView renders the room and the minimap and notes whether the step
+// changed them.
+func (r *Run) refreshView() {
+	v := mustJSON(viewSnap{r.roomView(), r.mapView()})
+	r.viewNew = !bytes.Equal(v, r.view)
+	r.view = v
+}
+
+// Keep holds on to a snapshot that changed the room, too.
+func (r *Run) Keep() bool { return r.viewNew || r.World.Keep() }
 
 // Snapshot renders the run as JSON with the prototype's short keys,
 // positions rounded to 0.1 px. The events of the current step are included
 // and stay until the next Step clears them.
 func (r *Run) Snapshot(viewer string) []byte {
 	s := runSnap{
-		T: "s", Phase: r.phase,
+		T: "s", Tick: r.ticks, Phase: r.phase,
 		Ps:     []pSnap{},
 		Es:     []eSnap{},
 		Teles:  r.teles,
-		Projs:  [][5]float64{},
+		Projs:  r.projSnaps(),
 		Pk:     []pkSnap{},
 		Events: r.events,
-		Room:   r.roomView(),
-		Map:    r.mapView(),
+	}
+	if r.viewNew {
+		s.View = r.view
 	}
 	for _, p := range r.playersSorted() {
-		cds := make([]float64, len(p.cds))
-		for i, c := range p.cds {
-			cds[i] = r1(c)
-		}
-		s.Ps = append(s.Ps, pSnap{
-			ID: p.ID, X: r1(p.Pos.X), Y: r1(p.Pos.Y), FX: r1(p.Face.X), FY: r1(p.Face.Y),
-			HP: int(math.Ceil(p.HP)), MaxHP: int(p.MaxHP), Aura: int(p.Aura), MaxAu: int(p.MaxAura),
-			Down: r1(p.down), Anim: p.anim, Moving: p.Move.len() > 0 && p.motion == nil, Roll: p.motion != nil,
-			CDs: cds, RollCD: r1(p.rollCD), Charge: math.Floor(p.charge), Dealt: int(p.dealt), Seq: p.lastInput,
-		})
+		s.Ps = append(s.Ps, p.snap())
 	}
 	for _, e := range r.liveEnemies() {
 		state := e.state
@@ -106,18 +118,11 @@ func (r *Run) Snapshot(viewer string) []byte {
 			state = "charge"
 		}
 		s.Es = append(s.Es, eSnap{
-			ID: e.ID, Card: e.Card, Name: e.Name, Body: e.Body, Pal: e.Palette,
+			ID: e.ID, Card: e.Card, Body: e.Body,
 			X: r1(e.Pos.X), Y: r1(e.Pos.Y), FX: r1(e.Face.X), FY: r1(e.Face.Y), R: e.R,
 			HP: int(math.Ceil(e.HP)), MaxHP: int(e.MaxHP), State: state, Flash: e.flash > 0,
 			Elite: e.Elite, Rage: e.raging,
 		})
-	}
-	for _, pr := range r.projs {
-		hostile := 0.0
-		if pr.Hostile {
-			hostile = 1
-		}
-		s.Projs = append(s.Projs, [5]float64{r1(pr.Pos.X), r1(pr.Pos.Y), float64(pr.Owner), hostile, pr.R})
 	}
 	for _, pk := range r.loot {
 		s.Pk = append(s.Pk, pkSnap{ID: pk.ID, K: pk.Kind, X: r1(pk.Pos.X), Y: r1(pk.Pos.Y), N: pk.Amount})
@@ -192,12 +197,13 @@ func (r *Run) Welcome(playerID string) []byte {
 		return nil
 	}
 	w, h := r.grid.Size()
-	return mustJSON(map[string]any{
-		"t": "welcome", "v": 1, "mode": "dungeon", "id": p.ID,
+	return mustJSON(motions(map[string]any{
+		"t": "welcome", "v": protocol, "mode": "dungeon", "id": p.ID,
 		"tile": TileSize, "w": w, "h": h,
 		"skills": p.Skills, "speed": p.speed, "r": playerRadius,
 		"roster": r.roster(), "rollCd": rollCooldown, "semFull": semblanceFull,
-	})
+		"view": json.RawMessage(r.view),
+	}))
 }
 
 // Roster renders the roster message the hub broadcasts when players join

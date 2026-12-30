@@ -55,6 +55,8 @@ type memStore struct {
 	saves        []saveCall
 	finishCalls  []finishCall
 	finishReward *dungeons.Reward
+	finishFails  int           // how many FinishRun calls fail first
+	slow         chan struct{} // SaveRun waits on it when set
 }
 
 // fakeInstance is one Activity instance: its guild and who is in it.
@@ -289,6 +291,12 @@ type finishCall struct {
 
 func (s *memStore) SaveRun(ctx context.Context, id uuid.UUID, st RunState) error {
 	s.mu.Lock()
+	slow := s.slow
+	s.mu.Unlock()
+	if slow != nil {
+		<-slow
+	}
+	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.saves = append(s.saves, saveCall{runID: id, st: st})
 	return nil
@@ -297,6 +305,10 @@ func (s *memStore) SaveRun(ctx context.Context, id uuid.UUID, st RunState) error
 func (s *memStore) FinishRun(ctx context.Context, id uuid.UUID, won bool) (*dungeons.Reward, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.finishFails > 0 {
+		s.finishFails--
+		return nil, errors.New("memStore: down")
+	}
 	fc := finishCall{runID: id, won: won}
 	for i := len(s.saves) - 1; i >= 0; i-- {
 		if s.saves[i].runID == id {
@@ -493,7 +505,7 @@ type hubWelcome struct {
 }
 
 // readWelcome reads the connection's first message, which must be a
-// protocol version 1 welcome.
+// welcome of the current protocol.
 func readWelcome(t *testing.T, conn *websocket.Conn) hubWelcome {
 	t.Helper()
 	var w hubWelcome
@@ -504,8 +516,8 @@ func readWelcome(t *testing.T, conn *websocket.Conn) hubWelcome {
 	if w.T != "welcome" {
 		t.Fatalf("first message is %q, want welcome", w.T)
 	}
-	if w.V != 1 {
-		t.Fatalf("welcome protocol version %d, want 1", w.V)
+	if w.V != protocol {
+		t.Fatalf("welcome protocol version %d, want %d", w.V, protocol)
 	}
 	return w
 }
@@ -1057,8 +1069,9 @@ func TestArenaFlushes(t *testing.T) {
 
 	rm := ht.room(t, st.ID)
 	rm.mu.Lock()
-	rm.fight.hitEnemy(rm.fight.players["a"], rm.fight.boss, 100)
-	rm.fight.hitEnemy(rm.fight.players["b"], rm.fight.boss, 100)
+	f := rm.mode.(*arenaMode).fight
+	f.hitEnemy(f.players["a"], f.boss, 100)
+	f.hitEnemy(f.players["b"], f.boss, 100)
 	rm.mu.Unlock()
 
 	deadline := time.Now().Add(2 * time.Second)
@@ -1163,16 +1176,17 @@ func TestArenaRoomRebuildsFromStore(t *testing.T) {
 	rm := ht.room(t, st.ID)
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	if !rm.fight.hitOnce["a"] || len(rm.fight.hitOnce) != 1 {
-		t.Errorf("hitters = %v, want only a", rm.fight.hitOnce)
+	f := rm.mode.(*arenaMode).fight
+	if !f.hitOnce["a"] || len(f.hitOnce) != 1 {
+		t.Errorf("hitters = %v, want only a", f.hitOnce)
 	}
-	if got := rm.fight.players["a"].dealt; got != 300 {
+	if got := f.players["a"].dealt; got != 300 {
 		t.Errorf("a's dealt = %v, want 300", got)
 	}
-	if rm.fight.boss.MaxHP != float64(st.MaxHealth) {
-		t.Errorf("boss max hp = %v, want %d", rm.fight.boss.MaxHP, st.MaxHealth)
+	if f.boss.MaxHP != float64(st.MaxHealth) {
+		t.Errorf("boss max hp = %v, want %d", f.boss.MaxHP, st.MaxHealth)
 	}
-	if hp := rm.fight.boss.HP; hp != float64(st.MaxHealth-300) {
+	if hp := f.boss.HP; hp != float64(st.MaxHealth-300) {
 		t.Errorf("boss hp = %v, want %d", hp, st.MaxHealth-300)
 	}
 }
@@ -1210,6 +1224,10 @@ type dungeonWelcome struct {
 	Tile float64 `json:"tile"`
 	W    float64 `json:"w"`
 	H    float64 `json:"h"`
+	View struct {
+		Room *dungeonRoomSnap     `json:"room"`
+		Map  []dungeonMapRoomSnap `json:"map"`
+	} `json:"view"`
 }
 
 type dungeonRoomSnap struct {
@@ -1226,9 +1244,8 @@ type dungeonMapRoomSnap struct {
 }
 
 type dungeonSnap struct {
-	T    string               `json:"t"`
-	Room *dungeonRoomSnap     `json:"room"`
-	Map  []dungeonMapRoomSnap `json:"map"`
+	T    string          `json:"t"`
+	View json.RawMessage `json:"view"`
 	Ps   []struct {
 		ID  int `json:"id"`
 		Seq int `json:"sq"`
@@ -1268,8 +1285,8 @@ func TestHubDungeonPractice(t *testing.T) {
 	if w.T != "welcome" {
 		t.Fatalf("first message is %q, want welcome", w.T)
 	}
-	if w.V != 1 {
-		t.Errorf("welcome protocol version %d, want 1", w.V)
+	if w.V != protocol {
+		t.Errorf("welcome protocol version %d, want %d", w.V, protocol)
 	}
 	if w.Mode != "dungeon" {
 		t.Errorf("welcome mode %q, want dungeon", w.Mode)
@@ -1281,30 +1298,33 @@ func TestHubDungeonPractice(t *testing.T) {
 		t.Error("welcome carries no wire id")
 	}
 
-	s := readDungeonSnapshot(t, c)
-	if s.Room == nil {
-		t.Fatal("snapshot carries no room")
+	if w.View.Room == nil {
+		t.Fatal("welcome carries no room")
 	}
-	if len(s.Room.Rows) != 9 {
-		t.Fatalf("room has %d rows, want 9", len(s.Room.Rows))
+	if len(w.View.Room.Rows) != 9 {
+		t.Fatalf("room has %d rows, want 9", len(w.View.Room.Rows))
 	}
-	for y, row := range s.Room.Rows {
+	for y, row := range w.View.Room.Rows {
 		if len(row) != 15 {
 			t.Fatalf("room row %d is %q (%d chars), want 15", y, row, len(row))
 		}
 	}
-	if len(s.Map) == 0 {
-		t.Fatal("snapshot carries no minimap rooms")
+	if len(w.View.Map) == 0 {
+		t.Fatal("welcome carries no minimap rooms")
 	}
 	// The start room is on the map, listed as the room the player is in.
 	here := false
-	for _, m := range s.Map {
+	for _, m := range w.View.Map {
 		if m.S == "here" {
 			here = true
 		}
 	}
 	if !here {
-		t.Errorf("minimap lists no room as here: %+v", s.Map)
+		t.Errorf("minimap lists no room as here: %+v", w.View.Map)
+	}
+	s := readDungeonSnapshot(t, c)
+	if s.View != nil {
+		t.Errorf("a snapshot repeats the room nothing changed: %s", s.View)
 	}
 	if len(s.Ps) != 1 || s.Ps[0].ID != w.ID {
 		t.Errorf("snapshot players %v, want only %d", s.Ps, w.ID)
@@ -1367,7 +1387,7 @@ func TestHubDungeonPracticeEnds(t *testing.T) {
 		t.Fatal("no dungeon-practice room runs")
 	}
 	rm.mu.Lock()
-	rm.dungeon.run.phase = "won" // the boss room falls
+	rm.mode.(*dungeonMode).run.phase = "won" // the boss room falls
 	rm.mu.Unlock()
 
 	end := readDungeonEnd(t, c)
@@ -1446,13 +1466,8 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 
 	c := ht.dialDungeonRun(t, "s1")
 	readWelcome(t, c)
-	s := readDungeonSnapshot(t, c)
-	if s.Room == nil || len(s.Map) == 0 {
-		t.Fatal("the run's first snapshot carries no room or map")
-	}
 
-	// The connect refreshed the row through SaveRun before the run was
-	// even joined.
+	// The connect refreshed the row.
 	if !waitFor(func() bool {
 		for _, sc := range ht.store.saveCalls() {
 			if sc.runID == run.ID {
@@ -1466,8 +1481,9 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 
 	// Progress worth saving reaches the store through the tick.
 	rm := runRoom(t, ht, run.ID)
+	live := rm.mode.(*dungeonMode).run
 	rm.mu.Lock()
-	rm.dungeon.run.changed = true
+	live.changed = true
 	rm.mu.Unlock()
 	if !waitFor(func() bool {
 		n := 0
@@ -1484,10 +1500,10 @@ func TestHubDungeonRunSavesAndFinishes(t *testing.T) {
 	// The boss room falls: the store finishes the run exactly once, after
 	// saving the tick that cleared it.
 	rm.mu.Lock()
-	rm.dungeon.run.phase = "won"
-	rm.dungeon.run.cleared[rm.dungeon.run.cur] = true
-	rm.dungeon.run.changed = true
-	finalRoom := rm.dungeon.run.cur
+	live.phase = "won"
+	live.cleared[live.cur] = true
+	live.changed = true
+	finalRoom := live.cur
 	rm.mu.Unlock()
 
 	end := readDungeonEnd(t, c)

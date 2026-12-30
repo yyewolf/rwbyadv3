@@ -5,10 +5,8 @@ import (
 	"encoding/json"
 	"sync"
 	"time"
-	"uuid"
 
 	"github.com/gorilla/websocket"
-	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 )
 
 // clientRoom is what a client's reader and writer need from the room they
@@ -27,73 +25,89 @@ type game interface {
 	Input(playerID string, in Input)
 	Step(dt float64)
 	Snapshot(viewer string) []byte
+	Keep() bool // the snapshot must arrive, see World.Keep
 	Welcome(viewer string) []byte
 	Roster() []byte
 }
 
+// roomMode is what a mode keeps outside its simulation: the row it saves to
+// and how its fight ends. A practice arena has none.
+type roomMode interface {
+	// afterTick runs after every step, under the room's mutex. It never
+	// blocks: what talks to the store goes through room.work.
+	afterTick(rm *room)
+	// close saves what is left once the loop has ended and its work is done.
+	close(rm *room)
+}
+
 // room is one fight and its connected clients. The fight is only touched
 // under the room's mutex, which the room goroutine's tick, the clients'
-// readers and the join/leave paths all take. Arena rooms carry an
-// arenaRuntime, a typed fight for their flushes and flush their damage to
-// the row; practice rooms are nil there and never flush. Dungeon rooms
-// carry a dungeonRuntime and a typed run for their end, and no fight.
+// readers, the join and leave paths and the store work all take.
 type room struct {
 	hub  *Hub
 	id   string
 	game game
+	mode roomMode // nil for a practice arena
 
-	// fight is set only for arena and practice rooms, for the flush paths.
-	fight *Fight
-
-	// arena is set only for arena rooms.
-	arena  *arenaRuntime
-	flush  *time.Ticker
-	ended  chan struct{} // closed when the end screen is over; nil for practice
-	endMsg []byte        // the end screen, replayed to clients joining mid-screen
-
-	// dungeon is set only for dungeon rooms.
-	dungeon *dungeonRuntime
+	work sync.WaitGroup // store calls under way
 
 	mu      sync.Mutex
 	clients map[string]*client // by player id
+	stepped time.Time          // when the last step ran
 	dead    bool
 	idle    *time.Timer // fires when the room has been empty long enough
+
+	// The end screen: set once by finish, replayed to clients joining
+	// mid-screen, and followed by this close code.
+	endMsg    []byte
+	endCode   int
+	endReason string
+	ended     chan struct{} // closed when the end screen is over
+}
+
+// startRoom registers a room and starts its loop. The hub's mutex is held.
+func (h *Hub) startRoom(id string, g game, mode roomMode) *room {
+	rm := &room{
+		hub:     h,
+		id:      id,
+		game:    g,
+		mode:    mode,
+		clients: map[string]*client{},
+		stepped: time.Now(),
+		idle:    time.NewTimer(h.idle),
+		ended:   make(chan struct{}),
+	}
+	h.rooms[id] = rm
+	h.wg.Add(1)
+	go rm.run()
+	return rm
 }
 
 func (rm *room) isDead() bool {
 	rm.mu.Lock()
 	defer rm.mu.Unlock()
-	return rm.dead || (rm.arena != nil && rm.arena.done) || (rm.dungeon != nil && rm.dungeon.done)
+	return rm.dead || rm.endMsg != nil
 }
 
 // run steps the fight at 20 Hz and sends every client a snapshot of the
-// fight as their own player sees it. Arena rooms also flush their damage
-// to the row and hold the end screen before closing. It returns when the
-// room idles out, the hub stops or the arena's end screen is over, and
-// unregisters itself either way.
+// fight as their own player sees it. It returns when the room idles out, the
+// hub stops or the end screen is over, saves what is left and unregisters
+// itself either way.
 func (rm *room) run() {
 	defer rm.hub.forget(rm)
+	defer func() {
+		rm.work.Wait()
+		if rm.mode != nil {
+			rm.mode.close(rm)
+		}
+	}()
 
 	ticker := time.NewTicker(time.Second / tickRate)
 	defer ticker.Stop()
 	stats := time.NewTicker(statsEvery)
 	defer stats.Stop()
-	if rm.flush != nil {
-		defer rm.flush.Stop()
-	}
 
-	// A nil channel never fires: practice rooms have no flush tick and no
-	// end screen.
-	var flushC <-chan time.Time
-	if rm.flush != nil {
-		flushC = rm.flush.C
-	}
-	var endedC <-chan struct{}
-	if rm.ended != nil {
-		endedC = rm.ended
-	}
-
-	var bytes, ticks int
+	var bytes, sent int
 	for {
 		select {
 		case <-rm.idle.C:
@@ -113,97 +127,77 @@ func (rm *room) run() {
 			rm.stop(websocket.CloseGoingAway, "server stopping")
 			return
 
-		case <-endedC:
-			if rm.dungeon != nil {
-				rm.stop(closeRunOver, "run_over")
-			} else {
-				rm.stop(closeArenaOver, "arena_over")
-			}
+		case <-rm.ended:
+			rm.stop(rm.endCode, rm.endReason)
 			return
-
-		case <-flushC:
-			rm.flushArena()
 
 		case <-ticker.C:
 			rm.mu.Lock()
 			rm.game.Step(1.0 / tickRate)
+			rm.stepped = time.Now()
+			keep := rm.game.Keep()
 			for _, c := range rm.clients {
 				snap := rm.game.Snapshot(c.player)
 				bytes += len(snap)
-				ticks++
-				select {
-				case c.out <- snap:
-				default: // a slow client drops snapshots rather than stalling the loop
-				}
+				sent++
+				c.pushSnapshot(snap, keep)
 			}
-			// An arena room flushes the moment its pool looks empty and it
-			// holds unflushed damage, so the win lands within a tick of
-			// the last hit. When the fight's own clock runs out the room
-			// ends too: one last flush persists what the row still
-			// accepts, and the store's verdict — or the escape it has not
-			// recorded yet — becomes the end screen.
-			mustFlush := rm.arena != nil && !rm.arena.done && (rm.fight.Over() || (rm.fight.PoolEmpty() && rm.fight.hasPendingDamage()))
-			// A dungeon room whose run just ended holds its end screen
-			// once; won is read under the lock, the run cannot change it
-			// again. A real run also saves its progress the moment it
-			// changed — the flag and the state are read under the lock,
-			// the store call happens outside it.
-			var runOver *bool
-			if rm.dungeon != nil && !rm.dungeon.done && rm.dungeon.run.Over() {
-				won := rm.dungeon.run.Won()
-				runOver = &won
-			}
-			var saveRun *RunState
-			if rm.dungeon != nil && rm.dungeon.runID != uuid.Nil() && !rm.dungeon.done {
-				changed := rm.dungeon.run.TakeChanged()
-				heartbeat := len(rm.clients) > 0 && time.Since(rm.dungeon.saved) >= heartbeatEvery
-				if changed || heartbeat {
-					st := rm.dungeon.run.State()
-					saveRun = &st
-					rm.dungeon.saved = time.Now()
-				}
+			if rm.mode != nil {
+				rm.mode.afterTick(rm)
 			}
 			rm.mu.Unlock()
-			// The flush takes the room's lock itself: never call it with
-			// the lock held.
-			if mustFlush {
-				rm.flushArena()
-				rm.mu.Lock()
-				over := !rm.arena.done && rm.fight.Over()
-				rm.mu.Unlock()
-				if over {
-					rm.endArena(nil)
-				}
-			}
-			if saveRun != nil {
-				if err := rm.hub.store.SaveRun(context.Background(), rm.dungeon.runID, *saveRun); err != nil {
-					rm.hub.log.Error("dungeon save failed", "err", err, "run", rm.dungeon.runID)
-				}
-			}
-			if runOver != nil {
-				var reward *dungeons.Reward
-				if rm.dungeon.runID != uuid.Nil() {
-					r, err := rm.hub.store.FinishRun(context.Background(), rm.dungeon.runID, *runOver)
-					if err != nil {
-						rm.hub.log.Error("dungeon finish failed", "err", err, "run", rm.dungeon.runID)
-					}
-					reward = r
-				}
-				rm.endDungeon(*runOver, reward)
-			}
 
 		case <-stats.C:
 			rm.mu.Lock()
 			players := len(rm.clients)
-			perTick := 0
-			if ticks > 0 {
-				perTick = bytes / ticks
-			}
 			rm.mu.Unlock()
+			perTick := 0
+			if sent > 0 {
+				perTick = bytes / sent
+			}
 			rm.hub.log.Info("room", "room", rm.id, "players", players, "bytes_per_tick", perTick)
-			bytes, ticks = 0, 0
+			bytes, sent = 0, 0
 		}
 	}
+}
+
+// try makes one store call, bounded in time.
+func (rm *room) try(call func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(context.Background(), storeTimeout)
+	defer cancel()
+	return call(ctx)
+}
+
+// retry repeats a store call that must not be lost until it goes through, the
+// tries run out or the hub stops.
+func (rm *room) retry(what string, call func(context.Context) error) error {
+	err := rm.try(call)
+	for _, wait := range storeRetries {
+		if err == nil {
+			return nil
+		}
+		rm.hub.log.Error(what+" failed, trying again", "err", err, "room", rm.id, "wait", wait)
+		select {
+		case <-time.After(wait):
+		case <-rm.hub.stopping:
+			return err
+		}
+		err = rm.try(call)
+	}
+	return err
+}
+
+// finish puts the end screen up, once: every client gets the message, and the
+// close code follows after EndScreen. The room's mutex is held.
+func (rm *room) finish(msg []byte, code int, reason string) {
+	if rm.endMsg != nil {
+		return
+	}
+	rm.endMsg, rm.endCode, rm.endReason = msg, code, reason
+	for _, c := range rm.clients {
+		c.push(msg)
+	}
+	time.AfterFunc(rm.hub.endScreen, func() { close(rm.ended) })
 }
 
 // addClient joins the fight with the given fighter and starts the client's
@@ -263,6 +257,7 @@ func (rm *room) input(c *client, data []byte) {
 		return // garbage input: ignored, like the prototype's server
 	}
 	rm.mu.Lock()
+	in.At = max(0, min(1.0/tickRate, time.Since(rm.stepped).Seconds()))
 	rm.game.Input(c.player, in)
 	rm.mu.Unlock()
 }

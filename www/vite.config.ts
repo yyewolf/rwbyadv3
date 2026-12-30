@@ -5,9 +5,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import { devCdn } from './dev-cdn.ts';
 
+// The fight server behind /activity/live-preview/; the page says how to run it.
+const livePreview = process.env.LIVE_PREVIEW;
+
 const isBuildDev = process.argv.includes('--outDir=build-dev');
 
 export default defineConfig({
+	server: livePreview ? { proxy: { '/apis/arena/ws': { target: livePreview, ws: true } } } : {},
 	plugins: [
 		devCdn(),
 		tailwindcss(),

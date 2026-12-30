@@ -159,7 +159,7 @@ func TestStandaloneServesArena(t *testing.T) {
 	if err := conn.ReadJSON(&w); err != nil {
 		t.Fatalf("read welcome: %v", err)
 	}
-	if w.T != "welcome" || w.V != 1 {
-		t.Errorf("first message is %q v%d, want welcome v1", w.T, w.V)
+	if w.T != "welcome" || w.V != 2 {
+		t.Errorf("first message is %q v%d, want welcome v2", w.T, w.V)
 	}
 }
