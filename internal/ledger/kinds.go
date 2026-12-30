@@ -134,5 +134,6 @@ const (
 	SourceRelease Source = "release"
 	SourceDrop    Source = "drop"
 	SourceBegin   Source = "begin"
+	SourceStar    Source = "star"
 	SourceOpening Source = "opening"
 )

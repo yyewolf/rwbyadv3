@@ -440,9 +440,15 @@ type GithubStar struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 
-	PlayerID     string `ant:"unique"`
-	GithubUserID string
+	PlayerID string `ant:"unique"`
+	// GithubUserID is the GitHub account that verified the star, nil until
+	// one did. It is unique so one GitHub account pays one Discord account.
+	GithubUserID *string `ant:"unique"`
 	HasStarred   bool
+	// RewardedAt is when the star's box was given, nil while unpaid. Stars
+	// verified before the reward existed have HasStarred set and no
+	// RewardedAt, and are paid on their next /star.
+	RewardedAt *time.Time
 }
 
 func (GithubStar) Configure(b *ant.ModelBuilder[GithubStar]) {
