@@ -5,6 +5,18 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.5.0] - 2026-12-30
+### Added
+
+- **rewards:** /star pays a rare box, once per player and github account
+- **duels:** Send each fighter their rewards on the end screen
+- **design:** Clash type tokens and a shared card back
+- **duel:** Play duels with a hand of cards
+- **topgg:** Report the server count and commands to top.gg
+### Fixed
+
+- **duels:** Save a duel lost to missed turns
+
 ## [2.4.0] - 2026-12-30
 ### Added
 
@@ -597,6 +609,7 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.5.0]: https://github.com/yyewolf/rwbyadv3/compare/2.4.0...2.5.0
 [2.4.0]: https://github.com/yyewolf/rwbyadv3/compare/2.3.0...2.4.0
 [2.3.0]: https://github.com/yyewolf/rwbyadv3/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/yyewolf/rwbyadv3/compare/2.1.1...2.2.0
