@@ -229,7 +229,7 @@ func TestGrimmSourceSoloFight(t *testing.T) {
 		t.Fatalf("version = %q, %v; want %d resolved turns, finished, %d missed", v, err, picks, row.Missed)
 	}
 
-	// The end screen matches the row: reason, winner, notes on a rewarded
+	// The end screen matches the row: reason, winner, rewards on a paid
 	// win. Reading again is what a reconnect inside the end screen does.
 	st, turn, end = read()
 	if end == nil {
@@ -251,8 +251,8 @@ func TestGrimmSourceSoloFight(t *testing.T) {
 	if want := grimmWinner(*row.Result); em.Winner != want {
 		t.Fatalf("end winner = %d, want %d (%s)", em.Winner, want, *row.Result)
 	}
-	if *row.Result == models.PveResultWin && len(em.Notes) == 0 {
-		t.Fatal("a rewarded win carries no notes")
+	if *row.Result == models.PveResultWin && len(em.Rewards) == 0 {
+		t.Fatal("a rewarded win carries no rewards")
 	}
 
 	// A pick after the end answers the friendly refusal, not an engine

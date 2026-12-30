@@ -179,7 +179,7 @@ Each player's rewarded duels per day pay 100% for the first 3, 50% for the next 
 
 The Discord message is a small scoreboard: Accept and Decline while pending, health bars and a Join duel button while active, the outcome and a recap line when finished. The fight itself is played in the Activity.
 
-The live hub's duel room polls `DuelVersion(row)` every second. When it changes, the room replays the duel and sends each viewer their own `state` message plus the last `turn` and, at the end, the `end` message. Only the viewing fighter receives their own `choices`. The opponent's pick is never sent, only whether they have locked in.
+The live hub's duel room polls `DuelVersion(row)` every second. When it changes, the room replays the duel and sends each viewer their own `state` message plus the last `turn` and, at the end, the `end` message. Only the viewing fighter receives their own `choices`. The opponent's pick is never sent, only whether they have locked in. Rewards are not stored on the row, so each engine keeps what a finished fight paid in `duels.Payouts` for 10 minutes, and the `end` message carries the viewer's own share. The entry is written before the commit, so a poll can never see a finished row without it.
 
 ## Pitfalls
 

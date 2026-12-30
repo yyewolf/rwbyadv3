@@ -5,9 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
-	"sync"
-	"time"
 
 	"uuid"
 
@@ -16,28 +13,17 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/pve"
 )
 
-// grimmNotes are the reward lines a finishing pick produced, kept so the
-// fight's end screen still shows them when it is rendered again later, by
-// this connection or a reconnect inside the end screen.
-type grimmNotes struct {
-	lines []string
-	at    time.Time
-}
-
 // grimmSource adapts the PvE engine to the source the duel room talks to,
 // plus the flee and the rewards count a Grimm fight has and a duel has not.
 // The messages are the duels' own builders over the fight's snapshots, so
 // the two modes cannot drift.
 type grimmSource struct {
 	e *pve.Engine
-
-	mu    sync.Mutex
-	notes map[uuid.UUID]grimmNotes
 }
 
 // NewGrimmSource adapts the PvE engine to the GrimmSource the hub uses.
 func NewGrimmSource(e *pve.Engine) GrimmSource {
-	return &grimmSource{e: e, notes: map[uuid.UUID]grimmNotes{}}
+	return &grimmSource{e: e}
 }
 
 // load reads a fight's row by id, mapping a missing row to ErrNoDuel like
@@ -112,7 +98,7 @@ func (s *grimmSource) Messages(ctx context.Context, id uuid.UUID, viewer string,
 		turn = duels.TurnMessage(n, log.Turns[n-1])
 	}
 	if f.Status == models.PveFinished && f.Result != nil {
-		end = duels.EndMessageOf(grimmWinner(*f.Result), string(*f.Result), s.notesFor(id), duels.RecapOf(log))
+		end = duels.EndMessageOf(grimmWinner(*f.Result), string(*f.Result), s.e.PayoutOf(id, side), duels.RecapOf(log))
 	}
 	return state, turn, end, nil
 }
@@ -138,12 +124,8 @@ func (s *grimmSource) Pick(ctx context.Context, id uuid.UUID, playerID, choice s
 	if err != nil {
 		return s.pickError(err)
 	}
-	out, err := s.e.Pick(ctx, id, playerID, choice, len(f.Choices.V)+1)
-	if err != nil {
+	if _, err := s.e.Pick(ctx, id, playerID, choice, len(f.Choices.V)+1); err != nil {
 		return s.pickError(err)
-	}
-	if out.Finished {
-		s.rememberNotes(id, out.Notes)
 	}
 	return nil
 }
@@ -156,39 +138,6 @@ func (s *grimmSource) pickError(err error) error {
 	}
 	slog.Warn("grimm pick failed", "err", err)
 	return errors.New("Something went wrong with that move.")
-}
-
-// rememberNotes keeps a finishing pick's reward lines and drops the entries
-// kept for more than ten minutes, so the map stays bounded.
-func (s *grimmSource) rememberNotes(id uuid.UUID, lines []string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	// The engine writes these lines in Discord markdown; the Activity shows
-	// plain text, so the bold markers go.
-	plain := make([]string, len(lines))
-	for i, l := range lines {
-		plain[i] = strings.ReplaceAll(l, "**", "")
-	}
-	lines = plain
-	now := time.Now()
-	for fightID, n := range s.notes {
-		if now.Sub(n.at) > 10*time.Minute {
-			delete(s.notes, fightID)
-		}
-	}
-	s.notes[id] = grimmNotes{lines: lines, at: now}
-}
-
-// notesFor reads the reward lines kept for a fight, nil when there are
-// none: a fight finished by a timeout or viewed after a restart has no
-// pick outcome to remember them from.
-func (s *grimmSource) notesFor(id uuid.UUID) []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if n, ok := s.notes[id]; ok {
-		return n.lines
-	}
-	return nil
 }
 
 // Flee ends the fight as fled. A flee of a fight that already ended is a

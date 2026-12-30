@@ -103,11 +103,19 @@ type recapJSON struct {
 }
 
 type endJSON struct {
-	T      string    `json:"t"`
-	Winner int       `json:"winner"`
-	Reason string    `json:"reason"`
-	Notes  []string  `json:"notes"`
-	Recap  recapJSON `json:"recap"`
+	T      string   `json:"t"`
+	Winner int      `json:"winner"`
+	Reason string   `json:"reason"`
+	Notes  []string `json:"notes"`
+	// Rewards is what the viewer was paid, absent when it was nothing.
+	Rewards *rewardsJSON `json:"rewards,omitempty"`
+	Recap   recapJSON    `json:"recap"`
+}
+
+type rewardsJSON struct {
+	Liens    int64 `json:"liens"`
+	CardXP   int64 `json:"cardXp"`
+	PlayerXP int64 `json:"playerXp"`
 }
 
 // DuelSide is a viewer's side of a duel: 0 or 1 for a fighter, -1 for a
@@ -261,14 +269,19 @@ func TurnMessage(n int, events []duel.Event) []byte {
 	return mustJSON(msg)
 }
 
-// EndMessageOf is the `end` message of a finished fight from its outcome and
-// recap, so a duel row is not needed to build one.
-func EndMessageOf(winner int, reason string, notes []string, r Recap) []byte {
+// EndMessageOf is the `end` message of a finished fight from its outcome,
+// what it paid the viewer and its recap, so a duel row is not needed to build one.
+func EndMessageOf(winner int, reason string, p Payout, r Recap) []byte {
+	notes := p.Notes
 	if notes == nil {
 		notes = []string{}
 	}
+	var rewards *rewardsJSON
+	if p.Liens > 0 || p.CardXP > 0 || p.PlayerXP > 0 {
+		rewards = &rewardsJSON{Liens: p.Liens, CardXP: p.CardXP, PlayerXP: p.PlayerXP}
+	}
 	return mustJSON(endJSON{
-		T: "end", Winner: winner, Reason: reason, Notes: notes,
+		T: "end", Winner: winner, Reason: reason, Notes: notes, Rewards: rewards,
 		Recap: recapJSON{
 			Clashes: r.ClashesWon, Damage: r.Damage, Turns: r.Turns,
 			Biggest: bigHitJSON{Side: r.BiggestHit.Side, Attack: r.BiggestHit.Attack, Amount: r.BiggestHit.Amount},
@@ -277,7 +290,7 @@ func EndMessageOf(winner int, reason string, notes []string, r Recap) []byte {
 }
 
 // EndMessage is the `end` message of a finished duel row.
-func EndMessage(d *models.Duel, notes []string, r Recap) []byte {
+func EndMessage(d *models.Duel, p Payout, r Recap) []byte {
 	winner := -1
 	if d.WinnerID != nil {
 		winner = DuelSide(d, *d.WinnerID)
@@ -286,7 +299,7 @@ func EndMessage(d *models.Duel, notes []string, r Recap) []byte {
 	if d.EndReason != nil {
 		reason = string(*d.EndReason)
 	}
-	return EndMessageOf(winner, reason, notes, r)
+	return EndMessageOf(winner, reason, p, r)
 }
 
 func mustJSON(v any) []byte {
