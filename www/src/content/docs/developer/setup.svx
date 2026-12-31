@@ -39,14 +39,7 @@ Files named `*_db_test.go` skip unless `TEST_DATABASE_URL` points at a Postgres 
 npm run dev -w www
 ```
 
-The dev server serves card art and sounds from `cards/img` and `media/sfx`, so pages show real images. It has no Go backend behind it. To see a screen without the bot, open its preview route, a page with a canned fake server:
-
-- `/activity/duel-preview/` (try `?scene=victory`, `?scene=grimm`, `?spectator=1`)
-- `/activity/forge-preview/`, `/activity/dungeon-preview/`, `/activity/trade-preview/`
-- `/activity/home-preview/`, `/activity/welcome-preview/`, `/activity/rooms-preview/`
-- `/activity/card-art-preview/`
-
-Preview routes render nothing in a production build.
+The dev server serves card art and sounds from `cards/img` and `media/sfx`, so pages show real images. It has no Go backend behind it. To see a screen without the bot, give it a [preview route](/docs/developer/frontend/) of your own with canned data.
 
 For full site screenshots: `npm run build -w www`, then `npm run shots -w www`.
 

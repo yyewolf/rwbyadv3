@@ -14,12 +14,12 @@ The rwbyadventures.com landing page in the infra repo (`flux/apps/rwbyadv3-site/
 
 ## Editing
 
-`www/src/lib/brand/Mark.svelte` is the source. It draws with `--ra-*` tokens, so the files here are exports with the token colors resolved. `/brand-preview/` on the dev server shows both variants at Discord and favicon sizes.
+`www/src/lib/brand/Mark.svelte` is the source. It draws with `--ra-*` tokens, so the files here are exports with the token colors resolved.
 
 To re-export after a change:
 
-1. Run `npm run dev -w www` and open `/brand-preview/`.
-2. For each variant, clone the large `.square svg`, replace every `var(...)` fill, stroke and stop color with its computed value, rename the gradient id to `bg`, drop `width` and `height`, and save it here as `avatar.svg` or `rose.svg`.
+1. Render both variants of `Mark.svelte` on a local page (`www/src/routes/brand-preview/`, ignored by git) and open it with `npm run dev -w www`.
+2. For each variant, clone the `svg`, replace every `var(...)` fill, stroke and stop color with its computed value, rename the gradient id to `bg`, drop `width` and `height`, and save it here as `avatar.svg` or `rose.svg`.
 3. Render the PNGs:
 
 ```sh

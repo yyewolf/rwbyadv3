@@ -18,7 +18,7 @@ uv venv .venv --python 3.12 && VIRTUAL_ENV=.venv uv pip install -r requirements.
   `cards/img/<id>/battle.png` (512px) and `icon.webp` (128px) from them.
   To change a card's art, replace its source and rerun the script for it.
 - New cards: drop the picture in `cards/art/` (a full scene is fine), run
-  the script, check the result in `/activity/card-art-preview/`.
+  the script, check the result on the web app.
 - Segmentation is cached in `~/.cache/rwbyadv3-art` (`ART_CACHE` overrides
   it), keyed by the source's hash and the card's model override: a new
   source or model cuts it again; framing and grade changes take seconds.

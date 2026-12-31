@@ -5,7 +5,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 import { devCdn } from './dev-cdn.ts';
 
-// The fight server behind /activity/live-preview/; the page says how to run it.
+// A local fight server; TestPreviewServer in internal/live says how to run it.
 const livePreview = process.env.LIVE_PREVIEW;
 
 const isBuildDev = process.argv.includes('--outDir=build-dev');
