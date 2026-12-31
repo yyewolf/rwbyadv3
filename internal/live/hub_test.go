@@ -869,6 +869,16 @@ func TestDBStoreFighterAndSession(t *testing.T) {
 	if _, err := store.SessionPlayer(ctx, "expired-session"); !errors.Is(err, ErrBadSession) {
 		t.Fatalf("expired session: got %v, want ErrBadSession", err)
 	}
+
+	// So is a suspended player's, until the suspension ends.
+	for until, want := range map[time.Time]error{models.SuspendedForGood: ErrBadSession, time.Now().Add(-time.Minute): nil} {
+		if err := db.UpdatePlayer(ctx, "77", ant.Set(&models.Players.SuspendedUntil, &until)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.SessionPlayer(ctx, session); !errors.Is(err, want) {
+			t.Fatalf("suspended until %v: got %v, want %v", until, err, want)
+		}
+	}
 }
 
 // --- arena rooms and the state endpoint ------------------------------------

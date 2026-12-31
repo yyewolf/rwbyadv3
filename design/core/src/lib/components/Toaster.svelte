@@ -35,7 +35,7 @@
       role="status"
     >
       <p
-        class="ra-toast-title font-display text-sm font-semibold tracking-wide"
+        class="ra-toast-title font-display text-sm font-semibold tracking-wide text-ink-hi"
       >
         {toast.title}
       </p>

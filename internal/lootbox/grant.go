@@ -45,7 +45,7 @@ func Sets(cs map[string]*cards.Card) map[string]int {
 // than two families), or for any card (both empty). Only admins and events
 // grant special boxes; no command grants them yet. The grant is recorded as
 // one box.given in the same transaction, with the source naming who gave it.
-func GrantSpecial(ctx context.Context, tx *models.DB, src ledger.Source, playerID, cardTypeID, setID string, cs map[string]*cards.Card) error {
+func GrantSpecial(ctx context.Context, tx *models.DB, src ledger.Source, playerID, cardTypeID, setID string, cs map[string]*cards.Card, opts ...ledger.Opt) error {
 	if setID != "" && Sets(cs)[setID] < 2 {
 		return ErrSetTooSmall
 	}
@@ -72,10 +72,14 @@ func GrantSpecial(ctx context.Context, tx *models.DB, src ledger.Source, playerI
 	if setID != "" {
 		data["set"] = setID
 	}
-	return ledger.Record(ctx, tx, ledger.Event{
+	ev := ledger.Event{
 		Kind:     ledger.KindBoxGiven,
 		Source:   src,
 		PlayerID: playerID,
 		Data:     data,
-	})
+	}
+	for _, opt := range opts {
+		opt(&ev)
+	}
+	return ledger.Record(ctx, tx, ev)
 }

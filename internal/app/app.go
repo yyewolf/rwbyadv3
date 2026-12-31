@@ -17,6 +17,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/lootkit"
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/admin"
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
@@ -185,6 +186,7 @@ func New(options ...Option) *App {
 		})
 
 		app.deps.Market.RegisterWorkers(app.deps.Workers)
+		admin.New(admin.Deps{DB: app.deps.DB}).RegisterWorkers(app.deps.Workers)
 		missions.RegisterWorkers(app.deps.Workers, missions.Deps{
 			Rand:   app.deps.Rand,
 			DB:     app.deps.DB,

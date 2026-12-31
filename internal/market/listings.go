@@ -63,13 +63,22 @@ func claim(ctx context.Context, tx *models.DB, listing *models.Listing) error {
 }
 
 // Unlist takes a listing, loaded with its card, off the market and gives the
-// card back to its seller.
-func (s *Service) Unlist(ctx context.Context, listing *models.Listing) error {
+// card back to its seller. also, when given, runs in the same transaction: an
+// admin's removal records itself there.
+func (s *Service) Unlist(ctx context.Context, listing *models.Listing, also ...func(tx *models.DB) error) error {
 	err := s.deps.DB.Tx(ctx, func(tx *models.DB) error {
 		if err := claim(ctx, tx, listing); err != nil {
 			return err
 		}
-		return handOver(ctx, tx, listing.Card, listing.PlayerID)
+		if err := handOver(ctx, tx, listing.Card, listing.PlayerID); err != nil {
+			return err
+		}
+		for _, f := range also {
+			if err := f(tx); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return err

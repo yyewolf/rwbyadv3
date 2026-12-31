@@ -78,6 +78,11 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 			return ok, nil
 		}
 
+		if player.Suspended(time.Now()) {
+			slog.Info("Ignored the vote of a suspended player.", "from", "topgg", "player", player.ID)
+			return ok, nil
+		}
+
 		daily, err := deps.DB.GetOrCreateDaily(ctx, player.ID)
 		if err != nil {
 			slog.Error("Can't get the player's daily reward state.", "from", "topgg", "req", req, "err", err)

@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00032_star_reward",
+  "latest": "00033_add_player_suspension",
   "tables": [
     {
       "name": "activity_launches",
@@ -1826,6 +1826,11 @@
         },
         {
           "name": "xp_boost_until",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "suspended_until",
           "type": "timestamptz",
           "nullable": true
         },

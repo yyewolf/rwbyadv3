@@ -269,6 +269,11 @@ func (h *Handler) token(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if player.Suspended(time.Now()) {
+		writeActivityError(rw, http.StatusForbidden, "suspended")
+		return
+	}
+
 	session, err := websession.CreateSession(r.Context(), h.deps.DB, player.ID)
 	if err != nil {
 		slog.Error("activity could not create the session", "err", err)
@@ -304,6 +309,11 @@ func (h *Handler) devLogin(rw http.ResponseWriter, r *http.Request) {
 		}
 		slog.Error("activity dev-login could not load the player", "err", err)
 		writeActivityError(rw, http.StatusInternalServerError, "internal")
+		return
+	}
+
+	if player.Suspended(time.Now()) {
+		writeActivityError(rw, http.StatusForbidden, "suspended")
 		return
 	}
 

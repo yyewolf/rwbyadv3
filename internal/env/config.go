@@ -10,7 +10,7 @@ type Config struct {
 	Mode Mode `env:"MODE" envDefault:"unset"`
 
 	// AdminIDs is the comma-separated list of Discord user ids allowed to
-	// use /admin.
+	// use the administration panel at /admin/.
 	AdminIDs []string `env:"ADMIN_IDS" envSeparator:"," envDefault:""`
 
 	// Database

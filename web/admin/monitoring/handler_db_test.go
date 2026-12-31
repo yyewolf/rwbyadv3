@@ -1391,3 +1391,28 @@ func TestOnboardingFunnel(t *testing.T) {
 		t.Errorf("GET onboarding?range=1y = %d %s, want 400", code, body)
 	}
 }
+
+// TestEventsTakesSeveralKinds: a comma separated kind matches any of them,
+// which is how the panel lists every admin action.
+func TestEventsTakesSeveralKinds(t *testing.T) {
+	e := newEnv(t, "999")
+	e.makePlayer(t, "999", "the-admin", 0, 0)
+	for _, kind := range []string{"admin.give_liens", "admin.other", "liens.change"} {
+		e.seedEvent(t, &models.Event{At: time.Now(), Kind: kind, Source: "admin", PlayerID: "999"})
+	}
+
+	path := prefix + "/events?kind=admin.give_liens,admin.other"
+	code, body := e.get(t, e.login(t, "999"), path)
+	if code != http.StatusOK {
+		t.Fatalf("GET %s = %d %s", path, code, body)
+	}
+	var out struct {
+		Items []struct {
+			Kind string `json:"kind"`
+		} `json:"items"`
+	}
+	dataOf(t, path, body, &out)
+	if len(out.Items) != 2 {
+		t.Errorf("%d events, want the 2 admin ones: %v", len(out.Items), out.Items)
+	}
+}

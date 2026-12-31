@@ -11,6 +11,7 @@
 		Panel,
 		ProgressBar,
 		RarityBadge,
+		Select,
 		Skeleton,
 		StatBlock,
 		Tabs,
@@ -127,6 +128,10 @@
 	// Input
 	let inputValue = $state('');
 	let inputError = $state(false);
+
+	// Select
+	let selectValue = $state('classic');
+	let selectError = $state(false);
 
 	// Skeleton
 	let skeletonVariant = $state<'card' | 'text' | 'block'>('card');
@@ -743,6 +748,44 @@
 			</div>
 			<span class="font-mono text-xs text-[var(--ra-ink-lo)]">
 				value: "{inputValue}"
+			</span>
+		</div>
+	</Panel>
+</section>
+
+<section class="mt-12">
+	<Panel>
+		{#snippet header()}
+			<h2
+				class="font-display text-2xl font-semibold tracking-tight text-[var(--ra-ink-hi)]"
+			>
+				Select
+			</h2>
+			<p class="mt-1 text-xs text-[var(--ra-ink-faint)]">
+				A native select dressed like Input, for one choice out of a list.
+			</p>
+		{/snippet}
+		<div class="mb-4 flex flex-wrap items-end gap-3">
+			<label class="flex items-center gap-1.5 pb-1.5">
+				<input type="checkbox" class={CHECK_CLASS} bind:checked={selectError} />
+				<span class={LABEL_CLASS}>Show error</span>
+			</label>
+		</div>
+		<div class="flex flex-wrap items-end gap-6">
+			<div class="w-64">
+				<Select
+					label="Box"
+					bind:value={selectValue}
+					options={[
+						{ value: 'classic', label: 'Classic' },
+						{ value: 'rare', label: 'Rare' },
+						{ value: 'special', label: 'Special' }
+					]}
+					error={selectError ? 'That box is empty' : undefined}
+				/>
+			</div>
+			<span class="font-mono text-xs text-[var(--ra-ink-lo)]">
+				value: "{selectValue}"
 			</span>
 		</div>
 	</Panel>

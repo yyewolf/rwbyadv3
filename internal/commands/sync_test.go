@@ -154,13 +154,10 @@ func TestKeepEntryPointsDefersToADefinedEntryPoint(t *testing.T) {
 	}
 }
 
-func TestPublicLeavesOutAdminAndInvalidCommands(t *testing.T) {
-	admin := slash(discord.SlashCommandCreate{Name: "admin", Description: "d"})
-	admin.Menu = "Admin"
+func TestPublicLeavesOutInvalidCommands(t *testing.T) {
 	got := Public([]builder.Command{
 		slash(discord.SlashCommandCreate{Name: "good", Description: "d"}),
 		slash(discord.SlashCommandCreate{Name: "Bad", Description: "d"}),
-		admin,
 	})
 	if len(got) != 1 || got[0].Name != "good" {
 		t.Fatalf("want only good, got %v", got)

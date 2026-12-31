@@ -119,7 +119,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			ctx := context.Background()
 
 			currentPlayer, err := deps.DB.LoadPlayer(ctx, event.Message.Author.ID)
-			if err != nil {
+			if err != nil || currentPlayer.Suspended(time.Now()) {
 				return
 			}
 

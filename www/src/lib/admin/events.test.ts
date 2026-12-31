@@ -159,6 +159,50 @@ describe('formatEvent', () => {
 		expect(
 			formatEvent(ev({ kind: 'admin.other', source: 'admin', data: { what: 'give_xp' } }))
 		).toBe('admin action give_xp · admin');
+		const other = (data: Record<string, unknown>) =>
+			formatEvent(ev({ kind: 'admin.other', source: 'admin', data }));
+		expect(other({ what: 'give_xp', amount: 50 })).toBe('admin gave 50 XP · admin');
+		expect(other({ what: 'give_badge', badge: 'veteran' })).toBe(
+			'admin gave badge (veteran) · admin'
+		);
+		expect(other({ what: 'take_liens', amount: 50, reason: 'wrong player' })).toBe(
+			'admin took 50 Ⱡ · admin · "wrong player"'
+		);
+		expect(other({ what: 'take_boxes', box: 'rare', amount: 2 })).toBe(
+			'admin took 2 boxes (rare) · admin'
+		);
+		expect(other({ what: 'give_veteran_pack', set: 'Team RWBY', again: false })).toBe(
+			'admin gave the veteran pack (Team RWBY) · admin'
+		);
+		expect(other({ what: 'give_card', type: 'ruby', rarity: 4, level: 10 })).toBe(
+			'admin gave card (ruby, Legendary, level 10) · admin'
+		);
+		expect(
+			other({
+				what: 'edit_card',
+				type: 'ruby',
+				before: { level: 3, rarity: 2 },
+				after: { level: 5, rarity: 4 }
+			})
+		).toBe('admin edited card (ruby: level 3 → 5, rarity Rare → Legendary) · admin');
+		expect(other({ what: 'suspend', days: 3 })).toBe('admin suspended them for 3 days · admin');
+		expect(other({ what: 'suspend', days: 0 })).toBe('admin suspended them for good · admin');
+		expect(other({ what: 'xp_boost', hours: 0 })).toBe('admin ended the XP boost · admin');
+		expect(other({ what: 'cancel_auction', type: 'ruby', refunded: 200 })).toBe(
+			'admin cancelled an auction (ruby, 200 Ⱡ refunded) · admin'
+		);
+		expect(
+			other({ what: 'give_everyone', gift: 'liens', amount: 100, players: 42, active_days: 7 })
+		).toBe('admin gave 100 Ⱡ to 42 players active in 7 days · admin');
+		expect(
+			other({ what: 'give_everyone', gift: 'boxes', box: 'rare', amount: 2, players: 42 })
+		).toBe('admin gave 2 boxes (rare) to 42 players · admin');
+		const box = (data: Record<string, unknown>) =>
+			formatEvent(ev({ kind: 'admin.give_box', source: 'admin', data }));
+		expect(box({ box: 'rare', amount: 1 })).toBe('admin gave a box (rare) · admin');
+		expect(box({ box: 'special', amount: 3, card: 'ruby' })).toBe(
+			'admin gave 3 boxes (special, ruby) · admin'
+		);
 	});
 
 	it('falls back to the raw kind for an unknown one', () => {

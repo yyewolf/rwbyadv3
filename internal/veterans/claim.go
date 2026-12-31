@@ -2,6 +2,7 @@ package veterans
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/skudra-go/ant"
@@ -41,18 +42,60 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 		return nil, nil
 	}
 
-	// The badge first, then the pack, then the claim stamp — all inside tx,
-	// so a failure anywhere grants nothing at all.
-	if _, err := badges.Award(ctx, tx, ledger.SourceVeteran, discordID, "veteran", now); err != nil {
+	return grantPack(ctx, tx, ledger.SourceVeteran, discordID, setID(row), cardName(row), cs, now)
+}
+
+// ErrClaimed is Give refusing a second pack.
+var ErrClaimed = errors.New("veterans: the pack is already claimed")
+
+// Give grants the pack by hand to a player the import missed, or whose
+// import expired, inside the transaction tx. set picks the special box's
+// team; "" keeps the imported one, or the first main set without an import.
+// The player ends up on the veterans list as claimed, so no later import
+// pays them twice. It returns ErrClaimed when they already had the pack,
+// unless again is set.
+func Give(ctx context.Context, tx *models.DB, src ledger.Source, discordID, set string, again bool, cs map[string]*cards.Card, now time.Time) (*Claimed, error) {
+	// A row to lock, so two gives at once cannot both be the first.
+	if _, err := tx.Veterans.Upsert(ctx,
+		&models.Veteran{DiscordID: discordID, ImportedAt: now},
+		ant.OnConflict(&models.Veterans.DiscordID).DoNothing(),
+	); err != nil {
 		return nil, err
 	}
-	set, name := setID(row), cardName(row)
+	row, err := tx.Veterans.
+		Where(ant.Eq(&models.Veterans.DiscordID, discordID)).
+		ForUpdate().
+		Single(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if row.ClaimedAt != nil && !again {
+		return nil, ErrClaimed
+	}
+
+	own, name := setID(row), cardName(row)
+	if set != "" && set != own {
+		own, name = set, ""
+	}
+	if own == "" {
+		own = MainSets[0]
+	}
+	return grantPack(ctx, tx, src, discordID, own, name, cs, now)
+}
+
+// grantPack writes the pack and stamps the locked veterans row claimed. It
+// is the badge first, then the pack, then the stamp, all inside tx, so a
+// failure anywhere grants nothing at all.
+func grantPack(ctx context.Context, tx *models.DB, src ledger.Source, discordID, set, name string, cs map[string]*cards.Card, now time.Time) (*Claimed, error) {
+	if _, err := badges.Award(ctx, tx, src, discordID, "veteran", now); err != nil {
+		return nil, err
+	}
 	if out := releasedSet(set, cs); out != set {
 		// The greeting ties the character to their team's box, so a
 		// swapped box goes without the name.
 		set, name = out, ""
 	}
-	if err := lootbox.GrantSpecial(ctx, tx, ledger.SourceVeteran, discordID, "", set, cs); err != nil {
+	if err := lootbox.GrantSpecial(ctx, tx, src, discordID, "", set, cs); err != nil {
 		return nil, err
 	}
 	pack := make([]*models.LootBox, 0, PackRare+PackClassic)
@@ -69,7 +112,7 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 	for _, b := range pack {
 		boxEvents = append(boxEvents, ledger.Event{
 			Kind:     ledger.KindBoxGiven,
-			Source:   ledger.SourceVeteran,
+			Source:   src,
 			PlayerID: discordID,
 			Data:     map[string]any{"box": string(b.Type)},
 		})
@@ -77,7 +120,7 @@ func Claim(ctx context.Context, tx *models.DB, discordID string, cs map[string]*
 	if err := ledger.Record(ctx, tx, boxEvents...); err != nil {
 		return nil, err
 	}
-	if err := ledger.Liens(ctx, tx, discordID, PackLiens, ledger.SourceVeteran); err != nil {
+	if err := ledger.Liens(ctx, tx, discordID, PackLiens, src); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Veterans.

@@ -15,7 +15,7 @@ func GetRedirectForW(w string) (redirectUri string, err error) {
 	case "main":
 		redirectUri = "/"
 	case "admin":
-		redirectUri = "/admin/monitoring/"
+		redirectUri = "/admin/"
 	default:
 		return "", errors.New("invalid redirect")
 	}

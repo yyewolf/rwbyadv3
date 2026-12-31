@@ -126,7 +126,7 @@ func RunJob(ctx context.Context, d Deps, cs map[string]*cards.Card, now time.Tim
 		}
 
 		counts.Claimed++
-		welcomeDm(d, player, claimed)
+		Welcome(d, player, claimed)
 	}
 
 	purged, err := db.Veterans.
@@ -156,11 +156,11 @@ func claimOne(ctx context.Context, db *models.DB, discordID string, cs map[strin
 	return claimed, err
 }
 
-// welcomeDm queues the DM a job claim sends: the same welcome text the
-// /begin reply adds. If the player closed their DMs the send job is
+// Welcome queues the DM of a pack granted outside /begin: the same welcome
+// text the /begin reply adds. If the player closed their DMs the send job is
 // cancelled — the badge and the boxes are already theirs, for /profile and
 // /open to show.
-func welcomeDm(d Deps, player *models.Player, claimed *Claimed) {
+func Welcome(d Deps, player *models.Player, claimed *Claimed) {
 	notifications.DispatchDm(d.Jobs, player, notifications.DmCategoryDaily,
 		discord.NewMessageCreate().
 			WithEmbeds(

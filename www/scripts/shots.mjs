@@ -46,6 +46,13 @@ const PAGES = [
 	{ name: 'docs-market', url: '/docs/market/', migrated: true },
 	{ name: 'docs-commands', url: '/docs/commands/', migrated: true },
 	{ name: 'dungeons', url: '/dungeons/' },
+	{ name: 'admin-manage', url: '/admin/', migrated: true },
+	{ name: 'admin-everyone', url: '/admin/everyone/', migrated: true },
+	{
+		name: 'admin-manage-player',
+		url: '/admin/?player=220000000000000003',
+		migrated: true
+	},
 	{
 		name: 'admin-overview',
 		url: '/admin/monitoring/',
@@ -212,6 +219,15 @@ function cardArtFile(cardType) {
 
 async function routeApi(route, url) {
 	const { pathname, searchParams } = new URL(url);
+	if (pathname === '/apis/admin/options') {
+		return route.fulfill(json(await fixture('admin-options.json')));
+	}
+	if (/^\/apis\/admin\/players\/\d+\/account$/.test(pathname)) {
+		return route.fulfill(json(await fixture('admin-account.json')));
+	}
+	if (pathname === '/apis/admin/everyone') {
+		return route.fulfill(json({ meta: { success: true }, data: { id: 'gift', players: 4213 } }));
+	}
 	if (pathname.startsWith('/apis/admin/monitoring/')) {
 		return routeAdmin(route, pathname);
 	}
@@ -618,6 +634,19 @@ const EXPECTATIONS = {
 		if (!facts.today) throw new Error('cards pulled today count missing');
 		// Horizontal overflow is checked by the shared audit below.
 	},
+	'admin-manage': async (page) => {
+		const picks = await page.evaluate(
+			() => document.querySelectorAll('a[href^="?player="]').length
+		);
+		if (picks < 3) throw new Error(`expected 3 players to pick, got ${picks}`);
+	},
+	'admin-everyone': async (page) => {
+		await page.getByRole('button', { name: 'Give to 4,213 players' }).waitFor({ timeout: 5000 });
+	},
+	'admin-manage-player': async (page) => {
+		await page.getByLabel('Amount').fill('500');
+		await page.getByRole('button', { name: 'Give 500 liens to BlakeBell' }).waitFor();
+	},
 	'admin-overview': async (page) => {
 		const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
 		const charts = await page.evaluate(() => document.querySelectorAll('canvas').length);
@@ -820,7 +849,7 @@ for (const viewport of VIEWPORTS) {
 					);
 					// GSAP leaves from-states behind when it defers a tween whose
 					// target has a CSS transition: interactive elements must be visible.
-					const invisible = [...document.querySelectorAll('a, button, h1')]
+					const invisible = [...document.querySelectorAll('a, button:not(:disabled), h1')]
 						.filter((el) => Number(getComputedStyle(el).opacity) < 0.5)
 						.map(
 							(el) => el.tagName.toLowerCase() + ':' + (el.textContent ?? '').trim().slice(0, 24)

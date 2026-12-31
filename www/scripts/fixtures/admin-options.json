@@ -1,0 +1,23 @@
+// GET /apis/admin/options — what the manage page offers.
+{
+	"meta": { "success": true },
+	"data": {
+		"cards": [
+			{ "id": "blake", "name": "Blake Belladonna", "grimm": false },
+			{ "id": "ruby", "name": "Ruby Rose", "grimm": false }
+		],
+		"sets": ["Team RWBY"],
+		"badges": [{ "id": "veteran", "name": "🎖️ Veteran" }],
+		"maxAmount": 1000000000,
+		"packSets": ["Team RWBY"],
+		"maxBoxes": 100,
+		"maxLevel": 500,
+		"maxEv": 15,
+		"maxBuffs": 3,
+		"maxBackpack": 1000,
+		"maxBoostHours": 720,
+		"maxSuspendDays": 365,
+		"maxGiftAmount": 1000000,
+		"maxGiftBoxes": 10
+	}
+}

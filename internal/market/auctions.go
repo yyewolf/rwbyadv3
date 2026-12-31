@@ -34,8 +34,8 @@ func MinBid(highest int64) int64 {
 }
 
 // StartAuction puts a card up for auction for that long, and announces it in
-// the server it started from: guildID is nil from a DM. An auction cannot be
-// called off.
+// the server it started from: guildID is nil from a DM. Its seller cannot call
+// it off, only an admin can (see CancelAuction).
 func (s *Service) StartAuction(ctx context.Context, seller *models.Player, card *models.Card, runs time.Duration, guildID *string) (*models.Auction, error) {
 	auction := &models.Auction{PlayerID: seller.ID, CardID: card.ID, EndsAt: time.Now().Add(runs), GuildID: guildID}
 
@@ -160,6 +160,67 @@ func (s *Service) Bid(ctx context.Context, bidder *models.Player, auctionID uuid
 	s.tell(bidder, "Auction Bid", "You have bid **%d** Liens on `%s`.", amount, card)
 	if previous != nil && previous.PlayerID != bidder.ID {
 		s.tell(previous.Player, "Auction Outbid", "You have been outbid on `%s` by **%d** Liens.", card, amount)
+	}
+	return nil
+}
+
+// CancelAuction calls a running auction off for an admin: the highest bidder
+// gets their liens and slot back, the seller their card, and both are told.
+// also runs in the same transaction, with the bid that was given back, nil
+// without one.
+func (s *Service) CancelAuction(ctx context.Context, auction *models.Auction, also func(tx *models.DB, refunded *models.AuctionBid) error) error {
+	var refunded *models.AuctionBid
+	err := s.deps.DB.Tx(ctx, func(tx *models.DB) error {
+		// The same lock as a bid and the end: neither happens meanwhile.
+		locked, err := tx.Auctions.Where(ant.Eq(&models.Auctions.ID, auction.ID)).ForUpdate().Single(ctx)
+		if models.IsNotFound(err) {
+			return ErrAuctionGone
+		}
+		if err != nil {
+			return err
+		}
+		// Past its end it is sold: the job is about to settle it.
+		if !locked.EndsAt.After(time.Now()) {
+			return ErrAuctionGone
+		}
+
+		// Only the highest bid holds anything: the others were freed when
+		// they were outbid.
+		refunded, err = tx.AuctionBids.
+			Where(ant.Eq(&models.AuctionBids.AuctionID, auction.ID)).
+			IncludeOne(&models.AuctionBids.Player).
+			OrderByDesc(&models.AuctionBids.Price).
+			First(ctx)
+		switch {
+		case models.IsNotFound(err):
+			refunded = nil
+		case err != nil:
+			return err
+		default:
+			if err := hold(ctx, tx, locked, refunded.PlayerID, -refunded.Price); err != nil {
+				return err
+			}
+		}
+
+		if err := handOver(ctx, tx, auction.Card, auction.PlayerID); err != nil {
+			return err
+		}
+		if err := also(tx, refunded); err != nil {
+			return err
+		}
+		// Bids go with the auction (ON DELETE CASCADE)
+		return tx.Auctions.DeleteByID(ctx, auction.ID)
+	})
+	if err != nil {
+		return err
+	}
+
+	s.deps.Events.Send(events.RemoveAuction, auction.ID)
+
+	card := auction.Card.FullString()
+	s.tell(auction.OwnedBy, "Auction Cancelled", "An admin cancelled your auction of `%s`. The card is back in your inventory.", card)
+	if refunded != nil {
+		s.tell(refunded.Player, "Auction Cancelled", "An admin cancelled the auction of `%s`. Your bid of **%d** Liens is back in your wallet.", card, refunded.Price)
 	}
 	return nil
 }

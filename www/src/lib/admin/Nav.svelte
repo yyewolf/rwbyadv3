@@ -2,9 +2,11 @@
 	import { page } from '$app/state';
 	import { NavBar, type NavItem } from '@rwby/design-core';
 
-	// Overview matches exactly; the other sections match by prefix, so a
+	// Manage and Overview match exactly; the other sections match by prefix, so a
 	// drill-down page keeps its section lit.
 	const items: NavItem[] = [
+		{ label: 'Manage', href: '/admin/', match: 'exact' },
+		{ label: 'Give to everyone', href: '/admin/everyone/' },
 		{ label: 'Overview', href: '/admin/monitoring/', match: 'exact' },
 		{ label: 'Economy', href: '/admin/monitoring/economy/' },
 		{ label: 'Alt farming', href: '/admin/monitoring/alts/' },
@@ -22,8 +24,8 @@
 <NavBar
 	{items}
 	path={page.url.pathname}
-	label="Monitoring sections"
-	title="Monitoring"
+	label="Administration sections"
+	title="Administration"
 	orientation="responsive"
 	class="border-line bg-surface sticky top-0 z-30 shrink-0 border-b px-3 py-2 md:h-screen md:w-56 md:overflow-y-auto md:border-r md:border-b-0 md:py-4"
 />

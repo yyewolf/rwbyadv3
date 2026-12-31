@@ -14,6 +14,9 @@ export class OutsideDiscordError extends Error {
  * veteran welcome-back text when the start claimed a pack. */
 export type BeginResult = { session: ActivitySession; welcomeBack: string };
 
+/** An admin suspended the player: nothing opens for them. */
+export class SuspendedError extends Error {}
+
 /** The Discord user has never played the bot: there is no player row.
  * begin creates it and logs them in, for the welcome screen's button. */
 export class NoPlayerError extends Error {
@@ -129,6 +132,7 @@ async function tokenOrNoPlayer(
 	if (res.status === 404 && data?.error === 'no_player' && data.accessToken) {
 		return { accessToken: data.accessToken, session: null };
 	}
+	if (data?.error === 'suspended') throw new SuspendedError();
 	if (!res.ok || !data?.accessToken || !data.session) {
 		throw new Error(data?.error ?? `request failed (${res.status})`);
 	}
@@ -188,6 +192,7 @@ async function activityPost<T>(url: string, body: unknown): Promise<T> {
 		if (data?.error === 'no_player') {
 			throw new NoPlayerError(() => Promise.reject(new Error('no player')));
 		}
+		if (data?.error === 'suspended') throw new SuspendedError();
 		throw new Error(data?.error ?? `request failed (${res.status})`);
 	}
 	return data as T;

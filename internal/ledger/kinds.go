@@ -32,7 +32,7 @@ type Source string
 //     dust.change row the buff's spend wrote.
 //   - card.created: type (card type id), rarity (the rarity level int),
 //     iv (the card's IV percentage) and box_type (the box it was rolled
-//     from). Cards only come from boxes, so box_type is always there.
+//     from), absent on a card an admin gave (source admin).
 //   - card.moved: how ("trade", "market" or "auction"), from (the previous
 //     owner id), type (card type id), rarity (the rarity level int). The
 //     player is the new owner and OtherPlayerID the old one, so every
@@ -68,8 +68,18 @@ type Source string
 //   - admin.give_box: box, amount, card and set (the card or set the
 //     special boxes yield, when given); zero deltas like every admin.*
 //     kind — the boxes themselves are box.given rows.
-//   - admin.other: what (the action's name, e.g. give_xp) plus whatever
-//     the action needs.
+//   - admin.other: what (the action's name) plus whatever the action needs:
+//     give_xp, take_liens, take_dust: amount; give_badge, take_badge: badge;
+//     take_boxes: like admin.give_box; give_veteran_pack: set, again;
+//     give_card, remove_card: type, rarity, level, iv, ev (points), buffs;
+//     edit_card: type, before and after (the changed values only);
+//     reset_limits; refill_dungeons: before; set_backpack: before, after;
+//     xp_boost: hours (0 ended it); suspend: days (0 is for good);
+//     unsuspend; cancel_listing: type, price; cancel_auction: type,
+//     refunded (the bid given back, if any); give_everyone: gift, amount,
+//     players, active_days, like admin.give_box for boxes. Its ref is on
+//     every row the gift wrote.
+//   - every admin.* kind: reason, when the admin wrote one.
 const (
 	// Money.
 	KindLiensChange Kind = "liens.change"

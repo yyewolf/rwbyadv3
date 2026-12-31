@@ -35,6 +35,10 @@ type Player struct {
 	// XPBoostUntil is when a bought XP boost stops working; nil means none.
 	XPBoostUntil *time.Time
 
+	// SuspendedUntil is when an admin's suspension ends: SuspendedForGood
+	// when it does not, nil for a player who never was suspended.
+	SuspendedUntil *time.Time
+
 	SelectedCardID *uuid.UUID
 
 	// FirstStepsHidden is set once the player hid the Activity Home's

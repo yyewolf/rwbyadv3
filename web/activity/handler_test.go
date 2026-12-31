@@ -659,3 +659,21 @@ func TestMeFirstSteps(t *testing.T) {
 		t.Fatalf("first steps = %+v past the window, want none", steps)
 	}
 }
+
+// TestSuspendedPlayerCannotLogIn: the page gets a code of its own, to say so.
+func TestSuspendedPlayerCannotLogIn(t *testing.T) {
+	srv, db := newActivityServer(t, env.Dev, fakeOAuth{})
+	makePlayer(t, db, "45", "suspended")
+	set := func(until *time.Time) {
+		if err := db.UpdatePlayer(context.Background(), "45", ant.Set(&models.Players.SuspendedUntil, until)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set(&models.SuspendedForGood)
+	t.Cleanup(func() { set(nil) })
+
+	resp, body := doJSON(t, srv, http.MethodPost, "/apis/activity/dev-login", `{"playerId":"45"}`)
+	if resp.StatusCode != http.StatusForbidden || !strings.Contains(string(body), `"suspended"`) {
+		t.Errorf("login = %d %s, want 403 suspended", resp.StatusCode, body)
+	}
+}

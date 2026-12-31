@@ -5,7 +5,6 @@ import (
 	"github.com/disgoorg/disgo/handler"
 
 	"github.com/yyewolf/rwbyadv3/internal/builder"
-	"github.com/yyewolf/rwbyadv3/internal/commands/admin"
 	"github.com/yyewolf/rwbyadv3/internal/commands/boxes"
 	"github.com/yyewolf/rwbyadv3/internal/commands/bugs"
 	"github.com/yyewolf/rwbyadv3/internal/commands/config"
@@ -42,7 +41,6 @@ var menus = []builder.Menu{
 	{Name: "Rewards", Emoji: discord.Emoji{Name: "🎁"}},
 	{Name: "Roleplay", Emoji: discord.Emoji{Name: "🎭"}},
 	{Name: "Config", Emoji: discord.Emoji{Name: "⚙️"}},
-	{Name: "Admin", Emoji: discord.Emoji{Name: "🛡️"}},
 	{Name: "System", Emoji: discord.Emoji{Name: "🔧"}},
 	{Name: "Bugs", Emoji: discord.Emoji{Name: "🐞"}},
 	{Name: "Preprod", Emoji: discord.Emoji{Name: "👨‍🔧"}},
@@ -92,7 +90,6 @@ func Commands(deps *deps.Deps, engines Engines) []builder.Command {
 	cmds = append(cmds, rewards.Commands(deps)...)
 	cmds = append(cmds, roleplay.Commands(deps)...)
 	cmds = append(cmds, config.Commands(deps)...)
-	cmds = append(cmds, admin.Commands(deps)...)
 	cmds = append(cmds, system.Commands(deps)...)
 	cmds = append(cmds, bugs.Commands(deps)...)
 

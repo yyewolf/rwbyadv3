@@ -3,6 +3,7 @@ package builder
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"runtime/debug"
 	"time"
@@ -35,6 +36,21 @@ func Interaction(deps *deps.Deps) handler.Middleware {
 				slog.String("user_id", e.User().ID.String()),
 				slog.String("path", path),
 			)
+
+			if player := suspended(e.Ctx, deps.DB, e.User().ID.String()); player != nil {
+				logger.Info("interaction refused: the player is suspended")
+				if e.Type() == discord.InteractionTypeAutocomplete {
+					return nil // no message can answer an autocomplete
+				}
+				if err := e.Respond(discord.InteractionResponseTypeCreateMessage,
+					discord.NewMessageCreate().
+						WithEphemeral(true).
+						WithContentf("%s If you think this is a mistake, ask on the support server: https://discord.gg/HTQE4zuj2J",
+							player.SuspendedFor(func(t time.Time) string { return fmt.Sprintf("<t:%d:f>", t.Unix()) }))); err != nil {
+					logger.Error("failed to respond", slog.Any("err", err))
+				}
+				return nil
+			}
 
 			start := time.Now()
 
@@ -82,6 +98,20 @@ func Interaction(deps *deps.Deps) handler.Middleware {
 			return nil
 		}
 	}
+}
+
+// suspended is the player behind an interaction when an admin suspended them,
+// nil otherwise. A failed read lets them through: the command reads the
+// player again and reports its own error.
+func suspended(ctx context.Context, db *models.DB, userID string) *models.Player {
+	if db == nil {
+		return nil
+	}
+	player, err := db.Players.Find(ctx, userID)
+	if err != nil || !player.Suspended(time.Now()) {
+		return nil
+	}
+	return player
 }
 
 func interactionPath(e *handler.InteractionEvent) string {

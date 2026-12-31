@@ -76,6 +76,78 @@ function str(data: Record<string, unknown>, key: string): string {
 	return typeof v === 'string' ? v : v == null ? '' : String(v);
 }
 
+/** The boxes an admin action names: "3 boxes (special, ruby)". */
+function boxesOf(data: Record<string, unknown>): string {
+	const n = num(data, 'amount');
+	const kind = [str(data, 'box'), str(data, 'card') || str(data, 'set')].filter(Boolean).join(', ');
+	return `${n > 1 ? `${n} boxes` : 'a box'}${kind ? ` (${kind})` : ''}`;
+}
+
+/** An edit's changed values: "level 3 → 5, rarity Rare → Legendary". */
+function changesOf(data: Record<string, unknown>): string {
+	const before = (data.before ?? {}) as Record<string, unknown>;
+	const after = (data.after ?? {}) as Record<string, unknown>;
+	const show = (key: string, from: Record<string, unknown>) =>
+		key === 'rarity' ? tierName(num(from, key)) : String(Math.round(num(from, key) * 100) / 100);
+	return Object.keys(after)
+		.map((key) => `${key} ${show(key, before)} → ${show(key, after)}`)
+		.join(', ');
+}
+
+/** What an admin.other row did, or null for an action not known here or missing its details. */
+function adminAction(what: string, data: Record<string, unknown>): string | null {
+	const n = num(data, 'amount');
+	switch (what) {
+		case 'give_xp':
+			return n ? `admin gave ${n} XP` : null;
+		case 'take_liens':
+			return `admin took ${n} ${LIEN}`;
+		case 'take_dust':
+			return `admin took ${n} dust`;
+		case 'take_boxes':
+			return `admin took ${boxesOf(data)}`;
+		case 'give_badge':
+			return `admin gave badge (${str(data, 'badge')})`;
+		case 'take_badge':
+			return `admin took badge (${str(data, 'badge')})`;
+		case 'give_veteran_pack':
+			return `admin gave ${data.again === true ? 'another' : 'the'} veteran pack (${str(data, 'set')})`;
+		case 'give_card':
+		case 'remove_card':
+			return `admin ${what === 'give_card' ? 'gave' : 'removed'} card (${str(data, 'type')}, ${tierName(num(data, 'rarity'))}, level ${num(data, 'level')})`;
+		case 'edit_card':
+			return `admin edited card (${str(data, 'type')}: ${changesOf(data)})`;
+		case 'reset_limits':
+			return 'admin reset the daily limits';
+		case 'refill_dungeons':
+			return 'admin refilled the dungeon runs';
+		case 'set_backpack':
+			return `admin set the backpack level ${num(data, 'before')} → ${num(data, 'after')}`;
+		case 'xp_boost':
+			return num(data, 'hours')
+				? `admin gave ${num(data, 'hours')} h of XP boost`
+				: 'admin ended the XP boost';
+		case 'suspend':
+			return `admin suspended them ${num(data, 'days') ? `for ${num(data, 'days')} days` : 'for good'}`;
+		case 'unsuspend':
+			return 'admin ended the suspension';
+		case 'cancel_listing':
+			return `admin cancelled a listing (${str(data, 'type')}, ${num(data, 'price')} ${LIEN})`;
+		case 'cancel_auction': {
+			const refunded = num(data, 'refunded');
+			return `admin cancelled an auction (${str(data, 'type')}${refunded ? `, ${refunded} ${LIEN} refunded` : ''})`;
+		}
+		case 'give_everyone': {
+			const gift = str(data, 'gift');
+			const what = gift === 'boxes' ? boxesOf(data) : `${n} ${gift === 'dust' ? 'dust' : LIEN}`;
+			const days = num(data, 'active_days');
+			return `admin gave ${what} to ${num(data, 'players')} players${days ? ` active in ${days} days` : ''}`;
+		}
+		default:
+			return null;
+	}
+}
+
 /**
  * One event as the one-line description the event tables show: what
  * happened, in the units it happened in, ending with the feature it came
@@ -191,20 +263,20 @@ export function formatEvent(e: EventItem): string {
 		case 'admin.give_dust':
 			text = `admin gave ${num(e.data, 'amount')} dust`;
 			break;
-		case 'admin.give_box': {
-			const box = str(e.data, 'box');
-			text = box ? `admin gave box (${box})` : 'admin gave a box';
+		case 'admin.give_box':
+			text = `admin gave ${boxesOf(e.data)}`;
 			break;
-		}
 		case 'admin.other': {
 			const what = str(e.data, 'what');
-			text = what ? `admin action ${what}` : 'admin action';
+			text = adminAction(what, e.data) ?? (what ? `admin action ${what}` : 'admin action');
 			break;
 		}
 		default:
 			text = e.kind;
 	}
-	return suffix ? `${text} · ${suffix}` : text;
+	if (suffix) text += ` · ${suffix}`;
+	const reason = str(e.data, 'reason');
+	return reason ? `${text} · "${reason}"` : text;
 }
 
 const WHEN = new Intl.DateTimeFormat('en-US', {

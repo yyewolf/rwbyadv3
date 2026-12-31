@@ -3,6 +3,7 @@ package monitoring
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"uuid"
 
 	"github.com/skudra-go/ant"
@@ -17,7 +18,7 @@ import (
 type eventsInput struct {
 	Player string `query:"player" doc:"Only the events about this player"`
 	Other  string `query:"other" doc:"Only the events naming this counterparty"`
-	Kind   string `query:"kind" doc:"Only this event kind"`
+	Kind   string `query:"kind" doc:"Only this event kind, or any of a comma separated list"`
 	Source string `query:"source" doc:"Only this source"`
 	Card   string `query:"card" doc:"Only the events about this card id"`
 	Ref    string `query:"ref" doc:"Only the events of this trade, listing or run id"`
@@ -50,7 +51,7 @@ func (h *Handler) events(ctx context.Context, in *eventsInput) (*api.Output[even
 		conds = append(conds, ant.SQLCond("other_player_id = ?", in.Other))
 	}
 	if in.Kind != "" {
-		conds = append(conds, ant.Eq(&models.Events.Kind, in.Kind))
+		conds = append(conds, ant.In(&models.Events.Kind, strings.Split(in.Kind, ",")...))
 	}
 	if in.Source != "" {
 		conds = append(conds, ant.Eq(&models.Events.Source, in.Source))

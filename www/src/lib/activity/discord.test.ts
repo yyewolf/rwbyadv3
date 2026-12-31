@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { connectActivity, NoPlayerError } from './discord';
+import { connectActivity, NoPlayerError, SuspendedError } from './discord';
 
 // A fetch that answers each path from a table, recording the calls.
 function fakeFetch(routes: Record<string, { status: number; body: unknown }>) {
@@ -29,6 +29,16 @@ describe('connectActivity in a dev browser', () => {
 		const s = await connectActivity();
 		expect(s.session).toBe('s42');
 		expect(s.playerId).toBe('42');
+	});
+
+	it('says a suspended player is suspended', async () => {
+		vi.stubGlobal('window', { location: { search: '?dev=42' } });
+		const { fn } = fakeFetch({
+			'/apis/activity/config': { status: 200, body: { clientId: 'app', dev: true } },
+			'/apis/activity/dev-login': { status: 403, body: { error: 'suspended' } }
+		});
+		vi.stubGlobal('fetch', fn);
+		expect(await connectActivity().catch((e) => e)).toBeInstanceOf(SuspendedError);
 	});
 
 	it('offers to begin an unknown player, then logs them in', async () => {
