@@ -17,7 +17,7 @@ require (
 	github.com/riverqueue/river v0.51.3
 	github.com/riverqueue/river/riverdriver/riverpgxv5 v0.51.3
 	github.com/robfig/cron/v3 v3.0.1
-	github.com/skudra-go/ant v0.11.1
+	github.com/skudra-go/ant v0.18.1
 	github.com/top-gg-community/go-sdk v0.0.0-20260716084603-f65c53057316
 	github.com/yyewolf/lootkit v0.2.0
 	go.starlark.net v0.0.0-20261221180255-43101ead1d42
@@ -50,7 +50,7 @@ require (
 	github.com/riverqueue/river/rivertype v0.51.3 // indirect
 	github.com/rogpeppe/go-internal v1.13.1 // indirect
 	github.com/sasha-s/go-csync v0.0.0-20240107134140-fcbab37b09ad // indirect
-	github.com/skudra-go/ant/tools/antvet v0.11.1 // indirect
+	github.com/skudra-go/ant/tools/antvet v0.18.0 // indirect
 	github.com/tidwall/gjson v1.22.1 // indirect
 	github.com/tidwall/match v1.2.2 // indirect
 	github.com/tidwall/pretty v1.4.0 // indirect
