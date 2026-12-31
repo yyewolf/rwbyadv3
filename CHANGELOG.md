@@ -5,6 +5,11 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.5.1] - 2026-12-31
+### Fixed
+
+- **www:** Ship the og image the link embeds point at
+
 ## [2.5.0] - 2026-12-30
 ### Added
 
@@ -609,6 +614,7 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.5.1]: https://github.com/yyewolf/rwbyadv3/compare/2.5.0...2.5.1
 [2.5.0]: https://github.com/yyewolf/rwbyadv3/compare/2.4.0...2.5.0
 [2.4.0]: https://github.com/yyewolf/rwbyadv3/compare/2.3.0...2.4.0
 [2.3.0]: https://github.com/yyewolf/rwbyadv3/compare/2.2.0...2.3.0
