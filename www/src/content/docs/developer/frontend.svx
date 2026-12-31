@@ -13,18 +13,13 @@ The site, the market, the docs and the Discord Activity are one SvelteKit app in
 
 Discord loads the app in an iframe when a player opens the Activity. The Go server sends that first request (it carries a `frame_id`) to `/activity/`. The app authenticates through the Discord Embedded App SDK and calls `/apis/activity/*`. Fights also open a websocket to the live hub.
 
-The screens live in `www/src/lib/` by area: `activity`, `duel`, `dungeon`, `forge`, `trade`, `arena`, `missions`. They take their data through small feed or API modules, which is what lets the preview routes swap in a fake server.
+The screens live in `www/src/lib/` by area: `activity`, `duel`, `dungeon`, `forge`, `trade`, `arena`, `missions`. They take their data through small feed or API modules, which is what lets a preview route swap in a fake server.
 
 ## Preview routes
 
-Every Activity screen has a dev only route under `www/src/routes/activity/*-preview/` that drives it with canned data. Use them to build and review UI without the bot, the database or Discord:
+To build and review a screen without the bot, the database or Discord, drive it with canned data from a route of your own whose folder ends in `-preview`, such as `www/src/routes/activity/duel-preview/+page.svelte`. Git ignores these folders: they stay on your machine. Put the page behind an `import.meta.env.DEV` check so a local production build leaves it empty.
 
-```sh
-npm run dev -w www
-# then open /activity/duel-preview/?scene=victory
-```
-
-Ship every UI change with a way to see it: a preview scene, or a sample page on the dev server that a reviewer can open from their own device.
+Ship every UI change with a way to see it: screenshots in the pull request, or a page on your dev server that a reviewer can open from their own device.
 
 ## The design system
 

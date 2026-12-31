@@ -18,9 +18,13 @@ func (previewStore) Fighter(_ context.Context, player string) (Fighter, error) {
 	return fighter(player, player), nil
 }
 
-// TestPreviewServer serves the practice modes to www's /activity/live-preview/,
-// which says how to run the two together. It is skipped unless LIVE_PREVIEW
-// names the address to listen on.
+// TestPreviewServer serves the practice modes to a local page that mounts the
+// arena or the dungeon, without a bot, a database or Discord. In two terminals:
+//
+//	LIVE_PREVIEW=:8099 go test ./internal/live -run TestPreviewServer -timeout 0
+//	LIVE_PREVIEW=http://localhost:8099 npm run dev -w www
+//
+// It is skipped unless LIVE_PREVIEW names the address to listen on.
 func TestPreviewServer(t *testing.T) {
 	addr := os.Getenv("LIVE_PREVIEW")
 	if addr == "" {
