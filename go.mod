@@ -19,7 +19,7 @@ require (
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/skudra-go/ant v0.18.1
 	github.com/top-gg-community/go-sdk v0.0.0-20260716084603-f65c53057316
-	github.com/yyewolf/lootkit v0.2.0
+	github.com/yyewolf/lootkit v0.2.1
 	go.starlark.net v0.0.0-20261221180255-43101ead1d42
 	golang.org/x/image v0.49.0
 	golang.org/x/oauth2 v0.38.0
