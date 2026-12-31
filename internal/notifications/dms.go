@@ -96,12 +96,22 @@ func dmAllowed(category string, settings *models.PlayerSetting) bool {
 	}
 }
 
-// dmRefused reports whether Discord refused the DM because the player has
-// closed their DMs (JSON error code 50007). Such a job can never succeed, so
-// the caller cancels it instead of letting River retry.
+// dmRefused reports whether Discord refused the DM for good: the player has
+// closed their DMs (JSON error code 50007), or the bot no longer shares a
+// guild with them (50278, e.g. they left every server or only use the bot as
+// a user installed app). Retrying cannot fix either, so the caller cancels
+// the job instead of letting River retry it.
 func dmRefused(err error) bool {
 	var restErr *rest.Error
-	return errors.As(err, &restErr) && restErr.Code == rest.JSONErrorCodeCannotSendMessagesToThisUser
+	if !errors.As(err, &restErr) {
+		return false
+	}
+	switch restErr.Code {
+	case rest.JSONErrorCodeCannotSendMessagesToThisUser,
+		rest.JSONErrorCodeCannotSendMessagesToThisUserDueToHavingNoMutualGuilds:
+		return true
+	}
+	return false
 }
 
 // loadSettings loads a player's notification settings, or nil when they have

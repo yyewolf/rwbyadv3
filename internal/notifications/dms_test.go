@@ -55,6 +55,7 @@ func TestDmRefused(t *testing.T) {
 	}{
 		{name: "nil error", err: nil, want: false},
 		{name: "dm closed", err: &rest.Error{Code: rest.JSONErrorCodeCannotSendMessagesToThisUser}, want: true},
+		{name: "no mutual guilds", err: &rest.Error{Code: rest.JSONErrorCodeCannotSendMessagesToThisUserDueToHavingNoMutualGuilds}, want: true},
 		{name: "unknown channel", err: &rest.Error{Code: rest.JSONErrorCodeUnknownChannel}, want: false},
 		{name: "wrapped dm closed", err: fmt.Errorf("create message: %w", &rest.Error{Code: rest.JSONErrorCodeCannotSendMessagesToThisUser}), want: true},
 		{name: "plain error", err: errors.New("some transport failure"), want: false},
