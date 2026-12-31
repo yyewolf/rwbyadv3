@@ -145,3 +145,67 @@ func TestLateBidExtends(t *testing.T) {
 		t.Errorf("%d extensions, end moved by %v; want 1 and 10m", got.TimeExtensions, got.EndsAt.Sub(auction.EndsAt))
 	}
 }
+
+// TestCancelAuction: calling an auction off gives everybody back exactly what
+// it held, once.
+func TestCancelAuction(t *testing.T) {
+	s := testService(t)
+	db, ctx := s.deps.DB, t.Context()
+	seller, card, auction := startAuction(t, s, 24*time.Hour)
+	first, second := newPlayer(t, db, 500), newPlayer(t, db, 500)
+	if err := s.Bid(ctx, first, auction.ID, 100); err != nil {
+		t.Fatal(err)
+	}
+
+	loaded, err := s.Auctions().Where(ant.Eq(&models.Auctions.ID, auction.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A bid placed since it was loaded is the one to refund.
+	if err := s.Bid(ctx, second, auction.ID, 200); err != nil {
+		t.Fatal(err)
+	}
+
+	// What runs along failing undoes the whole thing.
+	broken := errors.New("broken")
+	if err := s.CancelAuction(ctx, loaded, func(*models.DB, *models.AuctionBid) error { return broken }); !errors.Is(err, broken) {
+		t.Fatalf("cancel = %v, want the error of what runs along", err)
+	}
+	wallet(t, db, "bidder, after a failed cancel", second, 300, 200, 1)
+
+	var refunded int64
+	if err := s.CancelAuction(ctx, loaded, func(_ *models.DB, bid *models.AuctionBid) error {
+		refunded = bid.Price
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if refunded != 200 {
+		t.Errorf("refunded %d, want 200", refunded)
+	}
+	wallet(t, db, "outbid bidder", first, 500, 0, 0)
+	wallet(t, db, "highest bidder", second, 500, 0, 0)
+	wallet(t, db, "seller", seller, 0, 0, 0)
+	if got := cardOf(t, db, card.ID); got.PlayerID != seller.ID || !got.Available || got.Metadata.Location != "inventory" {
+		t.Errorf("card = %s's, available %v at %q", got.PlayerID, got.Available, got.Metadata.Location)
+	}
+
+	noop := func(*models.DB, *models.AuctionBid) error { return nil }
+	if err := s.CancelAuction(ctx, loaded, noop); !errors.Is(err, ErrAuctionGone) {
+		t.Errorf("a second cancel = %v, want ErrAuctionGone", err)
+	}
+	if err := s.endAuction(ctx, auction.ID); err != nil {
+		t.Errorf("the end job of a cancelled auction = %v, want nothing to do", err)
+	}
+
+	// Past its end the auction is sold, even before the job settles it.
+	_, _, over := startAuction(t, s, 24*time.Hour)
+	loaded, err = s.Auctions().Where(ant.Eq(&models.Auctions.ID, over.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runOut(t, s, over)
+	if err := s.CancelAuction(ctx, loaded, noop); !errors.Is(err, ErrAuctionGone) {
+		t.Errorf("cancelling an ended auction = %v, want ErrAuctionGone", err)
+	}
+}

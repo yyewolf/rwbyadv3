@@ -3,7 +3,7 @@ import { tick } from 'svelte';
 import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 
-import { Input, Skeleton, Tabs, TileGrid } from '../src/lib';
+import { Input, Select, Skeleton, Tabs, TileGrid } from '../src/lib';
 import { bindableProps } from './fixtures/binding.svelte';
 
 const TAB_ITEMS = [
@@ -376,5 +376,47 @@ describe('TileGrid', () => {
     const cells = [...container.querySelectorAll('.ra-tilegrid-cell')];
     expect(cells).toHaveLength(4);
     expect(cells.every((cell) => cell.querySelector('img') === null)).toBe(true);
+  });
+});
+
+describe('Select', () => {
+  const options = [
+    { value: 'classic', label: 'Classic' },
+    { value: 'rare', label: 'Rare' },
+  ];
+
+  it('names the field, shows the value and writes the choice back', async () => {
+    const props = bindableProps({ label: 'Box', options, value: 'classic' });
+    const { getByLabelText } = render(Select, { props });
+
+    const field = getByLabelText('Box') as HTMLSelectElement;
+    expect(field.value).toBe('classic');
+
+    field.value = 'rare';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    await tick();
+    expect(props.value).toBe('rare');
+  });
+
+  it('describes the field with its error', () => {
+    const { getByLabelText, getByText } = render(Select, {
+      props: { label: 'Box', options, value: 'rare', error: 'Pick a box' },
+    });
+
+    const field = getByLabelText('Box');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.getAttribute('aria-describedby')).toBe(getByText('Pick a box').id);
+  });
+});
+
+describe('Input field props', () => {
+  it('puts the placeholder and the keyboard on the field', () => {
+    const { getByLabelText } = render(Input, {
+      props: { label: 'Amount', value: '', placeholder: '500', inputmode: 'numeric' },
+    });
+
+    const field = getByLabelText('Amount');
+    expect(field.getAttribute('placeholder')).toBe('500');
+    expect(field.getAttribute('inputmode')).toBe('numeric');
   });
 });

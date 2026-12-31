@@ -181,7 +181,8 @@ func utcDay(t time.Time) time.Time {
 
 // Load fills the feed from the ledger's card.created events: the counts per
 // UTC day and rarity over the last 7 UTC days as one aggregate, the latest
-// 24 pulls, today's best IV and the last rarity 5 pull as small queries.
+// 24 pulls, today's best IV and the last rarity 5 pull as small queries. A
+// card an admin gave is not a pull.
 // Rows whose data misses keys are tolerated, like the rollup tolerates them.
 func (f *Feed) Load(ctx context.Context) error {
 	if f.db == nil {
@@ -206,7 +207,7 @@ SELECT (at AT TIME ZONE 'UTC')::date AS day,
        COALESCE(data->>'rarity', '') AS rarity,
        COUNT(*)::int AS n
 FROM events
-WHERE kind = 'card.created' AND at >= $1
+WHERE kind = 'card.created' AND source <> 'admin' AND at >= $1
 GROUP BY 1, 2`, start).All(ctx)
 	if err != nil {
 		return err
@@ -231,7 +232,7 @@ SELECT at, card_id,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
 FROM events
-WHERE kind = 'card.created'
+WHERE kind = 'card.created' AND source <> 'admin'
 ORDER BY at DESC, id DESC
 LIMIT $1`, latestKept).All(ctx)
 	if err != nil {
@@ -250,7 +251,7 @@ SELECT at, card_id,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
 FROM events
-WHERE kind = 'card.created' AND at >= $1 AND at < $2
+WHERE kind = 'card.created' AND source <> 'admin' AND at >= $1 AND at < $2
   AND data->>'iv' ~ '^[0-9]+(\.[0-9]+)?$'
 ORDER BY (data->>'iv')::double precision DESC, at ASC
 LIMIT 1`, day, day.Add(24*time.Hour)).First(ctx)
@@ -273,7 +274,7 @@ SELECT at, card_id,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
 FROM events
-WHERE kind = 'card.created' AND data->>'rarity' = '5'
+WHERE kind = 'card.created' AND source <> 'admin' AND data->>'rarity' = '5'
 ORDER BY at DESC, id DESC
 LIMIT 1`).First(ctx)
 	switch {

@@ -53,6 +53,24 @@ func (p *Player) XPBoostActive(now time.Time) bool {
 	return p.XPBoostUntil != nil && now.Before(*p.XPBoostUntil)
 }
 
+// SuspendedForGood is the end of a suspension without one.
+var SuspendedForGood = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
+
+// Suspended reports whether an admin suspended the player at now: they can
+// use no command, no logged in page and no Activity, and earn nothing.
+func (p *Player) Suspended(now time.Time) bool {
+	return p.SuspendedUntil != nil && now.Before(*p.SuspendedUntil)
+}
+
+// SuspendedFor says how long a suspended player still is, with end written
+// by the caller: Discord and the website format times their own way.
+func (p *Player) SuspendedFor(end func(time.Time) string) string {
+	if p.SuspendedUntil.Before(SuspendedForGood) {
+		return "Your account is suspended until " + end(*p.SuspendedUntil) + "."
+	}
+	return "Your account is suspended."
+}
+
 func (p *Player) GiveXP(XP int64) (levelUp bool) {
 	for p.ExperiencePoints+XP > p.ExperiencePointsThreshold {
 		levelUp = true

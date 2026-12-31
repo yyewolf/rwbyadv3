@@ -120,6 +120,11 @@
 		<h1 class="font-display text-ink-hi mt-2 text-xl font-bold">
 			{detail?.profile.username ?? (detailLoading ? 'Player' : id)}
 		</h1>
+		{#if detail}
+			<a href="/admin/?player={id}" class="text-torch-bright text-sm hover:underline">
+				Manage this player
+			</a>
+		{/if}
 	</header>
 
 	{#if detailError}

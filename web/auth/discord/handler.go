@@ -89,7 +89,7 @@ func (h *DiscordAuthHandler) BeginAuth(rw http.ResponseWriter, r *http.Request) 
 		case RedirectBoxes:
 			redirectUri = "/redirect/?to=boxes"
 		case RedirectAdmin:
-			redirectUri = "/admin/monitoring/"
+			redirectUri = "/admin/"
 		default:
 			ErrorPage(rw, r, http.StatusForbidden)
 			return

@@ -29,8 +29,9 @@
 
   let buttons = $state<HTMLButtonElement[]>([]);
 
+  // More tabs than fit scroll sideways inside the row.
   let tablistClass = $derived(
-    ['ra-tabs flex items-end gap-1 border-b border-line', className]
+    ['ra-tabs flex items-end gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]', className]
       .filter(Boolean)
       .join(' '),
   );
@@ -68,7 +69,7 @@
       aria-controls={panelId(item.id)}
       aria-selected={value === item.id}
       tabindex={value === item.id ? 0 : -1}
-      class="ra-tab font-display text-sm font-semibold tracking-wide border-b-2 px-3 pb-2 pt-1.5 cursor-pointer transition-colors duration-150 ease-[var(--ra-ease-out)]"
+      class="ra-tab shrink-0 whitespace-nowrap font-display text-sm font-semibold tracking-wide border-b-2 px-3 pb-2 pt-1.5 cursor-pointer transition-colors duration-150 ease-[var(--ra-ease-out)]"
       style={
         value === item.id
           ? 'border-bottom-color: var(--ra-torch); color: var(--ra-torch-bright);'

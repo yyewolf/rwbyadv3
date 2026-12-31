@@ -4,6 +4,7 @@
 		connectActivity,
 		OutsideDiscordError,
 		NoPlayerError,
+		SuspendedError,
 		type ActivitySession,
 		type BeginResult
 	} from '../../lib/activity/discord';
@@ -75,7 +76,7 @@
 
 	let session = $state<ActivitySession | null>(null);
 	let me = $state<Me | null>(null);
-	let error = $state<'outside' | 'no_player' | 'failed' | null>(null);
+	let error = $state<'outside' | 'no_player' | 'suspended' | 'failed' | null>(null);
 	// Starts the account of a Discord user without one: the welcome
 	// screen's button.
 	let beginAccount: (() => Promise<BeginResult>) | null = null;
@@ -107,6 +108,8 @@
 			} else if (e instanceof NoPlayerError) {
 				beginAccount = e.begin;
 				error = 'no_player';
+			} else if (e instanceof SuspendedError) {
+				error = 'suspended';
 			} else {
 				console.error('the Activity login failed', e);
 				error = 'failed';
@@ -345,6 +348,11 @@
 		</div>
 	{:else if error === 'no_player'}
 		<Welcome onBegin={begin} onDone={welcomed} />
+	{:else if error === 'suspended'}
+		<div class="box">
+			<h1>Your account is suspended</h1>
+			<p>If you think this is a mistake, ask on the support server.</p>
+		</div>
 	{:else if error === 'failed'}
 		<div class="box">
 			<h1>The arena did not open</h1>

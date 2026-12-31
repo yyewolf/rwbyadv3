@@ -8,7 +8,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -17,12 +16,10 @@ import (
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/deps"
-	"github.com/yyewolf/rwbyadv3/internal/env"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
+	webadmin "github.com/yyewolf/rwbyadv3/web/admin"
 	"github.com/yyewolf/rwbyadv3/web/api"
-	"github.com/yyewolf/rwbyadv3/web/auth"
-	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
 )
 
@@ -32,21 +29,13 @@ type Handler struct {
 }
 
 // NewHandler registers the admin monitoring API on the huma API. Every
-// operation sits behind the Discord session login — a request without one is
-// sent to /auth/discord/ to log in — and behind an admin check in a Go
-// middleware, so a non-admin never reads a byte whatever the pages say.
+// operation sits behind the admin guard, so a non-admin never reads a byte
+// whatever the pages say.
 func NewHandler(deps *deps.Deps, humaAPI huma.API) {
 	h := &Handler{deps: deps}
 
 	g := huma.NewGroup(humaAPI, "/apis/admin/monitoring")
-	admin := func(o *huma.Operation) {
-		o.Tags = []string{"Admin monitoring"}
-		o.Middlewares = huma.Middlewares{
-			auth.DiscordHandler.RequireAuth(g, discord.WithRedirect(discord.RedirectAdmin)),
-			requireAdmin(humaAPI, deps.Config),
-		}
-		o.Security = discord.SessionSecurity
-	}
+	admin := webadmin.Guard(g, deps.Config, "Admin monitoring")
 
 	huma.Get(g, "/me", h.me, admin)
 	huma.Get(g, "/overview", h.overview, admin)
@@ -60,29 +49,6 @@ func NewHandler(deps *deps.Deps, humaAPI huma.API) {
 	huma.Get(g, "/cards", h.cards, admin)
 	huma.Get(g, "/market", h.market, admin)
 	huma.Get(g, "/health", h.health, admin)
-}
-
-// requireAdmin is the middleware behind RequireAuth: it 403s everyone who
-// is not a bot admin. The session is in the context when this runs; a
-// missing one is refused the same way, never a panic.
-func requireAdmin(humaAPI huma.API, cfg *env.Config) func(ctx huma.Context, next func(huma.Context)) {
-	forbidden := func(ctx huma.Context) {
-		err := api.NewStatusError(http.StatusForbidden, api.ErrorForbidden, "You are not allowed to read the monitoring dashboard.")
-		ctx.SetHeader("Content-Type", "application/json")
-		ctx.SetStatus(err.GetStatus())
-		if err := humaAPI.Marshal(ctx.BodyWriter(), "application/json", err); err != nil {
-			slog.Error("monitoring: could not write the forbidden response", "err", err)
-		}
-	}
-
-	return func(ctx huma.Context, next func(huma.Context)) {
-		session := websession.GetSessionFromContext(ctx.Context())
-		if session == nil || !cfg.IsAdmin(session.PlayerID) {
-			forbidden(ctx)
-			return
-		}
-		next(ctx)
-	}
 }
 
 // adminMeOutput tells the page whether the session's player may read the

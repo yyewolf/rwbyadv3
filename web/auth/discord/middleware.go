@@ -106,6 +106,17 @@ func (h *DiscordAuthHandler) RequireAuth(humaAPI huma.API, opts ...OptionsFunc) 
 			return
 		}
 
+		if session.Player != nil && session.Player.Suspended(time.Now()) {
+			refusal := api.NewStatusError(http.StatusForbidden, api.ErrorForbidden,
+				session.Player.SuspendedFor(func(t time.Time) string { return t.UTC().Format("2 January 2006, 15:04 UTC") }))
+			ctx.SetHeader("Content-Type", "application/json")
+			ctx.SetStatus(refusal.GetStatus())
+			if err := humaAPI.Marshal(ctx.BodyWriter(), "application/json", refusal); err != nil {
+				slog.Error("error writing suspended response", "err", err)
+			}
+			return
+		}
+
 		next(huma.WithContext(ctx, websession.WithSession(ctx.Context(), session)))
 	}
 }

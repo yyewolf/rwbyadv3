@@ -6,6 +6,9 @@
     error?: string;
     type?: string;
     value: string;
+    placeholder?: string;
+    /** Which keyboard a phone shows, e.g. "numeric". */
+    inputmode?: HTMLAttributes<HTMLElement>['inputmode'];
   }
 
   let {
@@ -13,6 +16,8 @@
     error,
     type = 'text',
     value = $bindable(''),
+    placeholder,
+    inputmode,
     class: className,
     ...rest
   }: Props = $props();
@@ -43,6 +48,8 @@
   <input
     {id}
     {type}
+    {placeholder}
+    {inputmode}
     class="ra-input-field font-body w-full rounded-[var(--ra-radius-md)] border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition-colors duration-150 ease-[var(--ra-ease-out)]"
     class:ra-input-invalid={Boolean(error)}
     aria-invalid={error ? 'true' : undefined}

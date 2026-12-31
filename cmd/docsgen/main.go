@@ -28,7 +28,6 @@ import (
 // Menus that exist for operators or the bot itself, not for players reading
 // the guide. Everything else ships to the docs.
 var hiddenMenus = map[string]bool{
-	"Admin":   true,
 	"System":  true,
 	"Preprod": true,
 }

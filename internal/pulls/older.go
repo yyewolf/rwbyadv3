@@ -74,7 +74,7 @@ SELECT at, card_id,
        COALESCE(data->>'rarity', '') AS rarity,
        COALESCE(data->>'iv', '') AS iv
 FROM events
-WHERE kind = 'card.created' AND card_id IS NOT NULL
+WHERE kind = 'card.created' AND source <> 'admin' AND card_id IS NOT NULL
   AND at <= $1 AND (at, id) < ($1, $2) AND at <= $3
 ORDER BY at DESC, id DESC
 LIMIT $4`, from.At, from.ID, f.now().Add(-releasedAfter), OlderPage+1).All(ctx)

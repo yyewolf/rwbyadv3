@@ -119,6 +119,13 @@ func (s dbStore) SessionPlayer(ctx context.Context, sessionID string) (string, e
 	if !cookie.ExpiresAt.After(time.Now()) {
 		return "", ErrBadSession
 	}
+	player, err := s.db.Players.Find(ctx, cookie.PlayerID)
+	if err != nil {
+		return "", fmt.Errorf("live: load the session's player: %w", err)
+	}
+	if player.Suspended(time.Now()) {
+		return "", ErrBadSession
+	}
 	return cookie.PlayerID, nil
 }
 

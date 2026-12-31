@@ -22,6 +22,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/pve"
 	"github.com/yyewolf/rwbyadv3/web/activity"
+	webadmin "github.com/yyewolf/rwbyadv3/web/admin"
 	adminmonitoring "github.com/yyewolf/rwbyadv3/web/admin/monitoring"
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
@@ -134,6 +135,7 @@ func (w *WebApp) RegisterRoutes() {
 	market.NewMarketHandler(w.deps, w.API, w.Mux, "/apis/market")
 	trades.NewTradesHandler(w.deps, w.API, "/apis/trades")
 	boxes.NewBoxesHandler(w.deps, w.API, "/apis/boxes")
+	webadmin.NewHandler(w.deps, w.API)
 	adminmonitoring.NewHandler(w.deps, w.API)
 
 	// The public stats stream: the pull wall as server-sent events, no

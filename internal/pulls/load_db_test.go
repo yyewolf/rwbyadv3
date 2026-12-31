@@ -133,6 +133,15 @@ func TestLoadFromLedger(t *testing.T) {
 		map[string]any{"type": "test-ruby", "rarity": 4, "iv": 50})
 	seedPull(t, ctx, db, time.Date(2026, 12, 18, 8, 0, 0, 0, time.UTC),
 		map[string]any{"type": "test-ruby", "rarity": 5, "iv": 12})
+
+	// A card an admin gave would top every number here: it is not a pull.
+	given := uuid.New()
+	if err := db.Events.Insert(ctx, &models.Event{
+		CardID: &given, At: time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC), Kind: "card.created", Source: "admin",
+		PlayerID: "pulls-load", Data: map[string]any{"type": "test-ruby", "rarity": 5, "iv": 100},
+	}); err != nil {
+		t.Fatal(err)
+	}
 	seedPull(t, ctx, db, time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC),
 		map[string]any{"type": "beowolf", "rarity": 3, "iv": 77.5})
 	seedPull(t, ctx, db, time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC),

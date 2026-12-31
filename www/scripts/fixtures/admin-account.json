@@ -1,0 +1,14 @@
+{
+	"meta": { "success": true },
+	"data": {
+		"backpackLevel": 3,
+		"xpBoostUntil": null,
+		"dungeonsLeft": 1,
+		"maxDungeons": 3,
+		"today": { "duels": 5, "grimm": 2, "arenas": 1, "chat": 40, "drops": 3 },
+		"suspended": false,
+		"suspendedUntil": null,
+		"listings": [],
+		"auctions": []
+	}
+}
