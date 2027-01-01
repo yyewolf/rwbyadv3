@@ -37,12 +37,14 @@
 </script>
 
 <div class="shelf">
-	{#if shelf.banners.length}
-		<div class="banners">
-			{#each shelf.banners as b (b.cardType)}
-				<p class="banner">New: {b.name}, harder to pull for now</p>
-			{/each}
-		</div>
+	<!-- One row however many: a hunt releases whole teams at once. -->
+	{#if shelf.banners.length === 1}
+		<p class="banner">New: {shelf.banners[0].name}, harder to pull for now</p>
+	{:else if shelf.banners.length > 1}
+		<details class="banner">
+			<summary>{shelf.banners.length} new cards, harder to pull for now</summary>
+			<p class="names">{shelf.banners.map((b) => b.name).join(', ')}</p>
+		</details>
 	{/if}
 	{#if shelf.rows.length === 0}
 		<p class="empty">No loot boxes. Run /open in Discord to get some.</p>
@@ -83,11 +85,6 @@
 		gap: 10px;
 		width: 100%;
 	}
-	.banners {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
 	.banner {
 		margin: 0;
 		padding: 8px 12px;
@@ -96,6 +93,20 @@
 		border: 1px solid color-mix(in oklab, var(--ra-torch) 45%, transparent);
 		border-radius: var(--ra-radius-md);
 		background: color-mix(in oklab, var(--ra-torch) 10%, var(--ra-canvas-2));
+	}
+	.banner summary {
+		cursor: pointer;
+	}
+	.banner summary:focus-visible {
+		outline: 2px solid var(--ra-torch);
+		outline-offset: 4px;
+		border-radius: var(--ra-radius-md);
+	}
+	.names {
+		margin: 6px 0 0;
+		max-height: 8em;
+		overflow-y: auto;
+		color: var(--ra-ink);
 	}
 	.empty {
 		margin: 18px 0;
