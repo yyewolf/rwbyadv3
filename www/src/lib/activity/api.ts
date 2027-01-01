@@ -3,21 +3,9 @@
 // envelope, and the helpers surface the server's sentence for the screen to
 // show as it is.
 import { get, post, put } from '../request';
-import type { Response } from '../types';
+import { quiet, settle } from '../result';
 
 const BASE = '/apis/activity';
-const quiet = { notifyOnError: false };
-
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
-
-async function run<T>(p: Promise<Response<T>>): Promise<Result<T>> {
-	const res = await p;
-	if (res.meta?.success === false || res.error != null) {
-		return { ok: false, error: res.error?.message || 'Something went wrong. Try again.' };
-	}
-	if (res.data != null) return { ok: true, data: res.data };
-	return { ok: true, data: res as unknown as T };
-}
 
 export type Stats = {
 	health: number;
@@ -49,17 +37,17 @@ export type OwnedCard = {
 
 export type Collection = { selectedId: string; cards: OwnedCard[] };
 
-export const getCards = () => run(get<Collection>(`${BASE}/cards`, quiet));
+export const getCards = () => settle(get<Collection>(`${BASE}/cards`, quiet));
 
 export const selectCard = (card: string) =>
-	run(put<Collection>(`${BASE}/cards/selected`, { card }, quiet));
+	settle(put<Collection>(`${BASE}/cards/selected`, { card }, quiet));
 
 /** Hides the getting started list on Home for good, on every device. */
 export const hideFirstSteps = () =>
-	run(post<{ hidden: boolean }>(`${BASE}/first-steps/hide`, {}, quiet));
+	settle(post<{ hidden: boolean }>(`${BASE}/first-steps/hide`, {}, quiet));
 
 export const setFavorite = (card: string, favorite: boolean) =>
-	run(put<{ favorite: boolean }>(`${BASE}/cards/favorite`, { card, favorite }, quiet));
+	settle(put<{ favorite: boolean }>(`${BASE}/cards/favorite`, { card, favorite }, quiet));
 
 export type ShopItem = {
 	id: string;
@@ -78,10 +66,10 @@ export type Shop = {
 	cards: { id: string; name: string }[];
 };
 
-export const getShop = () => run(get<Shop>(`${BASE}/shop`, quiet));
+export const getShop = () => settle(get<Shop>(`${BASE}/shop`, quiet));
 
 export const buy = (item: string, amount: number, card = '') =>
-	run(post<{ message: string; shop: Shop }>(`${BASE}/shop/buy`, { item, amount, card }, quiet));
+	settle(post<{ message: string; shop: Shop }>(`${BASE}/shop/buy`, { item, amount, card }, quiet));
 
 export type Expedition = {
 	kind: string;
@@ -100,14 +88,14 @@ export type ExpeditionKind = {
 
 export type Missions = { expeditions: Expedition[]; kinds: ExpeditionKind[] };
 
-export const getMissions = () => run(get<Missions>(`${BASE}/missions`, quiet));
+export const getMissions = () => settle(get<Missions>(`${BASE}/missions`, quiet));
 
 export const startMission = (kind: string, card: string) =>
-	run(post<{ message: string; missions: Missions }>(`${BASE}/missions`, { kind, card }, quiet));
+	settle(post<{ message: string; missions: Missions }>(`${BASE}/missions`, { kind, card }, quiet));
 
 /** Starts the player's dungeon run in this instance, or resumes the one going. */
 export const enterDungeon = (instance: string, channel: string | null) =>
-	run(
+	settle(
 		post<{ id: string; resumed: boolean }>(
 			`${BASE}/dungeon?${new URLSearchParams({ instance })}`,
 			{ channel: channel ?? '' },
@@ -118,7 +106,7 @@ export const enterDungeon = (instance: string, channel: string | null) =>
 /** Starts the player's solo Grimm fight in this instance, or resumes the one
  * going. A fight belongs to no guild, so the instance is only checked. */
 export const startGrimm = (instance: string) =>
-	run(
+	settle(
 		post<{ id: string; resumed: boolean }>(
 			`${BASE}/grimm?${new URLSearchParams({ instance })}`,
 			{},

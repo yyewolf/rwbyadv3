@@ -369,12 +369,12 @@ func medianPrices(ps []salePrice) int64 {
 	for _, p := range ps {
 		prices = append(prices, p.price)
 	}
-	return medianInt64(prices)
+	return Median(prices)
 }
 
-// medianInt64 is the interpolated middle of a list, sorted in place: the
+// Median is the interpolated middle of a list, sorted in place: the
 // middle value, or the mean of the two middles for an even count.
-func medianInt64(ps []int64) int64 {
+func Median(ps []int64) int64 {
 	if len(ps) == 0 {
 		return 0
 	}
@@ -402,7 +402,7 @@ func referenceValue(sales []salePrice, ref string, rarity int) int64 {
 	if len(others) == 0 {
 		return rarityDefault[rarity]
 	}
-	return medianInt64(others)
+	return Median(others)
 }
 
 // loadFlows sums the value each ordered pair handed over and each giver's

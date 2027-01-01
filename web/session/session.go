@@ -3,8 +3,6 @@ package session
 import (
 	"context"
 	"errors"
-	"net/http"
-	"strings"
 	"time"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -38,23 +36,6 @@ func CreateSession(ctx context.Context, db *models.DB, playerID string) (string,
 	}
 
 	return id, nil
-}
-
-// SessionID reads a request's session: the Authorization bearer token when
-// one is sent — the Activity's iframe holds no cookies — else the web
-// session cookie, else "".
-func SessionID(r *http.Request) string {
-	if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-		token = strings.TrimSpace(token)
-		if token != "" {
-			return token
-		}
-	}
-
-	if cookie, err := r.Cookie("session"); err == nil {
-		return cookie.Value
-	}
-	return ""
 }
 
 type sessionKey struct{}

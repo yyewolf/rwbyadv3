@@ -44,15 +44,6 @@ type Info struct {
 	Credits  []string
 }
 
-var rarityNames = [...]string{"Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Collector"}
-
-func rarityName(r int) string {
-	if r < 0 || r >= len(rarityNames) {
-		return ""
-	}
-	return rarityNames[r]
-}
-
 // ArtOf decodes a card's battle art, nil when it cannot be had: the banner
 // then draws the placeholder frame.
 func ArtOf(cardType string) image.Image {
@@ -104,7 +95,7 @@ func Draw(i Info) (*image.RGBA, error) {
 	banner.Text(img, f.Name, name, left, 82, banner.InkHi)
 
 	line := "LEVEL " + banner.Number(i.Level)
-	if r := rarityName(i.Rarity); r != "" {
+	if r := cards.RarityName(i.Rarity); r != "" {
 		line += " · " + strings.ToUpper(r)
 	}
 	banner.Text(img, f.Level, line, left, 112, accent)

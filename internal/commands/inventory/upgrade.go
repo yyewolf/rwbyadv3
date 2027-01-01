@@ -92,20 +92,8 @@ func (cmd *upgradeCommand) HandleCommand(event *handler.CommandEvent) error {
 // HandleLaunchButton is the Upgrade button /info puts on a card its viewer
 // owns: it launches the Activity's Forge on the card.
 func (cmd *upgradeCommand) HandleLaunchButton(_ discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	cardID, err := uuid.Parse(event.Vars["card_id"])
-	if err != nil {
-		return event.CreateMessage(ui.Ephemeral("This button no longer works."))
-	}
-
-	card, err := cmd.deps.DB.Cards.Find(event.Ctx, cardID)
-	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(ui.Ephemeral("This card is gone."))
-		}
-		return err
-	}
-
-	if ok, err := ui.OwnsMenu(event, card.PlayerID); !ok {
+	card, err := pressedCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
 		return err
 	}
 

@@ -1,35 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import Chart from '#lib/admin/Chart.svelte';
-	import {
-		fmtCompact,
-		getMarket,
-		ranges,
-		type ChartSeries,
-		type Market,
-		type Range
-	} from '#lib/admin/api.js';
+	import { fmtCompact, getMarket, type ChartSeries } from '#lib/admin/api.js';
+	import RangePicker from '#lib/admin/RangePicker.svelte';
+	import { RangeStats } from '#lib/admin/rangeStats.svelte.js';
 
-	let data = $state<Market | null>(null);
-	let range = $state<Range>('30d');
-	let error = $state<string | null>(null);
+	const stats = new RangeStats(getMarket, 'Could not load the market.');
+	const data = $derived(stats.data);
 
-	let requestSeq = 0;
-
-	async function load(r: Range) {
-		range = r;
-		const seq = ++requestSeq;
-		error = null;
-		const res = await getMarket(r);
-		if (seq !== requestSeq) return;
-		if (res.meta?.success === true) {
-			data = res.data;
-		} else {
-			error = res.error?.message ?? 'Could not load the market.';
-		}
-	}
-
-	onMount(() => load('30d'));
+	onMount(() => stats.load());
 
 	const salesSeries = $derived<ChartSeries[]>(
 		data ? [{ label: 'Sales', data: data.sales.map((p) => p.count) }] : []
@@ -66,25 +45,11 @@
 			Sales through the market, prices, and what is up right now.
 		</p>
 	</div>
-	<div class="flex gap-1" role="group" aria-label="Range">
-		{#each ranges as r (r)}
-			<button
-				type="button"
-				onclick={() => load(r)}
-				aria-pressed={range === r}
-				class="font-display rounded-[var(--ra-radius-md)] border px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] {range ===
-				r
-					? 'border-torch text-torch-bright bg-[color-mix(in_oklab,var(--ra-torch)_14%,transparent)]'
-					: 'border-line text-ink-lo hover:text-ink-hi'}"
-			>
-				{r}
-			</button>
-		{/each}
-	</div>
+	<RangePicker range={stats.range} onpick={stats.load} />
 </header>
 
-{#if error}
-	<p class="text-danger text-sm" role="alert">{error}</p>
+{#if stats.error}
+	<p class="text-danger text-sm" role="alert">{stats.error}</p>
 {/if}
 
 {#if data}
@@ -147,6 +112,6 @@
 			</table>
 		{/if}
 	</section>
-{:else if !error}
+{:else if !stats.error}
 	<p class="text-ink-lo text-sm">Loading…</p>
 {/if}

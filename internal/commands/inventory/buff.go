@@ -98,20 +98,8 @@ func (cmd *buffCommand) HandleCommand(event *handler.CommandEvent) error {
 // HandleViewButton is the Buff button /info puts on a card its viewer owns:
 // it opens the buff view on the card.
 func (cmd *buffCommand) HandleViewButton(_ discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	cardID, err := uuid.Parse(event.Vars["card_id"])
-	if err != nil {
-		return event.CreateMessage(ui.Ephemeral("This button no longer works."))
-	}
-
-	card, err := cmd.deps.DB.Cards.Find(event.Ctx, cardID)
-	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(ui.Ephemeral("This card is gone."))
-		}
-		return err
-	}
-
-	if ok, err := ui.OwnsMenu(event, card.PlayerID); !ok {
+	card, err := pressedCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
 		return err
 	}
 
@@ -128,28 +116,17 @@ func (cmd *buffCommand) HandleViewButton(_ discord.ButtonInteractionData, event 
 // the buff did. Every refusal internal/buffs knows is its own ephemeral
 // reply, nothing is charged on one.
 func (cmd *buffCommand) HandleApplyButton(_ discord.ButtonInteractionData, event *handler.ComponentEvent) error {
-	cardID, err := uuid.Parse(event.Vars["card_id"])
-	if err != nil {
-		return event.CreateMessage(ui.Ephemeral("This button no longer works."))
-	}
 	expected, err := strconv.Atoi(event.Vars["expected"])
 	if err != nil {
-		return event.CreateMessage(ui.Ephemeral("This button no longer works."))
+		return event.CreateMessage(ui.Ephemeral(noLongerWorks))
 	}
 
-	card, err := cmd.deps.DB.Cards.Find(event.Ctx, cardID)
-	if err != nil {
-		if models.IsNotFound(err) {
-			return event.CreateMessage(ui.Ephemeral("This card is gone."))
-		}
+	card, err := pressedCard(event, cmd.deps.DB)
+	if card == nil || err != nil {
 		return err
 	}
 
-	if ok, err := ui.OwnsMenu(event, card.PlayerID); !ok {
-		return err
-	}
-
-	res, err := buffs.Apply(event.Ctx, cmd.deps.DB, event.User().ID.String(), cardID, expected)
+	res, err := buffs.Apply(event.Ctx, cmd.deps.DB, event.User().ID.String(), card.ID, expected)
 	if err != nil {
 		switch {
 		case errors.Is(err, buffs.ErrCardUnavailable),
