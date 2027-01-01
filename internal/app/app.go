@@ -21,6 +21,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/bugtracker"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/comeback"
 	"github.com/yyewolf/rwbyadv3/internal/commands"
 	botEvent "github.com/yyewolf/rwbyadv3/internal/commands/events"
 	tradescmd "github.com/yyewolf/rwbyadv3/internal/commands/trades"
@@ -76,6 +77,9 @@ type App struct {
 	engines    commands.Engines
 	gameServer *http.Server
 
+	// sightings notes the servers people play in, for the comeback posts.
+	sightings *comeback.Sightings
+
 	// topgg reports the bot to its top.gg page; nil outside prod.
 	topgg *topgg.Client
 }
@@ -119,6 +123,7 @@ func New(options ...Option) *App {
 		app.handler = handler.New()
 		app.handler.Use(builder.Interaction(app.deps))
 
+		app.sightings = comeback.NewSightings(app.deps.DB)
 		discordClient, err := disgo.New(app.deps.Config.Discord.Token,
 			bot.WithLogger(discordLogger(slog.Default())),
 			bot.WithGatewayConfigOpts(
@@ -126,7 +131,8 @@ func New(options ...Option) *App {
 			),
 			bot.WithCacheConfigOpts(cache.WithCaches(cache.FlagGuilds)),
 			bot.WithEventListenerFunc(app.OnReady),
-			bot.WithEventListenerFunc(botEvent.OnMessage(app.deps)),
+			bot.WithEventListenerFunc(botEvent.OnMessage(app.deps, app.sightings)),
+			bot.WithEventListenerFunc(botEvent.OnInteraction(app.sightings)),
 			bot.WithEventListenerFunc(tradescmd.LegacyListener()),
 			bot.WithEventListeners(app.handler),
 		)
@@ -319,7 +325,7 @@ func (app *App) OnReady(_ *events.Ready) {
 	case env.Preprod:
 		app.deps.Client.SetPresence(context.TODO(), gateway.WithPlayingActivity("/help for help - preprod"))
 	case env.Prod:
-		app.deps.Client.SetPresence(context.TODO(), gateway.WithPlayingActivity("/help for help"))
+		app.deps.Client.SetPresence(context.TODO(), gateway.WithCustomActivity("v3 is out! /play"))
 	}
 }
 

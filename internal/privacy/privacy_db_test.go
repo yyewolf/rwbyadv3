@@ -21,7 +21,7 @@ import (
 
 // impersonal are the tables that hold nothing about a person.
 var impersonal = []string{
-	"arenas", "card_releases", "card_types", "daily_stats", "goose_db_version", "guild_settings", "hunts", "usage_counts",
+	"arenas", "card_releases", "card_types", "comeback_guilds", "daily_stats", "goose_db_version", "guild_settings", "hunts", "usage_counts",
 	"river_client", "river_client_queue", "river_leader", "river_migration", "river_notification", "river_queue",
 }
 

@@ -13,6 +13,11 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 )
 
+// PlayButtonID is the button that opens the game on Home. Anyone may press
+// it: someone without an account lands on the welcome screen. Messages carry
+// it, so it must never change.
+const PlayButtonID = "/begin/play"
+
 // Responder sends an interaction's response and returns Discord's callback,
 // which names the Activity instance a launch opened. rest.Interactions is
 // one; tests use a fake.

@@ -67,6 +67,14 @@ type Config struct {
 		Token string `env:"TOKEN" envDefault:""`
 	} `envPrefix:"TOPGG_"`
 
+	// Comeback
+	Comeback struct {
+		// Total is how many servers may get the "we are back" post overall
+		// (internal/comeback). Zero, the default, posts nothing; lowering
+		// it stops the posts.
+		Total int `env:"TOTAL" envDefault:"0"`
+	} `envPrefix:"COMEBACK_"`
+
 	// App parameters
 	App struct {
 		CardsLocation string `env:"CARDS_LOCATION" envDefault:"/cards/yml"`

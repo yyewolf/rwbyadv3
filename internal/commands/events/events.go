@@ -9,6 +9,7 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/lootkit"
+	"github.com/yyewolf/rwbyadv3/internal/comeback"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/drops"
 	"github.com/yyewolf/rwbyadv3/internal/models"
@@ -92,7 +93,23 @@ func (t *throttle) sweepExpired(now time.Time) {
 	})
 }
 
-func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
+// OnInteraction notes the servers where someone uses the bot. An app a user
+// installed for themselves also works in servers the bot is not in: those
+// are left out.
+func OnInteraction(sightings *comeback.Sightings) func(event *events.InteractionCreate) {
+	return func(event *events.InteractionCreate) {
+		guildID := event.GuildID()
+		if guildID == nil {
+			return
+		}
+		if _, member := event.Client().Caches.Guild(*guildID); !member {
+			return
+		}
+		go sightings.Playing(context.Background(), guildID.String())
+	}
+}
+
+func OnMessage(deps *deps.Deps, sightings *comeback.Sightings) func(event *events.MessageCreate) {
 	// The box drops read the guild settings and the grants from the
 	// database, announce through the bot's REST client and name /open
 	// through the command mentions. A nil client (tests) grants the boxes
@@ -113,6 +130,11 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			return
 		}
 
+		// Another bot's messages do not make a server alive.
+		if !event.Message.Author.Bot {
+			sightings.Chatting(guildID.String())
+		}
+
 		rateLimiter := getRate(event.Message.Author.ID.String())
 
 		rateLimiter.Do(func() {
@@ -122,6 +144,7 @@ func OnMessage(deps *deps.Deps) func(event *events.MessageCreate) {
 			if err != nil || currentPlayer.Suspended(time.Now()) {
 				return
 			}
+			go sightings.Playing(ctx, guildID.String())
 
 			// Box drops roll on their own, slower throttle and have their
 			// own daily cap.

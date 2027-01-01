@@ -180,6 +180,31 @@ func DefaultGuildSetting(guildID string) *GuildSetting {
 	}
 }
 
+// ComebackGuild is what the bot knows of a server for the "we are back" post
+// (internal/comeback). It names the server only, never who was seen there.
+type ComebackGuild struct {
+	GuildID string
+
+	// PlayingSince is when someone was first seen using the bot there.
+	PlayingSince *time.Time
+
+	// PostedAt is set before the post is sent, so it never goes out twice.
+	// Refused means the bot may not write in the channel.
+	PostedAt  *time.Time
+	Refused   bool
+	ChannelID *string
+	MessageID *string
+
+	// LeftAt is when the bot was found gone from a server that got the post.
+	LeftAt *time.Time
+}
+
+func (ComebackGuild) Configure(b *ant.ModelBuilder[ComebackGuild]) {
+	b.Table("comeback_guilds")
+	b.NoTimestamps()
+	b.Key(&ComebackGuilds.GuildID)
+}
+
 type CardMetadata struct {
 	Location string
 }

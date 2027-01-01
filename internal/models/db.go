@@ -47,6 +47,7 @@ type DB struct {
 	HuntVotes        ant.Table[HuntVote]
 	CardReleases     ant.Table[CardRelease]
 	Veterans         ant.Table[Veteran]
+	ComebackGuilds   ant.Table[ComebackGuild]
 
 	Events      ant.Table[Event]
 	UsageCounts ant.Table[UsageCount]
@@ -87,6 +88,7 @@ var (
 	HuntVotes        = ant.Fields[HuntVote]()
 	CardReleases     = ant.Fields[CardRelease]()
 	Veterans         = ant.Fields[Veteran]()
+	ComebackGuilds   = ant.Fields[ComebackGuild]()
 
 	Events      = ant.Fields[Event]()
 	UsageCounts = ant.Fields[UsageCount]()

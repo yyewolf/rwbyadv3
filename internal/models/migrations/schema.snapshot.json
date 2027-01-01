@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00035_community_hunts",
+  "latest": "00036_comeback_guilds",
   "tables": [
     {
       "name": "activity_launches",
@@ -589,6 +589,50 @@
           ]
         }
       ]
+    },
+    {
+      "name": "comeback_guilds",
+      "columns": [
+        {
+          "name": "guild_id",
+          "type": "text"
+        },
+        {
+          "name": "playing_since",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "posted_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        {
+          "name": "refused",
+          "type": "boolean"
+        },
+        {
+          "name": "channel_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "message_id",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "name": "left_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "comeback_guilds_pkey",
+        "columns": [
+          "guild_id"
+        ]
+      }
     },
     {
       "name": "cookies",
