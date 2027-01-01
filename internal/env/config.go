@@ -73,6 +73,9 @@ type Config struct {
 		// (internal/comeback). Zero, the default, posts nothing; lowering
 		// it stops the posts.
 		Total int `env:"TOTAL" envDefault:"0"`
+		// PerDay is how many servers get it a day, one at a time and 500
+		// at most. Zero pauses the posts.
+		PerDay int `env:"PER_DAY" envDefault:"50"`
 	} `envPrefix:"COMEBACK_"`
 
 	// App parameters
