@@ -201,6 +201,10 @@
 		gap: 10px;
 		justify-items: center;
 	}
+	/* A card with EV is a line taller: the row's other cards match it. */
+	.hand li {
+		display: flex;
+	}
 	.liens,
 	.none {
 		margin: 0;
