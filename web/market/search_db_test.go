@@ -60,7 +60,7 @@ func TestMarketSearchQueries(t *testing.T) {
 	if _, err := h.GetListings(t.Context(), &SearchInput{}); err != nil {
 		t.Errorf("listings, unfiltered: %v", err)
 	}
-	if _, err := h.GetAuctions(t.Context(), &SearchInput{}); err != nil {
+	if _, err := h.GetAuctions(t.Context(), &AuctionSearchInput{}); err != nil {
 		t.Errorf("auctions, unfiltered: %v", err)
 	}
 
@@ -78,7 +78,7 @@ func TestMarketSearchQueries(t *testing.T) {
 		if got := out.Body.Pagination.TotalItems; got != want {
 			t.Errorf("listings %q: %d found, want %d", query, got, want)
 		}
-		if _, err := h.GetAuctions(t.Context(), &SearchInput{Query: query}); err != nil {
+		if _, err := h.GetAuctions(t.Context(), &AuctionSearchInput{SearchInput: SearchInput{Query: query}}); err != nil {
 			t.Errorf("auctions %q: %v", query, err)
 		}
 	}
