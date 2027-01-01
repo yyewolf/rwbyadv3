@@ -207,11 +207,14 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(river.PeriodicInterval(hunts.TickEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return hunts.TickArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "hunt_tick", RunOnStart: true}),
-		// Not on start: a string of restarts must not speed up the posts.
-		river.NewPeriodicJob(river.PeriodicInterval(comeback.Every), func() (river.JobArgs, *river.InsertOpts) {
-			return comeback.JobArgs{}, nil
-		}, &river.PeriodicJobOpts{ID: "comeback"}),
 	})
+
+	if perDay := a.deps.Config.Comeback.PerDay; perDay > 0 {
+		// Not on start: a string of restarts must not speed up the posts.
+		a.deps.Jobs.PeriodicJobs().Add(river.NewPeriodicJob(river.PeriodicInterval(comeback.Every(perDay)), func() (river.JobArgs, *river.InsertOpts) {
+			return comeback.JobArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "comeback"}))
+	}
 
 	// Only the production bot has a top.gg page.
 	if a.topgg != nil {
