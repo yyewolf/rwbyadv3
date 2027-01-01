@@ -120,6 +120,11 @@ func TestCardsListSelectFavorite(t *testing.T) {
 	srv, db, id, session := homePlayer(t)
 	giveSelectedCard(t, db, id)
 	grimm := giveCard(t, db, id, "beowolf")
+	// The list orders by position, and cards made here all start at 0.
+	if _, err := db.Cards.Where(ant.Eq(&models.Cards.ID, grimm.ID)).
+		Update(t.Context(), ant.Set(&models.Cards.Position, 1)); err != nil {
+		t.Fatal(err)
+	}
 
 	col := call[activityCollection](t, srv, http.MethodGet, "/apis/activity/cards", session, "")
 	if len(col.Cards) != 2 {
