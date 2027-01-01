@@ -82,7 +82,11 @@ func (b botDiscord) CanManage(ctx context.Context, guildID, userID string) (bool
 	return false, nil
 }
 
-// TextChannels lists the guild's text channels by position, the order the
+// ChannelTypes are the channels the bot can announce in: text channels, and
+// the announcement channels other servers follow.
+var ChannelTypes = []discord.ChannelType{discord.ChannelTypeGuildText, discord.ChannelTypeGuildNews}
+
+// TextChannels lists the guild's ChannelTypes channels by position, the order the
 // settings screen shows them in.
 func (b botDiscord) TextChannels(ctx context.Context, guildID string) ([]Channel, error) {
 	guild, err := parseGuild(guildID)
@@ -100,7 +104,7 @@ func (b botDiscord) TextChannels(ctx context.Context, guildID string) ([]Channel
 
 	out := make([]Channel, 0, len(channels))
 	for _, ch := range channels {
-		if ch.Type() != discord.ChannelTypeGuildText {
+		if !slices.Contains(ChannelTypes, ch.Type()) {
 			continue
 		}
 		out = append(out, Channel{ID: ch.ID().String(), Name: ch.Name()})
