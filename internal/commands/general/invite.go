@@ -37,13 +37,6 @@ func InviteCommand(deps *deps.Deps) builder.Command {
 	}
 }
 
-// inviteCommands returns the invite commands.
-func inviteCommands(deps *deps.Deps) []builder.Command {
-	return []builder.Command{
-		InviteCommand(deps),
-	}
-}
-
 // inviteURL builds the bot's OAuth2 invite URL for an application id.
 func inviteURL(applicationID string) string {
 	return fmt.Sprintf(

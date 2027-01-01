@@ -49,7 +49,7 @@ func (e *Engine) grantRewardsTx(ctx context.Context, tx *models.DB, f *models.Pv
 	if err != nil {
 		return nil, levels, err
 	}
-	limit, err := lockLimits(ctx, tx, f.PlayerID)
+	limit, err := tx.LockLimits(ctx, f.PlayerID)
 	if err != nil {
 		return nil, levels, err
 	}
@@ -95,33 +95,6 @@ func (e *Engine) grantRewardsTx(ctx context.Context, tx *models.DB, f *models.Pv
 		line = fmt.Sprintf("Your card +**%d** XP and **%d** Ⱡ (%d%%: rewards shrink after a few fights a day).", xp, paid, percent)
 	}
 	return []string{line}, levels, nil
-}
-
-// lockLimits loads a player's daily limits and holds its row. Players begun
-// before limits existed get their row here.
-func lockLimits(ctx context.Context, tx *models.DB, playerID string) (*models.PlayerLimit, error) {
-	limit, err := tx.PlayerLimits.
-		Where(ant.Eq(&models.PlayerLimits.PlayerID, playerID)).
-		ForUpdate().
-		Single(ctx)
-	if err == nil {
-		return limit, nil
-	}
-	if !models.IsNotFound(err) {
-		return nil, err
-	}
-
-	// A concurrent creator may have made the row: keep theirs.
-	if _, err := tx.PlayerLimits.Upsert(ctx,
-		&models.PlayerLimit{PlayerID: playerID},
-		ant.OnConflict(&models.PlayerLimits.PlayerID).DoNothing(),
-	); err != nil {
-		return nil, err
-	}
-	return tx.PlayerLimits.
-		Where(ant.Eq(&models.PlayerLimits.PlayerID, playerID)).
-		ForUpdate().
-		Single(ctx)
 }
 
 // dispatchLevelUps queues the level-up notifications a granted reward

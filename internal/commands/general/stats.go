@@ -43,13 +43,6 @@ func StatsCommand(deps *deps.Deps) builder.Command {
 	}
 }
 
-// statsCommands returns the stats commands.
-func statsCommands(deps *deps.Deps) []builder.Command {
-	return []builder.Command{
-		StatsCommand(deps),
-	}
-}
-
 // rarityCount is one row of the cards-per-rarity projection.
 type rarityCount struct {
 	Rarity int

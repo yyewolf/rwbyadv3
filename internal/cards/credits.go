@@ -26,12 +26,9 @@ func (c *Card) CreditLines() []string {
 		return nil
 	}
 
-	known := make([]string, 0, len(c.Credits))
 	unknown := make([]string, 0, len(c.Credits))
 	for kind := range c.Credits {
-		if _, ok := creditLabels[kind]; ok {
-			known = append(known, kind)
-		} else {
+		if _, ok := creditLabels[kind]; !ok {
 			unknown = append(unknown, kind)
 		}
 	}

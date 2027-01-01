@@ -122,10 +122,6 @@ func CardAs(c *models.Card, role Role) *Card {
 	return v
 }
 
-func CardsAs(cs []*models.Card, role Role) []*Card {
-	return list(cs, func(c *models.Card) *Card { return CardAs(c, role) })
-}
-
 type AuctionBid struct {
 	ID        uuid.UUID       `json:"id,omitzero"`
 	AuctionID uuid.UUID       `json:"auction_id,omitzero"`

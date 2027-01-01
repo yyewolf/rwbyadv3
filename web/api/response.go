@@ -18,7 +18,6 @@ const (
 	ErrorConflict            ErrorCode = "CONFLICT"
 	ErrorInternalServerError ErrorCode = "INTERNAL_SERVER_ERROR"
 	ErrorValidation          ErrorCode = "VALIDATION_ERROR"
-	ErrorRedirected          ErrorCode = "REDIRECTED"
 )
 
 // Error represents a standardized API error
@@ -207,14 +206,6 @@ func BadRequest(message string) error {
 	return NewStatusError(http.StatusBadRequest, ErrorBadRequest, message)
 }
 
-// Unauthorized is a 401 Unauthorized error response
-func Unauthorized(message string) error {
-	if message == "" {
-		message = "Authentication required"
-	}
-	return NewStatusError(http.StatusUnauthorized, ErrorUnauthorized, message)
-}
-
 // Forbidden is a 403 Forbidden error response
 func Forbidden(message string) error {
 	if message == "" {
@@ -258,9 +249,4 @@ func Redirect(redirectURL string) *StatusError {
 		status:   http.StatusUnauthorized,
 		Response: NewRedirectErrorResponse[any](ErrorUnauthorized, "Redirecting to login", redirectURL),
 	}
-}
-
-// OkRedirect is a 200 OK response sending the client to redirectURL
-func OkRedirect(redirectURL string) *Output[any] {
-	return &Output[any]{Body: NewRedirectErrorResponse[any](ErrorRedirected, "Redirecting to login", redirectURL)}
 }

@@ -328,7 +328,3 @@ func (app *App) OnReady(_ *events.Ready) {
 		app.deps.Client.SetPresence(context.TODO(), gateway.WithCustomActivity("v3 is out! /play"))
 	}
 }
-
-func (a *App) Handler() *handler.Mux {
-	return a.handler
-}

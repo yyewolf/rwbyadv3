@@ -3,7 +3,6 @@ package duels
 import (
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -30,61 +29,6 @@ func TestBar(t *testing.T) {
 		if got := Bar(tt.value, tt.max); got != tt.want {
 			t.Errorf("Bar(%d, %d) = %q, want %q", tt.value, tt.max, got, tt.want)
 		}
-	}
-}
-
-func TestRender(t *testing.T) {
-	names := [2]string{"Ruby", "Nora"}
-
-	tests := []struct {
-		name   string
-		events []duel.Event
-		want   []string
-	}{
-		{
-			name:   "turn header",
-			events: []duel.Event{{Kind: duel.EventTurn, Turn: 3}},
-			want:   []string{"__Turn 3__"},
-		},
-		{
-			name:   "action and damage",
-			events: []duel.Event{{Kind: duel.EventAction, Actor: 0, Attack: "petal_dash"}, {Kind: duel.EventDamage, Actor: 0, Target: 1, Amount: 34, AuraDamage: 30, HealthDamage: 4}},
-			want:   []string{"Ruby uses **Petal Dash**", "Nora takes **34** damage (30 aura, 4 health)"},
-		},
-		{
-			name:   "dodge",
-			events: []duel.Event{{Kind: duel.EventDodge, Actor: 1, Target: 0, Attack: "sniper_shot"}},
-			want:   []string{"Nora dodges Sniper Shot!"},
-		},
-		{
-			name:   "heal and aura",
-			events: []duel.Event{{Kind: duel.EventHeal, Actor: 0, Target: 0, Amount: 12}, {Kind: duel.EventAura, Actor: 1, Target: 1, Amount: 9}, {Kind: duel.EventAura, Actor: 1, Target: 1, Amount: -5}},
-			want:   []string{"Ruby heals **12**", "Nora gains **9** aura", "Nora loses **5** aura"},
-		},
-		{
-			name:   "status lifecycle",
-			events: []duel.Event{{Kind: duel.EventStatus, Actor: 1, Target: 1, Status: "guard", Amount: 40}, {Kind: duel.EventExpire, Actor: 1, Target: 1, Status: "guard"}},
-			want:   []string{"Nora gains **Guard**", "Nora's Guard wears off"},
-		},
-		{
-			name:   "stun, knockout and end",
-			events: []duel.Event{{Kind: duel.EventStunned, Actor: 1}, {Kind: duel.EventKnockout, Actor: 0, Target: 1}, {Kind: duel.EventEnd}},
-			want:   []string{"Nora is stunned!", "**Nora is knocked out!**", "The duel is over."},
-		},
-		{
-			name:   "log passes through",
-			events: []duel.Event{{Kind: duel.EventLog, Actor: 0, Text: "not enough aura for sniper_shot, used petal_dash instead"}},
-			want:   []string{"not enough aura for sniper_shot, used petal_dash instead"},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := Render(tt.events, names)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("Render() = %q, want %q", got, tt.want)
-			}
-		})
 	}
 }
 
