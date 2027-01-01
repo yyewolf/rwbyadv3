@@ -10,6 +10,7 @@ import (
 	"github.com/disgoorg/disgo/handler"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 )
@@ -157,9 +158,6 @@ func startOfDay(now time.Time) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, now.Location())
 }
 
-// rarityNames are the rarities' short names, common to collector.
-var rarityNames = []string{"Common", "Uncommon", "Rare", "Very rare", "Legendary", "Collector"}
-
 // rarityBreakdown renders the cards-per-rarity counts, common to collector.
 func rarityBreakdown(counts []rarityCount) string {
 	byRarity := make(map[int]int64, len(counts))
@@ -168,7 +166,7 @@ func rarityBreakdown(counts []rarityCount) string {
 	}
 
 	var parts []string
-	for r, name := range rarityNames {
+	for r, name := range cards.RarityNames {
 		parts = append(parts, fmt.Sprintf("%s %d", name, byRarity[r]))
 	}
 

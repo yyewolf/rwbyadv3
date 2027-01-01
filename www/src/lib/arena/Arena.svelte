@@ -3,14 +3,17 @@
 	import { onMount } from 'svelte';
 	import type { ActivitySession } from '../activity/discord';
 	import { load, music, play, unlock } from '../sound';
-	import SkillBar from './SkillBar.svelte';
+	import EndBanner from './EndBanner.svelte';
+	import FightOverlay, { type Notice } from './FightOverlay.svelte';
+	import Party from './Party.svelte';
+	import PlayerBar from './PlayerBar.svelte';
+	import Bar from './Bar.svelte';
 	import MuteButton from '../sound/MuteButton.svelte';
 	import { ArenaNet, PROTOCOL, type EndMsg, type ServerMessage, type Snapshot } from './net';
 	import { arenaCollide, withBodies, type Collide } from './predict';
 	import { DELAY, TICK, Track } from './timeline';
 	import { InputController } from './input';
-	import { getCardIconUri } from '../card';
-	import { LiveFight, hpFrac, norm } from './fight.svelte';
+	import { LiveFight, norm } from './fight.svelte';
 	import { Coach } from './coach.svelte';
 	import CoachCard from './CoachCard.svelte';
 	import CoachButton from './CoachButton.svelte';
@@ -37,7 +40,7 @@
 		endText: '',
 		rows: [] as EndRow[]
 	});
-	let overlay = $state<{ title: string; body: string; back?: boolean } | null>({
+	let overlay = $state<Notice | null>({
 		title: 'Joining the arena…',
 		body: ''
 	});
@@ -280,10 +283,7 @@
 	<div class="hud">
 		<div class="bossbar" class:rage={hud.bossRage}>
 			<div class="name"><span>{hud.bossName}</span><span>{fmtTime(hud.timeLeft)}</span></div>
-			<div class="bar">
-				<b style:transform={`scaleX(${hpFrac(hud.bossHp, hud.bossMaxHp)})`}></b>
-				<i style:transform={`scaleX(${hpFrac(hud.bossHp, hud.bossMaxHp)})`}></i>
-			</div>
+			<Bar value={hud.bossHp} max={hud.bossMaxHp} trail pulse={hud.bossRage} />
 		</div>
 
 		<div class="sound">
@@ -295,73 +295,23 @@
 			<CoachCard {coach} />
 		{/if}
 
-		<div class="party">
-			{#each fight.party as m (m.id)}
-				<div class="m" class:self={m.me} class:down={m.down}>
-					<img class="ra-cutout" src={getCardIconUri(m.card)} alt="" />
-					<div><span class="dl">{m.dl}</span>{m.name}</div>
-					<div class="bar"><i style:transform={`scaleX(${hpFrac(m.hp, m.mhp)})`}></i></div>
-				</div>
-			{/each}
-		</div>
+		<Party party={fight.party} />
 
 		{#if fight.me && fight.me.dn}
 			<div class="downmsg">Knocked out, back in {Math.ceil(fight.me.dn)}…</div>
 		{/if}
 
 		{#if hud.endTitle}
-			<div class="banner">
-				<h2>{hud.endTitle}</h2>
-				<div>{hud.endText}</div>
-				{#if hud.rows.length > 0}
-					<table>
-						<tbody>
-							{#each hud.rows as row, i (i)}
-								<tr>
-									<td>{row.name}</td>
-									<td>{row.dl}</td>
-									{#if row.liens !== null}
-										<td class="liens"><LienAmount amount={row.liens} /></td>
-										<td class="star">{row.top ? '★' : ''}</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				{/if}
-				{#if arenaOver}
-					<button type="button" class="back" onclick={onLeave}>Back</button>
-				{/if}
-			</div>
+			<EndBanner
+				title={hud.endTitle}
+				text={hud.endText}
+				rows={hud.rows.length > 0 ? rows : undefined}
+				leave={arenaOver ? 'Back' : undefined}
+				onleave={onLeave}
+			/>
 		{/if}
 
-		<div class="me">
-			<div class="bars">
-				<div class="lbl">
-					<span>Aura</span><span>{fight.me ? `${fight.me.au} / ${fight.me.mau}` : ''}</span>
-				</div>
-				<div class="bar aura">
-					<i style:transform={`scaleX(${fight.me ? hpFrac(fight.me.au, fight.me.mau) : 0})`}></i>
-				</div>
-				<div class="lbl">
-					<span>Health</span><span>{fight.me ? `${fight.me.hp} / ${fight.me.mhp}` : ''}</span>
-				</div>
-				<div class="bar hp">
-					<i style:transform={`scaleX(${fight.me ? hpFrac(fight.me.hp, fight.me.mhp) : 0})`}></i>
-				</div>
-			</div>
-			<SkillBar
-				skills={fight.skills}
-				cds={fight.me?.cds ?? []}
-				rcd={fight.me?.rcd ?? 0}
-				rollCd={fight.rollCd}
-				ch={fight.me?.ch ?? 0}
-				semFull={fight.semFull}
-				onSkill={(i) => fight.useSkill(i, aimDir())}
-				onRoll={() => fight.roll()}
-				onSemblance={() => fight.semblance()}
-			/>
-		</div>
+		<PlayerBar {fight} {aimDir} />
 
 		{#if debug}
 			<div class="dbg">{debug}</div>
@@ -370,16 +320,21 @@
 {/if}
 
 {#if overlay}
-	<div class="overlay">
-		<div class="box">
-			<h2>{overlay.title}</h2>
-			{#if overlay.body}<p>{overlay.body}</p>{/if}
-			{#if overlay.back}
-				<button type="button" class="back" onclick={onLeave}>Back</button>
-			{/if}
-		</div>
-	</div>
+	<FightOverlay notice={overlay} leave="Back" onleave={onLeave} />
 {/if}
+
+{#snippet rows()}
+	{#each hud.rows as row, i (i)}
+		<tr>
+			<td>{row.name}</td>
+			<td>{row.dl}</td>
+			{#if row.liens !== null}
+				<td class="liens"><LienAmount amount={row.liens} /></td>
+				<td class="star">{row.top ? '★' : ''}</td>
+			{/if}
+		</tr>
+	{/each}
+{/snippet}
 
 <style>
 	canvas.view {
@@ -389,36 +344,6 @@
 		height: 100%;
 		image-rendering: pixelated;
 		cursor: crosshair;
-	}
-
-	.overlay {
-		position: fixed;
-		inset: 0;
-		z-index: 20;
-		display: grid;
-		place-items: center;
-		padding: 16px;
-	}
-
-	.overlay .box {
-		text-align: center;
-		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
-		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-md);
-		padding: 16px 26px;
-		min-width: 280px;
-		max-width: 420px;
-	}
-
-	.overlay h2 {
-		margin: 0 0 6px;
-		font-size: 30px;
-	}
-
-	.overlay p {
-		margin: 0;
-		color: var(--ra-ink-lo);
-		line-height: 1.5;
 	}
 
 	/* HUD */
@@ -459,169 +384,27 @@
 		gap: 6px;
 		pointer-events: auto;
 	}
-	.bar {
-		height: 14px;
-		background: var(--ra-canvas-1);
-		border: 2px solid var(--ra-team-black);
-		border-radius: 4px;
-		overflow: hidden;
-		position: relative;
+	.bossbar {
+		--bar-height: 18px;
+		--bar-fill: linear-gradient(var(--ra-danger), var(--ra-danger-dim));
 	}
-	.bar > i {
-		position: absolute;
-		inset: 0;
-		transform-origin: left;
-		background: var(--ra-danger);
-		transition: transform 0.12s linear;
-	}
-	.bar > b {
-		position: absolute;
-		inset: 0;
-		transform-origin: left;
-		background: color-mix(in srgb, var(--ra-ink-hi) 53%, transparent);
-		transition: transform 0.6s ease-out 0.15s;
-	}
-	.bossbar .bar {
-		height: 18px;
-	}
-	.bossbar .bar > i {
-		background: linear-gradient(var(--ra-danger), var(--ra-danger-dim));
-	}
-	.bossbar.rage .bar > i {
-		background: linear-gradient(
+	.bossbar.rage {
+		--bar-fill: linear-gradient(
 			color-mix(in srgb, var(--ra-torch) 50%, var(--ra-danger)),
 			var(--ra-danger-dim)
 		);
-		animation: pulse 0.5s infinite alternate;
 	}
-	@keyframes pulse {
-		to {
-			filter: brightness(1.4);
-		}
-	}
-	.party {
-		position: absolute;
-		top: 10px;
-		left: 10px;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		width: 180px;
-	}
-	.party .m {
-		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
-		border: 1px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-sm);
-		padding: 4px 6px;
-		display: grid;
-		grid-template-columns: 26px 1fr;
-		gap: 2px 6px;
-		align-items: center;
-		font-size: 12px;
-	}
-	.party .m img {
-		width: 26px;
-		height: 26px;
-		border-radius: 50%;
-		grid-row: span 2;
-		object-fit: cover;
-	}
-	.party .m .bar {
-		height: 6px;
-		border-width: 1px;
-	}
-	.party .m.down {
-		opacity: 0.5;
-	}
-	.party .m.self {
-		border-color: var(--ra-torch);
-	}
-	.party .m .dl {
-		color: var(--ra-ink-lo);
-		font-size: 10px;
-		float: right;
-	}
-	.me {
-		position: absolute;
-		bottom: 12px;
-		left: 50%;
-		transform: translateX(-50%);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 6px;
-		/* only the skill buttons take the pointer */
-		pointer-events: none;
-	}
-	.me .bars {
-		width: min(420px, 90vw);
-		display: grid;
-		gap: 3px;
-	}
-	.me .bars .bar.aura > i {
-		background: linear-gradient(var(--ra-torch-bright), var(--ra-torch));
-	}
-	.me .bars .bar.hp > i {
-		background: linear-gradient(var(--ra-danger-bright), var(--ra-danger-dim));
-	}
-	.me .bars .lbl {
-		font-size: 11px;
-		color: var(--ra-ink-lo);
-		display: flex;
-		justify-content: space-between;
-	}
-	.banner {
-		position: absolute;
-		top: 34%;
-		left: 50%;
-		transform: translate(-50%, -50%);
-		text-align: center;
-		background: color-mix(in srgb, var(--ra-canvas-1) 88%, transparent);
-		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-md);
-		padding: 16px 26px;
-		min-width: 280px;
-	}
-	.banner h2 {
-		margin: 0 0 6px;
-		font-size: 34px;
-	}
-	.banner table {
-		margin: 8px auto 0;
-		border-collapse: collapse;
-		font-size: 14px;
-	}
-	.banner td {
-		padding: 2px 10px;
-		text-align: left;
-	}
-	.banner td:last-child {
+	td:last-child {
 		text-align: right;
 		color: var(--ra-team-yellow);
 	}
-	.banner td.liens {
+	td.liens {
 		text-align: right;
 		color: var(--ra-team-yellow);
 	}
-	.banner td.star {
+	td.star {
 		text-align: center;
 		color: var(--ra-team-yellow);
-	}
-	.back {
-		margin-top: 12px;
-		font: inherit;
-		font-size: 15px;
-		padding: 8px 22px;
-		border: 2px solid var(--ra-canvas-4);
-		border-radius: var(--ra-radius-sm);
-		background: var(--ra-canvas-1);
-		color: var(--ra-ink-hi);
-		cursor: pointer;
-		/* the HUD swallows pointers; the Back button must take them */
-		pointer-events: auto;
-	}
-	.back:hover {
-		border-color: var(--ra-torch);
 	}
 	.downmsg {
 		position: absolute;
@@ -650,60 +433,13 @@
 			top: var(--hud-top);
 			right: max(8px, env(safe-area-inset-right));
 		}
-		.party {
-			width: 118px;
-			gap: 3px;
-			top: calc(var(--hud-top) + 42px);
-			left: max(6px, env(safe-area-inset-left));
-		}
-		.party .m {
-			font-size: 10px;
-			grid-template-columns: 18px 1fr;
-			padding: 2px 4px;
-		}
-		.party .m img {
-			width: 18px;
-			height: 18px;
-		}
 		.bossbar {
 			width: 44vw;
+			--bar-height: 10px;
 			top: var(--hud-top);
 		}
 		.bossbar .name {
 			font-size: 13px;
-		}
-		.bossbar .bar {
-			height: 10px;
-		}
-		/* The skills own the bottom-right corner; aura and health move up
-		   to the top-left, above the party, out from under the thumbs. */
-		.me {
-			left: auto;
-			right: max(8px, env(safe-area-inset-right));
-			bottom: max(8px, env(safe-area-inset-bottom));
-			transform: none;
-			align-items: flex-end;
-		}
-		.me .bars {
-			position: fixed;
-			top: var(--hud-top);
-			left: max(6px, env(safe-area-inset-left));
-			width: min(150px, 26vw);
-			gap: 1px;
-		}
-		.me .bars .lbl {
-			font-size: 9px;
-		}
-		.me .bars .bar {
-			height: 6px;
-			border-width: 1px;
-		}
-		.banner {
-			top: 40%;
-			padding: 8px 14px;
-		}
-		.banner h2 {
-			font-size: 24px;
 		}
 		.dbg {
 			display: none;

@@ -1,36 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		fmtCompact,
-		getOnboarding,
-		ranges,
-		type Onboarding,
-		type Range
-	} from '#lib/admin/api.js';
+	import { fmtCompact, getOnboarding } from '#lib/admin/api.js';
+	import RangePicker from '#lib/admin/RangePicker.svelte';
+	import { RangeStats } from '#lib/admin/rangeStats.svelte.js';
 
 	// The onboarding funnel: of the players who started in the range, how
 	// many reached each first step. Each bar is a share of the cohort.
 
-	let data = $state<Onboarding | null>(null);
-	let range = $state<Range>('30d');
-	let error = $state<string | null>(null);
+	const stats = new RangeStats(getOnboarding, 'Could not load the onboarding funnel.');
+	const data = $derived(stats.data);
 
-	let requestSeq = 0;
-
-	async function load(r: Range) {
-		range = r;
-		const seq = ++requestSeq;
-		error = null;
-		const res = await getOnboarding(r);
-		if (seq !== requestSeq) return;
-		if (res.meta?.success === true) {
-			data = res.data;
-		} else {
-			error = res.error?.message ?? 'Could not load the onboarding funnel.';
-		}
-	}
-
-	onMount(() => load('30d'));
+	onMount(() => stats.load());
 
 	const share = (n: number) => (data && data.started > 0 ? n / data.started : 0);
 	const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -53,25 +33,11 @@
 		<h1 class="font-display text-ink-hi text-xl font-bold">Onboarding</h1>
 		<p class="text-ink-faint text-sm">Players who started in the range, and how far they got.</p>
 	</div>
-	<div class="flex gap-1" role="group" aria-label="Range">
-		{#each ranges as r (r)}
-			<button
-				type="button"
-				onclick={() => load(r)}
-				aria-pressed={range === r}
-				class="font-display rounded-[var(--ra-radius-md)] border px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] {range ===
-				r
-					? 'border-torch text-torch-bright bg-[color-mix(in_oklab,var(--ra-torch)_14%,transparent)]'
-					: 'border-line text-ink-lo hover:text-ink-hi'}"
-			>
-				{r}
-			</button>
-		{/each}
-	</div>
+	<RangePicker range={stats.range} onpick={stats.load} />
 </header>
 
-{#if error}
-	<p class="text-danger text-sm" role="alert">{error}</p>
+{#if stats.error}
+	<p class="text-danger text-sm" role="alert">{stats.error}</p>
 {/if}
 
 {#if data}

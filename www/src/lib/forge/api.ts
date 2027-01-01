@@ -3,24 +3,12 @@
 // Activity's own endpoints. Success answers plain JSON; errors come in the
 // envelope with the sentence the screen shows as it is.
 import { get, post } from '../request';
-import type { Response } from '../types';
+import { quiet, settle } from '../result';
 import type { OwnedCard, Stats } from '../activity/api';
 
 export type { Stats } from '../activity/api';
 
 const BASE = '/apis/activity/upgrade';
-const quiet = { notifyOnError: false };
-
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
-
-async function run<T>(p: Promise<Response<T>>): Promise<Result<T>> {
-	const res = await p;
-	if (res.meta?.success === false || res.error != null) {
-		return { ok: false, error: res.error?.message || 'Something went wrong. Try again.' };
-	}
-	if (res.data != null) return { ok: true, data: res.data };
-	return { ok: true, data: res as unknown as T };
-}
 
 /** The player's open session, on any card, as the Forge shows it. */
 export type ForgeSession = {
@@ -75,18 +63,19 @@ export type PushResult = {
 
 export type BankResult = { banked: number; state: ForgeState };
 
-export const getForgeState = (cardId: string) => run(get<ForgeState>(`${BASE}/${cardId}`, quiet));
+export const getForgeState = (cardId: string) =>
+	settle(get<ForgeState>(`${BASE}/${cardId}`, quiet));
 
 export const startForge = (cardId: string, evCenti: number) =>
-	run(post<ForgeState>(`${BASE}/${cardId}/start`, { evCenti }, quiet));
+	settle(post<ForgeState>(`${BASE}/${cardId}/start`, { evCenti }, quiet));
 
 /** Buys the card's next Dust buff, as the screen confirmed it: a card that
  * moved since refuses with the buff rules' sentence. */
 export const buff = (cardId: string, expectedBuffs: number) =>
-	run(post<ForgeState>(`${BASE}/${cardId}/buff`, { expectedBuffs }, quiet));
+	settle(post<ForgeState>(`${BASE}/${cardId}/buff`, { expectedBuffs }, quiet));
 
 export const pushForge = (sessionId: string) =>
-	run(post<PushResult>(`${BASE}/session/${sessionId}/push`, {}, quiet));
+	settle(post<PushResult>(`${BASE}/session/${sessionId}/push`, {}, quiet));
 
 export const bankForge = (sessionId: string) =>
-	run(post<BankResult>(`${BASE}/session/${sessionId}/bank`, {}, quiet));
+	settle(post<BankResult>(`${BASE}/session/${sessionId}/bank`, {}, quiet));
