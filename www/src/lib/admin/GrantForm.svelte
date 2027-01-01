@@ -195,7 +195,7 @@
 
 	{#if what !== 'veteran-pack'}
 		<label class="flex cursor-pointer items-start gap-3">
-			<input type="checkbox" class="mt-1 accent-[var(--ra-torch)]" bind:checked={tell} />
+			<input type="checkbox" class="text-torch focus:ring-torch mt-1" bind:checked={tell} />
 			<span class="text-sm">
 				<span class="text-ink-hi block">Tell the player</span>
 				<span class="text-ink-lo block text-xs">

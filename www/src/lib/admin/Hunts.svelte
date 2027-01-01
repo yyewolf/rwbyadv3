@@ -206,7 +206,7 @@
 							>
 								<input
 									type="checkbox"
-									class="mt-1 accent-[var(--ra-torch)]"
+									class="text-torch focus:ring-torch mt-1"
 									checked={picked.includes(team.name)}
 									onchange={() => toggle(team.name)}
 								/>
