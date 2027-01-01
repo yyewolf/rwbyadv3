@@ -5,6 +5,14 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.8.0] - 2027-01-01
+### Added
+
+- **admin:** Tell a player about a gift by dm
+### Fixed
+
+- **admin:** Color the checkboxes with the torch token
+
 ## [2.7.0] - 2027-01-01
 ### Added
 
@@ -16,6 +24,7 @@ by tools/changelog.py.
 
 - **notifications:** Cancel dm jobs when the bot shares no guild with the player
 - **config:** Accept announcement channels
+- **boxes:** Show new cards in one row
 
 ## [2.6.0] - 2026-12-31
 ### Added
@@ -631,6 +640,7 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.8.0]: https://github.com/yyewolf/rwbyadv3/compare/2.7.0...2.8.0
 [2.7.0]: https://github.com/yyewolf/rwbyadv3/compare/2.6.1...2.7.0
 [2.6.0]: https://github.com/yyewolf/rwbyadv3/compare/2.5.1...2.6.0
 [2.5.1]: https://github.com/yyewolf/rwbyadv3/compare/2.5.0...2.5.1
