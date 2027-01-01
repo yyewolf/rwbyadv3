@@ -60,7 +60,8 @@ type Source string
 //     "activity" for the Activity's welcome; absent on older rows).
 //   - player.levelup: from and to, the levels around the gain.
 //   - badge.granted: badge (the badge id).
-//   - daily.claimed: streak (the day of the streak, when known).
+//   - daily.claimed: streak (the day of the streak, when known). A vote
+//     writes it when it pays; older rows were written by /daily.
 //   - admin.give_liens: amount. The kind itself carries a zero delta: the
 //     money is the liens.change row with Source admin alongside it.
 //   - admin.give_dust: amount; likewise a zero delta, the money in the

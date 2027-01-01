@@ -1,4 +1,4 @@
-package rewards
+package votes
 
 import (
 	"math/rand/v2"

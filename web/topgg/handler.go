@@ -3,7 +3,7 @@ package topgg
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"log/slog"
 	"strings"
 	"time"
@@ -11,10 +11,9 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/snowflake/v2"
-	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
-	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/notifications"
+	"github.com/yyewolf/rwbyadv3/internal/votes"
 )
 
 // webhookEvent is a top.gg v1 webhook delivery. Only the fields the bot uses
@@ -83,23 +82,14 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 			return ok, nil
 		}
 
-		daily, err := deps.DB.GetOrCreateDaily(ctx, player.ID)
-		if err != nil {
-			slog.Error("Can't get the player's daily reward state.", "from", "topgg", "req", req, "err", err)
-			return nil, huma.Error500InternalServerError("Internal Server Error")
-		}
-
-		now := time.Now()
-		daily.Streak = nextStreak(daily.Streak, daily.LastVoteAt, now)
-
-		counted, err := recordVote(ctx, deps.DB, daily, now)
-		if err != nil {
-			slog.Error("Can't store vote into database.", "from", "topgg", "req", req, "err", err)
-			return nil, huma.Error500InternalServerError("Internal Server Error")
-		}
-		if !counted {
+		paid, err := votes.Vote(ctx, deps.DB, deps.Rand, player.ID, time.Now())
+		if errors.Is(err, votes.ErrRepeated) {
 			slog.Warn("Ignored a repeated top.gg vote.", "from", "topgg", "player", req.Data.User.PlatformID)
 			return ok, nil
+		}
+		if err != nil {
+			slog.Error("Can't pay the vote.", "from", "topgg", "req", req, "err", err)
+			return nil, huma.Error500InternalServerError("Internal Server Error")
 		}
 
 		slog.Info("Got vote from player.", "from", "topgg", "player", req.Data.User.PlatformID)
@@ -107,13 +97,10 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 		notifications.DispatchDm(deps.Jobs, player, notifications.DmCategoryDaily, discord.NewMessageCreate().
 			WithEmbeds(
 				discord.NewEmbed().
-					WithTitle("Daily Reward :").
+					WithTitlef("Daily Reward : (%d 🔥)", paid.Streak).
 					WithColor(deps.Config.App.BotColor).
 					WithDescription(
-						strings.Join([]string{
-							"Thank you for your vote !",
-							fmt.Sprintf("You can claim your reward with %s !", deps.CommandMention("daily")),
-						}, "\n"),
+						strings.Join(append([]string{"Thank you for your vote!", ""}, votes.RewardLines(paid.VoteReward)...), "\n"),
 					).
 					WithEmbedFooter(deps.Footer()),
 			),
@@ -121,36 +108,4 @@ func HandleTopGg(deps *deps.Deps) func(context.Context, *voteInput) (*voteOutput
 
 		return ok, nil
 	}
-}
-
-// recordVote arms /daily for a vote and stores its streak. top.gg takes one
-// vote per user every 12 hours, so a vote recorded less than minVoteGap ago
-// is a retried or replayed delivery: the condition makes it a no-op, and
-// it neither re-arms /daily nor bumps the streak. It reports whether the
-// vote counted.
-func recordVote(ctx context.Context, db *models.DB, daily *models.Daily, now time.Time) (bool, error) {
-	n, err := db.Dailies.
-		Where(
-			ant.Eq(&models.Dailies.ID, daily.ID),
-			ant.Lt(&models.Dailies.LastVoteAt, now.Add(-minVoteGap)),
-		).
-		Update(ctx,
-			ant.Set(&models.Dailies.HasVoted, true),
-			ant.Set(&models.Dailies.LastVoteAt, now),
-			ant.Set(&models.Dailies.Streak, daily.Streak),
-		)
-	return n > 0, err
-}
-
-// minVoteGap is the shortest time between two votes the bot counts. top.gg's
-// own cooldown is 12 hours; the margin absorbs clock skew.
-const minVoteGap = 11 * time.Hour
-
-// nextStreak is a vote's new streak: one more than the last, or a fresh
-// start when the last vote is more than a day old.
-func nextStreak(streak int64, lastVote, now time.Time) int64 {
-	if now.Sub(lastVote) > 24*time.Hour {
-		streak = 0
-	}
-	return streak + 1
 }

@@ -8,8 +8,8 @@ duel other players and fight Grimm.
 
 1. Add the bot to your server (`/invite` gives the link) or join a server that has it.
 2. Run `/begin` to create your profile. You start with 500 Ⱡ (Liens, the game's currency).
-3. Vote for the bot on top.gg, then run `/daily` for your first boxes. Do it every day: the
-   streak improves the rewards.
+3. Vote for the bot on top.gg: each vote pays Liens at once, more each day of your streak.
+   `/daily` shows what your last vote paid.
 4. Open your boxes with `/open`, look at your cards with `/inventory`, and pick the card you play
    with using `/select`.
 
@@ -96,7 +96,7 @@ damage, and the top damage dealer gets a Grimm box. If time runs out, nobody get
 |---|---|
 | `/open` | Open a box |
 | `/shop view` (with Buy buttons) / `/shop buy` | XP boosts, boxes, Grimm boxes, box exchanges, backpack slots, special boxes |
-| `/daily` | Daily reward after voting on top.gg |
+| `/daily` | What your last top.gg vote paid |
 | `/star` | One-time reward for starring the GitHub repository |
 
 ### Market and trades

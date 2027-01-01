@@ -49,8 +49,8 @@
 			with which player, plus the list of days you used the game.
 		</li>
 		<li>
-			<strong>Your votes:</strong> when you last voted on Top.gg, your voting streak and whether a reward
-			is waiting.
+			<strong>Your votes:</strong> when you last voted on Top.gg, your voting streak and what your last
+			vote paid.
 		</li>
 		<li>
 			<strong>Your GitHub account number:</strong> only if you verify your star with

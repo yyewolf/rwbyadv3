@@ -6,7 +6,7 @@ A card is a character or a Grimm (marked 🐺). Each card has a level, a rarity 
 
 Cards come from boxes. Each box has a tier: classic, rare or special. Set boxes roll only one team or faction.
 
-Boxes come from level-ups, the daily reward, missions, dungeon runs, arenas and the shop.
+Boxes come from level-ups, missions, dungeon runs, arenas, the shop and the GitHub star reward.
 
 A pull rolls rarity and Value separately. Better tiers only lift the floor: a rare box never rolls below Uncommon, a special box never below Rare. Collector stays rare, about a one in four thousand pull even from a classic box.
 

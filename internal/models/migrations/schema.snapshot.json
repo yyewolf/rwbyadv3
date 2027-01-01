@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00033_add_player_suspension",
+  "latest": "00034_vote_reward",
   "tables": [
     {
       "name": "activity_launches",
@@ -656,6 +656,10 @@
         {
           "name": "streak",
           "type": "bigint"
+        },
+        {
+          "name": "last_vote_reward",
+          "type": "jsonb"
         }
       ],
       "primaryKey": {
