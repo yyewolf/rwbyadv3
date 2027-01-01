@@ -90,6 +90,12 @@ type Why struct {
 	Reason string `json:"reason,omitempty" doc:"Why, for the log"`
 }
 
+// Notice is the DM an admin may send with a gift.
+type Notice struct {
+	Tell bool   `json:"tell,omitempty" doc:"Send the player a DM about it"`
+	Note string `json:"note,omitempty" doc:"The admin's words in that DM"`
+}
+
 type amountInput struct {
 	Target
 	Body struct {
@@ -98,23 +104,46 @@ type amountInput struct {
 	}
 }
 
+type giveAmountInput struct {
+	Target
+	Body struct {
+		Why
+		Notice
+		Amount int64 `json:"amount" doc:"How much"`
+	}
+}
+
+// BoxesBody is the boxes an action moves.
+type BoxesBody struct {
+	Type   string `json:"type" doc:"classic, rare or special"`
+	Amount int64  `json:"amount" doc:"How many boxes"`
+	Card   string `json:"card,omitempty" doc:"The card special boxes yield"`
+	Set    string `json:"set,omitempty" doc:"The set special boxes roll from"`
+}
+
+func (b BoxesBody) boxes() admin.Boxes {
+	return admin.Boxes{
+		Type:   models.LootBoxType(b.Type),
+		Amount: b.Amount,
+		CardID: b.Card,
+		SetID:  b.Set,
+	}
+}
+
 type boxesInput struct {
 	Target
 	Body struct {
 		Why
-		Type   string `json:"type" doc:"classic, rare or special"`
-		Amount int64  `json:"amount" doc:"How many boxes"`
-		Card   string `json:"card,omitempty" doc:"The card special boxes yield"`
-		Set    string `json:"set,omitempty" doc:"The set special boxes roll from"`
+		BoxesBody
 	}
 }
 
-func (in *boxesInput) boxes() admin.Boxes {
-	return admin.Boxes{
-		Type:   models.LootBoxType(in.Body.Type),
-		Amount: in.Body.Amount,
-		CardID: in.Body.Card,
-		SetID:  in.Body.Set,
+type giveBoxesInput struct {
+	Target
+	Body struct {
+		Why
+		Notice
+		BoxesBody
 	}
 }
 
@@ -122,6 +151,15 @@ type badgeInput struct {
 	Target
 	Body struct {
 		Why
+		Badge string `json:"badge" doc:"The id of a granted badge"`
+	}
+}
+
+type giveBadgeInput struct {
+	Target
+	Body struct {
+		Why
+		Notice
 		Badge string `json:"badge" doc:"The id of a granted badge"`
 	}
 }
@@ -142,6 +180,13 @@ func action(ctx context.Context, t Target, w Why) admin.Action {
 		PlayerID: t.PlayerID,
 		Reason:   w.Reason,
 	}
+}
+
+// gift is an action whose player may be told about it.
+func gift(ctx context.Context, t Target, w Why, n Notice) admin.Action {
+	a := action(ctx, t, w)
+	a.Tell, a.Note = n.Tell, n.Note
+	return a
 }
 
 // failure is the response of an action that did not happen.
@@ -166,24 +211,24 @@ func answer(message string, err error) (*api.Output[done], error) {
 	return api.OK(done{Message: message}), nil
 }
 
-func (h *Handler) giveLiens(ctx context.Context, in *amountInput) (*api.Output[done], error) {
-	return answer(h.admin.GiveLiens(ctx, action(ctx, in.Target, in.Body.Why), in.Body.Amount))
+func (h *Handler) giveLiens(ctx context.Context, in *giveAmountInput) (*api.Output[done], error) {
+	return answer(h.admin.GiveLiens(ctx, gift(ctx, in.Target, in.Body.Why, in.Body.Notice), in.Body.Amount))
 }
 
-func (h *Handler) giveDust(ctx context.Context, in *amountInput) (*api.Output[done], error) {
-	return answer(h.admin.GiveDust(ctx, action(ctx, in.Target, in.Body.Why), in.Body.Amount))
+func (h *Handler) giveDust(ctx context.Context, in *giveAmountInput) (*api.Output[done], error) {
+	return answer(h.admin.GiveDust(ctx, gift(ctx, in.Target, in.Body.Why, in.Body.Notice), in.Body.Amount))
 }
 
-func (h *Handler) giveXP(ctx context.Context, in *amountInput) (*api.Output[done], error) {
-	return answer(h.admin.GiveXP(ctx, action(ctx, in.Target, in.Body.Why), in.Body.Amount))
+func (h *Handler) giveXP(ctx context.Context, in *giveAmountInput) (*api.Output[done], error) {
+	return answer(h.admin.GiveXP(ctx, gift(ctx, in.Target, in.Body.Why, in.Body.Notice), in.Body.Amount))
 }
 
-func (h *Handler) giveBoxes(ctx context.Context, in *boxesInput) (*api.Output[done], error) {
-	return answer(h.admin.GiveBoxes(ctx, action(ctx, in.Target, in.Body.Why), in.boxes()))
+func (h *Handler) giveBoxes(ctx context.Context, in *giveBoxesInput) (*api.Output[done], error) {
+	return answer(h.admin.GiveBoxes(ctx, gift(ctx, in.Target, in.Body.Why, in.Body.Notice), in.Body.boxes()))
 }
 
-func (h *Handler) giveBadge(ctx context.Context, in *badgeInput) (*api.Output[done], error) {
-	return answer(h.admin.GiveBadge(ctx, action(ctx, in.Target, in.Body.Why), in.Body.Badge))
+func (h *Handler) giveBadge(ctx context.Context, in *giveBadgeInput) (*api.Output[done], error) {
+	return answer(h.admin.GiveBadge(ctx, gift(ctx, in.Target, in.Body.Why, in.Body.Notice), in.Body.Badge))
 }
 
 func (h *Handler) giveVeteranPack(ctx context.Context, in *packInput) (*api.Output[done], error) {
@@ -199,7 +244,7 @@ func (h *Handler) takeDust(ctx context.Context, in *amountInput) (*api.Output[do
 }
 
 func (h *Handler) takeBoxes(ctx context.Context, in *boxesInput) (*api.Output[done], error) {
-	return answer(h.admin.TakeBoxes(ctx, action(ctx, in.Target, in.Body.Why), in.boxes()))
+	return answer(h.admin.TakeBoxes(ctx, action(ctx, in.Target, in.Body.Why), in.Body.boxes()))
 }
 
 func (h *Handler) takeBadge(ctx context.Context, in *badgeInput) (*api.Output[done], error) {

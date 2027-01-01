@@ -80,7 +80,8 @@ type Source string
 //     refunded (the bid given back, if any); give_everyone: gift, amount,
 //     players, active_days, like admin.give_box for boxes. Its ref is on
 //     every row the gift wrote.
-//   - every admin.* kind: reason, when the admin wrote one.
+//   - every admin.* kind: reason, when the admin wrote one. Gifts also: told
+//     (the player got a DM) and note (the admin's words in it).
 const (
 	// Money.
 	KindLiensChange Kind = "liens.change"

@@ -44,6 +44,8 @@
 	let packSet = $state('');
 	let again = $state('no');
 	let reason = $state('');
+	let tell = $state(false);
+	let note = $state('');
 
 	let sending = $state(false);
 	let error = $state<string | null>(null);
@@ -59,6 +61,14 @@
 	const amountError = $derived(
 		typed.trim() !== '' && parsed === null
 			? `A whole number from 1 to ${max.toLocaleString('en-US')}.`
+			: undefined
+	);
+
+	// The veteran pack always sends its own message.
+	const telling = $derived(tell && what !== 'veteran-pack');
+	const noteError = $derived(
+		telling && [...note.trim()].length > options.maxNote
+			? `At most ${options.maxNote} characters.`
 			: undefined
 	);
 
@@ -84,15 +94,22 @@
 	$effect(() => {
 		void grant;
 		void what;
+		void tell;
+		void note;
 		error = null;
 	});
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		if (!grant || sending) return;
+		if (!grant || noteError || sending) return;
 		sending = true;
 		error = null;
-		const res = await giveGrant(playerId, grant, reason);
+		const res = await giveGrant(
+			playerId,
+			grant,
+			reason,
+			telling ? { tell: true, note } : undefined
+		);
 		sending = false;
 		if (res.meta?.success !== true) {
 			error = res.error?.message ?? 'Nothing was given.';
@@ -106,6 +123,8 @@
 		card = '';
 		again = 'no';
 		reason = '';
+		tell = false;
+		note = '';
 		ondone();
 	}
 </script>
@@ -174,12 +193,32 @@
 
 	<Input label="Reason (optional)" placeholder="Refund for a bug" bind:value={reason} />
 
+	{#if what !== 'veteran-pack'}
+		<label class="flex cursor-pointer items-start gap-3">
+			<input type="checkbox" class="mt-1 accent-[var(--ra-torch)]" bind:checked={tell} />
+			<span class="text-sm">
+				<span class="text-ink-hi block">Tell the player</span>
+				<span class="text-ink-lo block text-xs">
+					The bot sends them a DM saying what they got. The reason stays private.
+				</span>
+			</span>
+		</label>
+		{#if tell}
+			<Input
+				label="Message (optional)"
+				placeholder="Thanks for playing!"
+				bind:value={note}
+				error={noteError}
+			/>
+		{/if}
+	{/if}
+
 	{#if error}
 		<p class="text-danger text-sm" role="alert">{error}</p>
 	{/if}
 
 	<div>
-		<Button type="submit" disabled={!grant || sending}>
+		<Button type="submit" disabled={!grant || !!noteError || sending}>
 			{#if sending}
 				Giving…
 			{:else if grant}

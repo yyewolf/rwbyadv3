@@ -203,6 +203,9 @@ describe('formatEvent', () => {
 		expect(box({ box: 'special', amount: 3, card: 'ruby' })).toBe(
 			'admin gave 3 boxes (special, ruby) · admin'
 		);
+		expect(box({ box: 'rare', amount: 1, told: true, reason: 'bug' })).toBe(
+			'admin gave a box (rare) · admin · told by DM · "bug"'
+		);
 	});
 
 	it('falls back to the raw kind for an unknown one', () => {

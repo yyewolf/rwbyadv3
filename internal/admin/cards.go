@@ -141,7 +141,8 @@ func (s *Service) GiveCard(ctx context.Context, a Action, cardType string, c Car
 	}
 
 	a.log("give_card", "type", cardType, "stats", c)
-	return fmt.Sprintf("Gave %s to %s.", cardName(cardType), player.Username), nil
+	return fmt.Sprintf("Gave %s to %s.", cardName(cardType), player.Username) +
+		s.tell(a, player, fmt.Sprintf("%s (level %d)", cardName(cardType), c.Level), ""), nil
 }
 
 // idleCard locks a card of the player that nothing is using. Another player
