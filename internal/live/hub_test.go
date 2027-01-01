@@ -43,7 +43,6 @@ type memStore struct {
 	arenaGuild string
 	arena      *arenas.ArenaState
 	nextAt     *time.Time
-	enterErr   error
 	enters     []string
 	flushRes   *arenas.FlushResult
 	flushErr   error
@@ -134,12 +133,6 @@ func (s *memStore) setArena(guildID string, state *arenas.ArenaState, nextAt *ti
 	}
 }
 
-func (s *memStore) setEnterErr(err error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.enterErr = err
-}
-
 // setFlush fixes what the next Flush answers. res must be non-nil when err
 // is, like the real store.
 func (s *memStore) setFlush(res *arenas.FlushResult, err error) {
@@ -194,9 +187,6 @@ func (s *memStore) Enter(ctx context.Context, arenaID uuid.UUID, playerID string
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.enters = append(s.enters, playerID)
-	if s.enterErr != nil {
-		return s.enterErr
-	}
 	return nil
 }
 

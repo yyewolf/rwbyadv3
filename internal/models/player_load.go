@@ -26,12 +26,6 @@ func WithCards(q *ant.Query[Player]) *ant.Query[Player] {
 	})
 }
 
-func WithAuctions(q *ant.Query[Player]) *ant.Query[Player] {
-	return q.Include(&Players.Auctions, func(q *ant.Query[Auction]) *ant.Query[Auction] {
-		return q.IncludeOne(&Auctions.Card, cardDetails)
-	})
-}
-
 func WithLootBoxes(q *ant.Query[Player]) *ant.Query[Player] {
 	return q.Include(&Players.Lootboxes)
 }
@@ -42,10 +36,6 @@ func WithSelectedCard(q *ant.Query[Player]) *ant.Query[Player] {
 
 func WithLimits(q *ant.Query[Player]) *ant.Query[Player] {
 	return q.IncludeOne(&Players.Limits)
-}
-
-func WithDungeons(q *ant.Query[Player]) *ant.Query[Player] {
-	return q.Include(&Players.Dungeons)
 }
 
 func WithDaily(q *ant.Query[Player]) *ant.Query[Player] {

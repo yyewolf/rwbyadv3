@@ -46,51 +46,6 @@ func prettyName(id string) string {
 	return strings.Join(words, " ")
 }
 
-// Render turns one turn's engine events into short lines. names are the two
-// fighters' display names, indexed by side.
-func Render(events []duel.Event, names [2]string) []string {
-	var out []string
-	name := func(s duel.Side) string {
-		if int(s) < len(names) {
-			return names[s]
-		}
-		return fmt.Sprintf("Fighter %d", s)
-	}
-	for _, ev := range events {
-		switch ev.Kind {
-		case duel.EventTurn:
-			out = append(out, fmt.Sprintf("__Turn %d__", ev.Turn))
-		case duel.EventAction:
-			out = append(out, fmt.Sprintf("%s uses **%s**", name(ev.Actor), prettyName(ev.Attack)))
-		case duel.EventStunned:
-			out = append(out, fmt.Sprintf("%s is stunned!", name(ev.Actor)))
-		case duel.EventDodge:
-			out = append(out, fmt.Sprintf("%s dodges %s!", name(ev.Actor), prettyName(ev.Attack)))
-		case duel.EventDamage:
-			out = append(out, fmt.Sprintf("%s takes **%d** damage (%d aura, %d health)", name(ev.Target), ev.Amount, ev.AuraDamage, ev.HealthDamage))
-		case duel.EventHeal:
-			out = append(out, fmt.Sprintf("%s heals **%d**", name(ev.Target), ev.Amount))
-		case duel.EventAura:
-			if ev.Amount >= 0 {
-				out = append(out, fmt.Sprintf("%s gains **%d** aura", name(ev.Target), ev.Amount))
-			} else {
-				out = append(out, fmt.Sprintf("%s loses **%d** aura", name(ev.Target), -ev.Amount))
-			}
-		case duel.EventStatus:
-			out = append(out, fmt.Sprintf("%s gains **%s**", name(ev.Target), prettyName(ev.Status)))
-		case duel.EventExpire:
-			out = append(out, fmt.Sprintf("%s's %s wears off", name(ev.Target), prettyName(ev.Status)))
-		case duel.EventLog:
-			out = append(out, ev.Text)
-		case duel.EventKnockout:
-			out = append(out, fmt.Sprintf("**%s is knocked out!**", name(ev.Target)))
-		case duel.EventEnd:
-			out = append(out, "The duel is over.")
-		}
-	}
-	return out
-}
-
 // fighterName is a fighter snapshot's display name.
 func fighterName(s models.DuelFighter) string {
 	if def := cards.Cards[s.CardType]; def != nil {
@@ -108,35 +63,6 @@ func fighterNames(d *models.Duel) [2]string {
 		}
 	}
 	return out
-}
-
-// statusLine renders one active status.
-func statusLine(s duel.StatusView) string {
-	line := prettyName(s.Name)
-	if s.Strength > 0 {
-		line += fmt.Sprintf(" %d%%", s.Strength)
-	}
-	if s.Turns > 0 {
-		line += fmt.Sprintf(" (%dt)", s.Turns)
-	}
-	return line
-}
-
-// fighterField is one fighter's embed field: level, rarity, bars, statuses.
-func fighterField(name string, level int64, rarity string, view duel.FighterView) discord.EmbedField {
-	var b strings.Builder
-	fmt.Fprintf(&b, "Level %d %s\n", level, rarity)
-	fmt.Fprintf(&b, "Health %s %d/%d\n", Bar(view.Health, view.MaxHealth), view.Health, view.MaxHealth)
-	fmt.Fprintf(&b, "Aura %s %d/%d\n", Bar(view.Aura, view.MaxAura), view.Aura, view.MaxAura)
-	if len(view.Statuses) > 0 {
-		parts := make([]string, len(view.Statuses))
-		for i, s := range view.Statuses {
-			parts[i] = statusLine(s)
-		}
-		fmt.Fprintf(&b, "%s", strings.Join(parts, ", "))
-	}
-	inline := true
-	return discord.EmbedField{Name: name, Value: b.String(), Inline: &inline}
 }
 
 // fighterLine is one fighter's compact line: name and Health.
@@ -166,48 +92,6 @@ func FightEmbed(d *models.Duel, fight *duel.Fight, notes []string) discord.Embed
 		WithTitle(fmt.Sprintf("⚔️ %s vs %s", names[0], names[1])).
 		WithColor(0x2b2d31).
 		WithDescription(desc.String())
-}
-
-// FighterFields is both fighters' embed fields: level, rarity, bars and
-// statuses. A nil fight, while a fight is still being rebuilt, gives no
-// fields.
-func FighterFields(snaps []models.DuelFighter, names [2]string, fight *duel.Fight) []discord.EmbedField {
-	if fight == nil {
-		return nil
-	}
-	views := [2]duel.FighterView{fight.Snapshot(duel.SideA), fight.Snapshot(duel.SideB)}
-	var out []discord.EmbedField
-	for i, snap := range snaps {
-		if i >= 2 {
-			break
-		}
-		rarity := rarityString(snap.Rarity, snap.Buffs)
-		out = append(out, fighterField(names[i], snap.Level, rarity, views[i]))
-	}
-	return out
-}
-
-// rarityString is a snapshot's rarity, like the cards' RarityString.
-func rarityString(rarity, buffs int) string {
-	var x string
-	switch rarity {
-	case 0:
-		x = "□ Common"
-	case 1:
-		x = "◇ Uncommon"
-	case 2:
-		x = "♡ Rare"
-	case 3:
-		x = "♤ Very Rare"
-	case 4:
-		x = "♧ Legendary"
-	case 5:
-		x = "☆ Collector"
-	}
-	for i := 0; i < buffs; i++ {
-		x += "+"
-	}
-	return x
 }
 
 // ChallengeEmbed is the challenge message waiting for an answer.

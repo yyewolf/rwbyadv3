@@ -117,7 +117,7 @@ func drop(ctx context.Context, d Deps, playerID, guildID, channelID string, boxT
 func Grant(ctx context.Context, db *models.DB, playerID string, boxType models.LootBoxType) (bool, error) {
 	granted := false
 	err := db.Tx(ctx, func(tx *models.DB) error {
-		limits, err := lockLimits(ctx, tx, playerID)
+		limits, err := tx.LockLimits(ctx, playerID)
 		if err != nil {
 			return err
 		}
@@ -147,31 +147,6 @@ func Grant(ctx context.Context, db *models.DB, playerID string, boxType models.L
 		return false, err
 	}
 	return granted, nil
-}
-
-// lockLimits loads a player's limit row and holds it, creating the row when
-// missing.
-func lockLimits(ctx context.Context, tx *models.DB, playerID string) (*models.PlayerLimit, error) {
-	held := func() (*models.PlayerLimit, error) {
-		return tx.PlayerLimits.
-			Where(ant.Eq(&models.PlayerLimits.PlayerID, playerID)).
-			ForUpdate().
-			Single(ctx)
-	}
-
-	limits, err := held()
-	if !models.IsNotFound(err) {
-		return limits, err
-	}
-
-	// A concurrent creator may have made the row: keep theirs.
-	if _, err := tx.PlayerLimits.Upsert(ctx,
-		&models.PlayerLimit{PlayerID: playerID, DungeonsLeft: models.MaxDungeons},
-		ant.OnConflict(&models.PlayerLimits.PlayerID).DoNothing(),
-	); err != nil {
-		return nil, err
-	}
-	return held()
 }
 
 // channelFor is where a server hears of a drop: its announcement channel when

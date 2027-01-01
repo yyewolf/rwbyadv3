@@ -184,11 +184,11 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, r lootkit.Source, d *mod
 	if err != nil {
 		return Rewards{}, levelUps{}, err
 	}
-	winnerLimit, err := lockLimits(ctx, tx, winner.ID)
+	winnerLimit, err := tx.LockLimits(ctx, winner.ID)
 	if err != nil {
 		return Rewards{}, levelUps{}, err
 	}
-	loserLimit, err := lockLimits(ctx, tx, loser.ID)
+	loserLimit, err := tx.LockLimits(ctx, loser.ID)
 	if err != nil {
 		return Rewards{}, levelUps{}, err
 	}
@@ -281,33 +281,6 @@ func grantRewardsTx(ctx context.Context, tx *models.DB, r lootkit.Source, d *mod
 	}
 
 	return out, levels, nil
-}
-
-// lockLimits loads a player's daily limits and holds its row. Players begun
-// before limits existed get their row here.
-func lockLimits(ctx context.Context, tx *models.DB, playerID string) (*models.PlayerLimit, error) {
-	limit, err := tx.PlayerLimits.
-		Where(ant.Eq(&models.PlayerLimits.PlayerID, playerID)).
-		ForUpdate().
-		Single(ctx)
-	if err == nil {
-		return limit, nil
-	}
-	if !models.IsNotFound(err) {
-		return nil, err
-	}
-
-	// A concurrent creator may have made the row: keep theirs.
-	if _, err := tx.PlayerLimits.Upsert(ctx,
-		&models.PlayerLimit{PlayerID: playerID},
-		ant.OnConflict(&models.PlayerLimits.PlayerID).DoNothing(),
-	); err != nil {
-		return nil, err
-	}
-	return tx.PlayerLimits.
-		Where(ant.Eq(&models.PlayerLimits.PlayerID, playerID)).
-		ForUpdate().
-		Single(ctx)
 }
 
 // dispatchLevelUps queues the level-up notifications a granted reward

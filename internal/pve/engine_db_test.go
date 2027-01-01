@@ -342,3 +342,30 @@ func TestRewardsLeft(t *testing.T) {
 		t.Fatalf("RewardsLeft at 12 rewarded = %d, %v, want 0", left, err)
 	}
 }
+
+// TestRewardKeepsDungeonRuns: the limits row a first reward creates comes
+// with the day's dungeon runs.
+func TestRewardKeepsDungeonRuns(t *testing.T) {
+	e, db := testEngine(t)
+	ctx := t.Context()
+	p, _ := startPlayer(t, db, true)
+
+	f, err := e.Start(ctx, p.ID, models.PveKindSolo, nil, "beowolf", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Tx(ctx, func(tx *models.DB) error {
+		_, _, err := e.grantRewardsTx(ctx, tx, f)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	limits, err := db.PlayerLimits.Where(ant.Eq(&models.PlayerLimits.PlayerID, p.ID)).Single(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if limits.GrimmRewardedToday != 1 || limits.DungeonsLeft != models.MaxDungeons {
+		t.Errorf("rewarded today %d, dungeon runs left %d, want 1 and %d", limits.GrimmRewardedToday, limits.DungeonsLeft, models.MaxDungeons)
+	}
+}

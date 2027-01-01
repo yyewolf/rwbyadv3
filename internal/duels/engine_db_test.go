@@ -310,6 +310,16 @@ func TestQuitRewards(t *testing.T) {
 		if l, x, n := state(t, b); l <= bLiens || !gained(bXP, x) || n != 1 {
 			t.Errorf("the winner: liens %d->%d, card %v->%v, rewarded today %d", bLiens, l, bXP, x, n)
 		}
+
+		// Neither player had a limits row: the one the reward creates comes
+		// with the day's dungeon runs.
+		limits, err := db.PlayerLimits.Where(ant.Eq(&models.PlayerLimits.PlayerID, b.ID)).Single(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if limits.DungeonsLeft != models.MaxDungeons {
+			t.Errorf("the winner has %d dungeon runs left, want %d", limits.DungeonsLeft, models.MaxDungeons)
+		}
 	})
 }
 

@@ -219,9 +219,3 @@ func (w *WebApp) Stop() error {
 	w.stop()
 	return err
 }
-
-func RedirectTo(path string) http.HandlerFunc {
-	return func(rw http.ResponseWriter, r *http.Request) {
-		http.Redirect(rw, r, path, http.StatusPermanentRedirect)
-	}
-}
