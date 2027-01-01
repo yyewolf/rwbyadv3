@@ -147,7 +147,8 @@ describe('GameCard', () => {
     });
 
     const stats = container.querySelector('.ra-card-stats')!;
-    expect(stats.textContent).toContain('IV 98.5% · EV +6.40');
+    expect(stats.textContent).toContain('IV 98.5%');
+    expect(stats.textContent).toContain('EV +6.40');
   });
 
   it('hides the EV when the card has none', () => {
@@ -167,15 +168,18 @@ describe('GameCard', () => {
     expect(stats.textContent).toContain('IV 21.0%');
   });
 
-  it('keeps the stat row inside the card when the values are long', () => {
+  it('keeps the level whole and wraps the EV under the IV when space runs out', () => {
     const { container } = render(GameCard, {
-      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 21.04781503822545, level: 4200 },
+      props: { icon: '🌹', name: 'Ruby Rose', rarity: 1, iv: 98.5, ev: 12.5, level: 100 },
     });
 
     const stats = container.querySelector('.ra-card-stats')!;
-    expect(stats.className).toContain('min-w-0');
     expect(stats.className).toContain('overflow-hidden');
-    expect(stats.querySelectorAll('.truncate').length).toBe(2);
+    expect(stats.querySelector('.truncate')).toBeNull();
+    const [level, value] = stats.children;
+    expect(level.textContent).toBe('LV 100');
+    expect(level.className).toContain('shrink-0');
+    expect(value.className).toContain('flex-wrap');
   });
 
   it('renders header and footer snippets inside the card frame', () => {

@@ -75,10 +75,8 @@
   let showHolo = $derived(holo === true || rarity >= 4);
   // One decimal at most: a precise server float must never stretch the stat row.
   let ivText = $derived(iv == null ? null : iv.toFixed(1));
-  // EV reads as part of the IV stat and is hidden until the card has some.
-  // Built as a string so its separator survives the template's whitespace
-  // trimming.
-  let evText = $derived(ev && ev > 0 ? ` · EV +${formatEv(ev)}` : '');
+  // Hidden until the card has some.
+  let evText = $derived(ev && ev > 0 ? `EV +${formatEv(ev)}` : null);
 
   const MAX_TILT_DEG = 6;
 
@@ -194,8 +192,17 @@
       <div
         class="ra-card-stats flex min-w-0 items-baseline justify-between gap-2 overflow-hidden whitespace-nowrap font-mono text-xs tabular-nums text-ink-lo"
       >
-        {#if level != null}<span class="min-w-0 truncate">LV {level}</span>{/if}
-        {#if ivText != null}<span class="min-w-0 truncate" style="color: var({tierLabelToken(rarity, grimm)});">IV {ivText}%{evText}</span>{/if}
+        {#if level != null}<span class="shrink-0">LV {level}</span>{/if}
+        {#if ivText != null}
+          <!-- The EV sits beside the IV, or under it when the card is too narrow. -->
+          <span
+            class="flex min-w-0 flex-wrap justify-end gap-x-2"
+            style="color: var({tierLabelToken(rarity, grimm)});"
+          >
+            <span>IV {ivText}%</span>
+            {#if evText}<span>{evText}</span>{/if}
+          </span>
+        {/if}
       </div>
     {/if}
   </div>
