@@ -1,7 +1,8 @@
 // Screenshot harness: serves the built www/ (run `npm run build -w www`
 // first), opens every page in headless Chromium at desktop and mobile sizes,
 // answers /apis/** from scripts/fixtures/ and /cdn/cards/** from the real
-// card art, and writes PNGs into scripts/shots/ (gitignored).
+// card art, and writes PNGs into scripts/shots/ (gitignored). It exits 1 when a
+// page fails to load or the audit finds a problem.
 //
 // Usage: npm run shots -w www
 import { createRequire } from 'node:module';
@@ -16,71 +17,59 @@ const BUILD = path.join(WWW, 'build');
 const FIXTURES = path.join(WWW, 'scripts', 'fixtures');
 const SHOTS = path.join(WWW, 'scripts', 'shots');
 const REPO = path.resolve(WWW, '..');
-const ART = path.join(REPO, 'design', 'docs', 'static', 'art', 'cards');
 const CARD_IMGS = path.join(REPO, 'cards', 'img');
 
 const PAGES = [
-	{ name: 'home', url: '/', migrated: true },
-	{ name: 'landing-discord', url: '/landing/discord/', migrated: true },
-	{ name: 'landing-error', url: '/landing/error/?error=market_error', migrated: true },
-	{ name: 'market', url: '/market/', migrated: true },
-	{ name: 'market-listings', url: '/market/listings/', migrated: true },
-	{ name: 'market-auctions', url: '/market/auctions/', migrated: true },
-	{
-		name: 'trade',
-		url: '/trade/?playerId=220000000000000012&playerName=Yang%20Fan',
-		migrated: true
-	},
-	{ name: 'stats', url: '/stats/', migrated: true },
-	{ name: 'tos', url: '/tos/', migrated: true },
-	{ name: 'privacy', url: '/privacy/', migrated: true },
-	{ name: 'docs', url: '/docs/', migrated: true },
-	{ name: 'docs-start', url: '/docs/start/', migrated: true },
-	{ name: 'docs-cards', url: '/docs/cards/', migrated: true },
-	{ name: 'docs-dungeons', url: '/docs/dungeons/', migrated: true },
-	{ name: 'docs-duels', url: '/docs/duels/', migrated: true },
-	{ name: 'docs-arena', url: '/docs/arena/', migrated: true },
-	{ name: 'docs-grimm', url: '/docs/grimm/', migrated: true },
-	{ name: 'docs-forge', url: '/docs/forge/', migrated: true },
-	{ name: 'docs-trades', url: '/docs/trades/', migrated: true },
-	{ name: 'docs-market', url: '/docs/market/', migrated: true },
-	{ name: 'docs-commands', url: '/docs/commands/', migrated: true },
-	{ name: 'dungeons', url: '/dungeons/' },
-	{ name: 'admin-manage', url: '/admin/', migrated: true },
-	{ name: 'admin-everyone', url: '/admin/everyone/', migrated: true },
+	{ name: 'home', url: '/' },
+	{ name: 'landing-discord', url: '/landing/discord/' },
+	{ name: 'landing-error', url: '/landing/error/?error=market_error' },
+	{ name: 'market', url: '/market/' },
+	{ name: 'market-listings', url: '/market/listings/' },
+	{ name: 'market-auctions', url: '/market/auctions/' },
+	{ name: 'stats', url: '/stats/' },
+	{ name: 'tos', url: '/tos/' },
+	{ name: 'privacy', url: '/privacy/' },
+	{ name: 'docs', url: '/docs/' },
+	{ name: 'docs-start', url: '/docs/start/' },
+	{ name: 'docs-cards', url: '/docs/cards/' },
+	{ name: 'docs-dungeons', url: '/docs/dungeons/' },
+	{ name: 'docs-duels', url: '/docs/duels/' },
+	{ name: 'docs-arena', url: '/docs/arena/' },
+	{ name: 'docs-grimm', url: '/docs/grimm/' },
+	{ name: 'docs-forge', url: '/docs/forge/' },
+	{ name: 'docs-trades', url: '/docs/trades/' },
+	{ name: 'docs-market', url: '/docs/market/' },
+	{ name: 'docs-commands', url: '/docs/commands/' },
+	{ name: 'admin-manage', url: '/admin/' },
+	{ name: 'admin-everyone', url: '/admin/everyone/' },
 	{
 		name: 'admin-manage-player',
-		url: '/admin/?player=220000000000000003',
-		migrated: true
+		url: '/admin/?player=220000000000000003'
 	},
 	{
 		name: 'admin-overview',
-		url: '/admin/monitoring/',
-		migrated: true
+		url: '/admin/monitoring/'
 	},
-	{ name: 'admin-economy', url: '/admin/monitoring/economy/', migrated: true },
-	{ name: 'admin-alts', url: '/admin/monitoring/alts/', migrated: true },
-	{ name: 'admin-players', url: '/admin/monitoring/players/', migrated: true },
+	{ name: 'admin-economy', url: '/admin/monitoring/economy/' },
+	{ name: 'admin-alts', url: '/admin/monitoring/alts/' },
+	{ name: 'admin-players', url: '/admin/monitoring/players/' },
 	{
 		name: 'admin-player',
-		url: '/admin/monitoring/players/?id=220000000000000003',
-		migrated: true
+		url: '/admin/monitoring/players/?id=220000000000000003'
 	},
-	{ name: 'admin-activity', url: '/admin/monitoring/activity/', migrated: true },
-	{ name: 'admin-cards', url: '/admin/monitoring/cards/', migrated: true },
-	{ name: 'admin-market', url: '/admin/monitoring/market/', migrated: true },
-	{ name: 'admin-health', url: '/admin/monitoring/health/', migrated: true },
+	{ name: 'admin-activity', url: '/admin/monitoring/activity/' },
+	{ name: 'admin-cards', url: '/admin/monitoring/cards/' },
+	{ name: 'admin-market', url: '/admin/monitoring/market/' },
+	{ name: 'admin-health', url: '/admin/monitoring/health/' },
 	{
 		name: 'admin-events',
-		url: '/admin/monitoring/events/?kind=liens.change',
-		migrated: true
+		url: '/admin/monitoring/events/?kind=liens.change'
 	},
 	// Same overview page with the /me fixture answering isAdmin: false, so
 	// the layout renders the "not allowed" state a non-admin sees.
 	{
 		name: 'admin-forbidden',
 		url: '/admin/monitoring/',
-		migrated: true,
 		forbidden: true
 	}
 ];
@@ -89,20 +78,6 @@ const VIEWPORTS = [
 	{ name: '1440x900', width: 1440, height: 900, deviceScaleFactor: 2 },
 	{ name: '390x844', width: 390, height: 844, deviceScaleFactor: 1 }
 ];
-
-// design/docs art for card types the repo has no generated icon for.
-const ART_ALIASES = {
-	yang: 'yang-xiao-long',
-	weiss: 'weiss-schnee',
-	blake: 'blake-belladonna',
-	jaune: 'jaune-arc',
-	pyrrha: 'pyrrha-nikos',
-	penny: 'penny-polendina',
-	qrow: 'qrow-branwen',
-	beowolf: 'beowolf',
-	nevermore: 'nevermore',
-	'queen-lancer': 'queen-lancer'
-};
 
 // ---------------------------------------------------------------------------
 // Playwright: use the package from node_modules when present, else one from
@@ -205,18 +180,6 @@ const notFound = (url) =>
 // a module flag set around each goto is enough.
 let adminForbidden = false;
 
-function cardArtFile(cardType) {
-	// Real generated art from the repo first: cards/img/<type>/icon.webp.
-	const real = path.join(CARD_IMGS, cardType, 'icon.webp');
-	if (existsSync(real)) return real;
-	const alias = ART_ALIASES[cardType.split('/')[0]];
-	if (alias) {
-		const file = path.join(ART, `${alias}.webp`);
-		if (existsSync(file)) return file;
-	}
-	return null;
-}
-
 async function routeApi(route, url) {
 	const { pathname, searchParams } = new URL(url);
 	if (pathname === '/apis/admin/options') {
@@ -268,16 +231,11 @@ async function routeApi(route, url) {
 	if (pathname === '/apis/market/auctions') {
 		return route.fulfill(json(await fixture('auctions-p1.json')));
 	}
-	if (pathname === '/apis/trades/self/cards') {
-		return route.fulfill(json(await fixture('self-cards.json')));
+	if (pathname === '/apis/auth/me') {
+		return route.fulfill(json({ meta: { success: true }, data: { player: null } }));
 	}
-	const tradeCards = pathname.match(/^\/apis\/trades\/[^/]+\/cards$/);
-	if (tradeCards) {
-		return route.fulfill(json(await fixture('player-cards.json')));
-	}
-	const tradePost = pathname.match(/^\/apis\/trades\/[^/]+$/);
-	if (tradePost) {
-		return route.fulfill(json(await fixture('trade-created.json')));
+	if (pathname === '/apis/hunt') {
+		return route.fulfill(json({ meta: { success: true }, data: null }));
 	}
 	console.warn(`[shots] no fixture for ${pathname}${searchParams}`);
 	return route.fulfill(notFound(pathname));
@@ -316,18 +274,16 @@ async function routeAdmin(route, pathname) {
 	return route.fulfill(notFound(pathname));
 }
 
+// The CDN serves cards/img as it is: icon.webp, icon@2x.webp and battle.png.
 async function routeCdn(route, url) {
 	const { pathname } = new URL(url);
-	const match = pathname.match(/^\/cdn\/cards\/(.+)\/icon\.webp$/);
-	if (match) {
-		const file = cardArtFile(decodeURIComponent(match[1]));
-		if (file) {
-			return route.fulfill({
-				status: 200,
-				contentType: 'image/webp',
-				body: await readFile(file)
-			});
-		}
+	const file = path.join(CARD_IMGS, decodeURIComponent(pathname).replace(/^\/cdn\/cards\//, ''));
+	if (file.startsWith(CARD_IMGS + path.sep) && existsSync(file)) {
+		return route.fulfill({
+			status: 200,
+			contentType: MIME[path.extname(file)],
+			body: await readFile(file)
+		});
 	}
 	console.warn(`[shots] no art for ${pathname}`);
 	return route.fulfill({ status: 404, body: '' });
@@ -406,9 +362,6 @@ const EXPECTATIONS = {
 				marketCta: [...document.querySelectorAll('a')].some((a) =>
 					a.getAttribute('href')?.startsWith('/market/listings')
 				),
-				dungeonCta: [...document.querySelectorAll('a')].some((a) =>
-					a.getAttribute('href')?.startsWith('/dungeons')
-				),
 				featurePanels: [...document.querySelectorAll('.ra-panel')].filter(visible).length
 			};
 		});
@@ -418,7 +371,6 @@ const EXPECTATIONS = {
 			throw new Error(`invite link wrong: ${facts.invite}`);
 		}
 		if (!facts.marketCta) throw new Error('no market CTA');
-		if (!facts.dungeonCta) throw new Error('no dungeons CTA');
 		if (facts.featurePanels !== 6)
 			throw new Error(`expected 6 feature panels, got ${facts.featurePanels}`);
 	},
@@ -443,10 +395,7 @@ const EXPECTATIONS = {
 				nav: [...document.querySelectorAll('nav a')].map((a) => a.textContent.trim()),
 				heroBadge: [...document.querySelectorAll('h1 ~ *, h1 + *')].some((el) =>
 					el.textContent.includes('Collector')
-				),
-				deadLinks: [...document.querySelectorAll('footer a')]
-					.map((a) => a.getAttribute('href'))
-					.filter((href) => href?.startsWith('/') && !['/market/', '/'].includes(href))
+				)
 			};
 		});
 		if (facts.cards < 8) throw new Error(`expected featured cards, got ${facts.cards}`);
@@ -455,7 +404,6 @@ const EXPECTATIONS = {
 			if (!facts.nav.includes(link)) throw new Error(`nav missing ${link}`);
 		}
 		if (facts.heroBadge) throw new Error('hero badge is back');
-		if (facts.deadLinks.length) throw new Error(`dead footer links: ${facts.deadLinks}`);
 	},
 	'market-listings': async (page) => {
 		const cards = await page.evaluate(() => {
@@ -537,66 +485,6 @@ const EXPECTATIONS = {
 		if (heights.length > 1 && Math.max(...heights) - Math.min(...heights) > 2) {
 			throw new Error(`auction card heights differ: ${heights.map((h) => Math.round(h))}`);
 		}
-
-		// The footer must not link to routes that do not exist.
-		const deadLinks = await page.evaluate(() =>
-			[...document.querySelectorAll('footer a')]
-				.map((a) => a.getAttribute('href'))
-				.filter((href) => href?.startsWith('/') && !['/market/', '/'].includes(href))
-		);
-		if (deadLinks.length) throw new Error(`dead footer links: ${deadLinks}`);
-	},
-	trade: async (page) => {
-		const facts = await page.evaluate(() => {
-			const vis = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-			const select = [...document.querySelectorAll('button')].filter(
-				(b) => b.textContent.trim() === 'Select' && !b.disabled
-			);
-			return {
-				cards: [...document.querySelectorAll('.ra-card')].filter(vis).length,
-				sections: [...document.querySelectorAll('h2')].map((h) => h.textContent.trim()),
-				selects: select.length
-			};
-		});
-		if (facts.cards < 10) throw new Error(`expected trade cards, got ${facts.cards}`);
-		for (const section of ['My Cards (12)', 'Their Cards (12)']) {
-			if (!facts.sections.includes(section)) throw new Error(`missing section ${section}`);
-		}
-		if (facts.selects < 10) throw new Error(`expected Select buttons, got ${facts.selects}`);
-
-		// Selecting a card moves it into My Offer and reveals the submit button.
-		await page.evaluate(() => {
-			const button = [...document.querySelectorAll('button')].filter(
-				(b) => b.textContent.trim() === 'Select' && !b.disabled
-			)[0];
-			button?.click();
-		});
-		await page.waitForTimeout(300);
-		const offer = await page.evaluate(() => {
-			const text = document.body.innerText.toLowerCase();
-			return {
-				offer: text.includes('my offer (1)'),
-				submit: text.includes('propose trade to yang fan')
-			};
-		});
-		if (!offer.offer) throw new Error('card did not move into My Offer');
-		if (!offer.submit) throw new Error('submit trade button missing');
-
-		// Dense card grid (3+ tracks on desktop) with a tall inner scroll.
-		const grid = await page.evaluate(() => {
-			const container = document.querySelector('.trade-grid-container');
-			const layout = document.querySelector('.grid-layout');
-			const columns = layout ? getComputedStyle(layout).gridTemplateColumns.split(' ').length : 0;
-			return {
-				columns,
-				width: window.innerWidth,
-				maxHeight: container ? parseFloat(getComputedStyle(container).maxHeight) : 0
-			};
-		});
-		if (grid.width >= 768 && grid.columns < 3) {
-			throw new Error(`trade grid too sparse: ${grid.columns} columns`);
-		}
-		if (grid.maxHeight < 500) throw new Error(`trade grid too short: ${grid.maxHeight}px`);
 	},
 	stats: async (page) => {
 		// The 24 pulls of the snapshot, then the older page once the end is near.
@@ -768,7 +656,11 @@ const ACCENTS = [
 	'rgb(180, 227, 247)', // --ra-rarity-rare-bright
 	'rgb(209, 139, 232)', // --ra-rarity-very-rare-bright
 	'rgb(255, 229, 102)', // --ra-rarity-legendary-bright
-	'rgb(255, 102, 102)' // --ra-rarity-collector-bright
+	'rgb(255, 102, 102)', // --ra-rarity-collector-bright
+	'rgb(76, 158, 31)', // --ra-grimm-abnormal-bright
+	'rgb(61, 61, 224)', // --ra-grimm-sparse-bright
+	'rgb(224, 74, 74)', // --ra-grimm-freaky-bright
+	'rgb(184, 77, 216)' // --ra-grimm-mysterious-bright
 ];
 const CANVAS0 = 'rgb(18, 10, 28)';
 
@@ -779,9 +671,12 @@ for (const viewport of VIEWPORTS) {
 		deviceScaleFactor: viewport.deviceScaleFactor
 	});
 
-	const problems = [];
-	page_loop: for (const shot of PAGES) {
+	// Problems by page, so each one says where to look.
+	const found = new Map();
+	for (const shot of PAGES) {
 		const page = await context.newPage();
+		const problems = [];
+		found.set(shot.name, problems);
 		page.on('console', (msg) => {
 			if (msg.type() === 'error' && !msg.text().includes('SSE connection error')) {
 				problems.push(`console: ${msg.text().slice(0, 160)}`);
@@ -790,20 +685,13 @@ for (const viewport of VIEWPORTS) {
 		page.on('pageerror', (err) => problems.push(`pageerror: ${String(err).slice(0, 160)}`));
 		page.on('response', (res) => {
 			const url = res.url();
-			if (res.status() >= 400 && !url.includes('/apis/') && !url.includes('/dungeons/static/')) {
+			if (res.status() >= 400 && !url.includes('/apis/')) {
 				problems.push(`http ${res.status()}: ${new URL(url).pathname}`);
 			}
 		});
 
 		await page.route('**/apis/**', (route) => routeApi(route, route.request().url()));
 		await page.route('**/cdn/**', (route) => routeCdn(route, route.request().url()));
-		await page.route('**/dungeons/static/*', (route) =>
-			route.fulfill({
-				status: 200,
-				contentType: 'text/javascript',
-				body: '/* the game is served by the bot at runtime */'
-			})
-		);
 
 		try {
 			adminForbidden = shot.forbidden === true;
@@ -833,7 +721,7 @@ for (const viewport of VIEWPORTS) {
 						)
 						.map((img) => new URL(img.src).pathname);
 					const root = document.querySelector('main, .ra-backdrop');
-					const heading = document.querySelector('h1, h2');
+					const heading = document.querySelector('h1') ?? document.querySelector('h2');
 					const firstFamily = (value) => value.split(',')[0].replace(/["']/g, '');
 					const headingFont = heading ? firstFamily(getComputedStyle(heading).fontFamily) : null;
 					const bodyFont = firstFamily(getComputedStyle(root ?? document.body).fontFamily);
@@ -854,7 +742,13 @@ for (const viewport of VIEWPORTS) {
 						.map(
 							(el) => el.tagName.toLowerCase() + ':' + (el.textContent ?? '').trim().slice(0, 24)
 						);
+					// Links the built site has to answer. /auth/ and /invite are the bot's.
+					const links = [...document.querySelectorAll('footer a, header a')]
+						.map((a) => new URL(a.href))
+						.filter((url) => url.origin === location.origin)
+						.map((url) => url.pathname);
 					return {
+						links: [...new Set(links)],
 						overflowX: doc.scrollWidth - doc.clientWidth,
 						broken,
 						backdrop: root ? getComputedStyle(root).backgroundColor : null,
@@ -867,9 +761,13 @@ for (const viewport of VIEWPORTS) {
 				[CANVAS0, INK, ACCENTS]
 			);
 
+			const dead = audit.links.filter(
+				(link) =>
+					!/^\/(auth\/|invite$)/.test(link) && !existsSync(path.join(BUILD, link, 'index.html'))
+			);
+			if (dead.length) problems.push(`dead links: ${dead.join(', ')}`);
 			if (audit.overflowX > 0) problems.push(`horizontal overflow: ${audit.overflowX}px`);
 			if (audit.broken.length) problems.push(`broken images: ${audit.broken.join(', ')}`);
-			if (!shot.migrated) continue page_loop; // style checks scope to the migrated pages
 			if (audit.backdrop !== CANVAS0) {
 				problems.push(`backdrop not canvas-0: ${audit.backdrop}`);
 			}
@@ -890,7 +788,7 @@ for (const viewport of VIEWPORTS) {
 				try {
 					await EXPECTATIONS[shot.name](page);
 				} catch (err) {
-					problems.push(`${shot.name}: ${err.message}`);
+					problems.push(err.message);
 				}
 			}
 		} catch (err) {
@@ -906,8 +804,10 @@ for (const viewport of VIEWPORTS) {
 
 	await context.close();
 
-	if (problems.length) {
-		console.warn(`[shots] audit @ ${viewport.name}:`);
+	for (const [name, problems] of found) {
+		if (problems.length === 0) continue;
+		failed += 1;
+		console.warn(`[shots] audit ${name} @ ${viewport.name}:`);
 		for (const problem of new Set(problems)) console.warn(`  - ${problem}`);
 	}
 }

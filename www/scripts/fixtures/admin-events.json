@@ -28,7 +28,7 @@
 				"liensDelta": 2280,
 				"dustDelta": 0,
 				"refId": "6f1e0001-0000-4000-8000-000000000003",
-				"data": { "price": 2400, "fee": 120, "card_type": "blake", "rarity": 3 }
+				"data": { "price": 2400, "fee": 120, "card_type": "blake-belladonna", "rarity": 3 }
 			},
 			{
 				"id": "00000000-0000-4000-8000-0000000000a3",
@@ -41,7 +41,7 @@
 				"liensDelta": -2400,
 				"dustDelta": 0,
 				"refId": "6f1e0001-0000-4000-8000-000000000003",
-				"data": { "price": 2400, "fee": 120, "card_type": "blake", "rarity": 3 }
+				"data": { "price": 2400, "fee": 120, "card_type": "blake-belladonna", "rarity": 3 }
 			},
 			{
 				"id": "00000000-0000-4000-8000-0000000000a4",
