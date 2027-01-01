@@ -157,6 +157,10 @@ type GuildSetting struct {
 
 	// BoxDropsEnabled lets chat messages in the server drop loot boxes.
 	BoxDropsEnabled bool
+
+	// HuntAnnouncements lets community hunts post in the announcement
+	// channel: the vote, each team released and the last boss.
+	HuntAnnouncements bool
 }
 
 func (GuildSetting) Configure(b *ant.ModelBuilder[GuildSetting]) {
@@ -172,6 +176,7 @@ func DefaultGuildSetting(guildID string) *GuildSetting {
 		MarketAnnouncements: false,
 		ArenasEnabled:       true,
 		BoxDropsEnabled:     true,
+		HuntAnnouncements:   true,
 	}
 }
 

@@ -20,6 +20,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/pulls"
+	"github.com/yyewolf/rwbyadv3/internal/releases"
 )
 
 func main() {
@@ -95,6 +96,12 @@ func main() {
 
 	if err := duel.Check(cards.Cards, duel.DefaultRules()); err != nil {
 		slog.Error("Card check failed", "err", err)
+		os.Exit(1)
+	}
+
+	// The cards released since their files were written, before any box opens.
+	if err := releases.Load(ctx, db); err != nil {
+		slog.Error("cannot load the released cards", "err", err)
 		os.Exit(1)
 	}
 

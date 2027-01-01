@@ -127,6 +127,18 @@ export const COMMAND_MENUS: DocMenu[] = [
 				},
 			]
 		},
+			{
+				name: "event",
+				description: "See the community hunt: vote for the next teams and follow the goals",
+				entries: [
+					{
+						path: "event",
+						description: "See the community hunt: vote for the next teams and follow the goals",
+						options: [
+					]
+				},
+			]
+		},
 		]
 	},
 	{

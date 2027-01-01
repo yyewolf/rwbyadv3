@@ -43,6 +43,9 @@ type DB struct {
 	Arenas           ant.Table[Arena]
 	PveFights        ant.Table[PveFight]
 	PlayerBadges     ant.Table[PlayerBadge]
+	Hunts            ant.Table[Hunt]
+	HuntVotes        ant.Table[HuntVote]
+	CardReleases     ant.Table[CardRelease]
 	Veterans         ant.Table[Veteran]
 
 	Events      ant.Table[Event]
@@ -80,6 +83,9 @@ var (
 	Arenas           = ant.Fields[Arena]()
 	PveFights        = ant.Fields[PveFight]()
 	PlayerBadges     = ant.Fields[PlayerBadge]()
+	Hunts            = ant.Fields[Hunt]()
+	HuntVotes        = ant.Fields[HuntVote]()
+	CardReleases     = ant.Fields[CardRelease]()
 	Veterans         = ant.Fields[Veteran]()
 
 	Events      = ant.Fields[Event]()

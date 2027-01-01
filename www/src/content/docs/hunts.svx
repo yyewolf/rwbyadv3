@@ -1,0 +1,23 @@
+# Community hunts
+
+A community hunt releases new teams. Players of every server vote for the teams they want, then win arenas together to put them in the boxes.
+
+To see the running hunt, use `/event`.
+
+## The vote
+
+Pick teams in the menu under the announcement or under `/event`. You can pick as many as the hunt has goals. Pick again to change your vote until it closes. You need an account to vote: use `/begin` to start one.
+
+The most voted teams go to the hunt, most votes first.
+
+## The hunt
+
+Every arena won in any server counts, as long as the boss appeared during the hunt. Each goal releases the next team for good. Teams whose goal is not reached stay locked until another hunt.
+
+Bosses appear more often: each message has a 10 percent chance to summon one, at least 1 hour after the last. In the last hour, a boss attacks every server with an announcement channel.
+
+When a goal is reached, everyone who earned a share of a won arena in the hunt gets a special box of the released team.
+
+## In your server
+
+Hunts are announced in the channel set with `/config channel`. To stop them, use `/config toggle` with Community hunts.

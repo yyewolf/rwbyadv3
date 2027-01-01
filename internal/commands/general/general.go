@@ -18,5 +18,6 @@ func Commands(deps *deps.Deps, commands func() []builder.Command, menus func() [
 		SettingsCommand(deps),
 		StatsCommand(deps),
 		InviteCommand(deps),
+		EventCommand(deps),
 	}
 }

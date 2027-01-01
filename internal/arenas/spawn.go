@@ -19,21 +19,40 @@ import (
 // fallback channel is where the message goes when the server set no
 // notification channel. It returns nil when this activity must not spawn.
 func (s *Service) Spawn(ctx context.Context, guildID, fallbackChannelID string) (*models.Arena, error) {
-	return s.spawn(ctx, guildID, fallbackChannelID, false)
+	hunting, err := s.deps.DB.HuntOn(ctx, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	// MaybeSpawn already rolled: under the lock, only the toggle and the
+	// cooldown are checked again.
+	return s.spawn(ctx, guildID, fallbackChannelID, func(g *models.GuildSetting, now time.Time) bool {
+		return ShouldSpawn(g, now, 0, hunting)
+	})
 }
 
 // SpawnForced spawns an arena ignoring the toggle and the cooldown, for
 // /preprod arena. The fallback channel is where the message goes when the
 // server set no notification channel.
 func (s *Service) SpawnForced(ctx context.Context, guildID, fallbackChannelID string) (*models.Arena, error) {
-	return s.spawn(ctx, guildID, fallbackChannelID, true)
+	return s.spawn(ctx, guildID, fallbackChannelID, func(*models.GuildSetting, time.Time) bool { return true })
+}
+
+// Rally spawns an arena in the server's announcement channel whatever the
+// cooldown says, for a community hunt. It returns nil in a server with arenas
+// off or no channel, and when an arena may still be running there.
+func (s *Service) Rally(ctx context.Context, guildID string) (*models.Arena, error) {
+	return s.spawn(ctx, guildID, "", func(g *models.GuildSetting, now time.Time) bool {
+		return g.ArenasEnabled &&
+			g.NotificationChannelID != nil && *g.NotificationChannelID != "" &&
+			(g.LastArenaAt == nil || now.Sub(*g.LastArenaAt) >= Duration)
+	})
 }
 
 // spawn inserts the arena under the guild setting's row lock, then posts
 // its message and schedules the deadline job. The message post runs outside
 // the transaction: a failed post keeps the arena row, which the deadline
 // worker still ends.
-func (s *Service) spawn(ctx context.Context, guildID, fallbackChannelID string, force bool) (*models.Arena, error) {
+func (s *Service) spawn(ctx context.Context, guildID, fallbackChannelID string, allowed func(*models.GuildSetting, time.Time) bool) (*models.Arena, error) {
 	now := time.Now()
 
 	var (
@@ -46,9 +65,7 @@ func (s *Service) spawn(ctx context.Context, guildID, fallbackChannelID string, 
 			return err
 		}
 
-		// MaybeSpawn already rolled: under the lock, only the toggle and
-		// the cooldown are checked again.
-		if !force && !ShouldSpawn(setting, now, 0) {
+		if !allowed(setting, now) {
 			return nil
 		}
 

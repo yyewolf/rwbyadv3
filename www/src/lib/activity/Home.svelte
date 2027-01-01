@@ -14,6 +14,7 @@
 
 <script lang="ts">
 	import { Button } from '@rwby/design-core';
+	import HuntPanel from '../hunt/HuntPanel.svelte';
 	import Screen from './Screen.svelte';
 
 	// The Activity's Home: every Back lands here. It shows what is live for the
@@ -197,6 +198,8 @@
 			</ol>
 		</section>
 	{/if}
+
+	<HuntPanel />
 
 	{#if loaded && live}
 		<section class="act-section" aria-label="Happening now">

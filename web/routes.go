@@ -27,6 +27,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/web/auth"
 	"github.com/yyewolf/rwbyadv3/web/auth/discord"
 	"github.com/yyewolf/rwbyadv3/web/cdn"
+	"github.com/yyewolf/rwbyadv3/web/hunt"
 	"github.com/yyewolf/rwbyadv3/web/market"
 	"github.com/yyewolf/rwbyadv3/web/stats"
 	"github.com/yyewolf/rwbyadv3/web/topgg"
@@ -143,6 +144,8 @@ func (w *WebApp) RegisterRoutes() {
 	stats.NewHandler(w.deps, w.Mux)
 
 	cdn.NewCDNHandler(w.deps, w.Mux, "/cdn")
+
+	hunt.NewHandler(w.deps, w.API)
 
 	topgg.NewTopGgHandler(w.deps, w.API, "/topgg")
 

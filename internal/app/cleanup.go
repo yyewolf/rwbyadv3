@@ -12,6 +12,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/badges"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
+	"github.com/yyewolf/rwbyadv3/internal/hunts"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/internal/topgg"
@@ -194,6 +195,9 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(river.PeriodicInterval(backfillEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return badges.BackfillArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "badges_backfill", RunOnStart: true}),
+		river.NewPeriodicJob(river.PeriodicInterval(hunts.TickEvery), func() (river.JobArgs, *river.InsertOpts) {
+			return hunts.TickArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "hunt_tick", RunOnStart: true}),
 	})
 
 	// Only the production bot has a top.gg page.

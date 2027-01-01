@@ -143,6 +143,14 @@ function adminAction(what: string, data: Record<string, unknown>): string | null
 			const days = num(data, 'active_days');
 			return `admin gave ${what} to ${num(data, 'players')} players${days ? ` active in ${days} days` : ''}`;
 		}
+		case 'create_hunt':
+			return `admin planned the hunt ${str(data, 'hunt')}`;
+		case 'set_hunt_goals':
+			return `admin changed the goals of ${str(data, 'hunt')}`;
+		case 'skip_hunt_phase':
+			return `admin ended a phase of ${str(data, 'hunt')} early`;
+		case 'cancel_hunt':
+			return `admin cancelled the hunt ${str(data, 'hunt')}`;
 		default:
 			return null;
 	}

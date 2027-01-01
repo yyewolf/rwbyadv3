@@ -45,6 +45,12 @@ export const DOC_PAGES: DocPage[] = [
 		blurb: 'A server-wide raid: one boss, one shared health pool, everyone joins.'
 	},
 	{
+		slug: 'hunts',
+		title: 'Community hunts',
+		group: 'Activities',
+		blurb: 'Vote for new teams, then win arenas in every server to release them.'
+	},
+	{
 		slug: 'grimm',
 		title: 'Grimm',
 		group: 'Activities',

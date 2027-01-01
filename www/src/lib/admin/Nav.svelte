@@ -7,6 +7,7 @@
 	const items: NavItem[] = [
 		{ label: 'Manage', href: '/admin/', match: 'exact' },
 		{ label: 'Give to everyone', href: '/admin/everyone/' },
+		{ label: 'Community hunts', href: '/admin/hunts/' },
 		{ label: 'Overview', href: '/admin/monitoring/', match: 'exact' },
 		{ label: 'Economy', href: '/admin/monitoring/economy/' },
 		{ label: 'Alt farming', href: '/admin/monitoring/alts/' },

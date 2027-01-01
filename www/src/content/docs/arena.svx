@@ -2,7 +2,7 @@
 
 The arena is a server-wide boss raid. One big Grimm, one shared health pool, the whole server fighting it in the game Activity.
 
-Arenas spawn from server chat: each message has a 2 percent chance to summon one, when the server's arenas are on and the last arena was at least 5 hours ago. The bot posts an arena message with the boss and a Join button.
+Arenas spawn from server chat: each message has a 2 percent chance to summon one, when the server's arenas are on and the last arena was at least 5 hours ago. The bot posts an arena message with the boss and a Join button. During a [community hunt](/docs/hunts/) it is 10 percent and 1 hour.
 
 Press Join and the Activity opens on the shared fight: your selected card, real stats, no cost, no level gate. Everyone joins the same boss from any channel. There is no cap on fighters. With no card selected, the Activity sends you to `/select` first.
 

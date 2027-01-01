@@ -47,6 +47,7 @@ var stores = []store{
 	{table: "loot_boxes", mine: "player_id = $1"},
 	{table: "player_card_favorites", mine: "player_id = $1"},
 	{table: "player_badges", mine: "player_id = $1"},
+	{table: "hunt_votes", mine: "player_id = $1"},
 	{table: "player_limits", mine: "player_id = $1"},
 	{table: "player_settings", mine: "player_id = $1"},
 	{table: "player_days", mine: "player_id = $1"},

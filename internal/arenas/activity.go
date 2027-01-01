@@ -58,7 +58,11 @@ func NextArenaAt(ctx context.Context, db *models.DB, guildID string) (*time.Time
 	if !setting.ArenasEnabled || setting.LastArenaAt == nil {
 		return nil, nil
 	}
-	next := setting.LastArenaAt.Add(Cooldown)
+	p, err := paceAt(ctx, db, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	next := setting.LastArenaAt.Add(p.cooldown)
 	return &next, nil
 }
 
