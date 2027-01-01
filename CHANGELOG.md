@@ -5,6 +5,19 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.9.0] - 2027-01-01
+### Added
+
+- **market:** Make the auction filters work
+- **comeback:** Set the pace of the posts with an env var
+### Changed
+
+- Split the floor builder and fold repeated blocks
+- Share the limits lock and drop dead code
+### Fixed
+
+- **cards:** Show the whole level on cards with EV
+
 ## [2.8.0] - 2027-01-01
 ### Added
 
@@ -640,6 +653,7 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.9.0]: https://github.com/yyewolf/rwbyadv3/compare/2.8.0...2.9.0
 [2.8.0]: https://github.com/yyewolf/rwbyadv3/compare/2.7.0...2.8.0
 [2.7.0]: https://github.com/yyewolf/rwbyadv3/compare/2.6.1...2.7.0
 [2.6.0]: https://github.com/yyewolf/rwbyadv3/compare/2.5.1...2.6.0
