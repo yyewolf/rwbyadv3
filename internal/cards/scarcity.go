@@ -13,10 +13,14 @@ func (c *Card) BaseScarcity() int {
 	return c.Scarcity
 }
 
-// ReleasedAt returns the card's release date at UTC midnight. It reports
-// false when the card has no release date.
+// ReleasedAt returns the card's release date at UTC midnight: the one in its
+// file, else the day it was released at run time. It reports false when the
+// card has neither.
 func (c *Card) ReleasedAt() (time.Time, bool) {
 	if c.Released == "" {
+		if at, ok := c.release(); ok {
+			return at.UTC().Truncate(24 * time.Hour), true
+		}
 		return time.Time{}, false
 	}
 

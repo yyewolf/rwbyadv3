@@ -21,7 +21,7 @@ import (
 
 // impersonal are the tables that hold nothing about a person.
 var impersonal = []string{
-	"arenas", "card_types", "daily_stats", "goose_db_version", "guild_settings", "usage_counts",
+	"arenas", "card_releases", "card_types", "daily_stats", "goose_db_version", "guild_settings", "hunts", "usage_counts",
 	"river_client", "river_client_queue", "river_leader", "river_migration", "river_notification", "river_queue",
 }
 
@@ -139,6 +139,7 @@ func seedPerson(t *testing.T, pool *pgxpool.Pool) (id, other string) {
 	seed(t, pool, "github_stars", map[string]any{"player_id": id, "id": rand.Int64()})
 	seed(t, pool, "cookies", map[string]any{"player_id": id, "id": "secret-" + id[2:]})
 	seed(t, pool, "auth_states", map[string]any{"player_id": id})
+	seed(t, pool, "hunt_votes", map[string]any{"player_id": id})
 	seed(t, pool, "activity_launches", map[string]any{"player_id": id, "instance_id": card})
 	seed(t, pool, "player_card_favorites", map[string]any{"player_id": id, "card_id": card})
 	seed(t, pool, "expeditions", map[string]any{"player_id": id, "card_id": card, "status": "active"})

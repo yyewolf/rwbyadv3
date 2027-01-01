@@ -21,6 +21,8 @@ func TestRulebook(t *testing.T) {
 	b.Rule("duration", Duration)
 	b.Rule("cooldown between two arenas of a server", Cooldown)
 	b.Rule("spawn chance per message (%)", SpawnChancePct)
+	b.Rule("cooldown during a community hunt", HuntCooldown)
+	b.Rule("spawn chance per message during a community hunt (%)", HuntSpawnChancePct)
 	b.Rule("boss level", BossLevel)
 	b.Rule("pool health at start", MaxHealth())
 	b.Rule("pool growth per new damage dealer", PoolPerPlayer)
@@ -40,7 +42,7 @@ func TestRulebook(t *testing.T) {
 			last := now.Add(-c.ago)
 			s.LastArenaAt = &last
 		}
-		b.Linef("%v %v %d -> %v", c.on, c.ago, c.roll, ShouldSpawn(s, now, c.roll))
+		b.Linef("%v %v %d -> %v", c.on, c.ago, c.roll, ShouldSpawn(s, now, c.roll, false))
 	}
 
 	b.Section("Shares of a 14000 pool: player damage -> liens (top)")

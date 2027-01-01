@@ -1,7 +1,7 @@
 {
   "format": 1,
   "dialect": "postgres",
-  "latest": "00034_vote_reward",
+  "latest": "00035_community_hunts",
   "tables": [
     {
       "name": "activity_launches",
@@ -345,6 +345,25 @@
           "onDelete": "SET NULL"
         }
       ]
+    },
+    {
+      "name": "card_releases",
+      "columns": [
+        {
+          "name": "card_id",
+          "type": "text"
+        },
+        {
+          "name": "released_at",
+          "type": "timestamptz"
+        }
+      ],
+      "primaryKey": {
+        "name": "card_releases_pkey",
+        "columns": [
+          "card_id"
+        ]
+      }
     },
     {
       "name": "card_types",
@@ -1330,6 +1349,10 @@
         {
           "name": "box_drops_enabled",
           "type": "boolean"
+        },
+        {
+          "name": "hunt_announcements",
+          "type": "boolean"
         }
       ],
       "primaryKey": {
@@ -1346,6 +1369,106 @@
           ]
         }
       ]
+    },
+    {
+      "name": "hunt_votes",
+      "columns": [
+        {
+          "name": "hunt_id",
+          "type": "uuid"
+        },
+        {
+          "name": "player_id",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "teams",
+          "type": "jsonb"
+        }
+      ],
+      "primaryKey": {
+        "name": "hunt_votes_pkey",
+        "columns": [
+          "hunt_id",
+          "player_id"
+        ]
+      }
+    },
+    {
+      "name": "hunts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "name",
+          "type": "text"
+        },
+        {
+          "name": "status",
+          "type": "text"
+        },
+        {
+          "name": "home_guild_id",
+          "type": "text"
+        },
+        {
+          "name": "teams",
+          "type": "jsonb"
+        },
+        {
+          "name": "goals",
+          "type": "jsonb"
+        },
+        {
+          "name": "ranking",
+          "type": "jsonb"
+        },
+        {
+          "name": "reached",
+          "type": "bigint"
+        },
+        {
+          "name": "starts_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "vote_ends_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamptz"
+        },
+        {
+          "name": "rallied_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      ],
+      "primaryKey": {
+        "name": "hunts_pkey",
+        "columns": [
+          "id"
+        ]
+      }
     },
     {
       "name": "listings",

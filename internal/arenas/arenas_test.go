@@ -39,7 +39,7 @@ func TestShouldSpawn(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ShouldSpawn(tc.s, now, tc.roll); got != tc.want {
+			if got := ShouldSpawn(tc.s, now, tc.roll, false); got != tc.want {
 				t.Fatalf("ShouldSpawn(roll=%d) = %v, want %v", tc.roll, got, tc.want)
 			}
 		})
@@ -75,5 +75,17 @@ func TestSharesEmpty(t *testing.T) {
 	}
 	if shares := Shares([]*models.PveFight{{PlayerID: "a", BossDamage: 100}}, 0); len(shares) != 0 {
 		t.Fatalf("Shares(max=0) = %+v, want none", shares)
+	}
+}
+
+// TestShouldSpawnDuringAHunt: a community hunt shortens the cooldown and
+// raises the chance.
+func TestShouldSpawnDuringAHunt(t *testing.T) {
+	now := time.Now()
+	last := now.Add(-HuntCooldown)
+	s := models.DefaultGuildSetting("guild")
+	s.LastArenaAt = &last
+	if ShouldSpawn(s, now, 0, false) || !ShouldSpawn(s, now, HuntSpawnChancePct-1, true) || ShouldSpawn(s, now, HuntSpawnChancePct, true) {
+		t.Error("the hunt pace is not applied")
 	}
 }

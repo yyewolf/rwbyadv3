@@ -30,6 +30,10 @@ const (
 	// SpawnChancePct is the chance a guild message activity spawns an
 	// arena, in percent.
 	SpawnChancePct = 2
+	// HuntCooldown and HuntSpawnChancePct replace them while a community
+	// hunt counts the arenas won.
+	HuntCooldown       = time.Hour
+	HuntSpawnChancePct = 10
 	// BossLevel is the level of the boss Grimm.
 	BossLevel = 20
 	// MinSharePct is the smallest share of the pool that earns loot.
@@ -87,17 +91,40 @@ func MaxHealth() int {
 	return PoolBase
 }
 
+// pace is how often arenas spawn.
+type pace struct {
+	cooldown  time.Duration
+	chancePct int
+}
+
+// paceAt is the pace at now: faster while a community hunt runs.
+func paceAt(ctx context.Context, db *models.DB, now time.Time) (pace, error) {
+	hunting, err := db.HuntOn(ctx, now)
+	if err != nil {
+		return pace{}, err
+	}
+	return paceOf(hunting), nil
+}
+
+func paceOf(hunting bool) pace {
+	if hunting {
+		return pace{HuntCooldown, HuntSpawnChancePct}
+	}
+	return pace{Cooldown, SpawnChancePct}
+}
+
 // ShouldSpawn says whether a message activity may spawn an arena: the
 // toggle on, the cooldown over, and the roll under the spawn chance. roll
 // is a uniform number in [0, 100).
-func ShouldSpawn(s *models.GuildSetting, now time.Time, roll int) bool {
+func ShouldSpawn(s *models.GuildSetting, now time.Time, roll int, hunting bool) bool {
+	p := paceOf(hunting)
 	if !s.ArenasEnabled {
 		return false
 	}
-	if s.LastArenaAt != nil && now.Sub(*s.LastArenaAt) < Cooldown {
+	if s.LastArenaAt != nil && now.Sub(*s.LastArenaAt) < p.cooldown {
 		return false
 	}
-	return roll < SpawnChancePct
+	return roll < p.chancePct
 }
 
 // Share is one participant's loot share of a won arena.
@@ -158,7 +185,14 @@ func (s *Service) MaybeSpawn(ctx context.Context, guildID, fallbackChannelID str
 		return
 	}
 
-	if !ShouldSpawn(setting, time.Now(), lootkit.Uniform(0, 99).Int(s.deps.Rand)) {
+	now := time.Now()
+	hunting, err := s.deps.DB.HuntOn(ctx, now)
+	if err != nil {
+		slog.Error("could not read the hunt for an arena spawn", "err", err, "guild_id", guildID)
+		return
+	}
+
+	if !ShouldSpawn(setting, now, lootkit.Uniform(0, 99).Int(s.deps.Rand), hunting) {
 		return
 	}
 

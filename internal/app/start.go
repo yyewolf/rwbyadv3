@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/yyewolf/rwbyadv3/internal/releases"
 )
 
 // Start runs the app until Shutdown, or until a part it cannot run without
@@ -22,6 +24,11 @@ func (a *App) Start() error {
 	}
 	if a.deps.Monitor != nil {
 		go a.deps.Monitor.Run(runCtx)
+	}
+
+	// Every module rolls or shows boxes, so each follows the releases.
+	if a.deps.DB != nil {
+		go releases.Watch(runCtx, a.deps.DB)
 	}
 
 	// The bot module opens the gateway; the other modules never do.

@@ -9,6 +9,7 @@ import (
 
 	"github.com/yyewolf/rwbyadv3/internal/admin"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
+	"github.com/yyewolf/rwbyadv3/internal/hunts"
 	"github.com/yyewolf/rwbyadv3/internal/models"
 	"github.com/yyewolf/rwbyadv3/web/api"
 	websession "github.com/yyewolf/rwbyadv3/web/session"
@@ -17,11 +18,12 @@ import (
 // Handler serves the actions of the administration panel.
 type Handler struct {
 	admin *admin.Service
+	hunts *hunts.Service
 }
 
 // NewHandler registers the actions on the huma API, behind Guard.
 func NewHandler(deps *deps.Deps, humaAPI huma.API) {
-	h := &Handler{admin: admin.New(admin.Deps{DB: deps.DB, Jobs: deps.Jobs, Config: deps.Config, Market: deps.Market})}
+	h := &Handler{admin: admin.New(admin.Deps{DB: deps.DB, Jobs: deps.Jobs, Config: deps.Config, Market: deps.Market}), hunts: &hunts.Service{DB: deps.DB, Jobs: deps.Jobs}}
 
 	g := huma.NewGroup(humaAPI, "/apis/admin")
 	guard := Guard(g, deps.Config, "Admin")
@@ -60,6 +62,12 @@ func NewHandler(deps *deps.Deps, humaAPI huma.API) {
 
 	huma.Get(g, "/everyone", h.recipients, guard)
 	huma.Post(g, "/everyone", h.giveEveryone, guard)
+
+	huma.Get(g, "/hunts", h.listHunts, guard)
+	huma.Post(g, "/hunts", h.createHunt, guard)
+	huma.Post(g, "/hunts/{huntId}/goals", h.setHuntGoals, guard)
+	huma.Post(g, "/hunts/{huntId}/skip", h.skipHuntPhase, guard)
+	huma.Post(g, "/hunts/{huntId}/cancel", h.cancelHunt, guard)
 }
 
 func (h *Handler) options(context.Context, *struct{}) (*api.Output[admin.Options], error) {

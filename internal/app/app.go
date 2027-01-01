@@ -29,6 +29,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/env"
 	bus "github.com/yyewolf/rwbyadv3/internal/events"
+	"github.com/yyewolf/rwbyadv3/internal/hunts"
 	"github.com/yyewolf/rwbyadv3/internal/live"
 	"github.com/yyewolf/rwbyadv3/internal/market"
 	"github.com/yyewolf/rwbyadv3/internal/missions"
@@ -183,6 +184,14 @@ func New(options ...Option) *App {
 			DB:      app.deps.DB,
 			Jobs:    app.deps.Jobs,
 			Discord: app.deps.Client.Rest,
+		})
+
+		hunts.RegisterWorkers(app.deps.Workers, hunts.WorkerDeps{
+			Service: &hunts.Service{DB: app.deps.DB, Jobs: app.deps.Jobs},
+			Arenas:  app.deps.Arenas,
+			Discord: app.deps.Client.Rest,
+			Color:   app.deps.Config.App.BotColor,
+			Mention: app.deps.CommandMention,
 		})
 
 		app.deps.Market.RegisterWorkers(app.deps.Workers)

@@ -16,6 +16,7 @@ func TestGuildToggle(t *testing.T) {
 		{name: "duels", key: "duels", found: true, getter: func(s *models.GuildSetting) bool { return s.DuelsEnabled }},
 		{name: "market announcements", key: "market_announcements", found: true, getter: func(s *models.GuildSetting) bool { return s.MarketAnnouncements }},
 		{name: "box drops", key: "box_drops", found: true, getter: func(s *models.GuildSetting) bool { return s.BoxDropsEnabled }},
+		{name: "hunts", key: "hunts", found: true, getter: func(s *models.GuildSetting) bool { return s.HuntAnnouncements }},
 		{name: "arenas", key: "arenas", found: true, getter: func(s *models.GuildSetting) bool { return s.ArenasEnabled }},
 		{name: "unknown", key: "boxes", found: false},
 		{name: "case sensitive", key: "Duels", found: false},

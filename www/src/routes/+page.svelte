@@ -3,6 +3,7 @@
 	import { gsap } from 'gsap';
 	import { CardFan, GameCard, Panel, EASE_OUT } from '@rwby/design-core';
 	import { getCardArtUri } from '#lib/card.js';
+	import HuntPanel from '#lib/hunt/HuntPanel.svelte';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
 	import SiteFooter from '#lib/site/SiteFooter.svelte';
 
@@ -153,6 +154,7 @@
 					{@render ctaButton('/stats/', 'Stats', 'ghost')}
 					{@render ctaButton('/docs/', 'Guide', 'ghost')}
 				</div>
+				<HuntPanel class="mx-auto mt-10 max-w-2xl" />
 				<!-- The tier ramp as a hand of cards: small cards, held tight, until
 				     md, where four md cards fan out in the width. The fan deals
 				     them in, so the gsap entrance leaves them alone. -->

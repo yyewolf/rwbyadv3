@@ -147,4 +147,5 @@ const (
 	SourceBegin   Source = "begin"
 	SourceStar    Source = "star"
 	SourceOpening Source = "opening"
+	SourceHunt    Source = "hunt"
 )

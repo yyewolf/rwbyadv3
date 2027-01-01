@@ -2,6 +2,8 @@
 duration: 15m0s
 cooldown between two arenas of a server: 5h0m0s
 spawn chance per message (%): 2
+cooldown during a community hunt: 1h0m0s
+spawn chance per message during a community hunt (%): 10
 boss level: 20
 pool health at start: 9000
 pool growth per new damage dealer: 5000
