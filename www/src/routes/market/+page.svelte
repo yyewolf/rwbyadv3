@@ -1,106 +1,31 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import { gsap } from 'gsap';
+	import { onMount } from 'svelte';
 	import { Panel } from '@rwby/design-core';
-	import { getLatestListings, getLatestAuctions, marketSSE } from '#lib/market.js';
-	import type { Listing, Auction } from '#lib/types.js';
-	import ListingModal from '../../components/market/listings/ListingModal.svelte';
-	import AuctionModal from '../../components/market/auctions/AuctionModal.svelte';
-	import FeaturedListings from '../../components/market/listings/FeaturedListings.svelte';
-	import FeaturedAuctions from '../../components/market/auctions/FeaturedAuctions.svelte';
+	import { getLatestAuctions, getLatestListings } from '#lib/market/api.js';
+	import AuctionCard from '#lib/market/AuctionCard.svelte';
+	import AuctionModal from '#lib/market/AuctionModal.svelte';
+	import FeaturedRow from '#lib/market/FeaturedRow.svelte';
+	import ListingCard from '#lib/market/ListingCard.svelte';
+	import ListingModal from '#lib/market/ListingModal.svelte';
+	import { live } from '#lib/market/live.svelte.js';
+	import type { Auction, Listing } from '#lib/types.js';
 
-	// References for animation
-	let heroSection: HTMLElement;
-	let featuredListingCards: HTMLElement;
-	let featuredAuctionCards: HTMLElement;
+	let selectedListing = $state.raw<Listing | null>(null);
+	let selectedAuction = $state.raw<Auction | null>(null);
+	let listingsError = $state<string | null>(null);
+	let auctionsError = $state<string | null>(null);
 
-	// Modal states
-	let selectedListing: Listing | null = null;
-	let showListingModal = false;
-	let selectedAuction: Auction | null = null;
-	let showAuctionModal = false;
-
-	// State for latest listings and auctions
-	let latestListings: Listing[] = [];
-	let latestAuctions: Auction[] = [];
-	let isListingsLoading = true;
-	let isAuctionsLoading = true;
-	let listingsError: string | null = null;
-	let auctionsError: string | null = null;
-
-	// Subscribe to SSE updates for latest listings and auctions
-	const unsubscribeListings = marketSSE.latestListings.subscribe((listings) => {
-		latestListings = listings;
-		isListingsLoading = false;
-	});
-
-	const unsubscribeAuctions = marketSSE.latestAuctions.subscribe((auctions) => {
-		latestAuctions = auctions;
-		isAuctionsLoading = false;
-	});
-
-	// Function to animate cards when they update
-	function animateCards(container: HTMLElement | undefined) {
-		if (!container) return;
-
-		setTimeout(() => {
-			gsap.fromTo(
-				container?.querySelectorAll('.featured-card'),
-				{ opacity: 0, y: 20, scale: 0.95 },
-				{
-					opacity: 1,
-					y: 0,
-					scale: 1,
-					stagger: 0.1,
-					duration: 0.6,
-					ease: 'back.out(1.2)'
-				}
-			);
-		}, 100);
-	}
-
-	onMount(async () => {
-		// Hero section animation
-		gsap.fromTo(
-			heroSection,
-			{ opacity: 0, y: 30 },
-			{ opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' }
-		);
-
-		// Connect to SSE and fetch initial data
-		marketSSE.connect();
-
-		// Fetch latest listings initially (will be updated by SSE afterward)
-		try {
-			const listingsResponse = await getLatestListings();
-			latestListings = listingsResponse.data ?? [];
-			isListingsLoading = false;
-
-			// Run animations after data is loaded
-			animateCards(featuredListingCards);
-		} catch (e) {
-			listingsError = e instanceof Error ? e.message : 'Failed to fetch listings';
-			isListingsLoading = false;
-		}
-
-		// Fetch latest auctions initially
-		try {
-			const auctionsResponse = await getLatestAuctions();
-			latestAuctions = auctionsResponse.data ?? [];
-			isAuctionsLoading = false;
-			// Animate auction cards after they load
-			animateCards(featuredAuctionCards);
-		} catch (e) {
-			auctionsError = e instanceof Error ? e.message : 'Failed to fetch auctions';
-			isAuctionsLoading = false;
-		}
-	});
-
-	// Clean up SSE connection and subscription when component unmounts
-	onDestroy(() => {
-		unsubscribeListings();
-		unsubscribeAuctions();
-		marketSSE.disconnect();
+	// The live feed sends the latest sales when it opens. These requests show
+	// them without it, and never replace what it already brought.
+	onMount(() => {
+		getLatestListings().then((res) => {
+			if (res.meta.success) live.latestListings ??= res.data ?? [];
+			else listingsError = res.error.message ?? 'Failed to fetch listings';
+		});
+		getLatestAuctions().then((res) => {
+			if (res.meta.success) live.latestAuctions ??= res.data ?? [];
+			else auctionsError = res.error.message ?? 'Failed to fetch auctions';
+		});
 	});
 </script>
 
@@ -133,10 +58,7 @@
 
 <div>
 	<!-- Hero Section -->
-	<section
-		bind:this={heroSection}
-		class="relative mb-12 overflow-hidden rounded-[var(--ra-radius-lg)]"
-	>
+	<section class="relative mb-12 overflow-hidden rounded-[var(--ra-radius-lg)]">
 		<Panel variant="void">
 			<div class="relative">
 				<h1
@@ -165,46 +87,27 @@
 	<!-- Latest Auctions Section -->
 	<section class="mb-16">
 		<h2 class="font-display text-ink-hi mb-6 text-2xl font-bold tracking-tight">Latest Auctions</h2>
-		<FeaturedAuctions
-			auctions={latestAuctions}
-			isLoading={isAuctionsLoading}
-			error={auctionsError}
-			bind:featuredCards={featuredAuctionCards}
-			on:select={(event) => {
-				selectedAuction = latestAuctions.find((a) => a.id === event.detail.auctionId) || null;
-				if (selectedAuction) showAuctionModal = true;
-			}}
-		/>
+		<FeaturedRow sales={live.latestAuctions} error={auctionsError}>
+			{#snippet card(auction)}
+				<AuctionCard {auction} onselect={(a) => (selectedAuction = a)} />
+			{/snippet}
+		</FeaturedRow>
 	</section>
 
 	<!-- Latest Listings Section -->
 	<section class="mb-16">
 		<h2 class="font-display text-ink-hi mb-6 text-2xl font-bold tracking-tight">Latest Listings</h2>
-		<FeaturedListings
-			listings={latestListings}
-			isLoading={isListingsLoading}
-			error={listingsError}
-			bind:featuredCards={featuredListingCards}
-			on:select={(event) => {
-				selectedListing = latestListings.find((l) => l.id === event.detail.listingId) || null;
-				if (selectedListing) showListingModal = true;
-			}}
-		/>
+		<FeaturedRow sales={live.latestListings} error={listingsError}>
+			{#snippet card(listing)}
+				<ListingCard {listing} onselect={(l) => (selectedListing = l)} />
+			{/snippet}
+		</FeaturedRow>
 	</section>
 
-	{#if selectedListing && showListingModal}
-		<ListingModal
-			listing={selectedListing}
-			show={showListingModal}
-			on:close={() => (showListingModal = false)}
-		/>
+	{#if selectedListing}
+		<ListingModal listing={selectedListing} onclose={() => (selectedListing = null)} />
 	{/if}
-
-	{#if selectedAuction && showAuctionModal}
-		<AuctionModal
-			auction={selectedAuction}
-			show={showAuctionModal}
-			onclose={() => (showAuctionModal = false)}
-		/>
+	{#if selectedAuction}
+		<AuctionModal auction={selectedAuction} onclose={() => (selectedAuction = null)} />
 	{/if}
 </div>

@@ -1,19 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { gsap } from 'gsap';
-	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import { NavBar, Toaster, type NavItem } from '@rwby/design-core';
-	import { marketSSE } from '#lib/sseClient.js';
+	import { live } from '#lib/market/live.svelte.js';
+	import { marketSearch } from '#lib/market/search.svelte.js';
 	import { page } from '$app/state';
 	import { getMe, signInHref, signOutHref, type Me } from '#lib/account.js';
 	import SiteHeader from '#lib/site/SiteHeader.svelte';
 	import SiteFooter from '#lib/site/SiteFooter.svelte';
-
-	// The market grids drive their entrance with ScrollTrigger.
-	gsap.registerPlugin(ScrollTrigger);
+	import { debounce } from '../../utils/debounce.js';
 
 	let { children } = $props();
-	let searchQuery = $state('');
+	let searchQuery = $state(marketSearch.query);
 	// Who is signed in: undefined while the check runs, so the header shows
 	// neither button until it knows.
 	let me = $state<Me | null | undefined>(undefined);
@@ -30,19 +27,16 @@
 	const accountLink =
 		'font-display bg-surface border-line text-ink rounded-[var(--ra-radius-md)] border px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] hover:brightness-110';
 
-	// The section bar holds the market's single search field: the pages
-	// listen for the 'search' event on document.
-	function handleSearchInput(event: Event) {
-		document.dispatchEvent(
-			new CustomEvent('search', {
-				detail: { query: (event.target as HTMLInputElement).value }
-			})
-		);
-	}
+	// The section bar holds the market's single search field. The pages search
+	// once the typing pauses.
+	const search = debounce(() => {
+		marketSearch.query = searchQuery;
+	}, 500);
 
 	onMount(() => {
-		marketSSE.connect();
 		getMe().then((player) => (me = player));
+		// The one live connection of every market page.
+		return live.connect();
 	});
 </script>
 
@@ -115,7 +109,7 @@
 				</div>
 				<input
 					bind:value={searchQuery}
-					oninput={handleSearchInput}
+					oninput={search}
 					id="search"
 					name="search"
 					type="search"
