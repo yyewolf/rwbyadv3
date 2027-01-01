@@ -4,33 +4,17 @@
 	import {
 		fmtCompact,
 		getActivity,
-		ranges,
 		type Activity,
 		type ChartSeries,
-		type GameStats,
-		type Range
+		type GameStats
 	} from '#lib/admin/api.js';
+	import RangePicker from '#lib/admin/RangePicker.svelte';
+	import { RangeStats } from '#lib/admin/rangeStats.svelte.js';
 
-	let data = $state<Activity | null>(null);
-	let range = $state<Range>('30d');
-	let error = $state<string | null>(null);
+	const stats = new RangeStats(getActivity, 'Could not load the activity.');
+	const data = $derived(stats.data);
 
-	let requestSeq = 0;
-
-	async function load(r: Range) {
-		range = r;
-		const seq = ++requestSeq;
-		error = null;
-		const res = await getActivity(r);
-		if (seq !== requestSeq) return;
-		if (res.meta?.success === true) {
-			data = res.data;
-		} else {
-			error = res.error?.message ?? 'Could not load the activity.';
-		}
-	}
-
-	onMount(() => load('30d'));
+	onMount(() => stats.load());
 
 	const launchesSeries = $derived<ChartSeries[]>(
 		data ? [{ label: 'Activity launches', data: data.activityLaunches.map((p) => p.count) }] : []
@@ -83,25 +67,11 @@
 		<h1 class="font-display text-ink-hi text-xl font-bold">Activity</h1>
 		<p class="text-ink-faint text-sm">What players run, how many show up, who wins.</p>
 	</div>
-	<div class="flex gap-1" role="group" aria-label="Range">
-		{#each ranges as r (r)}
-			<button
-				type="button"
-				onclick={() => load(r)}
-				aria-pressed={range === r}
-				class="font-display rounded-[var(--ra-radius-md)] border px-3 py-1.5 text-xs font-semibold tracking-wider uppercase transition duration-150 ease-[var(--ra-ease-out)] {range ===
-				r
-					? 'border-torch text-torch-bright bg-[color-mix(in_oklab,var(--ra-torch)_14%,transparent)]'
-					: 'border-line text-ink-lo hover:text-ink-hi'}"
-			>
-				{r}
-			</button>
-		{/each}
-	</div>
+	<RangePicker range={stats.range} onpick={stats.load} />
 </header>
 
-{#if error}
-	<p class="text-danger text-sm" role="alert">{error}</p>
+{#if stats.error}
+	<p class="text-danger text-sm" role="alert">{stats.error}</p>
 {/if}
 
 {#if data}
@@ -169,6 +139,6 @@
 			{/if}
 		</section>
 	</div>
-{:else if !error}
+{:else if !stats.error}
 	<p class="text-ink-lo text-sm">Loading…</p>
 {/if}

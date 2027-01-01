@@ -46,26 +46,16 @@ func (c *Card) PartialString() string {
 	return fmt.Sprintf("%s lvl %d %s (%.2f%%%s)", c.RarityString(), c.Level, def.Name, c.IndividualValue, c.evSuffix())
 }
 
-func (c *Card) RarityString() (x string) {
-	switch c.Rarity {
-	case 0: // Common
-		x = "□ Common"
-	case 1: // Uncommon
-		x = "◇ Uncommon"
-	case 2: // Rare
-		x = "♡ Rare"
-	case 3: // Very Rare
-		x = "♤ Very Rare"
-	case 4: // Legendary
-		x = "♧ Legendary"
-	case 5: // Collector
-		x = "☆ Collector"
-	}
+// raritySymbols mark the rarities in text, common to collector.
+var raritySymbols = [...]string{"□", "◇", "♡", "♤", "♧", "☆"}
 
-	for i := 0; i < c.Buffs; i++ {
-		x += "+"
+// RarityString is the card's rarity with its symbol and a plus for each buff.
+func (c *Card) RarityString() string {
+	var name string
+	if c.Rarity >= 0 && c.Rarity < len(raritySymbols) {
+		name = raritySymbols[c.Rarity] + " " + cards.RarityName(c.Rarity)
 	}
-	return x
+	return name + strings.Repeat("+", c.Buffs)
 }
 
 // IsGrimm reports whether the card's definition is a Grimm card. A

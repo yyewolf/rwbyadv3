@@ -2,13 +2,13 @@ package monitoring
 
 import (
 	"context"
-	"math"
 	"sort"
 	"time"
 
 	"github.com/skudra-go/ant"
 
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/monitor"
 	"github.com/yyewolf/rwbyadv3/web/api"
 )
 
@@ -157,7 +157,7 @@ func (h *Handler) marketMedians(ctx context.Context, from, to time.Time) ([]medi
 			CardType: cardType,
 			Sales:    p.sales,
 			Volume:   p.volume,
-			Median:   medianInt64(p.list),
+			Median:   monitor.Median(p.list),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -197,7 +197,7 @@ func loadMedians(ctx context.Context, db *models.DB, from, to time.Time) (map[st
 	}
 	medians := make(map[string]int64, len(perType))
 	for cardType, prices := range perType {
-		medians[cardType] = medianInt64(prices)
+		medians[cardType] = monitor.Median(prices)
 	}
 	return medians, nil
 }
@@ -213,18 +213,4 @@ func (h *Handler) cardTypeName(ctx context.Context, cardType string) (string, er
 		return "", handleErr("could not read the card type", err)
 	}
 	return t.Name, nil
-}
-
-// medianInt64 is the interpolated middle of a list, sorted in place: the
-// middle value, or the mean of the two middles for an even count.
-func medianInt64(ps []int64) int64 {
-	if len(ps) == 0 {
-		return 0
-	}
-	sort.Slice(ps, func(i, j int) bool { return ps[i] < ps[j] })
-	m := len(ps) / 2
-	if len(ps)%2 == 1 {
-		return ps[m]
-	}
-	return int64(math.Round((float64(ps[m-1]) + float64(ps[m])) / 2))
 }

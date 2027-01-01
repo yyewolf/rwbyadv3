@@ -4,6 +4,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/handler"
 	"github.com/yyewolf/rwbyadv3/internal/builder"
+	"github.com/yyewolf/rwbyadv3/internal/cards"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 )
 
@@ -69,14 +70,7 @@ func InventoryCommand(deps *deps.Deps) builder.Command {
 				discord.ApplicationCommandOptionInt{
 					Name:        "rarity",
 					Description: "Only show cards of this rarity",
-					Choices: []discord.ApplicationCommandOptionChoiceInt{
-						{Name: "Common", Value: 0},
-						{Name: "Uncommon", Value: 1},
-						{Name: "Rare", Value: 2},
-						{Name: "Very Rare", Value: 3},
-						{Name: "Legendary", Value: 4},
-						{Name: "Collector", Value: 5},
-					},
+					Choices:     rarityChoices(),
 				},
 				discord.ApplicationCommandOptionInt{
 					Name:        "min_level",
@@ -101,4 +95,13 @@ func InventoryCommand(deps *deps.Deps) builder.Command {
 
 func (cmd *inventoryCommand) HandleCommand(event *handler.CommandEvent) error {
 	return cmd.paginator.show(cmd.deps, inventoryView, event, filtersFromOptions(event.SlashCommandInteractionData()))
+}
+
+// rarityChoices is every rarity, for the filter's picker.
+func rarityChoices() []discord.ApplicationCommandOptionChoiceInt {
+	choices := make([]discord.ApplicationCommandOptionChoiceInt, len(cards.RarityNames))
+	for rarity, name := range cards.RarityNames {
+		choices[rarity] = discord.ApplicationCommandOptionChoiceInt{Name: name, Value: rarity}
+	}
+	return choices
 }

@@ -1,12 +1,15 @@
 package live
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 
 	"github.com/yyewolf/rwbyadv3/internal/activities"
+	"github.com/yyewolf/rwbyadv3/internal/arenas"
 	"github.com/yyewolf/rwbyadv3/internal/cards"
 )
 
@@ -51,6 +54,15 @@ type stateDuel struct {
 	ID string `json:"id"`
 }
 
+// refusal is a state request the page may not make: its status and the code the
+// page reads.
+type refusal struct {
+	status int
+	code   string
+}
+
+func (e *refusal) Error() string { return e.code }
+
 // serveState answers the Activity page's first question: is there an arena
 // running in my guild right now? A player outside the instance learns
 // nothing but the refusal.
@@ -60,130 +72,131 @@ func (h *Hub) serveState(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The page sends the session on the query, like on the websocket; a
-	// bearer header or the web session cookie work too.
-	sessionID := r.URL.Query().Get("session")
-	if sessionID == "" {
-		if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && strings.TrimSpace(token) != "" {
-			sessionID = strings.TrimSpace(token)
-		}
+	resp, err := h.state(r)
+	if refused, ok := errors.AsType[*refusal](err); ok {
+		writeStateJSON(rw, refused.status, map[string]string{"error": refused.code})
+		return
 	}
-	if sessionID == "" {
-		if cookie, err := r.Cookie("session"); err == nil {
-			sessionID = cookie.Value
-		}
-	}
-	playerID, err := h.store.SessionPlayer(r.Context(), sessionID)
 	if err != nil {
-		if errors.Is(err, ErrBadSession) {
-			writeStateJSON(rw, http.StatusUnauthorized, map[string]string{"error": "bad_session"})
-			return
-		}
-		h.log.Error("arena state could not read the session", "err", err)
+		h.log.Error("could not build the arena state", "err", err)
 		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
 		return
 	}
+	writeStateJSON(rw, http.StatusOK, resp)
+}
 
-	instanceID := r.URL.Query().Get("instance")
-	guildID, err := h.store.GuildOf(r.Context(), instanceID, playerID)
+// stateSession is the request's session id. The page sends it on the query,
+// like on the websocket; a bearer header or the web session cookie work too.
+func stateSession(r *http.Request) string {
+	if id := r.URL.Query().Get("session"); id != "" {
+		return id
+	}
+	if token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok && strings.TrimSpace(token) != "" {
+		return strings.TrimSpace(token)
+	}
+	if cookie, err := r.Cookie("session"); err == nil {
+		return cookie.Value
+	}
+	return ""
+}
+
+// state gathers what the page opens on. Its error is a *refusal when the
+// request is not the player's to make.
+func (h *Hub) state(r *http.Request) (*stateResponse, error) {
+	ctx, query := r.Context(), r.URL.Query()
+
+	playerID, err := h.store.SessionPlayer(ctx, stateSession(r))
+	if errors.Is(err, ErrBadSession) {
+		return nil, &refusal{http.StatusUnauthorized, "bad_session"}
+	}
 	if err != nil {
-		if errors.Is(err, ErrForeignInstance) || errors.Is(err, activities.ErrNoInstance) {
-			writeStateJSON(rw, http.StatusForbidden, map[string]string{"error": "foreign_instance"})
-			return
-		}
-		h.log.Error("arena state could not read the activity instance", "err", err, "instance", instanceID)
-		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-		return
+		return nil, fmt.Errorf("read the session: %w", err)
 	}
 
-	state, nextAt, err := h.store.ActiveArena(r.Context(), guildID)
+	instanceID := query.Get("instance")
+	guildID, err := h.store.GuildOf(ctx, instanceID, playerID)
+	if errors.Is(err, ErrForeignInstance) || errors.Is(err, activities.ErrNoInstance) {
+		return nil, &refusal{http.StatusForbidden, "foreign_instance"}
+	}
 	if err != nil {
-		h.log.Error("arena state could not read the guild's arena", "err", err, "guild", guildID)
-		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-		return
+		return nil, fmt.Errorf("read activity instance %s: %w", instanceID, err)
 	}
 
-	resp := stateResponse{ChannelDuels: []ChannelDuel{}}
+	resp := &stateResponse{ChannelDuels: []ChannelDuel{}}
+
+	arena, nextAt, err := h.store.ActiveArena(ctx, guildID)
+	if err != nil {
+		return nil, fmt.Errorf("read the arena of guild %s: %w", guildID, err)
+	}
 	if nextAt != nil {
-		unix := nextAt.Unix()
-		resp.NextAt = &unix
+		resp.NextAt = new(nextAt.Unix())
 	}
-	if state != nil {
-		name := state.BossType
-		if def := cards.Cards[state.BossType]; def != nil {
-			name = def.Name
-		}
-		resp.Arena = &stateArena{
-			ID:       state.ID.String(),
-			Boss:     state.BossType,
-			BossName: name,
-			EndsAt:   state.EndsAt.Unix(),
-		}
+	if arena != nil {
+		resp.Arena = arenaOf(arena)
 	}
 
-	left, err := h.store.DungeonsLeft(r.Context(), playerID)
+	resp.DungeonsLeft, err = h.store.DungeonsLeft(ctx, playerID)
 	if err != nil {
-		h.log.Error("arena state could not read the dungeon uses", "err", err, "player", playerID)
-		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-		return
+		return nil, fmt.Errorf("read the dungeon uses of player %s: %w", playerID, err)
 	}
-	resp.DungeonsLeft = left
-
-	run, err := h.store.ActiveRun(r.Context(), playerID)
+	run, err := h.store.ActiveRun(ctx, playerID)
 	if err != nil {
-		h.log.Error("arena state could not read the active run", "err", err, "player", playerID)
-		writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-		return
+		return nil, fmt.Errorf("read the active run of player %s: %w", playerID, err)
 	}
 	if run != nil {
-		resp.Dungeon = &stateDungeon{ID: run.ID.String(), Left: left}
+		resp.Dungeon = &stateDungeon{ID: run.ID.String(), Left: resp.DungeonsLeft}
 	}
 
 	if h.duels != nil {
-		id, err := h.duels.Find(r.Context(), playerID, "")
-		switch {
-		case err == nil:
-			resp.Duel = &stateDuel{ID: id.String()}
-		case errors.Is(err, ErrNoDuel):
-		default:
-			h.log.Error("arena state could not read the player's duel", "err", err, "player", playerID)
-			writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-			return
+		if resp.Duel, err = openFight(ctx, h.duels, playerID); err != nil {
+			return nil, fmt.Errorf("read the duel of player %s: %w", playerID, err)
 		}
-		if channel := r.URL.Query().Get("channel"); channel != "" {
-			list, err := h.duels.ChannelDuels(r.Context(), channel)
+		if channel := query.Get("channel"); channel != "" {
+			duels, err := h.duels.ChannelDuels(ctx, channel)
 			if err != nil {
-				h.log.Error("arena state could not list the channel's duels", "err", err, "channel", channel)
-				writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-				return
+				return nil, fmt.Errorf("list the duels of channel %s: %w", channel, err)
 			}
-			if list != nil {
-				resp.ChannelDuels = list
+			if duels != nil {
+				resp.ChannelDuels = duels
 			}
 		}
 	}
 
 	if h.grimm != nil {
-		id, err := h.grimm.Find(r.Context(), playerID, "")
-		switch {
-		case err == nil:
-			resp.Grimm = &stateDuel{ID: id.String()}
-		case errors.Is(err, ErrNoDuel):
-		default:
-			h.log.Error("arena state could not read the player's grimm fight", "err", err, "player", playerID)
-			writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-			return
+		if resp.Grimm, err = openFight(ctx, h.grimm, playerID); err != nil {
+			return nil, fmt.Errorf("read the grimm fight of player %s: %w", playerID, err)
 		}
-		left, err := h.grimm.RewardsLeft(r.Context(), playerID)
-		if err != nil {
-			h.log.Error("arena state could not read the grimm rewards left", "err", err, "player", playerID)
-			writeStateJSON(rw, http.StatusInternalServerError, map[string]string{"error": "internal"})
-			return
+		if resp.GrimmRewardsLeft, err = h.grimm.RewardsLeft(ctx, playerID); err != nil {
+			return nil, fmt.Errorf("read the grimm rewards left of player %s: %w", playerID, err)
 		}
-		resp.GrimmRewardsLeft = left
 	}
+	return resp, nil
+}
 
-	writeStateJSON(rw, http.StatusOK, resp)
+// arenaOf is the guild's running arena as the page shows it.
+func arenaOf(a *arenas.ArenaState) *stateArena {
+	name := a.BossType
+	if def := cards.Cards[a.BossType]; def != nil {
+		name = def.Name
+	}
+	return &stateArena{
+		ID:       a.ID.String(),
+		Boss:     a.BossType,
+		BossName: name,
+		EndsAt:   a.EndsAt.Unix(),
+	}
+}
+
+// openFight is the player's open fight of a source, nil when there is none.
+func openFight(ctx context.Context, source DuelSource, playerID string) (*stateDuel, error) {
+	id, err := source.Find(ctx, playerID, "")
+	if errors.Is(err, ErrNoDuel) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &stateDuel{ID: id.String()}, nil
 }
 
 func writeStateJSON(rw http.ResponseWriter, status int, body any) {

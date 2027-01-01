@@ -56,7 +56,13 @@ type FightWelcome = {
 };
 
 /** What every mode's snapshot carries. */
-type FightSnapshot = { k: number; ph: string; p: PlayerSnap[]; tg?: Telegraph[]; ev?: Event[] };
+export type FightSnapshot = {
+	k: number;
+	ph: string;
+	p: PlayerSnap[];
+	tg?: Telegraph[];
+	ev?: Event[];
+};
 
 type Connection = { readonly open: boolean; send(o: InputMsg): void };
 

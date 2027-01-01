@@ -147,6 +147,21 @@ func (h *Handler) upgradeState(ctx context.Context, in *upgradeCardInput) (*upgr
 	return &upgradeStateOutput{Body: *state}, nil
 }
 
+// changedCard answers the Forge's state of a card a request just changed.
+func (h *Handler) changedCard(ctx context.Context, playerID string, cardID uuid.UUID) (*upgradeStateOutput, error) {
+	card, err := models.WithCardDetails(h.deps.DB.Cards.Where(ant.Eq(&models.Cards.ID, cardID))).Single(ctx)
+	if err != nil {
+		slog.Error("activity upgrade: could not load the card", "err", err, "card", cardID)
+		return nil, api.InternalError("could not load the card")
+	}
+
+	state, err := h.forgeState(ctx, playerID, card)
+	if err != nil {
+		return nil, err
+	}
+	return &upgradeStateOutput{Body: *state}, nil
+}
+
 // upgradeStart takes the entry fee and opens the session, and answers the
 // Forge's state after it.
 func (h *Handler) upgradeStart(ctx context.Context, in *upgradeStartInput) (*upgradeStateOutput, error) {
@@ -165,17 +180,7 @@ func (h *Handler) upgradeStart(ctx context.Context, in *upgradeStartInput) (*upg
 		return nil, api.InternalError("could not start the upgrade")
 	}
 
-	card, err := models.WithCardDetails(h.deps.DB.Cards.Where(ant.Eq(&models.Cards.ID, cardID))).Single(ctx)
-	if err != nil {
-		slog.Error("activity upgrade: could not load the card", "err", err, "card", cardID)
-		return nil, api.InternalError("could not load the card")
-	}
-
-	state, err := h.forgeState(ctx, playerID, card)
-	if err != nil {
-		return nil, err
-	}
-	return &upgradeStateOutput{Body: *state}, nil
+	return h.changedCard(ctx, playerID, cardID)
 }
 
 // buffRefusal maps a buff refusal to the Activity's error answer: the same
@@ -213,17 +218,7 @@ func (h *Handler) upgradeBuff(ctx context.Context, in *upgradeBuffInput) (*upgra
 		return nil, api.InternalError("could not buff the card")
 	}
 
-	card, err := models.WithCardDetails(h.deps.DB.Cards.Where(ant.Eq(&models.Cards.ID, cardID))).Single(ctx)
-	if err != nil {
-		slog.Error("activity upgrade: could not load the card", "err", err, "card", cardID)
-		return nil, api.InternalError("could not load the card")
-	}
-
-	state, err := h.forgeState(ctx, playerID, card)
-	if err != nil {
-		return nil, err
-	}
-	return &upgradeStateOutput{Body: *state}, nil
+	return h.changedCard(ctx, playerID, cardID)
 }
 
 // upgradePush rolls one push on the session the Forge names.
