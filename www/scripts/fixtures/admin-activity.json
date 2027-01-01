@@ -39,6 +39,12 @@
 			{ "day": "2026-12-17", "count": 9 }
 		],
 		"dungeon": { "games": 340, "wins": 300, "winRate": 0.882 },
+		"dustMines": {
+			"minesFound": 48,
+			"crystalsTaken": 61,
+			"crystalsPaid": 52,
+			"crystalsLost": 9
+		},
 		"duel": { "games": 210, "wins": 104, "winRate": 0.495 },
 		"arena": { "games": 45, "wins": 12, "winRate": 0.267 },
 		"pve": { "games": 980, "wins": 782, "winRate": 0.798 }

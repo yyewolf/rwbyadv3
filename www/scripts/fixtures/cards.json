@@ -1,11 +1,11 @@
 // Fixture card catalog, matching web/views Card (role Public): snake_case,
 // relations under "edges", zero values left out. Rarities span every tier 0-5.
 // card_type doubles as the CDN slug: /cdn/cards/<card_type>/icon.webp.
-// Market and trade fixtures point at these cards with {"$ref": "<key>"}.
+// Market fixtures point at these cards with {"$ref": "<key>"}.
 {
 	"jaune": {
 		"id": "c0a10000-0000-4000-8000-000000000001",
-		"card_type": "jaune",
+		"card_type": "jaune-arc",
 		"level": 3,
 		"rarity": 0,
 		"individual_value": 41.21,
@@ -21,7 +21,7 @@
 	},
 	"penny": {
 		"id": "c0a10000-0000-4000-8000-000000000003",
-		"card_type": "penny",
+		"card_type": "penny-polendina",
 		"level": 5,
 		"rarity": 1,
 		"individual_value": 63.47,
@@ -37,7 +37,7 @@
 	},
 	"blake": {
 		"id": "c0a10000-0000-4000-8000-000000000005",
-		"card_type": "blake",
+		"card_type": "blake-belladonna",
 		"level": 7,
 		"rarity": 2,
 		"individual_value": 78.55,
@@ -53,7 +53,7 @@
 	},
 	"weiss": {
 		"id": "c0a10000-0000-4000-8000-000000000007",
-		"card_type": "weiss",
+		"card_type": "weiss-schnee",
 		"level": 9,
 		"rarity": 3,
 		"individual_value": 84.92,
@@ -69,7 +69,7 @@
 	},
 	"pyrrha": {
 		"id": "c0a10000-0000-4000-8000-000000000013",
-		"card_type": "pyrrha",
+		"card_type": "pyrrha-nikos",
 		"level": 10,
 		"rarity": 3,
 		"individual_value": 87.31,
@@ -85,7 +85,7 @@
 	},
 	"qrow": {
 		"id": "c0a10000-0000-4000-8000-000000000010",
-		"card_type": "qrow",
+		"card_type": "qrow-branwen",
 		"level": 14,
 		"rarity": 4,
 		"individual_value": 96.02,
@@ -105,11 +105,17 @@
 		"level": 20,
 		"rarity": 5,
 		"individual_value": 99.18,
-		"edges": { "type": { "id": "ruby/summer", "name": "Ruby Rose Summer Edition", "categories": ["Team RWBY", "Summer"] } }
+		"edges": {
+			"type": {
+				"id": "ruby/summer",
+				"name": "Ruby Rose Summer Edition",
+				"categories": ["Team RWBY", "Summer"]
+			}
+		}
 	},
 	"yang": {
 		"id": "c0a10000-0000-4000-8000-000000000012",
-		"card_type": "yang",
+		"card_type": "yang-xiao-long",
 		"level": 22,
 		"rarity": 5,
 		"individual_value": 98.41,
