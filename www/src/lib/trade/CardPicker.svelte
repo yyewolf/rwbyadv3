@@ -122,9 +122,13 @@
 		gap: 10px;
 		justify-items: center;
 	}
+	/* A card with EV is a line taller: the row's other cards match it. */
+	li,
+	.pick {
+		display: flex;
+	}
 	.pick {
 		position: relative;
-		display: block;
 		padding: 0;
 		border: 0;
 		background: none;
