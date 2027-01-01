@@ -20,6 +20,7 @@ import (
 	"github.com/yyewolf/rwbyadv3/internal/ledger"
 	"github.com/yyewolf/rwbyadv3/internal/lootbox"
 	"github.com/yyewolf/rwbyadv3/internal/models"
+	"github.com/yyewolf/rwbyadv3/internal/notifications"
 	"github.com/yyewolf/rwbyadv3/internal/releases"
 )
 
@@ -314,9 +315,9 @@ func (w *rewardWorker) Work(ctx context.Context, job *river.Job[RewardArgs]) err
 	return w.d.reward(ctx, job.Args)
 }
 
-// reward gives each fighter one box of the released team. A run that stops
+// reward gives each fighter one box of the released team and tells them. A run that stops
 // halfway is retried and goes on with who still misses it.
-func (s *Service) reward(ctx context.Context, a RewardArgs) error {
+func (s WorkerDeps) reward(ctx context.Context, a RewardArgs) error {
 	h, err := s.DB.Hunts.Find(ctx, a.HuntID)
 	if err != nil {
 		return err
@@ -349,10 +350,13 @@ func (s *Service) reward(ctx context.Context, a RewardArgs) error {
 	return nil
 }
 
-func (s *Service) rewardOne(ctx context.Context, h *models.Hunt, goal int, playerID string) error {
+// rewardOne gives one fighter their box, and queues the DM once it is theirs.
+func (s WorkerDeps) rewardOne(ctx context.Context, h *models.Hunt, goal int, playerID string) error {
 	ref := fmt.Sprintf("%s:%d", h.ID, goal)
-	return s.DB.Tx(ctx, func(tx *models.DB) error {
-		_, err := tx.Players.Where(ant.Eq(&models.Players.ID, playerID)).ForUpdate().Single(ctx)
+	var given *models.Player
+	err := s.DB.Tx(ctx, func(tx *models.DB) error {
+		given = nil
+		player, err := tx.Players.Where(ant.Eq(&models.Players.ID, playerID)).ForUpdate().Single(ctx)
 		if models.IsNotFound(err) {
 			return nil // erased meanwhile
 		}
@@ -366,6 +370,12 @@ func (s *Service) rewardOne(ctx context.Context, h *models.Hunt, goal int, playe
 		if err != nil || had {
 			return err
 		}
+		given = player
 		return lootbox.GrantSpecial(ctx, tx, ledger.SourceHunt, playerID, "", h.Ranking.V[goal], cards.Cards, ledger.WithRef(ref))
 	})
+	if err != nil || given == nil {
+		return err
+	}
+	notifications.DispatchDm(s.Jobs, given, notifications.DmCategoryHunts, boxNotice(h, goal, s.Color, s.Mention))
+	return nil
 }
