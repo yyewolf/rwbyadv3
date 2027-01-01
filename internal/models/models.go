@@ -295,10 +295,22 @@ type Daily struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 
-	PlayerID   string `ant:"unique"`
+	PlayerID string `ant:"unique"`
+	// HasVoted marks a vote that waits for /daily: votes paid that way until
+	// they paid on arrival. TODO(votes): drop it with votes.ClaimPending.
 	HasVoted   bool
 	LastVoteAt time.Time
 	Streak     int64
+	// LastVoteReward is what the last vote paid, shown again by /daily.
+	// nil until a vote pays on arrival.
+	LastVoteReward ant.JSON[*VoteReward]
+}
+
+// VoteReward is what one vote paid, stored as jsonb on the player's daily
+// row. A gift added later (a box) becomes a new field: rows written before
+// it read it as zero.
+type VoteReward struct {
+	Liens int64 `json:"liens"`
 }
 
 func (Daily) Configure(b *ant.ModelBuilder[Daily]) {

@@ -505,11 +505,11 @@ export const COMMAND_MENUS: DocMenu[] = [
 		},
 			{
 				name: "daily",
-				description: "Get a daily reward for voting on Top.GG",
+				description: "See what your last Top.GG vote paid",
 				entries: [
 					{
 						path: "daily",
-						description: "Get a daily reward for voting on Top.GG",
+						description: "See what your last Top.GG vote paid",
 						options: [
 					]
 				},

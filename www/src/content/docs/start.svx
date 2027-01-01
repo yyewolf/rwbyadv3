@@ -25,7 +25,7 @@ Until you have done each once, the game's Home lists the first steps: open your 
 - `/dungeons` sends that card into a dungeon.
 - `/duel challenge` picks a fight with another player.
 
-`/daily` pays a reward for voting for the bot on Top.GG, once a day. `/star` pays one Rare box for starring the repository on GitHub, once per player and once per GitHub account. The GitHub account must be at least 30 days old.
+Each vote for the bot on Top.GG pays Liens at once, more each day of your streak. Top.GG takes one vote every 12 hours, and a vote more than a day after the last one starts a new streak. `/daily` shows what your last vote paid and when you can vote again. `/star` pays one Rare box for starring the repository on GitHub, once per player and once per GitHub account. The GitHub account must be at least 30 days old.
 
 ## Get help
 
@@ -43,6 +43,6 @@ Until you have done each once, the game's Home lists the first steps: open your 
 - `/open`: Open a lootbox.
 - `/dungeons`: Enter a dungeon with your selected card.
 - `/duel challenge`: Challenge another player.
-- `/daily`: Daily reward for voting on Top.GG.
+- `/daily`: What your last Top.GG vote paid.
 - `/star`: A Rare box for starring the repository.
 - `/help`: Lists every command by menu.
