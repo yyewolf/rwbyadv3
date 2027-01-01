@@ -90,18 +90,30 @@ func Describe(s *State) string {
 	}
 }
 
+// command mentions a slash command, by its plain name without a mention.
+func command(mention func(string) string, name string) string {
+	if mention != nil {
+		if m := mention(name); m != "" {
+			return m
+		}
+	}
+	return "`/" + name + "`"
+}
+
+// boxNotice is the DM telling a fighter that the box of a team arrived.
+func boxNotice(h *models.Hunt, goal, color int, mention func(string) string) discord.MessageCreate {
+	team := h.Ranking.V[goal]
+	return discord.NewMessageCreate().AddEmbeds(discord.NewEmbed().
+		WithTitle("🎁 You got a box of "+team).
+		WithDescriptionf("You helped release **%s** in %s. Open your box with %s.", team, h.Name, command(mention, "open")).
+		WithColor(color))
+}
+
 // Notice is the announcement of one step. It reports false when the hunt is
 // not there yet.
 func Notice(s *State, notice string, goal, color int, mention func(string) string) (discord.MessageCreate, bool) {
 	h := s.Hunt
-	cmd := func(name string) string {
-		if mention != nil {
-			if m := mention(name); m != "" {
-				return m
-			}
-		}
-		return "`/" + name + "`"
-	}
+	cmd := func(name string) string { return command(mention, name) }
 
 	var title, text string
 	switch notice {

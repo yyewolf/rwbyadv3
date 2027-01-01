@@ -228,7 +228,7 @@ func TestHuntRunsByItself(t *testing.T) {
 
 	// Its boxes go to who earned a share, once.
 	for range 2 {
-		if err := s.reward(ctx, RewardArgs{HuntID: h.ID, Goal: 0}); err != nil {
+		if err := (WorkerDeps{Service: s}).reward(ctx, RewardArgs{HuntID: h.ID, Goal: 0}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -238,6 +238,9 @@ func TestHuntRunsByItself(t *testing.T) {
 	}
 	if len(boxes) != 1 || boxes[0].PlayerID != "p1" || *boxes[0].SetID != "Team C" {
 		t.Errorf("%d boxes, want one of Team C for p1", len(boxes))
+	}
+	if n := queued(t, pool, "send_dm"); n != 1 {
+		t.Errorf("%d DMs, want one for the one box", n)
 	}
 
 	// The finale is for every server, and the end closes it.

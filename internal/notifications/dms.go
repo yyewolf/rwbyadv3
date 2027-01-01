@@ -23,6 +23,8 @@ const (
 	DmCategoryDungeons    = "dungeons"
 	DmCategoryDaily       = "daily"
 	DmCategoryMissions    = "missions"
+	// Hunts has no setting: a hunt sends one DM per goal at most.
+	DmCategoryHunts = "hunts"
 )
 
 // SendDmArgs sends a direct message to a player. Components travel apart

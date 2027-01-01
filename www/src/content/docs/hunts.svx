@@ -16,7 +16,7 @@ Every arena won in any server counts, as long as the boss appeared during the hu
 
 Bosses appear more often: each message has a 10 percent chance to summon one, at least 1 hour after the last. In the last hour, a boss attacks every server with an announcement channel.
 
-When a goal is reached, everyone who earned a share of a won arena in the hunt gets a special box of the released team.
+When a goal is reached, everyone who earned a share of a won arena in the hunt gets a special box of the released team. The bot sends you a DM when it arrives.
 
 ## In your server
 
