@@ -5,6 +5,18 @@ grouped by kind. The player-facing notes live at /changelog/ on the site
 and in the Discord patch notes, built from the `player:` commit trailer
 by tools/changelog.py.
 
+## [2.7.0] - 2027-01-01
+### Added
+
+- **votes:** Pay the vote reward when the vote arrives ([#217](https://github.com/yyewolf/rwbyadv3/pull/217))
+- **hunts:** Community hunts that release held back teams
+- **comeback:** Tell the servers that kept the bot that the game is back
+- **hunts:** Tell fighters their box arrived
+### Fixed
+
+- **notifications:** Cancel dm jobs when the bot shares no guild with the player
+- **config:** Accept announcement channels
+
 ## [2.6.0] - 2026-12-31
 ### Added
 
@@ -619,6 +631,7 @@ by tools/changelog.py.
 - Auth source
 - Mongo auth
 
+[2.7.0]: https://github.com/yyewolf/rwbyadv3/compare/2.6.1...2.7.0
 [2.6.0]: https://github.com/yyewolf/rwbyadv3/compare/2.5.1...2.6.0
 [2.5.1]: https://github.com/yyewolf/rwbyadv3/compare/2.5.0...2.5.1
 [2.5.0]: https://github.com/yyewolf/rwbyadv3/compare/2.4.0...2.5.0
