@@ -44,6 +44,7 @@ type Options struct {
 	MaxSuspendDays int   `json:"maxSuspendDays"`
 	MaxGiftAmount  int64 `json:"maxGiftAmount"`
 	MaxGiftBoxes   int64 `json:"maxGiftBoxes"`
+	MaxNote        int   `json:"maxNote"`
 }
 
 // GrantOptions lists what can be given, sorted by name. Only sets a set box
@@ -65,6 +66,7 @@ func GrantOptions() Options {
 		MaxSuspendDays: MaxSuspendDays,
 		MaxGiftAmount:  MaxGiftAmount,
 		MaxGiftBoxes:   MaxGiftBoxes,
+		MaxNote:        maxNote,
 	}
 
 	for id, card := range cards.Cards {

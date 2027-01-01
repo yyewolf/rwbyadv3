@@ -283,6 +283,7 @@ export function formatEvent(e: EventItem): string {
 			text = e.kind;
 	}
 	if (suffix) text += ` · ${suffix}`;
+	if (e.data.told === true) text += ' · told by DM';
 	const reason = str(e.data, 'reason');
 	return reason ? `${text} · "${reason}"` : text;
 }

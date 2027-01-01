@@ -126,7 +126,8 @@ func (s *Service) GiveBoxes(ctx context.Context, a Action, gift Boxes) (string, 
 	}
 
 	a.log("give_box", "boxes", gift.data())
-	return fmt.Sprintf("Gave %s to %s.", gift, player.Username), nil
+	return fmt.Sprintf("Gave %s to %s.", gift, player.Username) +
+		s.tell(a, player, gift.gift(), gift.howToOpen()), nil
 }
 
 // TakeBoxes removes unopened boxes of exactly one kind, newest first, so a

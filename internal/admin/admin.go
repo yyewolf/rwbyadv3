@@ -60,11 +60,16 @@ type Service struct {
 func New(deps Deps) *Service { return &Service{deps: deps} }
 
 // Action is who acts on whom, and why. The reason is optional and lands in
-// the action's ledger row.
+// the action's ledger row; the player never sees it.
 type Action struct {
 	AdminID  string
 	PlayerID string
 	Reason   string
+
+	// Tell sends the player a DM about what they were given, with Note, the
+	// admin's own words, in it. Only gifts read them.
+	Tell bool
+	Note string
 }
 
 // record writes the admin.* row of the action. It carries zero deltas: what
@@ -72,6 +77,12 @@ type Action struct {
 func (a Action) record(ctx context.Context, tx *models.DB, kind ledger.Kind, data map[string]any, opts ...ledger.Opt) error {
 	if a.Reason != "" {
 		data["reason"] = a.Reason
+	}
+	if a.Tell {
+		data["told"] = true
+		if a.Note != "" {
+			data["note"] = a.Note
+		}
 	}
 	ev := ledger.Event{
 		Kind:          kind,
@@ -96,6 +107,10 @@ func (a *Action) check() error {
 	a.Reason = strings.TrimSpace(a.Reason)
 	if utf8.RuneCountInString(a.Reason) > maxReason {
 		return Refused(fmt.Sprintf("Keep the reason under %d characters.", maxReason))
+	}
+	a.Note = strings.TrimSpace(a.Note)
+	if a.Tell && utf8.RuneCountInString(a.Note) > maxNote {
+		return Refused(fmt.Sprintf("Keep the message under %d characters.", maxNote))
 	}
 	return nil
 }
@@ -150,7 +165,8 @@ func (s *Service) GiveLiens(ctx context.Context, a Action, amount int64) (string
 	}
 
 	a.log("give_liens", "amount", amount)
-	return fmt.Sprintf("Gave %d liens to %s.", amount, player.Username), nil
+	return fmt.Sprintf("Gave %d liens to %s.", amount, player.Username) +
+		s.tell(a, player, fmt.Sprintf("%dⱠ", amount), ""), nil
 }
 
 // GiveDust adds Dust crystals to a player's balance and says what it did.
@@ -170,7 +186,8 @@ func (s *Service) GiveDust(ctx context.Context, a Action, amount int64) (string,
 	}
 
 	a.log("give_dust", "amount", amount)
-	return fmt.Sprintf("Gave %d Dust crystals to %s.", amount, player.Username), nil
+	return fmt.Sprintf("Gave %d Dust crystals to %s.", amount, player.Username) +
+		s.tell(a, player, fmt.Sprintf("%d Dust crystals", amount), ""), nil
 }
 
 // TakeLiens takes liens out of a player's wallet. It never goes below zero,
@@ -250,7 +267,8 @@ func (s *Service) GiveXP(ctx context.Context, a Action, amount int64) (string, e
 	}
 
 	a.log("give_xp", "amount", amount)
-	return fmt.Sprintf("Gave %d XP to %s (level %d).", amount, player.Username, player.Level), nil
+	return fmt.Sprintf("Gave %d XP to %s (level %d).", amount, player.Username, player.Level) +
+		s.tell(a, player, fmt.Sprintf("%d XP", amount), ""), nil
 }
 
 // grantedBadge resolves a badge admins handle. Earned badges come from play
@@ -289,7 +307,8 @@ func (s *Service) GiveBadge(ctx context.Context, a Action, badgeID string) (stri
 	}
 
 	a.log("give_badge", "badge", badgeID)
-	return fmt.Sprintf("Gave the %s badge to %s.", badge.Name, player.Username), nil
+	return fmt.Sprintf("Gave the %s badge to %s.", badge.Name, player.Username) +
+		s.tell(a, player, fmt.Sprintf("%s %s badge", badge.Emoji, badge.Name), ""), nil
 }
 
 // TakeBadge removes a granted badge.

@@ -21,6 +21,7 @@ export type GrantOptions = {
 	maxSuspendDays: number;
 	maxGiftAmount: number;
 	maxGiftBoxes: number;
+	maxNote: number;
 };
 
 export type BoxType = 'classic' | 'rare' | 'special';
@@ -41,6 +42,9 @@ export type Grant =
 	| ({ what: 'cards'; type: string } & CardValues)
 	| { what: 'badges'; badge: string }
 	| { what: 'veteran-pack'; set?: string; again?: boolean };
+
+/** The DM that tells the player about a gift, with the admin's words in it. */
+export type Notice = { tell: true; note: string };
 
 /** One thing to take back. */
 export type Take =
@@ -203,9 +207,14 @@ export function getGrantOptions(): Promise<Response<GrantOptions>> {
 }
 
 /** Gives one thing. Like every action, the form shows its errors. */
-export function giveGrant(playerId: string, grant: Grant, reason: string): Promise<Done> {
+export function giveGrant(
+	playerId: string,
+	grant: Grant,
+	reason: string,
+	notice?: Notice
+): Promise<Done> {
 	const { what, ...body } = grant;
-	return post(`${player(playerId)}/${what}`, { ...body, reason }, quiet);
+	return post(`${player(playerId)}/${what}`, { ...body, reason, ...notice }, quiet);
 }
 
 /** Takes one thing back. */

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/skudra-go/ant"
 
@@ -35,6 +37,7 @@ import (
 // panel is the grants API over the test database, with one admin and one
 // player who begins with nothing.
 type panel struct {
+	pool    *pgxpool.Pool
 	db      *models.DB
 	market  *market.Service
 	api     humatest.TestAPI
@@ -86,7 +89,7 @@ func newPanel(t *testing.T) *panel {
 
 	// The database is shared: ids of this run only.
 	run := time.Now().UnixNano()
-	p := &panel{db: db, adminID: fmt.Sprintf("%d1", run), player: fmt.Sprintf("%d2", run)}
+	p := &panel{pool: pool, db: db, adminID: fmt.Sprintf("%d1", run), player: fmt.Sprintf("%d2", run)}
 	for id, name := range map[string]string{p.adminID: "the-admin", p.player: "ruby-fan"} {
 		if err := db.Players.Insert(ctx, models.NewPlayer(id, name)); err != nil {
 			t.Fatal(err)
@@ -320,6 +323,66 @@ func TestGiveBoxes(t *testing.T) {
 	}
 	if n := len(p.events(t, ledger.KindAdminGiveBox)); n != 3 {
 		t.Errorf("%d admin.give_box rows, want 3", n)
+	}
+}
+
+// gifts are the bodies of the DMs queued for the player.
+func (p *panel) gifts(t *testing.T) []string {
+	t.Helper()
+	rows, err := p.pool.Query(t.Context(),
+		`SELECT args->'message'->'embeds'->0->>'description' FROM river_job
+		WHERE kind = 'send_dm' AND args->>'player_id' = $1 AND args->>'category' = 'gifts' ORDER BY id`, p.player)
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return texts
+}
+
+// TestTellThePlayer: a gift is silent unless the admin asks for a DM, the DM
+// carries the note and never the reason, and a refused gift sends nothing.
+func TestTellThePlayer(t *testing.T) {
+	p := newPanel(t)
+
+	p.must(t, "liens", map[string]any{"amount": 5, "note": "not sent"})
+	p.refused(t, "liens", "between 1 and", map[string]any{"amount": 0, "tell": true})
+	p.refused(t, "liens", "under 500", map[string]any{"amount": 5, "tell": true, "note": strings.Repeat("é", 501)})
+	if got := p.gifts(t); len(got) != 0 {
+		t.Fatalf("sent %q, want nothing", got)
+	}
+
+	card := map[string]any{"type": "ruby", "level": 10, "rarity": 5, "iv": 50, "ev": 0, "buffs": 0, "tell": true}
+	p.must(t, "boxes", map[string]any{"type": "special", "amount": 1, "set": "Team RWBY", "tell": true, "note": " Welcome! ", "reason": "secret"})
+	p.must(t, "boxes", map[string]any{"type": "special", "amount": 2, "card": "ruby", "tell": true})
+	p.must(t, "liens", map[string]any{"amount": 500, "tell": true})
+	p.must(t, "dust", map[string]any{"amount": 7, "tell": true})
+	p.must(t, "xp", map[string]any{"amount": 9, "tell": true})
+	p.must(t, "badges", map[string]any{"badge": "veteran", "tell": true})
+	p.must(t, "cards", card)
+	want := []string{
+		"**1 special box (Team RWBY)**\n\nWelcome!\n\nOpen it with `/open`.",
+		"**2 special boxes (Ruby Rose)**\n\nOpen them with `/open`.",
+		"**500Ⱡ**",
+		"**7 Dust crystals**",
+		"**9 XP**",
+		"**🎖️ Veteran badge**",
+		"**Ruby Rose (level 10)**",
+	}
+	if got := p.gifts(t); !slices.Equal(got, want) {
+		t.Errorf("sent %q, want %q", got, want)
+	}
+
+	var told int
+	for _, ev := range p.events(t, ledger.KindAdminGiveBox) {
+		if ev.Data["told"] == true {
+			told++
+		}
+	}
+	if told != 2 {
+		t.Errorf("%d rows say the player was told, want 2", told)
 	}
 }
 

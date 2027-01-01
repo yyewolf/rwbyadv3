@@ -82,13 +82,14 @@ type giveCardInput struct {
 	Target
 	Body struct {
 		Why
+		Notice
 		CardValues
 		Type string `json:"type" doc:"The card type id"`
 	}
 }
 
 func (h *Handler) giveCard(ctx context.Context, in *giveCardInput) (*api.Output[done], error) {
-	return answer(h.admin.GiveCard(ctx, action(ctx, in.Target, in.Body.Why), in.Body.Type, in.Body.stats()))
+	return answer(h.admin.GiveCard(ctx, gift(ctx, in.Target, in.Body.Why, in.Body.Notice), in.Body.Type, in.Body.stats()))
 }
 
 type CardTarget struct {

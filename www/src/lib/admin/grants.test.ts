@@ -26,7 +26,8 @@ const options: GrantOptions = {
 	maxBoostHours: 720,
 	maxSuspendDays: 365,
 	maxGiftAmount: 1_000_000,
-	maxGiftBoxes: 10
+	maxGiftBoxes: 10,
+	maxNote: 500
 };
 
 group('parsing', () => {
