@@ -10,6 +10,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"github.com/skudra-go/ant"
 	"github.com/yyewolf/rwbyadv3/internal/badges"
+	"github.com/yyewolf/rwbyadv3/internal/comeback"
 	"github.com/yyewolf/rwbyadv3/internal/deps"
 	"github.com/yyewolf/rwbyadv3/internal/dungeons"
 	"github.com/yyewolf/rwbyadv3/internal/hunts"
@@ -159,6 +160,14 @@ func (a *App) registerPeriodicJobs() {
 	river.AddWorker(a.deps.Workers, &monitor.RollupWorker{DB: a.deps.DB})
 	river.AddWorker(a.deps.Workers, &monitor.AltsWorker{DB: a.deps.DB})
 
+	river.AddWorker(a.deps.Workers, &comeback.JobWorker{
+		DB:        a.deps.DB,
+		Discord:   a.deps.Client.Rest,
+		Guilds:    a.deps.Client.Caches,
+		Sightings: a.sightings,
+		Total:     a.deps.Config.Comeback.Total,
+	})
+
 	midnight, err := cron.ParseStandard(cleanupSchedule)
 	if err != nil {
 		slog.Error("invalid cleanup schedule", "err", err)
@@ -198,6 +207,10 @@ func (a *App) registerPeriodicJobs() {
 		river.NewPeriodicJob(river.PeriodicInterval(hunts.TickEvery), func() (river.JobArgs, *river.InsertOpts) {
 			return hunts.TickArgs{}, nil
 		}, &river.PeriodicJobOpts{ID: "hunt_tick", RunOnStart: true}),
+		// Not on start: a string of restarts must not speed up the posts.
+		river.NewPeriodicJob(river.PeriodicInterval(comeback.Every), func() (river.JobArgs, *river.InsertOpts) {
+			return comeback.JobArgs{}, nil
+		}, &river.PeriodicJobOpts{ID: "comeback"}),
 	})
 
 	// Only the production bot has a top.gg page.

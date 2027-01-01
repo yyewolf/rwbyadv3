@@ -24,7 +24,7 @@ const (
 	// account on the Activity's welcome screen.
 	openButtonID = "/begin/open"
 	// playButtonID launches the Activity on Home, for /begin run again.
-	playButtonID = "/begin/play"
+	playButtonID = activities.PlayButtonID
 
 	// legacyComponentID is the pager of the old three page welcome. Those
 	// messages still carry its buttons: a press turns them into the new

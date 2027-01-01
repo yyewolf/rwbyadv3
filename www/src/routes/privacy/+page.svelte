@@ -80,8 +80,10 @@
 	<h2>What is stored about servers</h2>
 	<p>
 		For servers, the game stores the server ID, the announcement channel, which features are on and
-		when the last arena started. When someone opens the server settings, the bot asks Discord
-		whether that person can manage the server. The answer is not stored.
+		when the last arena started. It also stores when someone first used the bot there, and whether
+		and where the bot posted its one message saying the game is back. When someone opens the server
+		settings, the bot asks Discord whether that person can manage the server. The answer is not
+		stored.
 	</p>
 
 	<h2>Players from 2022</h2>
