@@ -49,7 +49,7 @@ func ConfigCommand(deps *deps.Deps) builder.Command {
 							Name:         "channel",
 							Description:  "The channel for the bot's announcements",
 							Required:     true,
-							ChannelTypes: []discord.ChannelType{discord.ChannelTypeGuildText},
+							ChannelTypes: settings.ChannelTypes,
 						},
 					},
 				},

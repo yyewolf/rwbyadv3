@@ -159,7 +159,7 @@ func TestBotCanManageUnknownMember(t *testing.T) {
 	}
 }
 
-// TestBotTextChannels: the text channels come back by position, the voice
+// TestBotTextChannels: the text and announcement channels come back by position, the voice
 // and category ones dropped.
 func TestBotTextChannels(t *testing.T) {
 	d := discordStub(t, func(rw http.ResponseWriter, r *http.Request) {
@@ -172,6 +172,7 @@ func TestBotTextChannels(t *testing.T) {
 			{"id": "555555555555555555", "type": 2, "name": "voice", "position": 0},
 			{"id": "666666666666666666", "type": 0, "name": "lobby", "position": 1},
 			{"id": "777777777777777777", "type": 4, "name": "text category", "position": 3},
+			{"id": "888888888888888888", "type": 5, "name": "news", "position": 4},
 		})
 	})
 
@@ -182,6 +183,7 @@ func TestBotTextChannels(t *testing.T) {
 	want := []Channel{
 		{ID: "666666666666666666", Name: "lobby"},
 		{ID: "444444444444444444", Name: "general"},
+		{ID: "888888888888888888", Name: "news"},
 	}
 	if len(channels) != len(want) {
 		t.Fatalf("channels = %+v, want %+v", channels, want)
