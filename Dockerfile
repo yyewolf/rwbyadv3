@@ -1,6 +1,8 @@
 ### Build the www web assets
 ###
-FROM public.ecr.aws/docker/library/node:26-alpine AS web-builder-www
+# Docker Hub mirror: Hub and public.ecr.aws both rate-limit anonymous pulls,
+# which failed CI and every Dependabot check of these images.
+FROM mirror.gcr.io/library/node:26-alpine AS web-builder-www
 WORKDIR /app
 # Install NodeJS dependencies for www and the design system it links to (npm workspaces)
 COPY ./package.json ./package-lock.json ./
@@ -14,7 +16,7 @@ RUN npm run build -w www
 
 ### Build the main bot
 ###
-FROM public.ecr.aws/docker/library/golang:1.27-alpine AS builder
+FROM mirror.gcr.io/library/golang:1.27-alpine AS builder
 WORKDIR /app
 # Disable CGO
 ENV CGO_ENABLED=0

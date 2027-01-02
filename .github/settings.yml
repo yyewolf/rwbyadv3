@@ -63,8 +63,11 @@ branches:
   protection:
     required_pull_request_reviews:
     required_status_checks:
-      strict: true
-      contexts: [Go, Helm, Docker build]
+      # Not strict: auto-merge never updates a branch that fell behind main,
+      # so Dependabot PRs stayed open with green checks. Release runs CI on
+      # main again before it publishes anything.
+      strict: false
+      contexts: [Go, Web, Helm, Docker build]
     enforce_admins:
     required_linear_history: true
     restrictions:
