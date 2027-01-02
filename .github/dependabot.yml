@@ -1,23 +1,46 @@
 ---
-# File is synced from Kong/template-generic and will be overwritten
+# Every PR opened here is approved and set to auto-merge by
+# automerge-dependabot.yml. Updates are grouped so that one check run lands
+# them together, and so that modules released in lockstep (river and its
+# driver, ant and antvet) never arrive half updated.
+#
+# npm and docker majors get their own PR: when one breaks the build, it must
+# not hold back the routine updates.
 version: 2
 updates:
 - package-ecosystem: docker
   directory: /
   schedule:
     interval: daily
+  groups:
+    docker:
+      patterns: ["*"]
+      update-types: [minor, patch]
 
 - package-ecosystem: github-actions
   directory: /
   schedule:
     interval: daily
+  groups:
+    actions:
+      patterns: ["*"]
 
 - package-ecosystem: gomod
   directory: /
   schedule:
-    interval: weekly
+    interval: daily
+  # By default only direct requirements are updated.
+  allow:
+  - dependency-type: all
+  groups:
+    go:
+      patterns: ["*"]
 
 - package-ecosystem: npm
   directory: /
   schedule:
-    interval: weekly
+    interval: daily
+  groups:
+    npm:
+      patterns: ["*"]
+      update-types: [minor, patch]

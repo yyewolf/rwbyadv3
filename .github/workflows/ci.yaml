@@ -22,8 +22,8 @@ jobs:
     # The migration and job queue tests run against a throwaway database.
     services:
       postgres:
-        # Mirrored: Docker Hub rate-limits anonymous pulls.
-        image: public.ecr.aws/docker/library/postgres:17-alpine
+        # Mirrored: Docker Hub and public.ecr.aws rate-limit anonymous pulls.
+        image: mirror.gcr.io/library/postgres:17-alpine
         env:
           POSTGRES_PASSWORD: test
         ports:
