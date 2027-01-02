@@ -29,7 +29,7 @@
     "@tailwindcss/cli": "^4.3.5",
     "@testing-library/svelte": "^5.4.2",
     "jsdom": "^31.2.0",
-    "svelte": "^5.63.0",
+    "svelte": "^5.63.1",
     "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
